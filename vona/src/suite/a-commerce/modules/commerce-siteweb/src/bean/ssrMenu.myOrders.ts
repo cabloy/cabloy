@@ -13,7 +13,7 @@ export interface ISsrMenuOptionsMyOrders extends IDecoratorSsrMenuOptions<ISsrSi
 @SsrMenu<ISsrMenuOptionsMyOrders>({
   item: {
     title: $locale('MyOrders'),
-    order: $order(2),
+    order: $order(3),
     link: '/commerce/trade/orders',
   },
   site: ['commerce-siteweb:commerce'],

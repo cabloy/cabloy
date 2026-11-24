@@ -637,6 +637,8 @@ test(
     await expect(page.getByText('库存 24 件')).toBeVisible();
     const ordersMenu = page.getByText('我的订单', { exact: true });
     await expect(ordersMenu).toBeVisible();
+    const cartMenu = page.getByText('购物车', { exact: true });
+    await expect(cartMenu).toBeVisible();
 
     const productLink = page.getByRole('link', { name: 'Wireless Headphones' });
     await expect(productLink).toHaveAttribute('href', /\/commerce\/zh-cn\/product\/\d+$/);
@@ -649,10 +651,8 @@ test(
     await expect(page.getByRole('heading', { name: 'Wireless Headphones' })).toBeVisible();
     await expect(page.getByText('HPH-BLK')).toBeVisible();
     await expect(page.getByText('库存 24 件')).toBeVisible();
-    await expect(page.getByRole('link', { name: '购物车' })).toHaveAttribute(
-      'href',
-      '/commerce/commerce/trade/cart',
-    );
+    await expect(page.getByText('购物车', { exact: true })).toHaveCount(1);
+    await expect(page.locator('main').getByText('购物车', { exact: true })).toHaveCount(0);
     await ordersMenu.click();
     await expect(page).toHaveURL(/\/commerce\/login\?(?:.*&)?returnTo=/);
     expect(new URL(page.url()).searchParams.getAll('returnTo')).toEqual(['/commerce/trade/orders']);
@@ -661,7 +661,7 @@ test(
 );
 
 test(
-  'Commerce Product: Cart badge keeps SSR initial render neutral',
+  'Commerce Product: Cart is available from storefront navigation',
   { tag: ['@web', '@cart'] },
   async ({ page, request }) => {
     const productPath = '/commerce/product/1';
@@ -669,7 +669,6 @@ test(
     expect(productResponse.ok()).toBeTruthy();
     const productHtml = await productResponse.text();
     expect(productHtml.toLowerCase()).not.toContain('data-zova-hydrated');
-    expect(productHtml).toContain('>Cart<!----></a>');
 
     const pageErrors = collectPageErrors(page);
     const documentResponse = await page.goto(productPath, { waitUntil: 'load' });
@@ -678,9 +677,12 @@ test(
     await expect(page).toHaveURL(productPath);
     await expect(page.getByRole('heading', { name: 'Wireless Headphones' })).toBeVisible();
 
-    const cartLink = page.locator('a[href="/commerce/commerce/trade/cart"]');
-    await expect(cartLink).toHaveCount(1);
-    await expect(cartLink.locator('.badge')).toHaveCount(0);
+    const cartMenu = page.getByText('Cart', { exact: true });
+    await expect(cartMenu).toHaveCount(1);
+    await expect(page.locator('main').getByText('Cart', { exact: true })).toHaveCount(0);
+    await cartMenu.click();
+    await expect(page).toHaveURL(/\/commerce\/login\?(?:.*&)?returnTo=/);
+    expect(new URL(page.url()).searchParams.getAll('returnTo')).toEqual(['/commerce/trade/cart']);
     expect(pageErrors).toEqual([]);
   },
 );
