@@ -5,6 +5,7 @@ import { $QueryEnsureLoaded } from 'zova-module-a-model';
 import { ZButton } from 'zova-module-basic-button';
 import { ZPage } from 'zova-module-home-base';
 
+import { getOrderStateText } from '../../lib/orderState.ts';
 import { ModelOrderMine } from '../../model/orderMine.ts';
 
 export const ControllerPageOrderSchemaParams = z.object({
@@ -31,31 +32,6 @@ export class ControllerPageOrder extends BeanControllerPageBase {
 
   get mutationRequestRefund() {
     return this.$$modelOrderMine.requestRefund(this.orderId);
-  }
-
-  getOrderStateText(state: string) {
-    switch (state) {
-      case 'awaiting_payment':
-        return this.scope.locale.OrderStateAwaitingPayment();
-      case 'paid':
-        return this.scope.locale.OrderStatePaid();
-      case 'refund_requested':
-        return this.scope.locale.OrderStateRefundRequested();
-      case 'refund_approved':
-        return this.scope.locale.OrderStateRefundApproved();
-      case 'refund_rejected':
-        return this.scope.locale.OrderStateRefundRejected();
-      case 'shipped':
-        return this.scope.locale.OrderStateShipped();
-      case 'refunded':
-        return this.scope.locale.OrderStateRefunded();
-      case 'cancelled':
-        return this.scope.locale.OrderStateCancelled();
-      case 'expired':
-        return this.scope.locale.OrderStateExpired();
-      default:
-        return state;
-    }
   }
 
   refundReason = '';
@@ -86,7 +62,7 @@ export class ControllerPageOrder extends BeanControllerPageBase {
                 {this.scope.locale.OrderTitle({ id: order.id })}
               </h1>
               <p class="mt-2 text-base-content/70">
-                {this.getOrderStateText(order.state)} · $
+                {getOrderStateText(this.scope.locale, order.state)} · $
                 {(order.payableTotalCents / 100).toFixed(2)}
               </p>
               {order.state === 'paid' && !order.shipment && (

@@ -1081,9 +1081,8 @@ test(
       await expect(page.getByText(shipmentCarrier)).toBeVisible();
       await expect(page.getByText(shipmentTrackingNumber)).toBeVisible();
 
-      const ordersDocumentResponse = await page.goto('/commerce/commerce/trade/orders', {
-        waitUntil: 'load',
-      });
+      const ordersPath = '/commerce/commerce/trade/orders';
+      const ordersDocumentResponse = await page.goto(ordersPath, { waitUntil: 'load' });
       expect(ordersDocumentResponse?.ok()).toBeTruthy();
       await expect(page).toHaveURL(/\/commerce\/commerce\/trade\/orders(?:\/|$)/);
       await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
@@ -1091,19 +1090,34 @@ test(
       const orderCard = page
         .locator('article')
         .filter({ has: page.getByRole('heading', { name: `Order #${checkout.orderId}` }) });
-      await expect(orderCard).toContainText('shipped · $45.99');
+      await expect(orderCard).toContainText('Shipped · $45.99');
+      await expect(orderCard.getByRole('link', { name: 'View', exact: true })).toBeVisible();
+
+      await page.getByLabel('Language', { exact: true }).click();
+      await page.getByRole('button', { name: 'Chinese', exact: true }).click();
+      await expect(page.getByRole('heading', { name: '我的订单' })).toBeVisible();
+      const chineseOrderCard = page
+        .locator('article')
+        .filter({ has: page.getByRole('heading', { name: `订单 #${checkout.orderId}` }) });
+      await expect(chineseOrderCard).toContainText('已发货 · $45.99');
+      const chineseOrdersResponse = await context.request.get(ordersPath);
+      expect(chineseOrdersResponse.ok()).toBeTruthy();
+      expect(chineseOrdersResponse.headers()['cache-control']).toBe('private, no-store');
+      const chineseOrdersHtml = await chineseOrdersResponse.text();
+      expect(chineseOrdersHtml).toContain(`订单 #${checkout.orderId}`);
+      expect(chineseOrdersHtml).toContain('已发货 · $45.99');
 
       const historyDetailResponse = waitForApiResponse(
         page,
         'GET',
         new RegExp(`/api/commerce/trade/order/viewMine/${checkout.orderId}$`),
       );
-      await orderCard.getByRole('button', { name: 'View', exact: true }).click();
+      await chineseOrderCard.getByRole('link', { name: '查看详情', exact: true }).click();
       await expect(page).toHaveURL(
         new RegExp(`/commerce/commerce/trade/order/${checkout.orderId}(?:/|$)`),
       );
       await historyDetailResponse;
-      await expect(page.getByRole('heading', { name: `Order #${checkout.orderId}` })).toBeVisible();
+      await expect(page.getByRole('heading', { name: `订单 #${checkout.orderId}` })).toBeVisible();
       await expect(page.getByText('1 × $45.99 = $45.99')).toBeVisible();
       await expect(page.getByRole('alert')).toHaveCount(0);
       expect(pageErrors).toEqual([]);
