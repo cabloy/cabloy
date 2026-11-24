@@ -26,12 +26,12 @@ export const routes: IModuleRoute[] = [
   {
     path: 'orders',
     component: ZPageOrders,
-    meta: { requiresAuth: true, ssrProfile: 'session' },
+    meta: { layout: 'mine', requiresAuth: true, ssrProfile: 'session' },
   },
   {
     path: 'order/:id',
     name: 'order',
     component: ZPageOrder,
-    meta: { requiresAuth: true, ssrProfile: 'session' },
+    meta: { layout: 'mine', requiresAuth: true, ssrProfile: 'session' },
   },
 ];

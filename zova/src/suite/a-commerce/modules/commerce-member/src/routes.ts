@@ -6,6 +6,6 @@ export const routes: IModuleRoute[] = [
   {
     path: 'address',
     component: ZPageAddress,
-    meta: { requiresAuth: true, ssrProfile: 'session' },
+    meta: { layout: 'mine', requiresAuth: true, ssrProfile: 'session' },
   },
 ];

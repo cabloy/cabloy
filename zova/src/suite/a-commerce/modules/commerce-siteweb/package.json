@@ -32,7 +32,14 @@
     "prepack": "clean-package",
     "postpack": "clean-package restore"
   },
-  "dependencies": {},
+  "dependencies": {
+    "zova-module-a-bean": "^5.0.0",
+    "zova-module-a-icon": "^5.0.0",
+    "zova-module-a-router": "^5.0.0",
+    "zova-module-basic-button": "^5.0.0",
+    "zova-module-basic-image": "^5.0.0",
+    "zova-module-home-base": "^5.0.7"
+  },
   "devDependencies": {
     "clean-package": "^2.2.0",
     "rimraf": "^6.1.3"

@@ -27,12 +27,15 @@ declare module 'vona-module-commerce-siteweb' {
 /** ssrSite: end */
 /** ssrMenu: begin */
 export * from '../bean/ssrMenu.home.ts';
+export * from '../bean/ssrMenu.myOrders.ts';
 import type { ISsrMenuOptionsHome } from '../bean/ssrMenu.home.ts';
+import type { ISsrMenuOptionsMyOrders } from '../bean/ssrMenu.myOrders.ts';
 import 'vona-module-a-ssr';
 declare module 'vona-module-a-ssr' {
 
     export interface ISsrMenuRecord {
       'commerce-siteweb:home': ISsrMenuOptionsHome;
+'commerce-siteweb:myOrders': ISsrMenuOptionsMyOrders;
     }
 
 
@@ -48,6 +51,17 @@ declare module 'vona-module-commerce-siteweb' {
             get $beanFullName(): 'commerce-siteweb.ssrMenu.home';
             get $onionName(): 'commerce-siteweb:home';
             get $onionOptions(): ISsrMenuOptionsHome;
+          }
+
+        export interface SsrMenuMyOrders {
+          /** @internal */
+          get scope(): ScopeModuleCommerceSiteweb;
+        }
+
+          export interface SsrMenuMyOrders {
+            get $beanFullName(): 'commerce-siteweb.ssrMenu.myOrders';
+            get $onionName(): 'commerce-siteweb:myOrders';
+            get $onionOptions(): ISsrMenuOptionsMyOrders;
           }
 }
 /** ssrMenu: end */

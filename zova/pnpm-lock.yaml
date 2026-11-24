@@ -1720,6 +1720,25 @@ importers:
         version: 6.1.3
 
   src/suite/a-commerce/modules/commerce-siteweb:
+    dependencies:
+      zova-module-a-bean:
+        specifier: ^5.0.0
+        version: link:../../../../suite-vendor/a-zova/modules/a-bean
+      zova-module-a-icon:
+        specifier: ^5.0.0
+        version: link:../../../../suite-vendor/a-zova/modules/a-icon
+      zova-module-a-router:
+        specifier: ^5.0.0
+        version: link:../../../../suite-vendor/a-zova/modules/a-router
+      zova-module-basic-button:
+        specifier: ^5.0.0
+        version: link:../../../cabloy-basic/modules/basic-button
+      zova-module-basic-image:
+        specifier: ^5.0.0
+        version: link:../../../cabloy-basic/modules/basic-image
+      zova-module-home-base:
+        specifier: ^5.0.7
+        version: link:../../../a-home/modules/home-base
     devDependencies:
       clean-package:
         specifier: ^2.2.0

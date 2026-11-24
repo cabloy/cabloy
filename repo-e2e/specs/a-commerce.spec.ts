@@ -376,6 +376,7 @@ test(
     const html = await response.text();
     const normalizedHtml = html.toLowerCase();
     expect(normalizedHtml).not.toContain('data-zova-hydrated');
+    expect(html).not.toContain('data-testid="commerce-layout-mine"');
 
     for (const marker of privateMarkers) {
       expect(normalizedHtml).not.toContain(`"${marker}"`);
@@ -634,6 +635,8 @@ test(
     await expect(page.getByRole('heading', { name: '商品目录' })).toBeVisible();
     await expect(page.getByText('当前价格和库存以结算时确认为准。')).toBeVisible();
     await expect(page.getByText('库存 24 件')).toBeVisible();
+    const ordersMenu = page.getByText('我的订单', { exact: true });
+    await expect(ordersMenu).toBeVisible();
 
     const productLink = page.getByRole('link', { name: 'Wireless Headphones' });
     await expect(productLink).toHaveAttribute('href', /\/commerce\/zh-cn\/product\/\d+$/);
@@ -650,6 +653,9 @@ test(
       'href',
       '/commerce/commerce/trade/cart',
     );
+    await ordersMenu.click();
+    await expect(page).toHaveURL(/\/commerce\/login\?(?:.*&)?returnTo=/);
+    expect(new URL(page.url()).searchParams.getAll('returnTo')).toEqual(['/commerce/trade/orders']);
     expect(pageErrors).toEqual([]);
   },
 );
@@ -722,12 +728,15 @@ test(
       expect(addressHtml.toLowerCase()).not.toContain('data-zova-hydrated');
       expect(addressHtml).not.toContain('ssr-body-ready-observer');
       expect(addressHtml).not.toContain('__leftDrawerOpenJS');
+      expect(addressHtml).toContain('data-testid="commerce-layout-mine"');
       expect(addressHtml).toContain(fixture.recipientName);
       expect(addressHtml).toContain(fixture.addressLine1);
 
       const coldPage = await context.newPage();
       try {
         const coldPageErrors = collectPageErrors(coldPage);
+        const consoleErrors = collectConsoleErrors(coldPage);
+        await coldPage.setViewportSize({ width: 390, height: 844 });
         const coldResponse = await coldPage.goto('/commerce/commerce/member/address', {
           waitUntil: 'load',
         });
@@ -739,7 +748,31 @@ test(
           .filter({ has: coldPage.getByRole('heading', { name: fixture.recipientName }) });
         await expect(coldCard).toContainText(fixture.addressLine1);
         await expect(coldPage.getByRole('alert')).toHaveCount(0);
+
+        const layout = coldPage.getByTestId('commerce-layout-mine');
+        const menuButton = layout.getByRole('button', { name: 'Personal center' });
+        const nav = layout.getByRole('navigation', { name: 'Personal center' });
+        const commerce = nav.getByRole('listitem').filter({
+          has: coldPage.getByText('Commerce', { exact: true }),
+        });
+        const addresses = commerce.getByRole('link', { name: 'Addresses', exact: true });
+        const orders = commerce.getByRole('link', { name: 'My orders', exact: true });
+        await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+        await expect(nav).toBeHidden();
+        await menuButton.click();
+        await expect(addresses).toHaveAttribute('aria-current', 'page');
+        await expect(
+          nav.getByRole('link', { name: 'Account Settings', exact: true }),
+        ).toBeVisible();
+        await orders.click();
+        await expect(coldPage.getByRole('heading', { name: 'My orders' })).toBeVisible();
+        await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+        await menuButton.click();
+        await expect(orders).toHaveAttribute('aria-current', 'page');
+        await addresses.click();
+        await expect(coldCard).toContainText(fixture.addressLine1);
         expect(coldPageErrors).toEqual([]);
+        expect(consoleErrors).toEqual([]);
       } finally {
         await coldPage.close();
       }
@@ -875,6 +908,7 @@ test(
       expect(orderResponse.headers()['cache-control']).toBe('private, no-store');
       const orderHtml = await orderResponse.text();
       expect(orderHtml.toLowerCase()).not.toContain('data-zova-hydrated');
+      expect(orderHtml).toContain('data-testid="commerce-layout-mine"');
       expect(orderHtml).toContain(`Order #${checkout.orderId}`);
       expect(orderHtml).toContain('Paid · $45.99');
       expect(orderHtml).toContain('USD');
@@ -889,6 +923,13 @@ test(
       expect(orderDocumentResponse?.ok()).toBeTruthy();
       await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
       await expect(page.getByRole('heading', { name: `Order #${checkout.orderId}` })).toBeVisible();
+      const mineNav = page
+        .getByTestId('commerce-layout-mine')
+        .getByRole('navigation', { name: 'Personal center' });
+      await expect(mineNav.getByRole('link', { name: 'My orders' })).toHaveAttribute(
+        'aria-current',
+        'location',
+      );
       await expect(page.getByText('paid · $45.99')).toBeVisible();
       await expect(page.getByText(fixture.recipientName)).toBeVisible();
       await expect(page.getByText(fixture.addressLine1)).toBeVisible();
