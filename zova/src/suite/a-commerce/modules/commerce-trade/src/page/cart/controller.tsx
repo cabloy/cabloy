@@ -38,10 +38,6 @@ export class ControllerPageCart extends BeanControllerPageBase {
     await this.$$modelCart.clear().mutateAsync();
   }
 
-  private _getAddressPagePath(): string {
-    return this.$router.getPagePath('/commerce/member/address');
-  }
-
   private _getCheckoutPagePath(): string {
     return this.$router.getPagePath('/commerce/trade/checkout');
   }
@@ -55,9 +51,6 @@ export class ControllerPageCart extends BeanControllerPageBase {
           <div class="flex items-center justify-between gap-4">
             <h1 class="text-3xl font-semibold">{this.scope.locale.Cart()}</h1>
             <div class="flex gap-2">
-              <RouterLink class="btn btn-outline btn-sm" to={this._getAddressPagePath()}>
-                {this.scope.locale.Addresses()}
-              </RouterLink>
               {items.length > 0 && (
                 <>
                   <RouterLink class="btn btn-primary btn-sm" to={this._getCheckoutPagePath()}>

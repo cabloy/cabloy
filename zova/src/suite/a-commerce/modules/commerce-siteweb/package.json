@@ -38,7 +38,9 @@
     "zova-module-a-router": "^5.0.0",
     "zova-module-basic-button": "^5.0.0",
     "zova-module-basic-image": "^5.0.0",
-    "zova-module-home-base": "^5.0.7"
+    "zova-module-commerce-trade": "workspace:^",
+    "zova-module-home-base": "^5.0.7",
+    "zova-module-home-layoutweb": "workspace:^"
   },
   "devDependencies": {
     "clean-package": "^2.2.0",

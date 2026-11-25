@@ -2,7 +2,14 @@ import type { APIRequestContext, Browser, Locator, Page, TestInfo } from '@playw
 
 import { expect, test } from '../scripts/managedTest.ts';
 
-const privateMarkers = ['cart', 'address', 'order', 'coupon', 'payment'];
+const privateQueryOwners = [
+  'commerce-trade.model.cart',
+  'commerce-member.model.address',
+  'commerce-trade.model.order',
+  'commerce-promotion.model.coupon',
+  'a-pay.model.paymentsession',
+  'pay-mock.model.paymockpayment',
+];
 const addressResourceUrl =
   /\/commerce-admin\/rest\/resource\/commerce-member(?:%3A|:|%253A)address(?:[/?#]|$)/;
 const addressMinePath = '/api/commerce/member/address/mine';
@@ -378,9 +385,9 @@ test(
     expect(normalizedHtml).not.toContain('data-zova-hydrated');
     expect(html).not.toContain('data-testid="commerce-layout-mine"');
 
-    for (const marker of privateMarkers) {
-      expect(normalizedHtml).not.toContain(`"${marker}"`);
-    }
+    // Public menu labels and ordering are serialized; private queries are not.
+    expect(privateQueryOwners.filter(owner => normalizedHtml.includes(owner))).toEqual([]);
+    expect(html).not.toContain('data-testid="commerce-cart-quantity"');
 
     const pageErrors = collectPageErrors(page);
     const documentResponse = await page.goto('/commerce', { waitUntil: 'load' });
@@ -637,8 +644,9 @@ test(
     await expect(page.getByText('库存 24 件')).toBeVisible();
     const ordersMenu = page.getByText('我的订单', { exact: true });
     await expect(ordersMenu).toBeVisible();
-    const cartMenu = page.getByText('购物车', { exact: true });
-    await expect(cartMenu).toBeVisible();
+    await expect(
+      page.locator('.navbar .menu-horizontal').filter({ has: ordersMenu }).locator('li'),
+    ).toHaveText(['商城', '我的订单', '购物车']);
 
     const productLink = page.getByRole('link', { name: 'Wireless Headphones' });
     await expect(productLink).toHaveAttribute('href', /\/commerce\/zh-cn\/product\/\d+$/);
@@ -684,6 +692,53 @@ test(
     await expect(page).toHaveURL(/\/commerce\/login\?(?:.*&)?returnTo=/);
     expect(new URL(page.url()).searchParams.getAll('returnTo')).toEqual(['/commerce/trade/cart']);
     expect(pageErrors).toEqual([]);
+  },
+);
+
+test(
+  'Commerce Product: Cart quantity updates and stays out of public SSR',
+  { tag: ['@web', '@cart'] },
+  async ({ browser, request }, testInfo) => {
+    const customer = await registerCustomer(request, testInfo);
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      const pageErrors = collectPageErrors(page);
+      const consoleErrors = collectConsoleErrors(page);
+      await login(
+        page,
+        '/commerce/commerce/trade/cart',
+        customer.username,
+        customer.password,
+        'commerce',
+      );
+      await page.goto('/commerce/product/1', { waitUntil: 'load' });
+      await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
+
+      const addToCart = page.getByRole('button', { name: 'Add to cart', exact: true });
+      const badge = page.getByTestId('commerce-cart-quantity');
+      await expect(badge).toHaveCount(0);
+      await addToCart.click();
+      await expect(badge).toHaveText('1');
+      await addToCart.click();
+      await expect(badge).toHaveText('2');
+
+      const response = await page.reload({ waitUntil: 'load' });
+      expect(response?.ok()).toBeTruthy();
+      expect(response?.headers()['cache-control']).toBe('public, max-age=600');
+      const html = await response!.text();
+      expect(html).not.toContain('data-testid="commerce-cart-quantity"');
+      expect(html).not.toContain('commerce-trade.model.cart');
+      await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
+      await expect(badge).toHaveText('2');
+      await page.getByText('Cart', { exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Cart' })).toBeVisible();
+      await expect(page.getByRole('spinbutton')).toHaveValue('2');
+      expect(pageErrors).toEqual([]);
+      expect(consoleErrors).toEqual([]);
+    } finally {
+      await context.close();
+    }
   },
 );
 
@@ -838,7 +893,7 @@ test(
       await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
       expect((await addResponse).ok()).toBeTruthy();
 
-      await page.getByRole('link', { name: /^Cart/ }).click();
+      await page.getByText('Cart', { exact: true }).click();
       await expect(page).toHaveURL(/\/commerce\/commerce\/trade\/cart(?:\/|$)/);
       await expect(page.getByRole('heading', { name: 'Cart' })).toBeVisible();
       const cartItem = page.locator('article').filter({ has: page.getByRole('spinbutton') });
@@ -1154,7 +1209,7 @@ test(
       const addResponse = waitForApiResponse(page, 'POST', '/api/commerce/trade/cart/items');
       await addToCartButton.click();
       expect((await addResponse).ok()).toBeTruthy();
-      await page.getByRole('link', { name: /^Cart/ }).click();
+      await page.getByText('Cart', { exact: true }).click();
       await page.getByRole('link', { name: 'Checkout', exact: true }).click();
       const addressChoice = page.getByRole('radio', { name: new RegExp(fixture.recipientName) });
       await expect(addressChoice).toBeVisible();
@@ -1268,7 +1323,7 @@ test(
       const addResponse = waitForApiResponse(page, 'POST', '/api/commerce/trade/cart/items');
       await addToCartButton.click();
       expect((await addResponse).ok()).toBeTruthy();
-      await page.getByRole('link', { name: /^Cart/ }).click();
+      await page.getByText('Cart', { exact: true }).click();
       await page.getByRole('link', { name: 'Checkout', exact: true }).click();
       const addressChoice = page.getByRole('radio', { name: new RegExp(fixture.recipientName) });
       await expect(addressChoice).toBeVisible();
@@ -1393,7 +1448,7 @@ test(
       const addResponse = waitForApiResponse(page, 'POST', '/api/commerce/trade/cart/items');
       await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
       expect((await addResponse).ok()).toBeTruthy();
-      await page.getByRole('link', { name: /^Cart/ }).click();
+      await page.getByText('Cart', { exact: true }).click();
       await expect(page).toHaveURL(/\/commerce\/commerce\/trade\/cart(?:\/|$)/);
       await page.getByRole('link', { name: 'Checkout', exact: true }).click();
       await expect(page).toHaveURL(/\/commerce\/commerce\/trade\/checkout(?:\/|$)/);
@@ -1475,7 +1530,7 @@ test(
       const addResponse = waitForApiResponse(page, 'POST', '/api/commerce/trade/cart/items');
       await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
       expect((await addResponse).ok()).toBeTruthy();
-      await page.getByRole('link', { name: /^Cart/ }).click();
+      await page.getByText('Cart', { exact: true }).click();
       await expect(page).toHaveURL(/\/commerce\/commerce\/trade\/cart(?:\/|$)/);
       await page.getByRole('link', { name: 'Checkout', exact: true }).click();
       await expect(page).toHaveURL(/\/commerce\/commerce\/trade\/checkout(?:\/|$)/);

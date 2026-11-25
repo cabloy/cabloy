@@ -1,3 +1,4 @@
+import { RouterLink } from '@cabloy/vue-router';
 import { z } from 'zod';
 import { BeanControllerPageBase, Use } from 'zova';
 import { Controller } from 'zova-module-a-bean';
@@ -48,6 +49,10 @@ export class ControllerPageCheckout extends BeanControllerPageBase {
     return this.$$modelCart.paymentMethods();
   }
 
+  private _getAddressPagePath(): string {
+    return this.$router.getPagePath('/commerce/member/address');
+  }
+
   async checkout() {
     if (!this.addressId || this.submitting) return;
     this.submitting = true;
@@ -85,7 +90,12 @@ export class ControllerPageCheckout extends BeanControllerPageBase {
     return (
       <ZPage>
         <section class="mx-auto max-w-3xl p-6">
-          <h1 class="text-3xl font-semibold">{this.scope.locale.Checkout()}</h1>
+          <div class="flex items-center justify-between gap-4">
+            <h1 class="text-3xl font-semibold">{this.scope.locale.Checkout()}</h1>
+            <RouterLink class="btn btn-outline btn-sm" to={this._getAddressPagePath()}>
+              {this.scope.locale.Addresses()}
+            </RouterLink>
+          </div>
           <div class="mt-6 space-y-6">
             <fieldset class="space-y-2">
               <legend class="font-semibold">{this.scope.locale.DeliveryAddress()}</legend>

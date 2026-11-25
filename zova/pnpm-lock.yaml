@@ -1736,9 +1736,15 @@ importers:
       zova-module-basic-image:
         specifier: ^5.0.0
         version: link:../../../cabloy-basic/modules/basic-image
+      zova-module-commerce-trade:
+        specifier: workspace:^
+        version: link:../commerce-trade
       zova-module-home-base:
         specifier: ^5.0.7
         version: link:../../../a-home/modules/home-base
+      zova-module-home-layoutweb:
+        specifier: workspace:^
+        version: link:../../../a-home/modules/home-layoutweb
     devDependencies:
       clean-package:
         specifier: ^2.2.0
