@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { acquireTestLock, app } from 'vona-mock';
-import { DtoOrderSelectResItem, DtoOrderView } from 'vona-module-commerce-trade';
+import { DtoOrderSelectReq, DtoOrderSelectResItem, DtoOrderView } from 'vona-module-commerce-trade';
 
 function findComponent(apiJson: any, predicate: (properties: any) => boolean) {
   return Object.values(apiJson.components!.schemas as any).find(item => {
@@ -165,6 +165,30 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
         lineComponent.rest.blocks[0].options.blocks.map((block: any) => block.render),
         ['basic-details:blockTable'],
       );
+
+      const filterJson = await app.bean.openapi.generateJsonOfClass(DtoOrderSelectReq);
+      const filterComponent = findComponent(filterJson, properties => {
+        return properties?.state && properties?.createdAt;
+      });
+      assert.equal(
+        filterComponent.properties.state.rest.form.render,
+        'basic-select:formFieldSelect',
+      );
+      assert.deepEqual(
+        filterComponent.properties.state.rest.form.options.items.map((item: any) => item.value),
+        [
+          'awaiting_payment',
+          'paid',
+          'refund_requested',
+          'refund_approved',
+          'refund_rejected',
+          'shipped',
+          'refunded',
+          'cancelled',
+          'expired',
+        ],
+      );
+      assert.equal(filterComponent.properties.state.rest.form.options.placeholder, undefined);
 
       const listJson = await app.bean.openapi.generateJsonOfClass(DtoOrderSelectResItem);
       const listComponent = findComponent(listJson, properties => properties?._operationsRow);

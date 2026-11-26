@@ -4910,11 +4910,21 @@ export interface components {
           priceCents: number;
           /** @description Available */
           available: number;
-          skuAvailables: components['schemas']['commerce-catalog.dto.productPublicSku'][];
+          skuAvailables: components['schemas']['commerce-catalog.dto.productPublicDetailSku'][];
           /** @description Product description (HTML) */
           descriptionHtml?: string | undefined;
         }
       | undefined;
+    'commerce-catalog.dto.productPublicDetailSku': {
+      id: number | string;
+      /** @description SKU code */
+      code: string;
+      /** @description Price (cents) */
+      priceCents: number;
+      /** @description Available */
+      available: number;
+      specificationValues: string[];
+    };
     /** @description Product details */
     'commerce-catalog.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_a2f92cabb46b0630848b50414c0d4c60efb47a57':
       | {
@@ -4969,6 +4979,29 @@ export interface components {
             /** @description Product description (Markdown) */
             descriptionMarkdown?: string | undefined;
           };
+          skuMatrix: {
+            revision: string;
+            configured: boolean;
+            dimensions: {
+              key: string;
+              label: string;
+              values: {
+                key: string;
+                label: string;
+              }[];
+            }[];
+            items: {
+              code: string;
+              priceCents: number;
+              /** @enum {string} */
+              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+              key?: string | undefined;
+              id: string | number;
+              onHand: number;
+              reserved: number;
+              available: number;
+            }[];
+          };
         }
       | undefined;
     /** @description Update product */
@@ -4995,6 +5028,60 @@ export interface components {
         /** @description Product description (Markdown) */
         descriptionMarkdown?: string | undefined;
       };
+      skuMatrix?:
+        | {
+            revision: string;
+            configured: boolean;
+            dimensions: {
+              key: string;
+              label: string;
+              values: {
+                key: string;
+                label: string;
+              }[];
+            }[];
+            items: {
+              code: string;
+              priceCents: number;
+              /** @enum {string} */
+              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+              key?: string | undefined;
+              id: string | number;
+              onHand: number;
+              reserved: number;
+              available: number;
+            }[];
+          }
+        | undefined;
+      /** @description SKU matrix */
+      skuMatrixForm?:
+        | {
+            revision: string;
+            dimensions: {
+              key: string;
+              label: string;
+              values: {
+                key: string;
+                label: string;
+              }[];
+            }[];
+            items: {
+              code: string;
+              priceCents: number;
+              /** @enum {string} */
+              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+              key: string;
+              id?: string | number | undefined;
+              stock?:
+                | {
+                    expectedOnHand: number;
+                    targetOnHand: number;
+                  }
+                | undefined;
+            }[];
+            removedSkuIds?: (string | number)[] | undefined;
+          }
+        | undefined;
     };
     'commerce-catalog.dto.skuCreate': {
       /** @description SKU code */
@@ -9323,7 +9410,18 @@ export interface operations {
     parameters: {
       query?: {
         createdAt?: string | undefined;
-        state?: string | undefined;
+        state?:
+          | 'awaiting_payment'
+          | 'paid'
+          | 'refund_requested'
+          | 'refund_approved'
+          | 'refund_rejected'
+          | 'shipped'
+          | 'refunded'
+          | 'cancelled'
+          | 'expired'
+          | null
+          | undefined;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceOrderSelectQueryPredicate_970617f292d62839b07db728c1c90b8c567a9fe4'];
         orders?:
