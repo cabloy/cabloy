@@ -6,6 +6,7 @@ export default {
   AddToCart: 'Add to cart',
   Cart: 'Cart',
   AvailableCount: '%d available',
+  DefaultVariant: 'Standard',
   MatrixUnconfigured: 'This product does not have a SKU matrix yet.',
   MatrixConfigure: 'Configure SKU matrix',
   MatrixDiscard: 'Discard matrix changes',

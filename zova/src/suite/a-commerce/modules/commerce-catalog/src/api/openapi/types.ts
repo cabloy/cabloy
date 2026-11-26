@@ -4910,11 +4910,21 @@ export interface components {
           priceCents: number;
           /** @description Available */
           available: number;
-          skuAvailables: components['schemas']['commerce-catalog.dto.productPublicSku'][];
+          skuAvailables: components['schemas']['commerce-catalog.dto.productPublicDetailSku'][];
           /** @description Product description (HTML) */
           descriptionHtml?: string | undefined;
         }
       | undefined;
+    'commerce-catalog.dto.productPublicDetailSku': {
+      id: number | string;
+      /** @description SKU code */
+      code: string;
+      /** @description Price (cents) */
+      priceCents: number;
+      /** @description Available */
+      available: number;
+      specificationValues: string[];
+    };
     /** @description Product details */
     'commerce-catalog.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_a2f92cabb46b0630848b50414c0d4c60efb47a57':
       | {

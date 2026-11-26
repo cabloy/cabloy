@@ -22,13 +22,6 @@ export class MetaVersion extends BeanBase implements IMetaVersionSeed {
     const products = [
       {
         categoryId: electronics.id,
-        title: 'Wireless Headphones',
-        description: 'Comfortable wireless headphones with clear sound.',
-        dimensions: [{ key: 'color', label: 'Color', values: [{ key: 'black', label: 'Black' }] }],
-        variants: [{ values: { color: 'black' }, code: 'HPH-BLK', priceCents: 7999, onHand: 24 }],
-      },
-      {
-        categoryId: electronics.id,
         title: 'Mechanical Keyboard',
         description: 'A compact mechanical keyboard for daily work.',
         dimensions: [
@@ -75,6 +68,13 @@ export class MetaVersion extends BeanBase implements IMetaVersionSeed {
             onHand: 6,
           },
         ],
+      },
+      {
+        categoryId: electronics.id,
+        title: 'Wireless Headphones',
+        description: 'Comfortable wireless headphones with clear sound.',
+        dimensions: [{ key: 'color', label: 'Color', values: [{ key: 'black', label: 'Black' }] }],
+        variants: [{ values: { color: 'black' }, code: 'HPH-BLK', priceCents: 7999, onHand: 24 }],
       },
       {
         categoryId: homeKitchen.id,

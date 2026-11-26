@@ -6,6 +6,7 @@ export default {
   AddToCart: '加入购物车',
   Cart: '购物车',
   AvailableCount: '库存 %d 件',
+  DefaultVariant: '标准款',
   MatrixUnconfigured: '此商品尚未配置 SKU 矩阵。',
   MatrixConfigure: '配置 SKU 矩阵',
   MatrixDiscard: '放弃矩阵更改',

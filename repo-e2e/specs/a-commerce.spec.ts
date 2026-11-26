@@ -627,7 +627,7 @@ test(
 test(
   'Commerce catalogue: public sellable inventory renders after hydration',
   { tag: ['@web', '@flow'] },
-  async ({ page }) => {
+  async ({ page, request }) => {
     const pageErrors = collectPageErrors(page);
     const response = await page.goto('/commerce', { waitUntil: 'load' });
     expect(response?.ok()).toBeTruthy();
@@ -638,7 +638,28 @@ test(
     await page.getByRole('link', { name: 'Wireless Headphones' }).click();
     await expect(page).toHaveURL(/\/commerce\/product\/\d+(?:\/|$)/);
     await expect(page.getByRole('heading', { name: 'Wireless Headphones' })).toBeVisible();
-    await expect(page.getByText('HPH-BLK')).toBeVisible();
+    await expect(page.getByText('Black', { exact: true })).toBeVisible();
+    await expect(page.getByText('HPH-BLK', { exact: true })).toHaveCount(0);
+
+    await page.goBack();
+    const keyboardLink = page.getByRole('link', { name: 'Mechanical Keyboard' });
+    const keyboardPath = await keyboardLink.getAttribute('href');
+    const keyboardResponse = await request.get(keyboardPath!);
+    expect(keyboardResponse.ok()).toBeTruthy();
+    expect(await keyboardResponse.text()).toContain('>US / RGB<');
+    await keyboardLink.click();
+    await expect(page.getByRole('heading', { name: 'Mechanical Keyboard' })).toBeVisible();
+    for (const label of ['US / None', 'US / RGB', 'UK / None', 'UK / RGB']) {
+      await expect(page.getByText(label, { exact: true })).toBeVisible();
+    }
+    for (const code of ['MKB-US', 'MKB-US-RGB', 'MKB-UK', 'MKB-UK-RGB']) {
+      await expect(page.getByText(code, { exact: true })).toHaveCount(0);
+    }
+
+    await page.goBack();
+    await page.getByRole('link', { name: 'Pour-Over Coffee Set' }).click();
+    await expect(page.getByText('Standard', { exact: true })).toBeVisible();
+    await expect(page.getByText('COF-SET-01', { exact: true })).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   },
 );
@@ -678,7 +699,7 @@ test(
     await productLink.click();
     await expect(page).toHaveURL(/\/commerce\/zh-cn\/product\/\d+(?:\/|$)/);
     await expect(page.getByRole('heading', { name: 'Wireless Headphones' })).toBeVisible();
-    await expect(page.getByText('HPH-BLK')).toBeVisible();
+    await expect(page.getByText('Black', { exact: true })).toBeVisible();
     await expect(page.getByText('库存 24 件')).toBeVisible();
     await expect(page.getByText('购物车', { exact: true })).toHaveCount(1);
     await expect(page.locator('main').getByText('购物车', { exact: true })).toHaveCount(0);
@@ -704,7 +725,7 @@ test(
     expect(documentResponse?.ok()).toBeTruthy();
     await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
     await expect(page).toHaveURL(productPath);
-    await expect(page.getByRole('heading', { name: 'Wireless Headphones' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mechanical Keyboard' })).toBeVisible();
 
     const cartMenu = page.getByText('Cart', { exact: true });
     await expect(cartMenu).toHaveCount(1);
@@ -736,7 +757,11 @@ test(
       await page.goto('/commerce/product/1', { waitUntil: 'load' });
       await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
 
-      const addToCart = page.getByRole('button', { name: 'Add to cart', exact: true });
+      const variant = page.getByRole('article').getByText('US / RGB', { exact: true });
+      await expect(variant).toBeVisible();
+      const addToCart = variant
+        .locator('..')
+        .getByRole('button', { name: 'Add to cart', exact: true });
       const badge = page.getByTestId('commerce-cart-quantity');
       await expect(badge).toHaveCount(0);
       await addToCart.click();

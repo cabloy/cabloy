@@ -26,7 +26,7 @@ export interface IModelOptionsProduct extends IDecoratorModelOptions<EntityProdu
       'commerce-catalog:sku',
       'productId',
       {
-        columns: ['id', 'code', 'productId', 'priceCents'],
+        columns: ['id', 'code', 'productId', 'priceCents', 'attributes'],
         joins: [
           [
             'innerJoin',

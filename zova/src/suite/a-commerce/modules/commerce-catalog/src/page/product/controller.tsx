@@ -63,7 +63,11 @@ export class ControllerPageProduct extends BeanControllerPageBase {
                 <div class="mt-4 space-y-3">
                   {query.data.skuAvailables.map(sku => (
                     <div class="flex items-center justify-between rounded border border-base-300 p-3">
-                      <span>{sku.code}</span>
+                      <span>
+                        {sku.specificationValues.length
+                          ? sku.specificationValues.join(' / ')
+                          : this.scope.locale.DefaultVariant()}
+                      </span>
                       <span>${(sku.priceCents / 100).toFixed(2)}</span>
                       <span class="badge badge-success">
                         {this.scope.locale.AvailableCount(sku.available)}

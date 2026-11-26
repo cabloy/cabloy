@@ -182,7 +182,7 @@ export interface IModelOptionsProduct {
 productContent: IModelRelationHasOne<'commerce-catalog:productContent', 'productId', false, 'id'|'productId'|'descriptionMarkdown'|'descriptionHtml'>;
 productContentForm: IModelRelationHasOne<'commerce-catalog:productContent', 'productId', false, 'id'|'productId'|'descriptionMarkdown'>;
 skus: IModelRelationHasMany<'commerce-catalog:sku', 'productId', false, '*', undefined, undefined, undefined>;
-skuAvailables: IModelRelationHasMany<'commerce-catalog:sku', 'productId', false, 'id'|'code'|'productId'|'priceCents', ['commerce-trade:stockBalance'], undefined, undefined>;
+skuAvailables: IModelRelationHasMany<'commerce-catalog:sku', 'productId', false, 'id'|'code'|'productId'|'priceCents'|'attributes', ['commerce-trade:stockBalance'], undefined, undefined>;
         };
       }
 export interface IModelOptionsProductContent {
@@ -369,6 +369,7 @@ export * from '../dto/productContentView.tsx';
 export * from '../dto/productCreate.tsx';
 export * from '../dto/productPublic.tsx';
 export * from '../dto/productPublicDetail.tsx';
+export * from '../dto/productPublicDetailSku.tsx';
 export * from '../dto/productPublicSelectReq.tsx';
 export * from '../dto/productPublicSelectRes.tsx';
 export * from '../dto/productPublicSku.tsx';
@@ -395,6 +396,7 @@ import type { IDtoOptionsProductContentView } from '../dto/productContentView.ts
 import type { IDtoOptionsProductCreate } from '../dto/productCreate.tsx';
 import type { IDtoOptionsProductPublic } from '../dto/productPublic.tsx';
 import type { IDtoOptionsProductPublicDetail } from '../dto/productPublicDetail.tsx';
+import type { IDtoOptionsProductPublicDetailSku } from '../dto/productPublicDetailSku.tsx';
 import type { IDtoOptionsProductPublicSelectReq } from '../dto/productPublicSelectReq.tsx';
 import type { IDtoOptionsProductPublicSelectRes } from '../dto/productPublicSelectRes.tsx';
 import type { IDtoOptionsProductPublicSku } from '../dto/productPublicSku.tsx';
@@ -425,6 +427,7 @@ declare module 'vona-module-a-web' {
 'commerce-catalog:productCreate': IDtoOptionsProductCreate;
 'commerce-catalog:productPublic': IDtoOptionsProductPublic;
 'commerce-catalog:productPublicDetail': IDtoOptionsProductPublicDetail;
+'commerce-catalog:productPublicDetailSku': IDtoOptionsProductPublicDetailSku;
 'commerce-catalog:productPublicSelectReq': IDtoOptionsProductPublicSelectReq;
 'commerce-catalog:productPublicSelectRes': IDtoOptionsProductPublicSelectRes;
 'commerce-catalog:productPublicSku': IDtoOptionsProductPublicSku;
@@ -460,6 +463,7 @@ import type { DtoProductContentView } from '../dto/productContentView.tsx';
 import type { DtoProductCreate } from '../dto/productCreate.tsx';
 import type { DtoProductPublic } from '../dto/productPublic.tsx';
 import type { DtoProductPublicDetail } from '../dto/productPublicDetail.tsx';
+import type { DtoProductPublicDetailSku } from '../dto/productPublicDetailSku.tsx';
 import type { DtoProductPublicSelectReq } from '../dto/productPublicSelectReq.tsx';
 import type { DtoProductPublicSelectRes } from '../dto/productPublicSelectRes.tsx';
 import type { DtoProductPublicSku } from '../dto/productPublicSku.tsx';
@@ -519,6 +523,10 @@ declare module 'vona-module-commerce-catalog' {
 
     export interface IDtoOptionsProductPublicDetail {
       fields?: TypeEntityOptionsFields<DtoProductPublicDetail, IDtoOptionsProductPublicDetail[TypeSymbolKeyFieldsMore]>;
+    }
+
+    export interface IDtoOptionsProductPublicDetailSku {
+      fields?: TypeEntityOptionsFields<DtoProductPublicDetailSku, IDtoOptionsProductPublicDetailSku[TypeSymbolKeyFieldsMore]>;
     }
 
     export interface IDtoOptionsProductPublicSelectReq {

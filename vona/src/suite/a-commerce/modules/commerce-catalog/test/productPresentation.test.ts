@@ -268,6 +268,26 @@ describe('productPresentation.test.ts', () => {
       );
       assert.deepEqual(publicDetailComponent.properties.descriptionHtml.type, ['string', 'null']);
       assert.equal(publicDetailComponent.properties.descriptionMarkdown, undefined);
+      assert.equal(
+        publicProductComponent.properties.skuAvailables.items.$ref,
+        '#/components/schemas/commerce-catalog.dto.productPublicSku',
+      );
+      assert.equal(
+        publicDetailComponent.properties.skuAvailables.items.$ref,
+        '#/components/schemas/commerce-catalog.dto.productPublicDetailSku',
+      );
+      const listSku = findComponent(
+        publicProductJson,
+        properties => properties?.code && properties?.available,
+      );
+      const detailSku = findComponent(
+        publicDetailJson,
+        properties => properties?.specificationValues,
+      );
+      assert.equal(listSku.properties.specificationValues, undefined);
+      assert.ok(detailSku.required.includes('specificationValues'));
+      assert.equal(detailSku.properties.specificationValues.type, 'array');
+      assert.equal(detailSku.properties.specificationValues.items.type, 'string');
 
       for (const component of [
         createComponent,

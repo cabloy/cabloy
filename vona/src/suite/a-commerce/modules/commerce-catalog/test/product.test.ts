@@ -258,6 +258,10 @@ describe('product.test.ts', { concurrency: false }, () => {
           code: `__ProductRelationsActive-${suffix}__`,
           productId: product.id,
           priceCents: 100,
+          attributes: [
+            { name: 'Size', value: 'Large' },
+            { name: 'Color', value: 'Blue' },
+          ],
           lifecycle: 'active',
         });
         fixture.skuIds.push(activeAvailable.id as number);
@@ -309,6 +313,24 @@ describe('product.test.ts', { concurrency: false }, () => {
           itemOther.skuAvailables.map(sku => String(sku.id)),
           [String(otherAvailable.id)],
         );
+        const detail = await scopeCatalog.service.product.viewPublic(product.id);
+        assert.deepEqual(detail?.skuAvailables, [
+          {
+            id: activeAvailable.id,
+            code: activeAvailable.code,
+            priceCents: 100,
+            available: 1,
+            specificationValues: ['Large', 'Blue'],
+          },
+        ]);
+        const detailOther = await scopeCatalog.service.product.viewPublic(productOther.id);
+        assert.deepEqual(detailOther?.skuAvailables[0].specificationValues, []);
+
+        await scopeCatalog.model.sku.updateById(activeAvailable.id, {
+          attributes: [{ name: 'Size', value: 'Medium' }],
+        });
+        const updatedDetail = await scopeCatalog.service.product.viewPublic(product.id);
+        assert.deepEqual(updatedDetail?.skuAvailables[0].specificationValues, ['Medium']);
       } finally {
         await cleanupFixture(fixture);
       }

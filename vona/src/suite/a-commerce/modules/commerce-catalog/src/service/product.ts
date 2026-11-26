@@ -115,9 +115,19 @@ export class ServiceProduct extends BeanBase {
     );
     const publicProduct = this._toPublicProduct(product, balancesBySkuId);
     if (!publicProduct) return undefined;
+    const valuesBySkuId = new Map(
+      product.skuAvailables.map(sku => [
+        String(sku.id),
+        sku.attributes?.map(attribute => attribute.value),
+      ]),
+    );
     return {
       ...publicProduct,
       descriptionHtml: product.productContent?.descriptionHtml,
+      skuAvailables: publicProduct.skuAvailables.map(sku => ({
+        ...sku,
+        specificationValues: valuesBySkuId.get(String(sku.id)) ?? [],
+      })),
     };
   }
 
