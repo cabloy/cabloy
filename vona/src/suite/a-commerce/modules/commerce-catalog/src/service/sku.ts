@@ -41,8 +41,8 @@ export class ServiceSku extends BeanBase {
   @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
   @Core.retryable(serializationRetryOptions)
   async create(sku: DtoSkuCreate): Promise<EntitySku> {
-    await this._ensureProductExists(sku.productId);
-    await this._ensureCodeAvailable(sku.code);
+    await this._lockUnconfiguredProduct(sku.productId);
+    await this.ensureCodeAvailable(sku.code);
     return await this.scope.model.sku.insert(sku);
   }
 
@@ -84,37 +84,54 @@ export class ServiceSku extends BeanBase {
   @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
   @Core.retryable(serializationRetryOptions)
   async update(id: TableIdentity, sku: DtoSkuUpdate) {
-    if (sku.lifecycle !== undefined) {
-      const currentSku = await this.scope.model.sku.getByIdForUpdate(id);
-      if (!currentSku) {
-        this.app.throw(404, 'SKU not found');
-      }
-      if (
-        sku.lifecycle !== currentSku.lifecycle &&
-        !allowedLifecycleTransitions[currentSku.lifecycle].includes(sku.lifecycle)
-      ) {
-        this.app.throw(
-          409,
-          `cannot transition SKU lifecycle from ${currentSku.lifecycle} to ${sku.lifecycle}`,
-        );
-      }
-    }
-    if (sku.productId !== undefined) await this._ensureProductExists(sku.productId);
-    if (sku.code) await this._ensureCodeAvailable(sku.code, id);
+    const currentSku = await this._lockStandaloneSku(id, sku.productId);
+    if (!currentSku) this.app.throw(404, 'SKU not found');
+    if (sku.lifecycle !== undefined) this.assertLifecycle(currentSku, sku.lifecycle);
+    if (sku.code) await this.ensureCodeAvailable(sku.code, id);
     return await this.scope.model.sku.updateById(id, sku);
   }
 
+  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
+  @Core.retryable(serializationRetryOptions)
   async delete(id: TableIdentity) {
-    return await this.scope.model.sku.deleteById(id);
+    if (await this._lockStandaloneSku(id)) await this.scope.model.sku.deleteById(id);
   }
 
-  private async _ensureProductExists(productId: TableIdentity) {
-    if (!(await this.scope.model.product.getById(productId))) {
-      this.app.throw(404, 'SKU product not found');
+  private async _lockStandaloneSku(id: TableIdentity, targetProductId?: TableIdentity) {
+    const current = await this.scope.model.sku.getById(id, {
+      disableCacheEntity: true,
+      disableCacheQuery: true,
+    });
+    if (!current) return;
+    const products = new Set([
+      String(current.productId),
+      String(targetProductId ?? current.productId),
+    ]);
+    for (const id of [...products].toSorted()) await this._lockUnconfiguredProduct(id);
+    const locked = await this.scope.model.sku.getByIdForUpdate(id);
+    if (locked && String(locked.productId) !== String(current.productId)) {
+      this.app.throw(409, 'SKU product changed; reload before saving');
+    }
+    return locked;
+  }
+
+  private async _lockUnconfiguredProduct(productId: TableIdentity) {
+    const product = await this.scope.model.product.getByIdForUpdate(productId);
+    if (!product) this.app.throw(404, 'SKU product not found');
+    if (product.skuMatrixDimensions != null)
+      this.app.throw(409, 'Manage SKUs in the product matrix');
+  }
+
+  assertLifecycle(sku: EntitySku, lifecycle: EntitySku['lifecycle']) {
+    if (
+      lifecycle !== sku.lifecycle &&
+      !allowedLifecycleTransitions[sku.lifecycle].includes(lifecycle)
+    ) {
+      this.app.throw(409, `cannot transition SKU lifecycle from ${sku.lifecycle} to ${lifecycle}`);
     }
   }
 
-  private async _ensureCodeAvailable(code: string, excludedId?: TableIdentity) {
+  async ensureCodeAvailable(code: string, excludedId?: TableIdentity) {
     const sku = await this.scope.model.sku.get(
       { code, ...(excludedId === undefined ? {} : { id: { _notEq_: excludedId } }) },
       { disableCacheEntity: true, disableCacheQuery: true },

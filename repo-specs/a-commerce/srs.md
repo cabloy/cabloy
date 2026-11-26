@@ -101,6 +101,9 @@ State names in this section are canonical. A later implementation may use intege
 - **SRS-CAT-01**: Checkout accepts only an `active` SKU with sufficient available stock. Traceability: `PRD-INV-01`, `WBS-40-03`.
 - **SRS-CAT-02**: Catalogue display is advisory; checkout reruns publication, tenant, price, and availability validation. Traceability: `PRD-CAT-02`, `PRD-ORD-02`, `WBS-40-03`, `WBS-80-01`.
 
+- **SRS-CAT-03**: Product Admin Update optionally accepts a full matrix: stable dimension/value IDs, at most 4 dimensions, 25 values per dimension, 100 combinations, and exactly one SKU per generated combination (one default combination without dimensions). Omission leaves the matrix unchanged. The server preserves IDs for retained combinations, enforces tenant-scoped code uniqueness and lifecycle rules, and rejects stale matrix revisions. First configuration explicitly maps or removes existing SKUs. Independent SKU writes are restricted to unconfigured Products. Traceability: `PRD-CAT-04`, `WBS-80-07`.
+- **SRS-CAT-04**: Product, variants, and stock changes commit together. Only an explicit on-hand edit submits an expected value and a target; the server checks the locked current value and adjusts by the difference with an audit entry. Reserved and available are read-only. Removing a live SKU with active reservations is rejected; otherwise removal clears cart entries, zeroes remaining stock through an audited adjustment, and preserves order snapshots and original stock records for refunds. A refund to a removed SKU never restores sellability. Traceability: `PRD-CAT-04`, `WBS-80-07`.
+
 ### Stock reservation
 
 | State      | Meaning                                             | Allowed next states    |

@@ -10,10 +10,12 @@ interface IFixture {
   categoryId?: TableIdentity;
   productId?: TableIdentity;
   skuId?: TableIdentity;
+  replacementSkuId?: TableIdentity;
   addressId?: TableIdentity;
   cartId?: TableIdentity;
   orderId?: TableIdentity;
   paymentAttemptId?: TableIdentity;
+  paymentSessionId?: TableIdentity;
   couponTemplateId?: TableIdentity;
   couponGrantId?: TableIdentity;
   userId?: TableIdentity;
@@ -40,6 +42,12 @@ async function cleanup(fixture: IFixture) {
     await payment.model.paymentAudit.delete({ paymentAttemptId: fixture.paymentAttemptId });
     await payment.model.paymentAttempt.delete({ id: fixture.paymentAttemptId });
   }
+  if (fixture.paymentSessionId !== undefined) {
+    await app.scope('a-pay').model.paymentSession.delete({ id: fixture.paymentSessionId });
+  }
+  for (const skuId of [fixture.skuId, fixture.replacementSkuId]) {
+    if (skuId !== undefined) await trade.model.stockAudit.delete({ skuId });
+  }
   if (fixture.orderId !== undefined) {
     await trade.model.orderAudit.delete({ orderId: fixture.orderId });
     const lines = await trade.model.orderLine.select({ where: { orderId: fixture.orderId } });
@@ -60,11 +68,11 @@ async function cleanup(fixture: IFixture) {
   if (fixture.couponTemplateId !== undefined) {
     await promotion.model.couponTemplate.delete({ id: fixture.couponTemplateId });
   }
-  if (fixture.skuId !== undefined) {
-    await trade.model.stockAudit.delete({ skuId: fixture.skuId });
-    await trade.model.stockReservation.delete({ skuId: fixture.skuId });
-    await trade.model.stockBalance.delete({ skuId: fixture.skuId });
-    await catalog.model.sku.delete({ id: fixture.skuId });
+  for (const skuId of [fixture.skuId, fixture.replacementSkuId]) {
+    if (skuId === undefined) continue;
+    await trade.model.stockReservation.delete({ skuId });
+    await trade.model.stockBalance.delete({ skuId });
+    await catalog.model.sku.delete({ id: skuId });
   }
   if (fixture.productId !== undefined)
     await catalog.model.product.delete({ id: fixture.productId });
@@ -254,7 +262,7 @@ describe('orderSnapshot.test.ts', { concurrency: false }, () => {
     });
   });
 
-  it('keeps immutable purchase facts in the refunded customer order view', async () => {
+  it('keeps the order snapshot and refunds to the original balance after a matrix SKU is removed', async () => {
     await app.bean.executor.mockCtx(async () => {
       const fixture: IFixture = {};
       const suffix = randomUUID().slice(0, 12);
@@ -266,6 +274,9 @@ describe('orderSnapshot.test.ts', { concurrency: false }, () => {
         skuCode: `refund-snapshot-sku-${suffix}`,
         attributes: [{ name: 'Color', value: 'Black' }],
       };
+      const catalog = app.scope('commerce-catalog');
+      const trade = app.scope('commerce-trade');
+      const colorKey = JSON.stringify([['color', 'black']]);
       try {
         await app.bean.passport.signinMock();
         fixture.categoryId = await app.bean.executor.performAction(
@@ -280,21 +291,34 @@ describe('orderSnapshot.test.ts', { concurrency: false }, () => {
             body: { categoryId: fixture.categoryId, title: original.productTitle, published: true },
           },
         );
-        fixture.skuId = (
-          await app.scope('commerce-catalog').model.sku.insert({
-            productId: fixture.productId,
-            code: original.skuCode,
-            priceCents: 1299,
-            attributes: original.attributes,
-            lifecycle: 'active',
-          })
-        ).id as number;
-        await app.scope('commerce-trade').service.stockBalance.adjustStock({
-          skuId: fixture.skuId,
-          delta: 1,
-          reason: 'refund snapshot fixture',
-          correlationId: `refund-snapshot-stock-${suffix}`,
+        const initial = await catalog.service.product.view(fixture.productId!);
+        assert.ok(initial);
+        const dimensions = [
+          { key: 'color', label: 'Color', values: [{ key: 'black', label: 'Black' }] },
+        ];
+        await catalog.service.product.update(fixture.productId!, {
+          skuMatrixForm: {
+            revision: initial.skuMatrix.revision,
+            dimensions,
+            items: [
+              {
+                key: colorKey,
+                code: original.skuCode,
+                priceCents: 1499,
+                lifecycle: 'active',
+                stock: { expectedOnHand: 0, targetOnHand: 2 },
+              },
+            ],
+          },
         });
+        const sku = await catalog.model.sku.get({
+          productId: fixture.productId!,
+          code: original.skuCode,
+        });
+        assert.ok(sku);
+        fixture.skuId = sku.id;
+        const originalBalance = await trade.model.stockBalance.get({ skuId: sku.id });
+        assert.ok(originalBalance);
         await app.bean.passport.signout();
 
         const customerName = `refund-snapshot-customer-${suffix}`;
@@ -349,30 +373,88 @@ describe('orderSnapshot.test.ts', { concurrency: false }, () => {
         const addressId = fixture.addressId;
         assert.ok(productId !== undefined);
         assert.ok(addressId !== undefined);
-        const checkout = await app.scope('commerce-trade').service.order.checkout({
+        assert.equal((await trade.service.cart.current()).items[0].priceCents, 1499);
+        await app.bean.passport.signout();
+        await app.bean.passport.signinMock();
+        const configured = await catalog.service.product.view(productId);
+        assert.ok(configured);
+        await catalog.service.product.update(productId, {
+          skuMatrixForm: {
+            revision: configured.skuMatrix.revision,
+            dimensions,
+            items: [
+              {
+                key: colorKey,
+                id: sku.id,
+                code: original.skuCode,
+                priceCents: 1299,
+                lifecycle: 'active',
+              },
+            ],
+          },
+        });
+        await app.bean.passport.signout();
+        await app.bean.passport.signinMock(customerName as any);
+
+        const checkout = await trade.service.order.checkout({
           addressId,
           couponGrantId: fixture.couponGrantId,
           correlationId: `refund-snapshot-checkout-${suffix}`,
         });
-        fixture.orderId = checkout.orderId as number;
-        fixture.paymentAttemptId = checkout.paymentAttemptId as number;
-        await app
-          .scope('commerce-trade')
-          .service.order.applyPaymentOutcome(fixture.paymentAttemptId, {
-            outcome: 'succeeded',
-            idempotencyKey: `refund-snapshot-payment-${suffix}`,
-          });
+        fixture.orderId = checkout.orderId;
+        fixture.paymentAttemptId = checkout.paymentAttemptId;
+        fixture.paymentSessionId = checkout.paymentSessionId;
+        assert.equal(checkout.payableTotalCents, 799);
+        const reservation = await trade.model.stockReservation.get({ skuId: sku.id });
+        assert.ok(reservation);
+        assert.equal(reservation.state, 'reserved');
+        assert.equal(reservation.stockBalanceId, originalBalance.id);
+        await trade.service.order.applyPaymentOutcome(checkout.paymentAttemptId, {
+          outcome: 'succeeded',
+          idempotencyKey: `refund-snapshot-payment-${suffix}`,
+        });
+        assert.equal(
+          (await trade.model.stockReservation.getById(reservation.id))?.state,
+          'consumed',
+        );
 
-        await app.scope('commerce-catalog').model.product.updateById(productId, {
+        // A resting cart line for the former SKU must be cleared without touching the order line.
+        await trade.service.cart.addItem({ skuId: sku.id, quantity: 1 });
+        const restingItem = await trade.model.cartItem.get({ cartId: cart.id, skuId: sku.id });
+        assert.ok(restingItem);
+        await app.bean.passport.signout();
+        await app.bean.passport.signinMock();
+        const beforeRemoval = await catalog.service.product.view(productId);
+        assert.ok(beforeRemoval);
+        const replacementCode = `${original.skuCode}-replacement`;
+        await catalog.service.product.update(productId, {
           title: 'Changed refund product title',
-          published: false,
+          skuMatrixForm: {
+            revision: beforeRemoval.skuMatrix.revision,
+            dimensions: [
+              { key: 'color', label: 'Color', values: [{ key: 'blue', label: 'Blue' }] },
+            ],
+            items: [
+              {
+                key: JSON.stringify([['color', 'blue']]),
+                code: replacementCode,
+                priceCents: 9999,
+                lifecycle: 'active',
+              },
+            ],
+            removedSkuIds: [sku.id],
+          },
         });
-        await app.scope('commerce-catalog').model.sku.updateById(fixture.skuId, {
-          code: 'changed-refund-sku-code',
-          priceCents: 9999,
-          attributes: [{ name: 'Color', value: 'Blue' }],
-          lifecycle: 'inactive',
-        });
+        const replacement = await catalog.model.sku.get({ productId, code: replacementCode });
+        assert.ok(replacement);
+        fixture.replacementSkuId = replacement.id;
+        assert.notEqual(replacement.id, sku.id);
+        assert.equal(await catalog.model.sku.getById(sku.id, { disableDeleted: true }), undefined);
+        assert.equal(await trade.model.cartItem.getById(restingItem.id), undefined);
+        assert.equal((await trade.model.stockBalance.getById(originalBalance.id))?.onHand, 0);
+        assert.equal(await catalog.service.product.viewPublic(productId), undefined);
+        await app.bean.passport.signout();
+        await app.bean.passport.signinMock(customerName as any);
         await app.scope('commerce-member').model.address.updateById(addressId, {
           city: 'Oakland',
           addressLine1: 'Changed refund address',
@@ -429,27 +511,30 @@ describe('orderSnapshot.test.ts', { concurrency: false }, () => {
             lineTotalCents: 1299,
           },
         );
-        const liveProduct = await app.scope('commerce-catalog').model.product.getById(productId);
-        const liveSku = await app.scope('commerce-catalog').model.sku.getById(fixture.skuId);
+        const restored = await trade.model.stockReservation.getById(reservation.id);
+        assert.equal(restored?.state, 'restored');
+        assert.equal(restored?.stockBalanceId, originalBalance.id);
+        const balance = await trade.model.stockBalance.getById(originalBalance.id);
+        assert.deepEqual([balance?.skuId, balance?.onHand, balance?.reserved], [sku.id, 1, 0]);
+        const restoreAudit = await trade.model.stockAudit.get({
+          stockReservationId: reservation.id,
+          operation: 'restore',
+        });
+        assert.equal(restoreAudit?.stockBalanceId, originalBalance.id);
+        assert.equal(restoreAudit?.delta, 1);
+        assert.equal(await catalog.model.sku.getById(sku.id, { disableDeleted: true }), undefined);
+        assert.equal(await trade.model.stockBalance.get({ skuId: replacement.id }), undefined);
+        assert.equal(await catalog.service.product.viewPublic(productId), undefined);
+        await assert.rejects(() => trade.service.cart.addItem({ skuId: sku.id, quantity: 1 }), {
+          code: 404,
+        });
         const liveAddress = await app.scope('commerce-member').model.address.getById(addressId);
         const liveCoupon = await app
           .scope('commerce-promotion')
           .model.couponTemplate.getById(fixture.couponTemplateId);
         assert.deepEqual(
-          [
-            liveProduct?.title,
-            liveSku?.code,
-            liveSku?.priceCents,
-            liveAddress?.city,
-            liveCoupon?.name,
-          ],
-          [
-            'Changed refund product title',
-            'changed-refund-sku-code',
-            9999,
-            'Oakland',
-            'Changed refund coupon',
-          ],
+          [liveAddress?.city, liveCoupon?.name],
+          ['Oakland', 'Changed refund coupon'],
         );
       } finally {
         await cleanup(fixture);

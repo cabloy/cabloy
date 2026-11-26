@@ -19,6 +19,8 @@ import type { ModelProduct } from '../model/product.ts';
 
 import { productPublicQuery } from '../dto/productPublicSelectReq.tsx';
 
+const uncached = { disableCacheEntity: true, disableCacheQuery: true };
+
 const serializationRetryOptions = {
   retries: 6,
   factor: 2,
@@ -27,6 +29,7 @@ const serializationRetryOptions = {
   randomize: true,
   errorCodes: [
     '40001',
+    '40P01',
     'ER_LOCK_DEADLOCK',
     'ER_LOCK_WAIT_TIMEOUT',
     'SQLITE_BUSY',
@@ -85,12 +88,16 @@ export class ServiceProduct extends BeanBase {
   }
 
   async view(id: TableIdentity): Promise<DtoProductView | undefined> {
-    return await this.scope.model.product.getById(id, {
+    const product = await this.scope.model.product.getById(id, {
+      ...uncached,
       include: {
         category: true,
         productContentForm: { columns: ['id', 'productId', 'descriptionMarkdown'] },
       },
     });
+    if (!product) return;
+    const { skuMatrixDimensions: _dimensions, ...fields } = product;
+    return { ...fields, skuMatrix: await this.scope.service.skuMatrix.view(product) };
   }
 
   async viewPublic(id: TableIdentity): Promise<DtoProductPublicDetail | undefined> {
@@ -114,27 +121,32 @@ export class ServiceProduct extends BeanBase {
     };
   }
 
-  @Core.transaction()
+  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
   @Core.retryable(serializationRetryOptions)
-  async update(id: TableIdentity, product: DtoProductUpdate) {
+  async update(id: TableIdentity, product: Partial<DtoProductUpdate>) {
     const productForUpdate = await this.scope.model.product.getByIdForUpdate(id);
     if (!productForUpdate) {
       this.app.throw(404, 'Product not found');
     }
     if (product.categoryId !== undefined) await this._ensureCategoryExists(product.categoryId);
-    const { productContentForm, ...productFields } = product as DtoProductUpdate & {
+    const { productContentForm, skuMatrixForm, ...productFields } = product as DtoProductUpdate & {
       productContentForm?: { descriptionMarkdown?: string };
     };
-    await this.scope.model.product.updateById(id, productFields);
+    if (skuMatrixForm !== undefined)
+      await this.scope.service.skuMatrix.sync(productForUpdate, skuMatrixForm);
+    if (Object.keys(productFields).length > 0)
+      await this.scope.model.product.updateById(id, productFields);
     if (productContentForm !== undefined) {
       await this._updateProductContent(id, productContentForm.descriptionMarkdown);
     }
   }
 
-  @Core.transaction()
+  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
+  @Core.retryable(serializationRetryOptions)
   async delete(id: TableIdentity) {
     const product = await this.scope.model.product.getByIdForUpdate(id);
     if (!product) return;
+    if (product.skuMatrixDimensions != null) await this.scope.service.skuMatrix.removeAll(id);
     await this.scope.model.productContent.delete({ productId: id });
     return await this.scope.model.product.deleteById(product.id);
   }

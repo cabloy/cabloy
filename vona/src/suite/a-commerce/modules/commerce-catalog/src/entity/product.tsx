@@ -5,7 +5,10 @@ import { $makeMetadata, $resourceName, Api, v } from 'vona-module-a-openapiutils
 import { Entity, EntityBase } from 'vona-module-a-orm';
 import { ZovaRender } from 'zova-rest-cabloy-basic-admin';
 
+import type { TypeSkuMatrixDimensions } from '../lib/productSkuMatrix.ts';
+
 import { $locale } from '../.metadata/locales.ts';
+import { skuMatrixDimensionsSchema } from '../lib/productSkuMatrix.ts';
 import { categoryPublicationItems } from './category.tsx';
 
 export interface IEntityOptionsProduct extends IDecoratorEntityOptions {}
@@ -65,4 +68,7 @@ export class EntityProduct extends EntityBase {
 
   @Api.field(v.title($locale('Description')), v.optional(), ZovaRender.order(4))
   description?: string;
+
+  @Api.field(skuMatrixDimensionsSchema.nullish())
+  skuMatrixDimensions?: TypeSkuMatrixDimensions | null;
 }

@@ -86,6 +86,27 @@ async function createOwnedCatalogue(browser: Browser, testInfo: TestInfo) {
   }
 }
 
+async function createOwnedDraftCatalogue(page: Page, testInfo: TestInfo) {
+  const token = (await page.context().cookies()).find(cookie => cookie.name === 'token')?.value;
+  if (!token) throw new Error('Commerce Admin fixture token unavailable');
+  const fixture = ownedFixture(testInfo);
+  fixture.adminToken = token;
+  const catalogue = await fixtureRequest(
+    page.request,
+    'post',
+    `${commerceFixturePath}/catalogue?draft=true`,
+    token,
+  );
+  fixture.categoryId = catalogue.categoryId;
+  expectTableIdentity(catalogue.categoryId);
+  expectTableIdentity(catalogue.productId);
+  return {
+    productId: catalogue.productId as number | string,
+    title: catalogue.title as string,
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+  };
+}
+
 async function dispatchOwnedOutcome(
   request: APIRequestContext,
   testInfo: TestInfo,
@@ -2156,53 +2177,171 @@ test(
 );
 
 test(
-  'ATP-SPC-02: SKU renders semantic Admin currency and lifecycle controls',
+  'ATP-MATRIX-01: Commerce Admin Product SKU matrix persists variants and audited stock',
+  { tag: ['@admin', '@flow', '@product', '@sku', '@stock'] },
+  async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
+    const pageErrors = collectPageErrors(page);
+    const consoleErrors = collectConsoleErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, '/commerce-admin/', 'admin', '123456', 'commerceAdmin');
+    const { productId, title, headers } = await createOwnedDraftCatalogue(page, testInfo);
+    const productPath = `/api/commerce/catalog/product/${productId}`;
+    const listPath = '/commerce-admin/rest/resource/commerce-catalog%3Aproduct';
+    const editUrl = new RegExp(`/commerce-catalog(?:%3A|:|%253A)product/${productId}/edit$`);
+    const matrix = page.getByTestId('commerce-variant-matrix');
+    const dimensions = matrix.getByTestId('matrix-dimension');
+    const rows = matrix.getByTestId('matrix-sku-row');
+    const rowFor = (color: string, size: string) =>
+      rows.filter({
+        has: page.getByRole('rowheader', { name: `${color} / ${size}`, exact: true }),
+      });
+    const stockedRow = rowFor('Red', 'Small');
+    const stock = stockedRow.getByTestId('matrix-sku-stock');
+    const readMatrix = async () => {
+      const response = await page.request.get(productPath, { headers });
+      expect(response.ok()).toBeTruthy();
+      return (await response.json()).data.skuMatrix as {
+        items: Array<{ id: number | string; code: string }>;
+      };
+    };
+    const openEdit = async () => {
+      const response = await page.goto(listPath, { waitUntil: 'load' });
+      expect(response?.ok()).toBeTruthy();
+      await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerceAdmin');
+      const productRow = page.getByRole('row').filter({ hasText: title });
+      await productRow.getByRole('button', { name: 'Edit', exact: true }).click();
+      await expect(page).toHaveURL(editUrl);
+      await expect(matrix).toBeVisible();
+    };
+    const save = async () => {
+      const saved = waitForApiResponse(page, 'PATCH', productPath);
+      await page.getByRole('button', { name: 'Submit', exact: true }).click();
+      const response = await saved;
+      expect(response.ok(), `Product update returned ${response.status()}`).toBeTruthy();
+      await expect(page).toHaveURL(listPath);
+    };
+
+    await openEdit();
+    const sidebar = page.locator('.drawer-side');
+    await expect(sidebar.locator('a').filter({ hasText: /^Product$/ })).toHaveCount(1);
+    await expect(sidebar.locator('a').filter({ hasText: /^SKU$/i })).toHaveCount(0);
+    await matrix.getByTestId('matrix-configure').click();
+    for (const [index, [name, first, second]] of [
+      ['Color', 'Red', 'Blue'],
+      ['Size', 'Small', 'Large'],
+    ].entries()) {
+      await matrix.getByTestId('matrix-add-dimension').click();
+      const dimension = dimensions.nth(index);
+      await dimension.getByTestId('matrix-dimension-label').fill(name);
+      const labels = dimension.getByTestId('matrix-value-label');
+      await labels.nth(0).fill(first);
+      await dimension.getByTestId('matrix-add-value').click();
+      await labels.nth(1).fill(second);
+    }
+
+    await expect(rows).toHaveCount(4);
+    for (const color of ['Red', 'Blue']) {
+      for (const size of ['Small', 'Large']) {
+        const code = rowFor(color, size).getByTestId('matrix-sku-code');
+        await expect(code).not.toHaveValue('');
+        await code.fill(`${title}-${color}-${size}`);
+      }
+    }
+    await stockedRow.getByTestId('matrix-sku-price').fill('1999');
+    await stockedRow.getByTestId('matrix-sku-lifecycle').selectOption('active');
+    await stock.fill('5');
+    await save();
+    await openEdit();
+    await expect(rows).toHaveCount(4);
+    await expect(stockedRow.getByTestId('matrix-sku-code')).toHaveValue(`${title}-Red-Small`);
+    await expect(stockedRow.getByTestId('matrix-sku-price')).toHaveValue('1999');
+    await expect(stockedRow.getByTestId('matrix-sku-lifecycle')).toHaveValue('active');
+    await expect(stock).toHaveValue('5');
+    const before = await readMatrix();
+    expect(before.items).toHaveLength(4);
+    const retained = before.items
+      .filter(item => item.code.endsWith('-Small'))
+      .map(({ id, code }) => ({ id, code }));
+    expect(retained).toHaveLength(2);
+    const stockedSku = retained.find(item => item.code === `${title}-Red-Small`);
+    if (!stockedSku) throw new Error('Saved Red / Small SKU is missing');
+    expectTableIdentity(stockedSku.id);
+
+    await stock.fill('9');
+    await save();
+    const auditPath = '/api/commerce/trade/stockAudit';
+    const auditsResponse = await page.request.get(auditPath, {
+      headers,
+      params: { skuId: String(stockedSku.id) },
+    });
+    expect(auditsResponse.ok()).toBeTruthy();
+    const audits = (await auditsResponse.json()).data.list as Array<{
+      id: number | string;
+      skuId: number | string;
+      operation: string;
+      delta: number;
+    }>;
+    expect(audits).toHaveLength(2);
+    const adjustment = audits.find(audit => audit.delta === 4);
+    if (!adjustment) throw new Error('Expected a +4 stock adjustment');
+    expect(adjustment).toMatchObject({ skuId: stockedSku.id, operation: 'adjust', delta: 4 });
+    const auditResponse = await page.request.get(`${auditPath}/${adjustment.id}`, { headers });
+    expect(auditResponse.ok()).toBeTruthy();
+    expect((await auditResponse.json()).data).toMatchObject({
+      priorOnHand: 5,
+      onHand: 9,
+      reason: 'Product SKU matrix update',
+      correlationId: expect.any(String),
+    });
+
+    await openEdit();
+    await expect(stock).toHaveValue('9');
+    // Remove only unstocked rows: the application intentionally retains any
+    // stock ledger for removed SKUs, while fixture cleanup owns live SKU IDs.
+    const largeValue = dimensions.nth(1).getByTestId('matrix-value').nth(1);
+    await expect(largeValue.getByTestId('matrix-value-label')).toHaveValue('Large');
+    await largeValue.getByTestId('matrix-remove-value').click();
+    const confirmations = matrix.getByTestId('matrix-confirm-removal');
+    await expect(confirmations).toHaveCount(2);
+    for (const color of ['Red', 'Blue']) {
+      await confirmations
+        .and(matrix.getByRole('checkbox', { name: new RegExp(`${title}-${color}-Large`) }))
+        .check();
+    }
+    await save();
+    await openEdit();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.filter({ hasText: 'Large' })).toHaveCount(0);
+    await expect(stock).toHaveValue('9');
+    const after = await readMatrix();
+    expect(after.items).toHaveLength(2);
+    expect(after.items).toEqual(
+      expect.arrayContaining(retained.map(item => expect.objectContaining(item))),
+    );
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  },
+);
+
+test(
+  'ATP-SPC-02: Direct SKU Resource and independent stock adjustment still work',
   { tag: ['@admin', '@flow', '@sku'] },
   async ({ browser }, testInfo) => {
     test.setTimeout(60_000);
-    const suffix = `${testInfo.workerIndex}-${testInfo.parallelIndex ?? testInfo.retry}-${Date.now()}`;
-    const categoryName = `E2E SKU Category ${suffix}`;
-    const productTitle = `E2E SKU Product ${suffix}`;
-    const skuCode = `E2E-SKU-${suffix}`;
     const stockActionPath = '/api/commerce/trade/stockBalance/adjustStock';
     const adminContext = await browser.newContext();
     const adminPage = await adminContext.newPage();
     const adminPageErrors = collectPageErrors(adminPage);
-    const skuCreatePath = '/commerce-admin/rest/resource/commerce-catalog%3Asku/create';
     const skuListPath = '/commerce-admin/rest/resource/commerce-catalog%3Asku';
-    const categoryActionPath = '/api/commerce/catalog/category';
-    const productActionPath = '/api/commerce/catalog/product';
     const skuActionPath = '/api/commerce/catalog/sku';
-    let categoryId: number | string | undefined;
-    let productId: number | string | undefined;
-    let skuId: number | string | undefined;
-    let headers: { Authorization: string } | undefined;
     try {
       await adminPage.setViewportSize({ width: 1440, height: 900 });
       await login(adminPage, '/commerce-admin/', 'admin', '123456', 'commerceAdmin');
-      const accessToken = (await adminContext.cookies()).find(
-        cookie => cookie.name === 'token',
-      )?.value;
-      expect(accessToken).toBeTruthy();
-      headers = { Authorization: `Bearer ${accessToken}` };
+      const { productId, title, headers } = await createOwnedDraftCatalogue(adminPage, testInfo);
+      const skuCode = `${title}-SKU`;
 
-      const categoryResponse = await adminPage.request.post(categoryActionPath, {
-        data: { name: categoryName, published: true },
-        headers,
-      });
-      expect(categoryResponse.ok()).toBeTruthy();
-      categoryId = (await categoryResponse.json()).data;
-      expectTableIdentity(categoryId);
-
-      const productResponse = await adminPage.request.post(productActionPath, {
-        data: { categoryId, title: productTitle, published: true },
-        headers,
-      });
-      expect(productResponse.ok()).toBeTruthy();
-      productId = (await productResponse.json()).data;
-      expectTableIdentity(productId);
-
-      await adminPage.goto(skuCreatePath, { waitUntil: 'load' });
+      await adminPage.goto(`${skuListPath}/create`, { waitUntil: 'load' });
       const productField = adminPage.getByRole('group', { name: 'Product' });
       await expect(productField).toBeVisible();
       const productPicker = productField.getByRole('combobox');
@@ -2226,7 +2365,7 @@ test(
         headers,
       });
       expect(skuResponse.ok()).toBeTruthy();
-      skuId = (await skuResponse.json()).data;
+      const skuId = (await skuResponse.json()).data;
       expectTableIdentity(skuId);
 
       await adminPage.goto(skuListPath, { waitUntil: 'load' });
@@ -2291,23 +2430,6 @@ test(
       await expect(adminPage.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
       expect(adminPageErrors).toEqual([]);
     } finally {
-      if (skuId && headers) {
-        await adminPage.request.delete(`${stockActionPath}/${skuId}`, { headers }).catch(() => {});
-        const response = await adminPage.request.delete(`${skuActionPath}/${skuId}`, { headers });
-        expect(response.ok()).toBeTruthy();
-      }
-      if (productId && headers) {
-        const response = await adminPage.request.delete(`${productActionPath}/${productId}`, {
-          headers,
-        });
-        expect(response.ok()).toBeTruthy();
-      }
-      if (categoryId && headers) {
-        const response = await adminPage.request.delete(`${categoryActionPath}/${categoryId}`, {
-          headers,
-        });
-        expect(response.ok()).toBeTruthy();
-      }
       await adminContext.close().catch(() => {});
     }
   },

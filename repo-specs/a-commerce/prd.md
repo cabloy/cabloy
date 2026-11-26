@@ -101,6 +101,8 @@ A tenant operator who assigns commerce roles. Framework-wide administrative auth
 - **PRD-CAT-02**: Customers see the price and current sellable availability for a selected SKU, but the display is not the final checkout authority. Traceability: `SRS-CAT-02`, `SRS-INV-01`, `SRS-MNY-01`.
 - **PRD-CAT-03**: Catalogue operators can create, edit, publish, unpublish, inspect, list, filter, and delete Categories, Products, and SKUs within their tenant through their approved Admin Resource contracts. Traceability: `SRS-AUT-03`, `SRS-TEN-02`, `SRS-UI-05`.
 
+- **PRD-CAT-04**: Operators manage a product’s variants on its Admin edit page. Entering specifications such as color and size generates the SKU combinations; operators edit codes, prices, lifecycle, and on-hand stock and save them with the Product. Removing a combination does not rewrite order history. The Product editor replaces the standalone SKU menu. Traceability: `SRS-CAT-03`, `SRS-CAT-04`, `WBS-80-07`.
+
 ### Inventory
 
 - **PRD-INV-01**: A customer cannot create an order for more units than are currently sellable. Traceability: `SRS-CAT-01`, `SRS-INV-01`, `SRS-INV-02`.

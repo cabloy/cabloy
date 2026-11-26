@@ -4969,6 +4969,29 @@ export interface components {
             /** @description Product description (Markdown) */
             descriptionMarkdown?: string | undefined;
           };
+          skuMatrix: {
+            revision: string;
+            configured: boolean;
+            dimensions: {
+              key: string;
+              label: string;
+              values: {
+                key: string;
+                label: string;
+              }[];
+            }[];
+            items: {
+              code: string;
+              priceCents: number;
+              /** @enum {string} */
+              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+              key?: string | undefined;
+              id: string | number;
+              onHand: number;
+              reserved: number;
+              available: number;
+            }[];
+          };
         }
       | undefined;
     /** @description Update product */
@@ -4995,6 +5018,60 @@ export interface components {
         /** @description Product description (Markdown) */
         descriptionMarkdown?: string | undefined;
       };
+      skuMatrix?:
+        | {
+            revision: string;
+            configured: boolean;
+            dimensions: {
+              key: string;
+              label: string;
+              values: {
+                key: string;
+                label: string;
+              }[];
+            }[];
+            items: {
+              code: string;
+              priceCents: number;
+              /** @enum {string} */
+              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+              key?: string | undefined;
+              id: string | number;
+              onHand: number;
+              reserved: number;
+              available: number;
+            }[];
+          }
+        | undefined;
+      /** @description SKU matrix */
+      skuMatrixForm?:
+        | {
+            revision: string;
+            dimensions: {
+              key: string;
+              label: string;
+              values: {
+                key: string;
+                label: string;
+              }[];
+            }[];
+            items: {
+              code: string;
+              priceCents: number;
+              /** @enum {string} */
+              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+              key: string;
+              id?: string | number | undefined;
+              stock?:
+                | {
+                    expectedOnHand: number;
+                    targetOnHand: number;
+                  }
+                | undefined;
+            }[];
+            removedSkuIds?: (string | number)[] | undefined;
+          }
+        | undefined;
     };
     'commerce-catalog.dto.skuCreate': {
       /** @description SKU code */

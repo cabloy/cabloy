@@ -34,6 +34,9 @@
     "postpack": "clean-package restore"
   },
   "dependencies": {
+    "zova-module-a-form": "^5.0.0",
+    "zova-module-a-openapi": "^5.0.0",
+    "zova-module-basic-button": "^5.0.0",
     "zova-module-basic-markdown": "^5.0.0"
   },
   "devDependencies": {

@@ -1672,6 +1672,15 @@ importers:
 
   src/suite/a-commerce/modules/commerce-catalog:
     dependencies:
+      zova-module-a-form:
+        specifier: ^5.0.0
+        version: link:../../../../suite-vendor/a-zova/modules/a-form
+      zova-module-a-openapi:
+        specifier: ^5.0.0
+        version: link:../../../../suite-vendor/a-zova/modules/a-openapi
+      zova-module-basic-button:
+        specifier: ^5.0.0
+        version: link:../../../cabloy-basic/modules/basic-button
       zova-module-basic-markdown:
         specifier: ^5.0.0
         version: link:../../../cabloy-basic/modules/basic-markdown

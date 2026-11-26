@@ -21,6 +21,7 @@ export default {
   SkuAttributeValue: 'SKU 属性值',
   SkuAttributes: 'SKU 属性',
   SkuCode: 'SKU 编码',
+  SkuMatrix: 'SKU 规格矩阵',
   SkuLifecycle: 'SKU 生命周期',
   SkuLifecycleActive: '已启用',
   SkuLifecycleArchived: '已归档',

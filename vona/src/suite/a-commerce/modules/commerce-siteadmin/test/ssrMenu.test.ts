@@ -5,7 +5,6 @@ import { app } from 'vona-mock';
 const menuNames = [
   'commerce-catalog:category#category',
   'commerce-catalog:product#product',
-  'commerce-catalog:sku#sku',
   'commerce-member:address#address',
   'commerce-trade:stockBalance#stockBalance',
   'commerce-trade:stockAudit#stockAudit',
@@ -49,11 +48,12 @@ describe('ssrMenu.test.ts', () => {
         assert.equal(menuProduct?.group, catalog.name);
         assert.equal(menuProduct?.meta?.params?.resource, 'commerce-catalog:product');
 
-        const menuSku = menusSystemAdmin.menus?.find(
-          menu => menu.name === 'commerce-catalog:sku#sku',
+        assert.equal(
+          menusSystemAdmin.menus?.some(
+            menu => menu.meta?.params?.resource === 'commerce-catalog:sku',
+          ),
+          false,
         );
-        assert.equal(menuSku?.group, catalog.name);
-        assert.equal(menuSku?.meta?.params?.resource, 'commerce-catalog:sku');
 
         const menuAddress = menusSystemAdmin.menus?.find(
           menu => menu.name === 'commerce-member:address#address',

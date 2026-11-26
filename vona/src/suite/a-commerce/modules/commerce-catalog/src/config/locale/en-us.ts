@@ -21,6 +21,7 @@ export default {
   SkuAttributeValue: 'SKU attribute value',
   SkuAttributes: 'SKU attributes',
   SkuCode: 'SKU code',
+  SkuMatrix: 'SKU matrix',
   SkuLifecycle: 'SKU lifecycle',
   SkuLifecycleActive: 'Active',
   SkuLifecycleArchived: 'Archived',

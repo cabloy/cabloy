@@ -74,7 +74,7 @@ export class ServiceStockBalance extends BeanBase {
   @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
   @Core.retryable(serializationRetryOptions)
   async adjustStock(stockAdjust: DtoStockAdjust): Promise<EntityStockBalance> {
-    const sku = await this.$scope.commerceCatalog.model.sku.getById(stockAdjust.skuId);
+    const sku = await this.$scope.commerceCatalog.model.sku.getByIdForUpdate(stockAdjust.skuId);
     if (!sku) {
       this.app.throw(404, 'SKU not found');
     }
@@ -128,11 +128,41 @@ export class ServiceStockBalance extends BeanBase {
     return stockBalance;
   }
 
+  // These Product operations join the Catalog-owned transaction, which already locks the SKU.
+  async setOnHandForProduct(
+    skuId: TableIdentity,
+    stock: { expectedOnHand: number; targetOnHand: number },
+    correlationId: string,
+  ) {
+    const balance = await this._getLockedBalance(skuId);
+    const onHand = balance?.onHand ?? 0;
+    if (onHand !== stock.expectedOnHand)
+      this.app.throw(409, 'SKU stock changed; reload before saving');
+    const delta = stock.targetOnHand - onHand;
+    if (delta !== 0)
+      await this.adjustStock({ skuId, delta, correlationId, reason: 'Product SKU matrix update' });
+  }
+
+  async clearOnHandForProductRemoval(skuId: TableIdentity, correlationId: string) {
+    const balance = await this._getLockedBalance(skuId);
+    if (!balance) return;
+    if (balance.reserved > 0)
+      this.app.throw(409, 'Cannot remove a SKU with active stock reservations');
+    if (balance.onHand > 0) {
+      await this.adjustStock({
+        skuId,
+        delta: -balance.onHand,
+        correlationId,
+        reason: 'Product SKU matrix removal',
+      });
+    }
+  }
+
   @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
   @Core.retryable(serializationRetryOptions)
   async reserve(command: IStockReservationCommand): Promise<EntityStockReservation> {
     this._assertReservationCommand(command);
-    const sku = await this.$scope.commerceCatalog.model.sku.getById(command.skuId, {
+    const sku = await this.$scope.commerceCatalog.model.sku.getByIdForUpdate(command.skuId, {
       include: {
         product: {
           include: {

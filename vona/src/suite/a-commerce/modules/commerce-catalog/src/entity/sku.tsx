@@ -84,6 +84,9 @@ export class EntitySku extends EntityBase {
   )
   attributes: DtoSkuAttribute[];
 
+  @Api.field(z.string().max(300).nullish())
+  combinationKey?: string | null;
+
   @Api.field(
     v.title($locale('SkuLifecycle')),
     v.default('draft'),

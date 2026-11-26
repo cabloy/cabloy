@@ -32,6 +32,7 @@ export class MetaVersion extends BeanBase implements IMetaVersionUpdate {
           .defaultTo(entityProduct.$default.published)
           .comment(entityProduct.$comment.published);
         table.string(entityProduct.description, 255).comment(entityProduct.$comment.description);
+        table.json(entityProduct.skuMatrixDimensions).nullable();
         table.index([entityProduct.categoryId], `idx_${entityProduct.$table}_categoryId`);
       });
 
@@ -62,6 +63,7 @@ export class MetaVersion extends BeanBase implements IMetaVersionUpdate {
         table.string(entitySku.code, 100).comment(entitySku.$comment.code);
         table.integer(entitySku.priceCents).comment(entitySku.$comment.priceCents);
         table.json(entitySku.attributes).comment(entitySku.$comment.attributes);
+        table.string(entitySku.combinationKey, 300).nullable();
         table.string(entitySku.lifecycle, 20).comment(entitySku.$comment.lifecycle);
         table.index([entitySku.productId], `idx_${entitySku.$table}_productId`);
         table.index([entitySku.lifecycle], `idx_${entitySku.$table}_lifecycle`);

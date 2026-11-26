@@ -574,6 +574,14 @@ Acceptance checks:
 - the Admin Resource remains `select`/`view` only and never merges into the Web contract;
 - `ATP-SPC-05` records metadata, browser, and Address-ownership regression evidence.
 
+#### WBS-80-07: Deliver the Product SKU matrix
+
+Traceability: `SRS-CAT-03`, `SRS-CAT-04`, `ATP-MATRIX-01`.
+
+Dependencies: `WBS-80-01`, `WBS-80-03`.
+
+Implement the matrix in the Catalog Product Resource with the existing Trade adjustment service. Keep the Catalog schema at v1 and validate fresh initialization. Retain SKU lookups and the authorized separate adjustment command; remove the SKU menu. Complete the forward and reverse contract loops and retain `ATP-MATRIX-01` evidence independently of the earlier presentation baseline.
+
 ## Deferred Work Guardrail
 
 The following are intentionally excluded from this WBS: marketplace/multi-merchant behavior, multiple warehouses, external payment providers, real provider callbacks/reconciliation, external sales channels, percentage or stacked promotions, partial shipment, partial refund, post-shipment returns/RMA, tax and shipping-rate engines, and multi-currency selling. A later plan must introduce each as an explicit domain contract rather than silently extending an MVP workflow.

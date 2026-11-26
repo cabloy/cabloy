@@ -47,6 +47,17 @@ export interface IDtoOptionsProductSelectResItem extends IDecoratorDtoOptions {}
   ],
 })
 export class DtoProductSelectResItem extends $Dto.get(() => ModelProduct, {
+  columns: [
+    'id',
+    'iid',
+    'deleted',
+    'title',
+    'categoryId',
+    'published',
+    'description',
+    'createdAt',
+    'updatedAt',
+  ],
   include: { category: true },
 }) {
   @Api.field(

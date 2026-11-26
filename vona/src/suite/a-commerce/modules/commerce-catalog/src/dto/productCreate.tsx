@@ -71,5 +71,6 @@ export interface IDtoOptionsProductCreate extends IDecoratorDtoOptions<'productC
   ],
 })
 export class DtoProductCreate extends $Dto.create(() => ModelProduct, {
+  columns: ['title', 'categoryId', 'published', 'description'],
   include: { productContentForm: true },
 }) {}

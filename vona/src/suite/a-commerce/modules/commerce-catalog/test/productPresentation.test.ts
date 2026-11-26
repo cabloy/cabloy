@@ -31,23 +31,20 @@ function getEntryForm(component: any) {
   return getEntryBlocks(component).toolbarBlock;
 }
 
-function assertProductFormGroups(component: any, productFields: string[]) {
+function assertProductFormGroups(component: any, productFields: string[], matrix = false) {
   const { formBlock } = getEntryBlocks(component);
   const layoutBlock = formBlock?.options?.blocks?.[0];
   assert.equal(layoutBlock?.render, 'basic-form:blockFormLayout');
   const groups = layoutBlock?.options?.formLayout?.children;
-  assert.equal(groups?.length, 2);
+  const expectedFields = [productFields, ['productContentForm']];
+  if (matrix) expectedFields.push(['skuMatrixForm']);
   assert.deepEqual(
-    groups.map((group: any) => group.type),
-    ['group', 'group'],
+    groups?.map((group: any) => group.type),
+    expectedFields.map(() => 'group'),
   );
   assert.deepEqual(
-    groups[0].children[0].children.map((field: any) => field.name),
-    productFields,
-  );
-  assert.deepEqual(
-    groups[1].children[0].children.map((field: any) => field.name),
-    ['productContentForm'],
+    groups.map((group: any) => group.children[0].children.map((field: any) => field.name)),
+    expectedFields,
   );
 }
 
@@ -106,7 +103,38 @@ describe('productPresentation.test.ts', () => {
         'description',
         'productContentForm',
         'published',
+        'skuMatrix',
+        'skuMatrixForm',
         'title',
+      ]);
+      assert.equal(updateComponent.properties.skuMatrix.rest.visible, false);
+      assert.equal(updateComponent.properties.skuMatrix.rest.readonly, true);
+      assert.notEqual(updateComponent.required?.includes('skuMatrix'), true);
+      assert.notEqual(updateComponent.required?.includes('skuMatrixForm'), true);
+      const matrixForm = updateComponent.properties.skuMatrixForm;
+      assert.equal(matrixForm.rest.form.render, 'commerce-catalog:formFieldSkuMatrix');
+      assert.deepEqual(Object.keys(matrixForm.properties).sort(), [
+        'dimensions',
+        'items',
+        'removedSkuIds',
+        'revision',
+      ]);
+      assert.equal(matrixForm.properties.dimensions.maxItems, 4);
+      assert.equal(matrixForm.properties.dimensions.items.properties.values.maxItems, 25);
+      assert.equal(matrixForm.properties.items.maxItems, 100);
+      const formItem = matrixForm.properties.items.items;
+      assert.deepEqual(Object.keys(formItem.properties).sort(), [
+        'code',
+        'id',
+        'key',
+        'lifecycle',
+        'priceCents',
+        'stock',
+      ]);
+      assert.notEqual(formItem.required?.includes('stock'), true);
+      assert.deepEqual(Object.keys(formItem.properties.stock.properties).sort(), [
+        'expectedOnHand',
+        'targetOnHand',
       ]);
       assert.equal(
         updateComponent.properties.categoryId.rest.form.render,
@@ -124,7 +152,11 @@ describe('productPresentation.test.ts', () => {
         updateComponent.properties.productContentForm.rest.form.render,
         'basic-markdown:formFieldMarkdown',
       );
-      assertProductFormGroups(updateComponent, ['title', 'categoryId', 'published', 'description']);
+      assertProductFormGroups(
+        updateComponent,
+        ['title', 'categoryId', 'published', 'description'],
+        true,
+      );
 
       const viewJson = await app.bean.openapi.generateJsonOfClass(DtoProductView);
       const viewComponent = findComponent(viewJson, properties => {
@@ -159,6 +191,25 @@ describe('productPresentation.test.ts', () => {
         viewComponent.properties.productContentForm.rest.form.render,
         'basic-markdown:formFieldMarkdown',
       );
+      assert.equal(viewComponent.properties.skuMatrixForm, undefined);
+      assert.equal(viewComponent.required?.includes('skuMatrix'), true);
+      const matrix = viewComponent.properties.skuMatrix;
+      assert.deepEqual(Object.keys(matrix.properties).sort(), [
+        'configured',
+        'dimensions',
+        'items',
+        'revision',
+      ]);
+      assert.deepEqual(Object.keys(matrix.properties.items.items.properties).sort(), [
+        'available',
+        'code',
+        'id',
+        'key',
+        'lifecycle',
+        'onHand',
+        'priceCents',
+        'reserved',
+      ]);
       assertProductFormGroups(viewComponent, [
         'id',
         'title',
@@ -218,6 +269,17 @@ describe('productPresentation.test.ts', () => {
       assert.deepEqual(publicDetailComponent.properties.descriptionHtml.type, ['string', 'null']);
       assert.equal(publicDetailComponent.properties.descriptionMarkdown, undefined);
 
+      for (const component of [
+        createComponent,
+        listComponent,
+        publicProductComponent,
+        publicDetailComponent,
+      ]) {
+        assert.equal(component.properties.skuMatrix, undefined);
+        assert.equal(component.properties.skuMatrixForm, undefined);
+        assert.equal(component.properties.skuMatrixDimensions, undefined);
+      }
+
       const filterBlock = listComponent.rest.blocks[0].options.blocks[0];
       const filterLayout = filterBlock.options.blocks[0].options.formLayout;
       const section = filterLayout.children[0];
@@ -228,6 +290,100 @@ describe('productPresentation.test.ts', () => {
         ['title', 'createdAt'],
       );
       assert.equal(section.children[2].block.render, 'basic-page:blockFilterActions');
+    });
+  });
+
+  it('reads configured SKU matrices and inventory from the managed seed', async () => {
+    await app.bean.executor.mockCtx(async () => {
+      const catalog = app.scope('commerce-catalog');
+      const fixtures: Array<{
+        title: string;
+        dimensions: string[];
+        variants: Array<[Array<[string, string]>, string, number, number]>;
+      }> = [
+        {
+          title: 'Wireless Headphones',
+          dimensions: ['color'],
+          variants: [[[['color', 'black']], 'HPH-BLK', 7999, 24]],
+        },
+        {
+          title: 'Mechanical Keyboard',
+          dimensions: ['layout', 'lighting'],
+          variants: [
+            [
+              [
+                ['layout', 'us'],
+                ['lighting', 'none'],
+              ],
+              'MKB-US',
+              12999,
+              15,
+            ],
+            [
+              [
+                ['layout', 'us'],
+                ['lighting', 'rgb'],
+              ],
+              'MKB-US-RGB',
+              14999,
+              8,
+            ],
+            [
+              [
+                ['layout', 'uk'],
+                ['lighting', 'none'],
+              ],
+              'MKB-UK',
+              12999,
+              10,
+            ],
+            [
+              [
+                ['layout', 'uk'],
+                ['lighting', 'rgb'],
+              ],
+              'MKB-UK-RGB',
+              14999,
+              6,
+            ],
+          ],
+        },
+        {
+          title: 'Pour-Over Coffee Set',
+          dimensions: [],
+          variants: [[[], 'COF-SET-01', 4599, 30]],
+        },
+      ];
+      for (const { title, dimensions, variants } of fixtures) {
+        const product = await catalog.model.product.get({ title });
+        assert.ok(product);
+        const matrix = (await catalog.service.product.view(product.id))?.skuMatrix;
+        assert.ok(matrix?.configured);
+        assert.deepEqual(
+          matrix.dimensions.map(item => item.key),
+          dimensions,
+        );
+        assert.deepEqual(
+          matrix.items.map(({ key, code, priceCents, lifecycle, onHand, reserved, available }) => ({
+            key,
+            code,
+            priceCents,
+            lifecycle,
+            onHand,
+            reserved,
+            available,
+          })),
+          variants.map(([values, code, priceCents, onHand]) => ({
+            key: JSON.stringify(values),
+            code,
+            priceCents,
+            lifecycle: 'active',
+            onHand,
+            reserved: 0,
+            available: onHand,
+          })),
+        );
+      }
     });
   });
 
@@ -256,6 +412,9 @@ describe('productPresentation.test.ts', () => {
             params: { id: productId },
           },
         );
+        assert.equal(view.skuMatrix.configured, false);
+        assert.deepEqual(view.skuMatrix.dimensions, []);
+        assert.deepEqual(view.skuMatrix.items, []);
         assert.equal(String(view.categoryId), String(categoryId));
         assert.deepEqual(view.category, {
           id: categoryId,

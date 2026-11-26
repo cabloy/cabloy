@@ -1,11 +1,14 @@
 import type { IDecoratorDtoOptions } from 'vona-module-a-web';
 
-import { $makeMetadata } from 'vona-module-a-openapiutils';
+import { $makeMetadata, Api } from 'vona-module-a-openapiutils';
 import { $Dto } from 'vona-module-a-orm';
 import { Dto } from 'vona-module-a-web';
 import { ZovaRender } from 'zova-rest-cabloy-basic-admin';
 
+import type { TypeSkuMatrixView } from '../lib/productSkuMatrix.ts';
+
 import { $locale } from '../.metadata/locales.ts';
+import { skuMatrixViewSchema } from '../lib/productSkuMatrix.ts';
 import { ModelProduct } from '../model/product.ts';
 
 export interface IDtoOptionsProductView extends IDecoratorDtoOptions<'productContentForm'> {}
@@ -71,8 +74,22 @@ export interface IDtoOptionsProductView extends IDecoratorDtoOptions<'productCon
   ],
 })
 export class DtoProductView extends $Dto.get(() => ModelProduct, {
+  columns: [
+    'id',
+    'iid',
+    'deleted',
+    'title',
+    'categoryId',
+    'published',
+    'description',
+    'createdAt',
+    'updatedAt',
+  ],
   include: {
     category: true,
     productContentForm: true,
   },
-}) {}
+}) {
+  @Api.field(skuMatrixViewSchema)
+  skuMatrix: TypeSkuMatrixView;
+}

@@ -699,6 +699,7 @@ import 'vona-module-a-openapi';
 export * from '../service/category.ts';
 export * from '../service/product.ts';
 export * from '../service/sku.ts';
+export * from '../service/skuMatrix.ts';
 
 import 'vona-module-a-bean';
 declare module 'vona-module-a-bean' {
@@ -707,6 +708,7 @@ declare module 'vona-module-a-bean' {
       'commerce-catalog:category': never;
 'commerce-catalog:product': never;
 'commerce-catalog:sku': never;
+'commerce-catalog:skuMatrix': never;
     }
 
 
@@ -742,16 +744,28 @@ declare module 'vona-module-commerce-catalog' {
             get $beanFullName(): 'commerce-catalog.service.sku';
             get $onionName(): 'commerce-catalog:sku';
           }
+
+        export interface ServiceSkuMatrix {
+          /** @internal */
+          get scope(): ScopeModuleCommerceCatalog;
+        }
+
+          export interface ServiceSkuMatrix {
+            get $beanFullName(): 'commerce-catalog.service.skuMatrix';
+            get $onionName(): 'commerce-catalog:skuMatrix';
+          }
 }
 /** service: end */
 /** service: begin */
 import type { ServiceCategory } from '../service/category.ts';
 import type { ServiceProduct } from '../service/product.ts';
 import type { ServiceSku } from '../service/sku.ts';
+import type { ServiceSkuMatrix } from '../service/skuMatrix.ts';
 export interface IModuleService {
   'category': ServiceCategory;
 'product': ServiceProduct;
 'sku': ServiceSku;
+'skuMatrix': ServiceSkuMatrix;
 }
 /** service: end */
 /** service: begin */
@@ -762,6 +776,7 @@ declare module 'vona' {
     'commerce-catalog.service.category': ServiceCategory;
 'commerce-catalog.service.product': ServiceProduct;
 'commerce-catalog.service.sku': ServiceSku;
+'commerce-catalog.service.skuMatrix': ServiceSkuMatrix;
   }
 }
 /** service: end */
@@ -806,17 +821,14 @@ declare module 'vona-module-commerce-catalog' {
 /** ssrMenu: begin */
 export * from '../bean/ssrMenu.category.ts';
 export * from '../bean/ssrMenu.product.ts';
-export * from '../bean/ssrMenu.sku.ts';
 import type { ISsrMenuOptionsCategory } from '../bean/ssrMenu.category.ts';
 import type { ISsrMenuOptionsProduct } from '../bean/ssrMenu.product.ts';
-import type { ISsrMenuOptionsSku } from '../bean/ssrMenu.sku.ts';
 import 'vona-module-a-ssr';
 declare module 'vona-module-a-ssr' {
 
     export interface ISsrMenuRecord {
       'commerce-catalog:category': ISsrMenuOptionsCategory;
 'commerce-catalog:product': ISsrMenuOptionsProduct;
-'commerce-catalog:sku': ISsrMenuOptionsSku;
     }
 
 
@@ -843,17 +855,6 @@ declare module 'vona-module-commerce-catalog' {
             get $beanFullName(): 'commerce-catalog.ssrMenu.product';
             get $onionName(): 'commerce-catalog:product';
             get $onionOptions(): ISsrMenuOptionsProduct;
-          }
-
-        export interface SsrMenuSku {
-          /** @internal */
-          get scope(): ScopeModuleCommerceCatalog;
-        }
-
-          export interface SsrMenuSku {
-            get $beanFullName(): 'commerce-catalog.ssrMenu.sku';
-            get $onionName(): 'commerce-catalog:sku';
-            get $onionOptions(): ISsrMenuOptionsSku;
           }
 }
 /** ssrMenu: end */

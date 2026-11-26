@@ -112,6 +112,7 @@ declare module 'zova' {
 }
 /** apiSchema: end */
 /** controller: begin */
+export * from '../component/formFieldSkuMatrix/controller.tsx';
 export * from '../page/catalogue/controller.tsx';
 export * from '../page/product/controller.tsx';
 
@@ -121,6 +122,11 @@ declare module 'zova' {
 
 }
 declare module 'zova-module-commerce-catalog' {
+
+        export interface ControllerFormFieldSkuMatrix {
+          /** @internal */
+          get scope(): ScopeModuleCommerceCatalog;
+        }
 
         export interface ControllerPageCatalogue {
           /** @internal */
@@ -134,12 +140,14 @@ declare module 'zova-module-commerce-catalog' {
 }
 /** controller: end */
 /** controller: begin */
+import type { ControllerFormFieldSkuMatrix } from '../component/formFieldSkuMatrix/controller.tsx';
 import type { ControllerPageCatalogue } from '../page/catalogue/controller.tsx';
 import type { ControllerPageProduct } from '../page/product/controller.tsx';
 import 'zova';
 declare module 'zova' {
   export interface IBeanRecordLocal {
-    'commerce-catalog.controller.pageCatalogue': ControllerPageCatalogue;
+    'commerce-catalog.controller.formFieldSkuMatrix': ControllerFormFieldSkuMatrix;
+'commerce-catalog.controller.pageCatalogue': ControllerPageCatalogue;
 'commerce-catalog.controller.pageProduct': ControllerPageProduct;
   }
 }
@@ -187,6 +195,22 @@ $query: NSControllerPageProduct.QueryOutput;
 }
 /** pages: end */
 
+/** components: begin */
+export * from './component/formFieldSkuMatrix.ts';
+import { ZFormFieldSkuMatrix } from './component/formFieldSkuMatrix.ts';
+export const components = {
+  'formFieldSkuMatrix': ZFormFieldSkuMatrix,
+};
+import 'zova';
+declare module 'zova' {
+export interface IComponentRecord {
+  'commerce-catalog:formFieldSkuMatrix': ControllerFormFieldSkuMatrix;
+}
+export interface IZovaComponentRecord {
+  'commerce-catalog:formFieldSkuMatrix': typeof ZFormFieldSkuMatrix;
+}
+}
+/** components: end */
 /** locale: begin */
 import { locales } from './locales.ts';
 /** locale: end */

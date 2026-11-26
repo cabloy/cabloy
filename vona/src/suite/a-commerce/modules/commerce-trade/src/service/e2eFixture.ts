@@ -18,6 +18,7 @@ import {
 import { compactProviderReference } from '../lib/providerReference.ts';
 
 const mockProvider = 'pay-mock:mock';
+const draftCataloguePrefix = 'draft-';
 
 @Service()
 export class ServiceE2eFixture extends BeanBase {
@@ -38,18 +39,20 @@ export class ServiceE2eFixture extends BeanBase {
   // Published stock is created and removed by the same Admin identity; settlement
   // and order deletion require the owning synthetic customer identity separately.
   @Core.transaction()
-  async createCatalogue() {
+  async createCatalogue(draft = false) {
     const userId = await this._operatorId();
-    const name = createOwnedFixtureName(userId);
+    const ownedName = createOwnedFixtureName(userId);
+    const name = draft ? `${draftCataloguePrefix}${ownedName}` : ownedName;
     const category = await this.$scope.commerceCatalog.model.category.insert({
       name,
-      published: true,
+      published: !draft,
     });
     const product = await this.$scope.commerceCatalog.model.product.insert({
       categoryId: category.id,
       title: name,
-      published: true,
+      published: !draft,
     });
+    if (draft) return { categoryId: category.id, productId: product.id, title: product.title };
     const sku = await this.$scope.commerceCatalog.model.sku.insert({
       productId: product.id,
       code: name,
@@ -655,40 +658,49 @@ export class ServiceE2eFixture extends BeanBase {
   async removeCatalogue(categoryId: TableIdentity) {
     const userId = await this._operatorId();
     const category = await this.$scope.commerceCatalog.model.category.getById(categoryId);
-    if (!category || !isOwnedFixtureName(category.name, userId))
-      this.app.throw(404, 'E2E category not found');
-    const products = await this.$scope.commerceCatalog.model.product.select({
-      where: { categoryId },
-    });
-    if (products.length !== 1 || products[0].title !== category.name) {
+    if (!category) this.app.throw(404, 'E2E category not found');
+    const draft = category.name.startsWith(draftCataloguePrefix);
+    const ownedName = draft ? category.name.slice(draftCataloguePrefix.length) : category.name;
+    if (!isOwnedFixtureName(ownedName, userId)) this.app.throw(404, 'E2E category not found');
+    const catalog = this.$scope.commerceCatalog.model;
+    const products = await catalog.product.select({ where: { categoryId } });
+    if (
+      products.length !== 1 ||
+      products[0].title !== category.name ||
+      (draft && (category.published || products[0].published))
+    ) {
       this.app.throw(409, 'E2E product ownership conflict');
     }
-    const skus = await this.$scope.commerceCatalog.model.sku.select({
-      where: { productId: products[0].id },
-    });
-    if (skus.length !== 1 || skus[0].code !== category.name) {
+    const product = products[0];
+    const skus = await catalog.sku.select({ where: { productId: product.id } });
+    const ownsSkus = draft
+      ? skus.every(sku => sku.code.startsWith(`${category.name}-`))
+      : skus.length === 1 && skus[0].code === category.name;
+    if (!ownsSkus) {
       this.app.throw(409, 'E2E SKU ownership conflict');
     }
-    const sku = skus[0];
-    if ((await this.scope.model.orderLine.select({ where: { skuId: sku.id }, limit: 1 })).length)
-      this.app.throw(409, 'E2E catalogue still has order lines');
-    if ((await this.scope.model.cartItem.select({ where: { skuId: sku.id }, limit: 1 })).length) {
-      this.app.throw(409, 'E2E catalogue still has cart items');
+    for (const sku of skus) {
+      if ((await this.scope.model.orderLine.select({ where: { skuId: sku.id }, limit: 1 })).length)
+        this.app.throw(409, 'E2E catalogue still has order lines');
+      if ((await this.scope.model.cartItem.select({ where: { skuId: sku.id }, limit: 1 })).length) {
+        this.app.throw(409, 'E2E catalogue still has cart items');
+      }
+      const balance = await this.scope.model.stockBalance.get({ skuId: sku.id });
+      if (!balance && !draft) this.app.throw(409, 'E2E catalogue stock balance is missing');
+      if (balance && (balance.reserved !== 0 || balance.available !== balance.onHand)) {
+        this.app.throw(409, 'E2E catalogue still has reserved stock');
+      }
+      const reservations = await this.scope.model.stockReservation.select({
+        where: balance ? { stockBalanceId: balance.id } : { skuId: sku.id },
+        limit: 1,
+      });
+      if (reservations.length) this.app.throw(409, 'E2E catalogue still has stock reservations');
+      await this.scope.model.stockAudit.delete({ skuId: sku.id });
+      if (balance) await this.scope.model.stockBalance.deleteById(balance.id);
+      await catalog.sku.deleteById(sku.id);
     }
-    const balance = await this.scope.model.stockBalance.get({ skuId: sku.id });
-    if (!balance) this.app.throw(409, 'E2E catalogue stock balance is missing');
-    if (balance.reserved !== 0 || balance.available !== balance.onHand) {
-      this.app.throw(409, 'E2E catalogue still has reserved stock');
-    }
-    const reservations = await this.scope.model.stockReservation.select({
-      where: { stockBalanceId: balance.id },
-      limit: 1,
-    });
-    if (reservations.length) this.app.throw(409, 'E2E catalogue still has stock reservations');
-    await this.scope.model.stockAudit.delete({ skuId: sku.id });
-    await this.scope.model.stockBalance.deleteById(balance.id);
-    await this.$scope.commerceCatalog.model.sku.deleteById(sku.id);
-    await this.$scope.commerceCatalog.model.product.deleteById(products[0].id);
-    await this.$scope.commerceCatalog.model.category.deleteById(category.id);
+    await catalog.productContent.delete({ productId: product.id });
+    await catalog.product.deleteById(product.id);
+    await catalog.category.deleteById(category.id);
   }
 }

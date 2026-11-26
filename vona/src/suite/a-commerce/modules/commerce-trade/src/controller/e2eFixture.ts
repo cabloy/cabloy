@@ -15,8 +15,8 @@ export interface IControllerOptionsE2eFixture extends IDecoratorControllerOption
 @Api.exclude()
 export class ControllerE2eFixture extends BeanBase {
   @Web.post('catalogue')
-  async createCatalogue() {
-    return await this.scope.service.e2eFixture.createCatalogue();
+  async createCatalogue(@Arg.query('draft', v.optional()) draft?: string) {
+    return await this.scope.service.e2eFixture.createCatalogue(draft === 'true');
   }
 
   @Web.post('order/:orderId/payment/:attemptId/dispatch')
