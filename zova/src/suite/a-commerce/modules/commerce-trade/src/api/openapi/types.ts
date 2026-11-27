@@ -4125,6 +4125,17 @@ export interface components {
        * @description Reservation deadline
        */
       reservationExpiresAt: Date;
+      /** @description Customer */
+      customer?: {
+        /** @description ID */
+        id: number | string;
+        /** @description User Name */
+        name: string;
+        /** @description Display name */
+        displayName?: string | undefined;
+        /** @description Avatar */
+        avatar?: string | undefined;
+      };
       /** @description Operations */
       _operationsRow?: unknown;
     };

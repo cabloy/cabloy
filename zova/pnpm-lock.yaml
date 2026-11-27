@@ -443,6 +443,9 @@ importers:
       zova-module-basic-text:
         specifier: workspace:^
         version: link:src/suite/cabloy-basic/modules/basic-text
+      zova-module-basic-username:
+        specifier: workspace:^
+        version: link:src/suite/cabloy-basic/modules/basic-username
       zova-module-cabloy-ai:
         specifier: workspace:^
         version: link:src/suite/cabloy-ai/modules/cabloy-ai
@@ -1770,6 +1773,9 @@ importers:
       zova-module-basic-pay:
         specifier: workspace:^
         version: link:../../../cabloy-basic/modules/basic-pay
+      zova-module-basic-username:
+        specifier: workspace:^
+        version: link:../../../cabloy-basic/modules/basic-username
       zova-module-pay-mock:
         specifier: workspace:^
         version: link:../../../../suite-vendor/a-pay/modules/pay-mock
@@ -2164,6 +2170,9 @@ importers:
       zova-module-basic-text:
         specifier: ^5.0.3
         version: link:modules/basic-text
+      zova-module-basic-username:
+        specifier: ^5.0.0
+        version: link:modules/basic-username
       zova-suite-a-cabloy:
         specifier: ^5.1.33
         version: link:../../suite-vendor/a-cabloy
@@ -2401,6 +2410,22 @@ importers:
         version: 6.1.3
 
   src/suite/cabloy-basic/modules/basic-text:
+    devDependencies:
+      clean-package:
+        specifier: ^2.2.0
+        version: 2.2.0
+      rimraf:
+        specifier: ^6.1.3
+        version: 6.1.3
+
+  src/suite/cabloy-basic/modules/basic-username:
+    dependencies:
+      zova-module-basic-image:
+        specifier: workspace:^
+        version: link:../basic-image
+      zova-module-home-base:
+        specifier: workspace:^
+        version: link:../../../a-home/modules/home-base
     devDependencies:
       clean-package:
         specifier: ^2.2.0

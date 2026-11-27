@@ -52,21 +52,28 @@ export interface IDtoOptionsOrderSelectResItem extends IDecoratorDtoOptions {}
       ZovaRender.order(2),
       ZovaRender.cell('basic-select:select', { items: orderStateItems }),
     ),
+    customer: $makeMetadata(
+      v.title($locale('Customer')),
+      ZovaRender.visible(true, 'table'),
+      ZovaRender.order(3),
+      ZovaRender.cell('basic-username:userName'),
+    ),
     payableTotalCents: $makeMetadata(
       v.title($locale('PayableTotalCents')),
-      ZovaRender.order(3),
+      ZovaRender.order(4),
       ZovaRender.cell('basic-currency:currency', currencyRendererOptions),
     ),
     reservationExpiresAt: $makeMetadata(
       v.title($locale('ReservationExpiresAt')),
-      ZovaRender.order(4),
+      ZovaRender.order(6),
       ZovaRender.cell('basic-date:date'),
     ),
-    createdAt: $makeMetadata(ZovaRender.order(5), ZovaRender.cell('basic-date:date')),
+    createdAt: $makeMetadata(ZovaRender.order(7), ZovaRender.cell('basic-date:date')),
   },
 })
 export class DtoOrderSelectResItem extends $Dto.get(() => ModelOrder, {
   columns: ['id', 'state', 'payableTotalCents', 'reservationExpiresAt', 'createdAt'],
+  include: { customer: true },
 }) {
   @Api.field(
     v.title($locale('Operations')),

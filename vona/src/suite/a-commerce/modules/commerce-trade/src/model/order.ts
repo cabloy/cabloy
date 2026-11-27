@@ -9,6 +9,9 @@ export interface IModelOptionsOrder extends IDecoratorModelOptions<EntityOrder> 
 @Model<IModelOptionsOrder>({
   entity: EntityOrder,
   relations: {
+    customer: $relation.belongsTo('commerce-trade:order', 'home-user:user', 'userId', {
+      columns: ['id', 'name', 'displayName', 'avatar'],
+    }),
     lines: $relation.hasMany('commerce-trade:orderLine', 'orderId', {
       columns: [
         'id',

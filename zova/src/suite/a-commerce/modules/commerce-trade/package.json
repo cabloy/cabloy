@@ -36,6 +36,7 @@
   "dependencies": {
     "zova-module-a-pay": "workspace:^",
     "zova-module-basic-pay": "workspace:^",
+    "zova-module-basic-username": "workspace:^",
     "zova-module-pay-mock": "workspace:^"
   },
   "devDependencies": {
@@ -57,7 +58,8 @@
   "zovaModule": {
     "dependencies": {
       "basic-app": "5.0.0",
-      "basic-pay": "5.0.0"
+      "basic-pay": "5.0.0",
+      "basic-username": "5.0.0"
     }
   }
 }

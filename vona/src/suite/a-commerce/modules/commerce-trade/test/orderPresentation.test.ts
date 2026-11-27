@@ -195,6 +195,7 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
       assert.deepEqual(Object.keys(listComponent.properties).sort(), [
         '_operationsRow',
         'createdAt',
+        'customer',
         'id',
         'payableTotalCents',
         'reservationExpiresAt',
@@ -214,6 +215,15 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
         assert.equal(listComponent.properties[field], undefined);
       }
       assert.equal(listComponent.properties.id.rest.table.render, 'basic-table:actionView');
+      assert.equal(listComponent.properties.customer.title.toJSON(), 'Customer');
+      assert.equal(listComponent.properties.customer.rest.table.visible, true);
+      assert.equal(listComponent.properties.customer.rest.table.render, 'basic-username:userName');
+      assert.deepEqual(Object.keys(listComponent.properties.customer.properties).sort(), [
+        'avatar',
+        'displayName',
+        'id',
+        'name',
+      ]);
       assert.equal(listComponent.properties.state.rest.table.render, 'basic-select:select');
       assert.deepEqual(
         listComponent.properties.state.rest.table.columnProps.items.map((item: any) => item.value),
@@ -258,6 +268,10 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
       try {
         const user = await app.bean.user.register({ name: `order-presentation-${suffix}` }, true);
         fixture.userId = user.id as number;
+        await app.bean.user.updateById(fixture.userId, {
+          displayName: `Order Customer ${suffix}`,
+          avatar: `https://example.com/avatar-${suffix}.png`,
+        });
         const order = await trade.model.order.insert({
           userId: fixture.userId,
           addressId: 1,
@@ -366,11 +380,22 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
         assert.ok(row);
         assert.deepEqual(Object.keys(row).sort(), [
           'createdAt',
+          'customer',
           'id',
           'payableTotalCents',
           'reservationExpiresAt',
           'state',
         ]);
+        assert.deepEqual(row.customer, {
+          id: fixture.userId,
+          name: `order-presentation-${suffix}`,
+          displayName: `Order Customer ${suffix}`,
+          avatar: `https://example.com/avatar-${suffix}.png`,
+        });
+        for (const field of ['userId', 'email', 'mobile', 'iid', 'deleted']) {
+          assert.equal(row[field], undefined);
+          assert.equal(row.customer[field], undefined);
+        }
         assert.equal(row.state, 'paid');
         assert.equal(row.payableTotalCents, 1_900);
       } finally {

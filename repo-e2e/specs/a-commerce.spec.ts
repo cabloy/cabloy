@@ -931,7 +931,7 @@ test(
         page
           .getByRole('button', { name: 'Add to cart', exact: true })
           .locator('..')
-          .getByText(catalogue.code),
+          .getByText('Standard', { exact: true }),
       ).toBeVisible();
       await expect(page.getByText('$45.99')).toBeVisible();
 
@@ -1058,7 +1058,21 @@ test(
         );
         const orderRow = await getAdminOrderRow(adminPage, checkout.orderId);
         await expect(orderRow).toBeVisible();
-        await expect(orderRow.locator('td')).toHaveCount(6);
+        await expect(orderRow.locator('td')).toHaveCount(7);
+        await expect(
+          adminPage.getByRole('columnheader', { name: 'Customer', exact: true }),
+        ).toBeVisible();
+        const { customerName } = ownedFixture(testInfo);
+        expect(customerName).toBeTruthy();
+        const customerCell = orderRow.getByRole('cell', { name: customerName, exact: true });
+        await expect(customerCell).toBeVisible();
+        const customerAvatar = customerCell.locator('img');
+        await expect(customerAvatar).toBeVisible();
+        await expect(customerAvatar).toHaveAttribute('alt', '');
+        await expect
+          .poll(() => customerAvatar.evaluate(image => (image as HTMLImageElement).naturalWidth))
+          .toBeGreaterThan(0);
+        await expect(customerCell.getByRole('link')).toHaveCount(0);
         await expect(orderRow).toContainText('Paid');
         await expect(orderRow).toContainText('45.99');
         await expect(orderRow).not.toContainText(fixture.recipientName);

@@ -11,6 +11,7 @@ export default {
   TrackingNumber: '运单号',
   CorrelationId: '关联 ID',
   Currency: '货币',
+  Customer: '客户',
   Delta: '调整数量',
   DiscountCents: '优惠金额（分）',
   EligibleSubtotalCents: '优惠适用小计（分）',

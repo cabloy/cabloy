@@ -1,5 +1,5 @@
 // eslint-disable
-import type { TypeEntityMeta,TypeModelsClassLikeGeneral,TypeSymbolKeyFieldsMore,IModelRelationHasOne,IModelRelationHasMany } from 'vona-module-a-orm';
+import type { TypeEntityMeta,TypeModelsClassLikeGeneral,TypeSymbolKeyFieldsMore,IModelRelationHasOne,IModelRelationBelongsTo,IModelRelationHasMany } from 'vona-module-a-orm';
 import type { TypeEntityOptionsFields,TypeControllerOptionsActions } from 'vona-module-a-openapi';
 import type { TableIdentity } from 'table-identity';
 /** entity: begin */
@@ -323,7 +323,8 @@ declare module 'vona-module-commerce-trade' {
       }
 export interface IModelOptionsOrder {
         relations: {
-          lines: IModelRelationHasMany<'commerce-trade:orderLine', 'orderId', false, 'id'|'skuCodeSnapshot'|'titleSnapshot'|'skuAttributesSnapshot'|'unitPriceCents'|'quantity'|'eligibleSubtotalCents'|'lineTotalCents', undefined, undefined, undefined>;
+          customer: IModelRelationBelongsTo<'commerce-trade:order', 'home-user:user', false, 'id'|'name'|'displayName'|'avatar'>;
+lines: IModelRelationHasMany<'commerce-trade:orderLine', 'orderId', false, 'id'|'skuCodeSnapshot'|'titleSnapshot'|'skuAttributesSnapshot'|'unitPriceCents'|'quantity'|'eligibleSubtotalCents'|'lineTotalCents', undefined, undefined, undefined>;
 shipment: IModelRelationHasOne<'commerce-trade:shipment', 'orderId', false, 'id'|'carrier'|'trackingNumber'|'shippedAt'>;
         };
       }

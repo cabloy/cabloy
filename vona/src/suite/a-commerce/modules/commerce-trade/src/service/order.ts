@@ -1162,11 +1162,11 @@ export class ServiceOrder extends BeanBase {
   }
 
   async select(params?: IQueryParams<ModelOrder>): Promise<DtoOrderSelectRes> {
-    const result = await this.scope.model.order.selectAndCount({
+    return (await this.scope.model.order.selectAndCount({
       ...params,
       columns: ['id', 'state', 'payableTotalCents', 'reservationExpiresAt', 'createdAt'],
-    });
-    return result as DtoOrderSelectRes;
+      include: { customer: true },
+    })) as DtoOrderSelectRes;
   }
 
   async view(id: TableIdentity): Promise<DtoOrderView | undefined> {

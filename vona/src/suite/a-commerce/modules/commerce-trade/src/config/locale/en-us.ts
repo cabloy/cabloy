@@ -11,6 +11,7 @@ export default {
   TrackingNumber: 'Tracking number',
   CorrelationId: 'Correlation ID',
   Currency: 'Currency',
+  Customer: 'Customer',
   Delta: 'Delta',
   DiscountCents: 'Discount (cents)',
   EligibleSubtotalCents: 'Eligible subtotal (cents)',
