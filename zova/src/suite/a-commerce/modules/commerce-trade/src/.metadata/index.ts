@@ -250,6 +250,7 @@ declare module 'zova' {
 }
 /** apiSchema: end */
 /** controller: begin */
+export * from '../component/formFieldAddressSnapshot/controller.tsx';
 export * from '../component/tableCellActionAdjustStock/controller.tsx';
 export * from '../component/tableCellActionRefund/controller.tsx';
 export * from '../component/tableCellActionShip/controller.tsx';
@@ -265,6 +266,11 @@ declare module 'zova' {
 
 }
 declare module 'zova-module-commerce-trade' {
+
+        export interface ControllerFormFieldAddressSnapshot {
+          /** @internal */
+          get scope(): ScopeModuleCommerceTrade;
+        }
 
         export interface ControllerTableCellActionAdjustStock {
           /** @internal */
@@ -308,6 +314,7 @@ declare module 'zova-module-commerce-trade' {
 }
 /** controller: end */
 /** controller: begin */
+import type { ControllerFormFieldAddressSnapshot } from '../component/formFieldAddressSnapshot/controller.tsx';
 import type { ControllerTableCellActionAdjustStock } from '../component/tableCellActionAdjustStock/controller.tsx';
 import type { ControllerTableCellActionRefund } from '../component/tableCellActionRefund/controller.tsx';
 import type { ControllerTableCellActionShip } from '../component/tableCellActionShip/controller.tsx';
@@ -319,7 +326,8 @@ import type { ControllerPagePayment } from '../page/payment/controller.tsx';
 import 'zova';
 declare module 'zova' {
   export interface IBeanRecordLocal {
-    'commerce-trade.controller.tableCellActionAdjustStock': ControllerTableCellActionAdjustStock;
+    'commerce-trade.controller.formFieldAddressSnapshot': ControllerFormFieldAddressSnapshot;
+'commerce-trade.controller.tableCellActionAdjustStock': ControllerTableCellActionAdjustStock;
 'commerce-trade.controller.tableCellActionRefund': ControllerTableCellActionRefund;
 'commerce-trade.controller.tableCellActionShip': ControllerTableCellActionShip;
 'commerce-trade.controller.pageCart': ControllerPageCart;
@@ -403,6 +411,8 @@ $query: NSControllerPagePayment.QueryOutput;
 /** pages: end */
 
 /** components: begin */
+export * from './component/formFieldAddressSnapshot.ts';
+import { ZFormFieldAddressSnapshot } from './component/formFieldAddressSnapshot.ts';
 export * from './component/tableCellActionAdjustStock.ts';
 import { ZTableCellActionAdjustStock } from './component/tableCellActionAdjustStock.ts';
 export * from './component/tableCellActionRefund.ts';
@@ -410,19 +420,22 @@ import { ZTableCellActionRefund } from './component/tableCellActionRefund.ts';
 export * from './component/tableCellActionShip.ts';
 import { ZTableCellActionShip } from './component/tableCellActionShip.ts';
 export const components = {
-  'tableCellActionAdjustStock': ZTableCellActionAdjustStock,
+  'formFieldAddressSnapshot': ZFormFieldAddressSnapshot,
+'tableCellActionAdjustStock': ZTableCellActionAdjustStock,
 'tableCellActionRefund': ZTableCellActionRefund,
 'tableCellActionShip': ZTableCellActionShip,
 };
 import 'zova';
 declare module 'zova' {
 export interface IComponentRecord {
-  'commerce-trade:tableCellActionAdjustStock': ControllerTableCellActionAdjustStock;
+  'commerce-trade:formFieldAddressSnapshot': ControllerFormFieldAddressSnapshot;
+'commerce-trade:tableCellActionAdjustStock': ControllerTableCellActionAdjustStock;
 'commerce-trade:tableCellActionRefund': ControllerTableCellActionRefund;
 'commerce-trade:tableCellActionShip': ControllerTableCellActionShip;
 }
 export interface IZovaComponentRecord {
-  'commerce-trade:tableCellActionAdjustStock': typeof ZTableCellActionAdjustStock;
+  'commerce-trade:formFieldAddressSnapshot': typeof ZFormFieldAddressSnapshot;
+'commerce-trade:tableCellActionAdjustStock': typeof ZTableCellActionAdjustStock;
 'commerce-trade:tableCellActionRefund': typeof ZTableCellActionRefund;
 'commerce-trade:tableCellActionShip': typeof ZTableCellActionShip;
 }
@@ -432,9 +445,11 @@ export interface IZovaComponentRecord {
 export * from '../bean/tableCell.actionAdjustStock.tsx';
 export * from '../bean/tableCell.actionRefund.tsx';
 export * from '../bean/tableCell.actionShip.tsx';
+export * from '../bean/tableCell.skuAttributes.tsx';
 import { ITableCellOptionsActionAdjustStock } from '../bean/tableCell.actionAdjustStock.tsx';
 import { ITableCellOptionsActionRefund } from '../bean/tableCell.actionRefund.tsx';
 import { ITableCellOptionsActionShip } from '../bean/tableCell.actionShip.tsx';
+import { ITableCellOptionsSkuAttributes } from '../bean/tableCell.skuAttributes.tsx';
 import 'zova-module-a-table';
 declare module 'zova-module-a-table' {
 
@@ -442,6 +457,7 @@ declare module 'zova-module-a-table' {
       'commerce-trade:actionAdjustStock': ITableCellOptionsActionAdjustStock;
 'commerce-trade:actionRefund': ITableCellOptionsActionRefund;
 'commerce-trade:actionShip': ITableCellOptionsActionShip;
+'commerce-trade:skuAttributes': ITableCellOptionsSkuAttributes;
     }
 
 
@@ -480,18 +496,31 @@ declare module 'zova-module-commerce-trade' {
           get $onionName(): 'commerce-trade:actionShip';
           get $onionOptions(): ITableCellOptionsActionShip;
         }
+
+        export interface TableCellSkuAttributes {
+          /** @internal */
+          get scope(): ScopeModuleCommerceTrade;
+        }
+
+        export interface TableCellSkuAttributes {
+          get $beanFullName(): 'commerce-trade.tableCell.skuAttributes';
+          get $onionName(): 'commerce-trade:skuAttributes';
+          get $onionOptions(): ITableCellOptionsSkuAttributes;
+        }
 }
 /** tableCell: end */
 /** tableCell: begin */
 import type { TableCellActionAdjustStock } from '../bean/tableCell.actionAdjustStock.tsx';
 import type { TableCellActionRefund } from '../bean/tableCell.actionRefund.tsx';
 import type { TableCellActionShip } from '../bean/tableCell.actionShip.tsx';
+import type { TableCellSkuAttributes } from '../bean/tableCell.skuAttributes.tsx';
 import 'zova';
 declare module 'zova' {
   export interface IBeanRecordGeneral {
     'commerce-trade.tableCell.actionAdjustStock': TableCellActionAdjustStock;
 'commerce-trade.tableCell.actionRefund': TableCellActionRefund;
 'commerce-trade.tableCell.actionShip': TableCellActionShip;
+'commerce-trade.tableCell.skuAttributes': TableCellSkuAttributes;
   }
 }
 /** tableCell: end */

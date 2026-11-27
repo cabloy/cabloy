@@ -88,13 +88,28 @@ export class EntityOrder extends EntityBase {
   @Api.field(v.required(), z.literal('USD'))
   currency: 'USD';
 
-  @Api.field(v.required(), z.number().int().nonnegative())
+  @Api.field(
+    v.required(),
+    v.description($locale('EligibleSubtotalCentsDescription')),
+    v.example(5099),
+    z.number().int().nonnegative(),
+  )
   eligibleSubtotalCents: number;
 
-  @Api.field(v.required(), z.number().int().nonnegative())
+  @Api.field(
+    v.required(),
+    v.description($locale('DiscountCentsDescription')),
+    v.example(500),
+    z.number().int().nonnegative(),
+  )
   discountCents: number;
 
-  @Api.field(v.required(), z.number().int().nonnegative())
+  @Api.field(
+    v.required(),
+    v.description($locale('PayableTotalCentsDescription')),
+    v.example(4599),
+    z.number().int().nonnegative(),
+  )
   payableTotalCents: number;
 
   @Api.field(v.required())

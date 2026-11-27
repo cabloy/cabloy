@@ -3860,6 +3860,10 @@ export interface components {
         | 'expired';
       /** @enum {string} */
       currency: 'USD';
+      /**
+       * @description Server-calculated order total after discounts, in integer USD cents. 4599 means USD 45.99.
+       * @example 4599
+       */
       payableTotalCents: number;
     };
     /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
@@ -3955,7 +3959,7 @@ export interface components {
           /** Format: date-time */
           reservationExpiresAt: Date;
           addressSnapshot: components['schemas']['commerce-trade.dto.orderAddressSnapshot'];
-          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807'];
           shipment?: components['schemas']['commerce-trade.dto.shipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
           lines: {
             id: number | string;
@@ -3978,7 +3982,8 @@ export interface components {
       addressLine1: string;
       addressLine2?: string | undefined;
     };
-    'commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
+    /** @description Coupon snapshot */
+    'commerce-trade.dto.orderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807':
       | {
           couponGrantId: number | string;
           couponTemplateId: number | string;
@@ -4118,7 +4123,11 @@ export interface components {
         | 'refunded'
         | 'cancelled'
         | 'expired';
-      /** @description Payable total (cents) */
+      /**
+       * Payable total (USD)
+       * @description Server-calculated order total after discounts, in integer USD cents. 4599 means USD 45.99.
+       * @example 4599
+       */
       payableTotalCents: number;
       /**
        * Format: date-time
@@ -4258,17 +4267,29 @@ export interface components {
           updatedAt: Date;
           /** @description ID */
           id: number | string;
-          addressSnapshot: components['schemas']['commerce-trade.dto.orderAddressSnapshot'];
-          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+          addressSnapshot: components['schemas']['commerce-trade.dto.orderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38'];
+          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807'];
           /** @description Order state */
           state?: unknown;
           /** @description Currency */
           currency?: unknown;
-          /** @description Eligible subtotal (cents) */
+          /**
+           * Eligible subtotal (USD)
+           * @description Subtotal eligible for discounts, in integer USD cents.
+           * @example 5099
+           */
           eligibleSubtotalCents: number;
-          /** @description Discount (cents) */
+          /**
+           * Discount (USD)
+           * @description Applied order discount in integer USD cents.
+           * @example 500
+           */
           discountCents: number;
-          /** @description Payable total (cents) */
+          /**
+           * Payable total (USD)
+           * @description Server-calculated order total after discounts, in integer USD cents. 4599 means USD 45.99.
+           * @example 4599
+           */
           payableTotalCents: number;
           /**
            * Format: date-time
@@ -4288,6 +4309,16 @@ export interface components {
           _lines?: components['schemas']['commerce-trade.dto.orderAdminLineResItem'][] | undefined;
         }
       | undefined;
+    'commerce-trade.dto.orderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38': {
+      recipientName: string;
+      phone: string;
+      countryCode: string;
+      region: string;
+      city: string;
+      postalCode: string;
+      addressLine1: string;
+      addressLine2?: string | undefined;
+    };
     'commerce-trade.dto.orderAdminLineResItem': {
       /** @description ID */
       id: number | string;
@@ -4297,13 +4328,25 @@ export interface components {
       titleSnapshot: string;
       /** @description SKU attributes */
       skuAttributesSnapshot: components['schemas']['commerce-trade.dto.orderLineSkuAttributeSnapshot'][];
-      /** @description Unit price (cents) */
+      /**
+       * Unit price (USD)
+       * @description Unit price captured for the order line, in integer USD cents.
+       * @example 2549
+       */
       unitPriceCents: number;
       /** @description Quantity */
       quantity: number;
-      /** @description Eligible subtotal (cents) */
+      /**
+       * Eligible subtotal (USD)
+       * @description Subtotal eligible for discounts, in integer USD cents.
+       * @example 5098
+       */
       eligibleSubtotalCents: number;
-      /** @description Line total (cents) */
+      /**
+       * Line total (USD)
+       * @description Total captured for the order line, in integer USD cents.
+       * @example 5098
+       */
       lineTotalCents: number;
     };
     'commerce-trade.dto.stockAuditSelectRes': {

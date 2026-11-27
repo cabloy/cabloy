@@ -38,15 +38,30 @@ export class EntityOrderLine extends EntityBase {
   @Api.field(v.array(v.object(DtoOrderLineSkuAttributeSnapshot)))
   skuAttributesSnapshot: DtoOrderLineSkuAttributeSnapshot[];
 
-  @Api.field(v.required(), z.number().int().nonnegative())
+  @Api.field(
+    v.required(),
+    v.description($locale('UnitPriceCentsDescription')),
+    v.example(2549),
+    z.number().int().nonnegative(),
+  )
   unitPriceCents: number;
 
   @Api.field(v.required(), z.number().int().positive())
   quantity: number;
 
-  @Api.field(v.required(), z.number().int().nonnegative())
+  @Api.field(
+    v.required(),
+    v.description($locale('EligibleSubtotalCentsDescription')),
+    v.example(5098),
+    z.number().int().nonnegative(),
+  )
   eligibleSubtotalCents: number;
 
-  @Api.field(v.required(), z.number().int().nonnegative())
+  @Api.field(
+    v.required(),
+    v.description($locale('LineTotalCentsDescription')),
+    v.example(5098),
+    z.number().int().nonnegative(),
+  )
   lineTotalCents: number;
 }

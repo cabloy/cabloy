@@ -53,7 +53,7 @@ async function fixtureRequest(
   return (await response.json()).data;
 }
 
-async function createOwnedCatalogue(browser: Browser, testInfo: TestInfo) {
+async function createOwnedCatalogue(browser: Browser, testInfo: TestInfo, withAttributes = false) {
   const fixture = ownedFixture(testInfo);
   const context = await browser.newContext();
   try {
@@ -67,7 +67,7 @@ async function createOwnedCatalogue(browser: Browser, testInfo: TestInfo) {
     const catalogue = await fixtureRequest(
       context.request,
       'post',
-      `${commerceFixturePath}/catalogue`,
+      `${commerceFixturePath}/catalogue${withAttributes ? '?withAttributes=true' : ''}`,
       token,
     );
     fixture.categoryId = catalogue.categoryId;
@@ -917,7 +917,7 @@ test(
       testInfo,
     );
     try {
-      const catalogue = await createOwnedCatalogue(browser, testInfo);
+      const catalogue = await createOwnedCatalogue(browser, testInfo, true);
       await page.goto('/commerce', { waitUntil: 'load' });
       await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
       await expect(page.getByRole('heading', { name: 'Commerce catalogue' })).toBeVisible();
@@ -931,7 +931,7 @@ test(
         page
           .getByRole('button', { name: 'Add to cart', exact: true })
           .locator('..')
-          .getByText('Standard', { exact: true }),
+          .getByText('Black / Small', { exact: true }),
       ).toBeVisible();
       await expect(page.getByText('$45.99')).toBeVisible();
 
@@ -1074,7 +1074,10 @@ test(
           .toBeGreaterThan(0);
         await expect(customerCell.getByRole('link')).toHaveCount(0);
         await expect(orderRow).toContainText('Paid');
-        await expect(orderRow).toContainText('45.99');
+        await expect(
+          adminPage.getByRole('columnheader', { name: 'Payable total (USD)', exact: true }),
+        ).toBeVisible();
+        await expect(orderRow.getByRole('cell', { name: '45.99', exact: true })).toBeVisible();
         await expect(orderRow).not.toContainText(fixture.recipientName);
         const orderViewResponse = waitForApiResponse(
           adminPage,
@@ -1082,15 +1085,52 @@ test(
           `/api/commerce/trade/order/${checkout.orderId}`,
         );
         await orderRow.getByRole('link', { name: String(checkout.orderId), exact: true }).click();
-        expect((await orderViewResponse).ok()).toBeTruthy();
+        const orderView = await orderViewResponse;
+        expect(orderView.ok()).toBeTruthy();
+        const orderData = (await orderView.json()).data;
+        expect(orderData).toMatchObject({
+          currency: 'USD',
+          payableTotalCents: 4599,
+          discountCents: 0,
+        });
+        expect(orderData.lines[0].skuAttributesSnapshot).toEqual([
+          { name: 'Color', value: 'Black' },
+          { name: 'Size', value: 'Small' },
+        ]);
         await expect(adminPage.getByText('Money summary').first()).toBeVisible();
+        await expect(adminPage.getByText('Payable total (USD)', { exact: true })).toBeVisible();
+        await expect(adminPage.locator('input[name="payableTotalCents"]')).toHaveValue('45.99');
+        await expect(adminPage.getByText('Discount (USD)', { exact: true })).toBeVisible();
+        await expect(adminPage.locator('input[name="discountCents"]')).toHaveValue(/^0(?:\.00)?$/);
         await expect(adminPage.getByText('Delivery address').first()).toBeVisible();
         await expect(adminPage.getByText('Purchased lines').first()).toBeVisible();
-        await expect(adminPage.getByText('addressSnapshot').first()).toBeVisible();
-        await expect(adminPage.getByText('couponSnapshot').first()).toBeVisible();
+        const deliveryAddress = adminPage.getByTestId('commerce-order-address-snapshot');
+        await expect(deliveryAddress).toBeVisible();
+        for (const text of [
+          fixture.recipientName,
+          fixture.addressLine1,
+          fixture.addressLine2,
+          `${fixture.city}, ${fixture.region} ${fixture.postalCode}`,
+          fixture.countryCode,
+          fixture.phone,
+        ]) {
+          await expect(deliveryAddress.getByText(text, { exact: true })).toBeVisible();
+        }
+        await expect(deliveryAddress).not.toContainText('[object Object]');
+        await expect(adminPage.locator('input[name="addressSnapshot"]')).toHaveCount(0);
+        await expect(
+          adminPage.locator('input[name="couponSnapshot"]').locator('xpath=ancestor::fieldset[1]'),
+        ).toHaveAccessibleName('Coupon snapshot');
         await expect(
           adminPage.getByRole('cell', { name: catalogue.title, exact: true }),
         ).toHaveCount(2);
+        const purchasedRow = adminPage.getByRole('row').filter({
+          has: adminPage.getByRole('cell', { name: catalogue.title, exact: true }),
+        });
+        const attributesCell = purchasedRow.getByRole('cell', { name: /Color: Black/ });
+        await expect(attributesCell.getByText('Color: Black', { exact: true })).toBeVisible();
+        await expect(attributesCell.getByText('Size: Small', { exact: true })).toBeVisible();
+        await expect(attributesCell).not.toContainText('[object Object]');
         await expect(adminPage.getByRole('button', { name: 'Submit', exact: true })).toHaveCount(0);
         await adminPage.getByRole('button', { name: 'Back', exact: true }).click();
         await expect(orderRow).toBeVisible();

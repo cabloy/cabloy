@@ -30,6 +30,12 @@ function getListFilter(component: any) {
   return filter;
 }
 
+function assertUsdAmountSchema(field: any, title: string, example: number) {
+  assert.equal(field.title.toJSON(), title);
+  assert.match(field.description.toJSON(), /integer USD cents/);
+  assert.equal(field.example, example);
+}
+
 function assertCurrencyRenderer(field: any) {
   const options = { fixed: 2, exp: 2, zero: 2 };
   assert.equal(field.rest.form.render, 'basic-currency:formFieldCurrency');
@@ -97,6 +103,43 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
       for (const field of ['iid', 'deleted', 'userId', 'addressId', 'correlationId', 'refund']) {
         assert.equal(viewComponent.properties[field], undefined);
       }
+      const address = viewComponent.properties.addressSnapshot;
+      assert.ok(viewComponent.required.includes('addressSnapshot'));
+      const addressSchema = address.$ref
+        ? (viewJson.components!.schemas![address.$ref.split('/').pop()!] as any)
+        : address;
+      assert.equal(addressSchema.rest?.form?.render, 'commerce-trade:formFieldAddressSnapshot');
+      assert.equal(addressSchema.rest?.layout?.label, false);
+      assert.equal(addressSchema.type, 'object');
+      const requiredAddressFields = [
+        'addressLine1',
+        'city',
+        'countryCode',
+        'phone',
+        'postalCode',
+        'recipientName',
+        'region',
+      ];
+      assert.deepEqual(addressSchema.required.toSorted(), requiredAddressFields);
+      assert.deepEqual(Object.keys(addressSchema.properties).sort(), [
+        'addressLine1',
+        'addressLine2',
+        ...requiredAddressFields.slice(1),
+      ]);
+      for (const field of requiredAddressFields) {
+        assert.equal(addressSchema.properties[field].type, 'string');
+      }
+      const coupon = viewComponent.properties.couponSnapshot;
+      const couponSchema = coupon.$ref
+        ? (viewJson.components!.schemas![coupon.$ref.split('/').pop()!] as any)
+        : coupon;
+      assert.equal(couponSchema.title.toJSON(), 'Coupon snapshot');
+      await app.bean.executor.mockCtx(
+        async () => {
+          assert.equal(couponSchema.title.toJSON(), '优惠券快照');
+        },
+        { locale: 'zh-cn' },
+      );
       assert.equal(
         viewComponent.properties.lines.rest.form.render,
         'basic-details:formFieldDetails',
@@ -118,7 +161,12 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
           'expired',
         ],
       );
-      for (const field of ['eligibleSubtotalCents', 'discountCents', 'payableTotalCents']) {
+      for (const [field, title, example] of [
+        ['eligibleSubtotalCents', 'Eligible subtotal (USD)', 5099],
+        ['discountCents', 'Discount (USD)', 500],
+        ['payableTotalCents', 'Payable total (USD)', 4599],
+      ] as const) {
+        assertUsdAmountSchema(viewComponent.properties[field], title, example);
         assertCurrencyRenderer(viewComponent.properties[field]);
       }
       assert.equal(
@@ -157,9 +205,25 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
         assert.equal(lineComponent.properties[field], undefined);
       }
       assert.equal(lineComponent.properties.id.rest.visible, false);
-      assertCurrencyRenderer(lineComponent.properties.unitPriceCents);
-      assertCurrencyRenderer(lineComponent.properties.eligibleSubtotalCents);
-      assertCurrencyRenderer(lineComponent.properties.lineTotalCents);
+      const attributes = lineComponent.properties.skuAttributesSnapshot;
+      assert.equal(attributes.rest?.table?.render, 'commerce-trade:skuAttributes');
+      assert.equal(attributes.type, 'array');
+      const attribute = attributes.items.$ref
+        ? (viewJson.components!.schemas![attributes.items.$ref.split('/').pop()!] as any)
+        : attributes.items;
+      assert.equal(attribute.type, 'object');
+      assert.deepEqual(attribute.required.toSorted(), ['name', 'value']);
+      assert.deepEqual(Object.keys(attribute.properties).sort(), ['name', 'value']);
+      assert.equal(attribute.properties.name.type, 'string');
+      assert.equal(attribute.properties.value.type, 'string');
+      for (const [field, title, example] of [
+        ['unitPriceCents', 'Unit price (USD)', 2549],
+        ['eligibleSubtotalCents', 'Eligible subtotal (USD)', 5098],
+        ['lineTotalCents', 'Line total (USD)', 5098],
+      ] as const) {
+        assertUsdAmountSchema(lineComponent.properties[field], title, example);
+        assertCurrencyRenderer(lineComponent.properties[field]);
+      }
       assert.equal(lineComponent.rest.blocks[0].render, 'basic-details:blockDetails');
       assert.deepEqual(
         lineComponent.rest.blocks[0].options.blocks.map((block: any) => block.render),
@@ -228,6 +292,11 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
       assert.deepEqual(
         listComponent.properties.state.rest.table.columnProps.items.map((item: any) => item.value),
         viewComponent.properties.state.rest.form.options.items.map((item: any) => item.value),
+      );
+      assertUsdAmountSchema(
+        listComponent.properties.payableTotalCents,
+        'Payable total (USD)',
+        4599,
       );
       assert.equal(
         listComponent.properties.payableTotalCents.rest.table.render,

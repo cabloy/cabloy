@@ -10,6 +10,7 @@ import type { EntityOrder } from '../entity/order.tsx';
 import { $locale } from '../.metadata/locales.ts';
 import { orderStateItems } from '../entity/order.tsx';
 import { ModelOrder } from '../model/order.ts';
+import { DtoOrderAddressSnapshot } from './orderAddressSnapshot.tsx';
 import { DtoOrderAdminLineResItem } from './orderAdminLineResItem.tsx';
 
 const currencyRendererOptions = { fixed: 2, exp: 2, zero: 2 };
@@ -194,6 +195,14 @@ export class DtoOrderView extends $Dto.get(() => ModelOrder, {
     ZovaRender.cell('basic-date:date'),
   )
   declare reservationExpiresAt: Date;
+
+  @Api.field(
+    ZovaRender.field('commerce-trade:formFieldAddressSnapshot'),
+    ZovaRender.layout({ label: false }),
+    v.openapi('commerce-trade.dto.orderAdminAddressSnapshot'),
+    v.object(DtoOrderAddressSnapshot),
+  )
+  declare addressSnapshot: DtoOrderAddressSnapshot;
 
   @Api.field(
     v.title($locale('OrderLines')),

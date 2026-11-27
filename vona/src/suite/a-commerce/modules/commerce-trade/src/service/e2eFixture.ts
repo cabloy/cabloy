@@ -39,7 +39,7 @@ export class ServiceE2eFixture extends BeanBase {
   // Published stock is created and removed by the same Admin identity; settlement
   // and order deletion require the owning synthetic customer identity separately.
   @Core.transaction()
-  async createCatalogue(draft = false) {
+  async createCatalogue(draft = false, withAttributes = false) {
     const userId = await this._operatorId();
     const ownedName = createOwnedFixtureName(userId);
     const name = draft ? `${draftCataloguePrefix}${ownedName}` : ownedName;
@@ -57,7 +57,12 @@ export class ServiceE2eFixture extends BeanBase {
       productId: product.id,
       code: name,
       priceCents: 4599,
-      attributes: [],
+      attributes: withAttributes
+        ? [
+            { name: 'Color', value: 'Black' },
+            { name: 'Size', value: 'Small' },
+          ]
+        : [],
       lifecycle: 'active',
     });
     const stock = await this.scope.service.stockBalance.adjustStock({

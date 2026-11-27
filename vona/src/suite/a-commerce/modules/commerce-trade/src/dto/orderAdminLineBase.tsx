@@ -20,6 +20,7 @@ export interface IDtoOptionsOrderAdminLineBase extends IDecoratorDtoOptions {}
     skuAttributesSnapshot: $makeMetadata(
       v.title($locale('SkuAttributesSnapshot')),
       ZovaRender.order(4),
+      ZovaRender.cell('commerce-trade:skuAttributes'),
     ),
     unitPriceCents: $makeMetadata(
       v.title($locale('UnitPriceCents')),
