@@ -38,6 +38,8 @@ The [business skill and MCP collaboration guide](../repo-docs/mcp/mcp-guide.md#b
 4. Distribute the complete skill directory, including referenced files. The existing query skill needs only its `SKILL.md`; a business skill with references must include them too. End users must not need a monorepo checkout or private source access to complete the task.
 5. Put public system-suite usage and configuration guidance in `repo-docs/`. Keep concrete business-suite-specific installation, deployment, configuration and development instructions in the owning suite's README/docs. Package task-facing knowledge with the skill instead. Preserve one canonical source: identify provenance and synchronization responsibility for any necessary packaged material derived from an existing authoritative source. Obtain current API structure and effective runtime facts through the supported tools, not static reference copies.
 
+The four bundled topics also have Chat-specific counterparts in [`cabloy-ai/assets/skills/`](../vona/src/suite-vendor/cabloy-ai/modules/cabloy-ai/assets/skills/). When editing either version, review the matching Skill in the same change and update shared workflow rules in both. Keep connection, upload, navigation, and confirmation instructions specific to what each host actually supports; the files are maintained independently, not generated from one another.
+
 A possible package layout is:
 
 ```text

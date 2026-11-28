@@ -8,4 +8,11 @@ export default {
   InvalidChatText: 'Invalid chat text',
   ChatCouldNotStart: 'Chat could not start',
   InvalidRequestKey: 'Invalid request key',
+  ChatProposalNotFound: 'Confirmation proposal not found',
+  ChatProposalUnavailable: 'This action is no longer available for this proposal.',
+  ChatProposalSucceeded: 'Action completed: %s.',
+  ChatProposalRejected: 'Action declined. This proposal was not executed.',
+  ChatProposalExpired: 'The confirmation expired. This proposal was not executed.',
+  ChatProposalUnknown:
+    'The outcome could not be verified. Check the affected resource before trying again.',
 };

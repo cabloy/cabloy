@@ -15,7 +15,12 @@ type History = {
   conversation: { id: Id; activeRunId: Id | null };
   messages: Array<{ id: Id; runId: Id; role: string; text: string }>;
 };
-type Chunk = { type: string; delta?: string; messageMetadata?: Record<string, unknown> };
+type Chunk = {
+  type: string;
+  delta?: string;
+  messageMetadata?: Record<string, unknown>;
+  data?: { tool?: string; status?: string };
+};
 
 // Explicit opt-in, exactly one provider send, no Playwright retries or credential artifacts.
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
@@ -95,8 +100,14 @@ async function post<T>(
   action: string,
   data: object,
 ): Promise<T> {
-  const response = await request.post(`${api}/${action}`, { headers: account.headers, data });
-  expect(response.ok()).toBe(true);
+  const response = await request.post(`${api}/${action}`, {
+    headers: account.headers,
+    data: { ssrSiteId: 'web', ...data },
+  });
+  expect(
+    response.ok(),
+    `${action} status=${response.status()} conversationId=${String((data as { conversationId?: Id }).conversationId ?? '')} requestKeyPresent=${String('requestKey' in data)}`,
+  ).toBe(true);
   return (await response.json()).data as T;
 }
 
@@ -108,6 +119,10 @@ function streamChunks(body: string): Chunk[] {
     .filter(line => line.startsWith('data: ') && line !== 'data: [DONE]')
     .map(line => JSON.parse(line.slice(6)) as Chunk);
   for (const chunk of chunks) {
+    if (chunk.type === 'data-agent-progress') {
+      expect(chunk.data?.status).toBeDefined();
+      continue;
+    }
     expect(['start', 'text-start', 'text-delta', 'text-end', 'finish'].includes(chunk.type)).toBe(
       true,
     );
@@ -130,7 +145,9 @@ function streamChunks(body: string): Chunk[] {
 }
 
 async function cleanupAccount(request: APIRequestContext, account: Account, send?: Send) {
-  const conversations = await post<Array<{ id: Id }>>(request, account, 'list', {});
+  const conversations = await post<Array<{ id: Id }>>(request, account, 'list', {
+    ssrSiteId: 'web',
+  });
   for (const conversation of conversations) {
     await expect
       .poll(
@@ -144,7 +161,7 @@ async function cleanupAccount(request: APIRequestContext, account: Account, send
           return (
             await request.post(`${api}/remove`, {
               headers: account.headers,
-              data: { conversationId: conversation.id },
+              data: { ssrSiteId: 'web', conversationId: conversation.id },
             })
           ).status();
         },
@@ -213,7 +230,11 @@ test(
       const createdResponse = await created;
       expect(createdResponse.ok()).toBe(true);
       const conversation = (await createdResponse.json()).data as { id: Id };
-      await expect(page.locator(`[data-conversation-id="${conversation.id}"]`)).toBeVisible();
+      await expect(
+        page.locator(
+          `[data-testid="ai-chat-conversation"][data-conversation-id="${conversation.id}"]`,
+        ),
+      ).toBeVisible();
       await page.getByTestId('ai-chat-input').fill(prompt);
       // Chromium may discard a consumed fetch stream's response body. Observe a clone
       // in-page without buffering/replacing the application's original streaming body.

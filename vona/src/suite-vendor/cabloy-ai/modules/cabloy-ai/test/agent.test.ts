@@ -1,0 +1,1686 @@
+import type { UIMessageChunk } from 'ai';
+import type { TableIdentity } from 'table-identity';
+
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { describe, it } from 'node:test';
+import { promisify } from 'node:util';
+import { assertTestAppIdentity } from 'vona-core';
+import { acquireTestLock, app } from 'vona-mock';
+import { mcpTransportSnapshot } from 'vona-module-cabloy-mcp';
+
+import type { DtoChatConversation } from '../src/dto/chatConversation.tsx';
+import type { DtoChatDecision } from '../src/dto/chatDecision.tsx';
+import type { DtoChatHistory } from '../src/dto/chatHistory.tsx';
+import type { DtoChatRun } from '../src/dto/chatRun.tsx';
+
+import {
+  compatibleTestProvider,
+  registerCompatibleTestFetch,
+  registerResponsesTestFetch,
+  responsesTestProvider,
+  testApiKey,
+} from '../src/config/config.test.ts';
+import { loadSkillToolName } from '../src/lib/chatToolNames.ts';
+import {
+  chatCatalogTools,
+  effectToolName,
+  studentCreateToolName,
+} from '../src/lib/testing/chatFixture.ts';
+
+const skillNames = [
+  'cabloy-mcp-image',
+  'cabloy-mcp-mutations',
+  'cabloy-mcp-query',
+  'cabloy-mcp-resource-pages',
+];
+const querySkill = 'cabloy-mcp-query';
+const ssrSiteId = 'admin';
+const contract = 'cabloy_tool_contract';
+const mobile = '00000001234';
+const context = <T>(fn: () => Promise<T>, instanceName: '' | 'shareTest' = '') =>
+  app.bean.executor.mockCtx(fn, {
+    instanceName: instanceName as NonNullable<typeof app.ctx.instanceName>,
+  });
+const ai = () => app.scope('cabloy-ai').model;
+const training = () => app.scope('training-student').model;
+const uncached = { disableCacheEntity: true, disableCacheQuery: true };
+
+interface Actor {
+  userId: TableIdentity;
+  username: string;
+  authId?: TableIdentity;
+  authSimpleId?: TableIdentity;
+  token?: string;
+  roleId?: TableIdentity;
+  instanceName: '' | 'shareTest';
+}
+
+async function createActor(
+  actors: Actor[],
+  password = randomUUID(),
+  instanceName: Actor['instanceName'] = '',
+) {
+  return await context(async () => {
+    const username = `ai-agent-${randomUUID()}`;
+    const user = await app.bean.user.register({ name: username }, true);
+    const actor: Actor = { userId: user.id, username, instanceName };
+    actors.push(actor);
+    if (instanceName) {
+      const role = await app.scope('home-user').model.role.insert({
+        name: `ai-chat-${randomUUID()}`,
+        title: 'Ordinary Chat tools test',
+        siteIds: ['admin', 'web'],
+        aiChatAccess: true,
+      });
+      actor.roleId = role.id;
+      await app.bean.role.replaceUserRoleIds(user.id, [role.id]);
+    } else {
+      const admin = await app.bean.role.findOneByName('systemAdmin');
+      assert.ok(admin);
+      await app.bean.role.addUserId(admin.id, user.id);
+    }
+    const profile = await app
+      .scope('auth-simple')
+      .service.authSimple.createForUser(user.id, password);
+    assert.ok(profile);
+    actor.authSimpleId = profile.id;
+    const auth = await app.scope('a-auth').model.auth.get({ userId: user.id });
+    assert.ok(auth?.id);
+    actor.authId = auth.id;
+    const jwt = await app.bean.passport.signin({
+      user,
+      auth,
+      roles: await app.bean.role.findAllByUserId(user.id),
+    });
+    actor.token = jwt.accessToken;
+    return Object.assign(actor, { token: jwt.accessToken });
+  }, instanceName);
+}
+
+function students(suffix: string, instanceName: Actor['instanceName'] = '') {
+  return context(
+    () => training().student.select({ where: { name: `Synthetic Student ${suffix}` } }, uncached),
+    instanceName,
+  );
+}
+
+async function cleanup(
+  actors: Actor[],
+  suffixes: string[] = [],
+  instanceName: Actor['instanceName'] = '',
+) {
+  try {
+    await context(async () => {
+      for (const suffix of suffixes) {
+        const rows = await training().student.select(
+          { where: { name: `Synthetic Student ${suffix}` } },
+          uncached,
+        );
+        for (const { id } of rows) {
+          await training().studentContent.delete({ studentId: id }, { disableDeleted: true });
+          await training().student.deleteById(id, { disableDeleted: true });
+        }
+      }
+    }, instanceName);
+  } finally {
+    for (const actor of actors.toReversed()) {
+      await context(async () => {
+        const { userId } = actor;
+        for (const { id } of await ai().conversation.select({ where: { userId } }, uncached)) {
+          const where = { conversationId: id, userId };
+          await ai().proposal.delete(where, { disableDeleted: true });
+          await ai().usage.delete(where, { disableDeleted: true });
+          await ai().message.delete(where, { disableDeleted: true });
+          await ai().run.delete(where, { disableDeleted: true });
+          await ai().conversation.delete({ id, userId }, { disableDeleted: true });
+        }
+        if (actor.token) {
+          try {
+            await app.bean.passport.checkAuthToken(actor.token);
+          } catch (error) {
+            // Browser login/logout may have replaced the initial auth token.
+            if ((error as { status?: number }).status !== 401) throw error;
+          }
+          if (String(app.bean.passport.currentUser?.id) === String(userId))
+            await app.bean.passport.signout();
+        }
+        if (actor.authId != null) await app.scope('a-auth').model.auth.deleteById(actor.authId);
+        if (actor.authSimpleId != null)
+          await app.scope('auth-simple').model.authSimple.deleteById(actor.authSimpleId);
+        await app.scope('home-user').model.roleUser.delete({ userId });
+        if (actor.roleId != null) await app.scope('home-user').model.role.deleteById(actor.roleId);
+        await app.bean.user.removeById(userId);
+      }, actor.instanceName);
+    }
+  }
+}
+
+async function request(actor: Actor, action: string, body: object) {
+  const url = await context(async () =>
+    app.util.getAbsoluteUrlByApiPath(`/cabloy/ai/chat/${action}`),
+  );
+  const instanceHeader = app.config.instance.headerField;
+  if (actor.instanceName) assert.ok(instanceHeader);
+  return await fetch(url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'accept': action === 'send' ? 'text/event-stream' : 'application/json',
+      'authorization': `Bearer ${actor.token}`,
+      ...(actor.instanceName && { [instanceHeader!]: actor.instanceName }),
+    },
+    body: JSON.stringify(body),
+    redirect: 'error',
+    signal: AbortSignal.timeout(25000),
+  });
+}
+
+async function json<T>(actor: Actor, action: string, body: object): Promise<T> {
+  const response = await request(actor, action, body);
+  assert.equal(response.status, 200, action);
+  const result = (await response.json()) as { code: number; data: T };
+  assert.equal(result.code, 0, action);
+  return result.data;
+}
+
+async function conversation(actor: Actor) {
+  const row = await json<DtoChatConversation>(actor, 'create', {
+    ssrSiteId,
+    title: 'Local tool test',
+  });
+  const target = { ssrSiteId, conversationId: row.id };
+  return {
+    target,
+    history: () => json<DtoChatHistory>(actor, 'history', target),
+    send: async (text: string) => {
+      const command = { ...target, requestKey: randomUUID(), text };
+      return { command, stream: await readStream(actor, command) };
+    },
+  };
+}
+
+type Chunk = UIMessageChunk<
+  { runId: string; requestKey: string; status: string },
+  { 'agent-progress': { tool: string; status: string } }
+>;
+
+async function readStream(actor: Actor, command: object, expectedError?: string) {
+  const response = await request(actor, 'send', command);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type') ?? '', /^text\/event-stream/);
+  assert.equal(response.headers.get('x-vercel-ai-ui-message-stream'), 'v1');
+  const text = await response.text();
+  assert.match(text, /data: \[DONE\]\n\n$/);
+  assert.doesNotMatch(text, /tool-(input|output)|structuredContent|categoryName|providerMetadata/);
+  for (const secret of [actor.token, testApiKey]) assert.ok(!secret || !text.includes(secret));
+  const events = text
+    .split('\n')
+    .filter(line => line.startsWith('data: ') && line !== 'data: [DONE]')
+    .map(line => JSON.parse(line.slice(6)) as Chunk);
+  assert.deepEqual(
+    events.filter(event => event.type === 'error').map(event => event.errorText),
+    expectedError === undefined ? [] : [expectedError],
+  );
+  assert.deepEqual(
+    events
+      .map(event => event.type)
+      .filter(
+        type =>
+          ![
+            'start',
+            'text-start',
+            'text-delta',
+            'text-end',
+            'reset-step',
+            'data-agent-progress',
+            'error',
+            'finish',
+          ].includes(type),
+      ),
+    [],
+    'unexpected SSE event types',
+  );
+  const progress = events.filter(event => event.type === 'data-agent-progress');
+  for (let i = 0; i < progress.length; i += 2) {
+    const running = progress[i]!;
+    const terminal = progress[i + 1]!;
+    assert.equal(running.id, `tool-${i / 2 + 1}`);
+    assert.equal(terminal.id, running.id);
+    assert.deepEqual(running.data, { tool: terminal.data.tool, status: 'running' });
+    assert.ok(['completed', 'waiting', 'failed'].includes(terminal.data.status));
+  }
+  const deltas = events.filter(event => event.type === 'text-delta');
+  const reset = events.findIndex(event => event.type === 'reset-step');
+  if (progress.length && deltas.length) {
+    assert.ok(
+      reset >= 0
+        ? reset < events.indexOf(progress[0]!)
+        : events.indexOf(deltas[0]!) > events.indexOf(progress.at(-1)!),
+    );
+  }
+  return {
+    events,
+    answer: deltas
+      .filter(event => reset < 0 || events.indexOf(event) > reset)
+      .map(event => event.delta)
+      .join(''),
+    outcomes: progress.filter((_, i) => i % 2 === 1).map(event => event.data),
+    finish: events.find(event => event.type === 'finish')?.messageMetadata,
+  };
+}
+
+function completed(...names: string[]) {
+  return names.map(tool => ({ tool, status: 'completed' }));
+}
+
+async function verifyInBrowser(
+  owner: Actor,
+  password: string,
+  studentSuffix: string,
+  scenario: 'count' | 'proposal',
+  expectedCount?: string,
+) {
+  const runId = assertTestAppIdentity(
+    app.meta.env.META_MODE,
+    app.meta.env.VONA_TEST_RUN_ID,
+    app.name,
+  );
+  assert.ok(app.meta.isTest && runId);
+  const origin = await context(
+    async () => new URL(app.util.getAbsoluteUrlByApiPath('/cabloy/ai/chat/history')).origin,
+  );
+  const instanceHeader = owner.instanceName ? app.config.instance.headerField : '';
+  if (owner.instanceName) assert.ok(instanceHeader);
+  try {
+    const { stdout, stderr } = await promisify(execFile)(
+      process.execPath,
+      [
+        'repo-e2e/scripts/runE2e.ts',
+        'cabloy-ai-agent',
+        '--retries=0',
+        '--trace=off',
+        '--reporter=line',
+        '--global-timeout=110000',
+      ],
+      {
+        cwd: dirname(app.projectPath),
+        env: {
+          ...process.env,
+          CABLOY_AI_AGENT_BROWSER_PREPARED: runId,
+          CABLOY_AI_AGENT_BROWSER_ORIGIN: origin,
+          CABLOY_AI_AGENT_BROWSER_USERNAME: owner.username,
+          CABLOY_AI_AGENT_BROWSER_PASSWORD: password,
+          CABLOY_AI_AGENT_BROWSER_STUDENT: studentSuffix,
+          CABLOY_AI_AGENT_BROWSER_SCENARIO: scenario,
+          CABLOY_AI_AGENT_BROWSER_COUNT: expectedCount ?? '',
+          CABLOY_AI_AGENT_BROWSER_INSTANCE: owner.instanceName,
+          CABLOY_AI_AGENT_BROWSER_INSTANCE_HEADER: instanceHeader,
+        },
+        timeout: 120_000,
+      },
+    );
+    assert.ok(`${stdout}\n${stderr}`.includes(`ai-chat-agent-browser-${scenario}-passed`));
+  } catch (error) {
+    // Only fixed stage labels and the spec's relative location leave the browser fixture.
+    const child = error as { stdout?: string; stderr?: string };
+    const output = `${child.stdout ?? ''}\n${child.stderr ?? ''}`;
+    const stage = output.includes('ai-chat-agent-browser-send')
+      ? 'send/reload'
+      : output.includes('ai-chat-agent-browser-login')
+        ? 'login'
+        : 'startup';
+    const location = /\bat .*?(cabloy-ai-agent\.spec\.ts:\d+:\d+)/.exec(output)?.[1];
+    throw new Error(`Admin Chat browser ${scenario} proof did not complete (${location ?? stage})`);
+  }
+}
+
+async function assertDenied(actor: Actor, body: object, status: number) {
+  const response = await request(actor, 'decision', body);
+  assert.equal(response.status, status);
+  await response.text();
+}
+
+function studentReceipt(result: unknown) {
+  return `Action completed: \`${studentCreateToolName}\`.\n\n${JSON.stringify(result, null, 2)
+    .split('\n')
+    .map(line => `    ${line}`)
+    .join('\n')}`;
+}
+
+async function assertCreated(owner: Actor, suffix: string) {
+  const rows = await students(suffix);
+  assert.equal(rows.length, 1, 'one actual Student record');
+  const [row] = rows;
+  assert.deepEqual(
+    { name: row!.name, mobile: row!.mobile, level: row!.level },
+    {
+      name: `Synthetic Student ${suffix}`,
+      mobile,
+      level: 2,
+    },
+  );
+  const [proposal] = await context(() =>
+    ai().proposal.select({ where: { userId: owner.userId, status: 'succeeded' } }, uncached),
+  );
+  assert.ok(proposal);
+  assert.equal(String(proposal.result?.result), String(row!.id));
+  const history = await json<DtoChatHistory>(owner, 'history', {
+    ssrSiteId,
+    conversationId: proposal.conversationId,
+  });
+  assert.equal(history.pendingProposal, null);
+  assert.equal(history.conversation.activeRunId, null);
+  assert.deepEqual(
+    history.messages
+      .filter(item => String(item.runId) === String(proposal.runId))
+      .map(item => [item.role, item.text]),
+    [
+      ['user', `[student-create ${suffix} ${mobile} 2]`],
+      ['assistant', studentReceipt(proposal.result)],
+    ],
+  );
+}
+
+describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
+  it(
+    'uses ordinary Chat and native Action permissions with an unmarked SDK model',
+    { timeout: 180_000 },
+    async () => {
+      const instanceName = 'shareTest';
+      const actors: Actor[] = [];
+      const suffixes = [randomUUID(), randomUUID(), randomUUID()];
+      const names = suffixes.map(suffix => `Synthetic Student ${suffix}`);
+      const seedSuffix = randomUUID();
+      const modelId = `ordinary-chat-${randomUUID()}`;
+      const alias = modelId;
+      const scene = 'cabloy-ai:default';
+      const summary = 'training-student_student_summary';
+      const aggregate = 'training-student_student_aggregate';
+      const countQuestion = '当前有多少个测试学生？';
+      const countAnswer = '当前有 1 个测试学生。';
+      const browserCountQuestion = '当前有多少学生';
+      const cutoffQuestion = '[chat-output-limit] Explain the framework.';
+      const cutoffPrompts = [
+        cutoffQuestion,
+        'Use all output for reasoning',
+        'Try explaining again',
+      ];
+      const recoveryPrompt = '请继续';
+      const recoveryAnswer = 'Here is a shorter framework explanation.';
+      const partialAnswer = 'Unfinished framework explanation.';
+      const longAnswer = 'An answer that needs more than the old first-step allowance.';
+      const unreportedCountQuestion = 'Query the synthetic count without usage';
+      const overBudgetQuestion = 'Query the synthetic count with overreported usage';
+      let expectedBrowserCount: string | undefined;
+      const controller = 'training-student.controller.student';
+      const grants = new Set(['create', 'view']);
+      let removePolicy: (() => void) | undefined;
+      let seedId: TableIdentity;
+      let sceneId: TableIdentity | undefined;
+      let modelRowId: TableIdentity | undefined;
+      let responsesModelRowId: TableIdentity | undefined;
+      const call = (name: string, args: object, id: string) => ({
+        id,
+        type: 'function',
+        function: { name, arguments: JSON.stringify(args) },
+      });
+      const createArgs = (index: number) => ({
+        name: names[index],
+        mobile,
+        level: 2,
+        content: { descriptionMarkdown: 'Synthetic content outside the fixture allowlist' },
+      });
+      const confirmedAnswer = 'The confirmed Student record was created.';
+      type ModelMessage = {
+        role: string;
+        content?: string | null;
+        tool_calls?: ReturnType<typeof call>[];
+        tool_call_id?: string;
+      };
+      const modelRequests: { names: string[]; messages: ModelMessage[]; maxTokens: number }[] = [];
+      let transportError: unknown;
+      const respond: typeof fetch = async (_input, init) => {
+        const body = JSON.parse(String(init?.body)) as {
+          stream: boolean;
+          max_tokens: number;
+          messages: ModelMessage[];
+          tools?: { function: { name: string } }[];
+        };
+        if (!body.stream) {
+          assert.equal(body.messages.at(-1)?.content, browserCountQuestion);
+          return Response.json({
+            choices: [
+              {
+                index: 0,
+                message: { role: 'assistant', content: '学生人数' },
+                finish_reason: 'stop',
+              },
+            ],
+          });
+        }
+        const declared = body.tools?.map(tool => tool.function.name) ?? [];
+        const messages = body.messages;
+        modelRequests.push({ names: declared, messages, maxTokens: body.max_tokens });
+        const text = messages.findLast(message => message.role === 'user')?.content;
+        const result = (id: string) =>
+          messages.find(message => message.tool_call_id === id)?.content;
+        let answer = 'Ordinary Chat answer.';
+        let calls: ReturnType<typeof call>[] = [];
+        let finishReason: 'stop' | 'length' | undefined;
+        let usage: { prompt_tokens: number; completion_tokens?: number } | undefined = {
+          prompt_tokens: 3,
+          completion_tokens: 4,
+        };
+        if (text === 'Give a detailed introduction') {
+          assert.ok(declared.includes(summary));
+          finishReason = body.max_tokens < 1428 ? 'length' : 'stop';
+          answer = finishReason === 'length' ? partialAnswer : longAnswer;
+          usage.completion_tokens = Math.min(body.max_tokens, 1428);
+        } else if (text && cutoffPrompts.includes(text)) {
+          answer = text === cutoffQuestion ? partialAnswer : '';
+          finishReason = 'length';
+          usage.completion_tokens = body.max_tokens;
+        } else if (text === recoveryPrompt) {
+          const prompts = messages.filter(message => message.role === 'user');
+          const previous = prompts.slice(0, -1).map(message => message.content);
+          assert.ok(!messages.some(message => message.content?.includes(partialAnswer)));
+          assert.ok(cutoffPrompts.includes(previous.at(-1) ?? ''));
+          answer = recoveryAnswer;
+        } else if (text === 'Read the synthetic summary') {
+          const instructions = messages
+            .filter(message => message.role === 'system')
+            .map(message => message.content)
+            .join('\n');
+          const skillResult = result('query-skill');
+          if (skillResult) {
+            const { skill, guidance } = JSON.parse(skillResult);
+            assert.equal(skill, querySkill);
+            assert.match(guidance, /^# Cabloy Chat queries/);
+            assert.doesNotMatch(instructions, /Available Chat Skills|# Cabloy Chat queries/);
+          } else {
+            assert.ok(declared.includes(loadSkillToolName));
+            for (const name of skillNames) assert.ok(instructions.includes(`- ${name}: `));
+            assert.match(instructions, /Find, filter, sort, page/);
+            assert.doesNotMatch(
+              JSON.stringify(messages),
+              /# Cabloy Chat |SKILL\.md|assets\/skills/,
+            );
+          }
+          if (result('summary')) {
+            assert.equal(JSON.parse(result('summary')!).name, `Synthetic Student ${seedSuffix}`);
+            assert.doesNotMatch(
+              result('summary')!,
+              /Synthetic read marker|descriptionMarkdown|mobile/,
+            );
+            answer = 'Synthetic read marker was returned.';
+          } else {
+            calls = [
+              call(loadSkillToolName, { skill: querySkill }, 'query-skill'),
+              call(summary, { id: seedId }, 'summary'),
+            ];
+          }
+        } else if (text === browserCountQuestion) {
+          assert.ok(expectedBrowserCount);
+          if (result('browser-count')) {
+            assert.deepEqual(JSON.parse(result('browser-count')!), {
+              count_all: expectedBrowserCount,
+            });
+            answer = `当前共有 ${expectedBrowserCount} 名学生。`;
+          } else {
+            assert.ok(declared.includes(aggregate));
+            calls = [call(aggregate, { aggrs: { count: ['*'] } }, 'browser-count')];
+          }
+        } else if (
+          text === countQuestion ||
+          text === unreportedCountQuestion ||
+          text === overBudgetQuestion
+        ) {
+          if (text === overBudgetQuestion) {
+            assert.ok(!result('count-query'), 'Do not continue after the output budget is spent');
+            usage.completion_tokens = 102;
+          }
+          if (result('count')) {
+            assert.deepEqual(JSON.parse(result('count')!), { count_all: '1', count_imageId: '0' });
+            answer = countAnswer;
+          } else if (result('count-query')) {
+            assert.equal(JSON.parse(result('count-query')!).tool, aggregate);
+            calls = [call(aggregate, { name: `Synthetic Student ${seedSuffix}` }, 'count')];
+          } else {
+            assert.ok(declared.includes(aggregate));
+            calls = [call(contract, { tool: aggregate, section: 'query' }, 'count-query')];
+          }
+        } else if (text?.startsWith('Create synthetic record ')) {
+          if (
+            messages.at(-1)?.role === 'tool' &&
+            messages.at(-2)?.tool_calls?.some(item => item.function.name === studentCreateToolName)
+          ) {
+            answer = text.endsWith('2') ? partialAnswer : confirmedAnswer;
+            if (text.endsWith('2')) finishReason = 'length';
+          } else if (result('input')) {
+            assert.match(result('input')!, /contractVersion/);
+            assert.match(result('output') ?? '', /contractVersion/);
+            calls = [call(studentCreateToolName, createArgs(Number(text.at(-1))), 'create')];
+          } else {
+            calls = [
+              call(contract, { tool: studentCreateToolName, section: 'input' }, 'input'),
+              call(contract, { tool: studentCreateToolName, section: 'output' }, 'output'),
+            ];
+          }
+        } else if (text === 'Describe the unavailable create Action') {
+          assert.ok(!declared.includes(studentCreateToolName));
+          assert.ok(
+            !messages.some(message =>
+              /Synthetic read marker|Action completed:/.test(message.content ?? ''),
+            ),
+          );
+          assert.ok(messages.some(message => message.content === 'Ordinary Chat answer.'));
+          if (result('denied')) {
+            assert.deepEqual(JSON.parse(result('denied')!), { error: 'tool_unavailable' });
+          } else {
+            calls = [call(contract, { tool: studentCreateToolName, section: 'input' }, 'denied')];
+          }
+        }
+        // Exercise both forms of missing usage on successive tool steps.
+        if (text === unreportedCountQuestion && !result('count')) {
+          usage = result('count-query') ? { prompt_tokens: 3 } : undefined;
+        }
+        const chunks = [
+          {
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  role: 'assistant',
+                  ...(calls.length
+                    ? { tool_calls: calls.map((item, index) => ({ ...item, index })) }
+                    : { content: answer }),
+                },
+              },
+            ],
+          },
+          {
+            choices: [
+              {
+                index: 0,
+                delta: {},
+                finish_reason: finishReason ?? (calls.length ? 'tool_calls' : 'stop'),
+              },
+            ],
+            usage,
+          },
+        ];
+        return new Response(
+          `${chunks.map(chunk => `data: ${JSON.stringify(chunk)}\n\n`).join('')}data: [DONE]\n\n`,
+          { headers: { 'content-type': 'text/event-stream' } },
+        );
+      };
+      const unregisterTransport = registerCompatibleTestFetch(modelId, async (input, init) => {
+        try {
+          return await respond(input, init);
+        } catch (error) {
+          transportError = error;
+          throw error;
+        }
+      });
+      try {
+        const password = randomUUID();
+        const owner = await createActor(actors, password, instanceName);
+        await context(async () => {
+          const aiScope = app.scope('cabloy-ai');
+          assert.equal(await aiScope.model.aiScene.get({ name: scene }), undefined);
+          modelRowId = (
+            await aiScope.service.configuration.saveModel(alias, {
+              provider: compatibleTestProvider,
+              modelId,
+            })
+          ).id;
+          sceneId = (await aiScope.service.configuration.saveScene(scene, { aiModel: alias })).id;
+          assert.equal(
+            (await aiScope.service.configuration.create(scene)).isScriptedTestModel,
+            false,
+          );
+          seedId = (
+            await training().student.insert({
+              name: `Synthetic Student ${seedSuffix}`,
+              mobile,
+              level: 1,
+            })
+          ).id;
+          await training().studentContent.insert({
+            studentId: seedId,
+            descriptionMarkdown: 'Synthetic read marker',
+          });
+          removePolicy = app.scope('a-rbac').event.resolvePolicy.on((request, next) => {
+            if (
+              String(app.ctx?.instanceName) !== instanceName ||
+              String(app.bean.passport.currentUser?.id) !== String(owner.userId) ||
+              request.action.controllerBeanFullName !== controller
+            ) {
+              return next();
+            }
+            assert.equal(
+              app.bean.passport.currentRoles?.some(role => role.name === 'systemAdmin'),
+              false,
+            );
+            return {
+              allowed: grants.has(request.policyActionKey.split('#')[1]!),
+              actionKey: request.action.actionKey,
+              action: request.action,
+              terms: [{ dataScope: 'all' as const }],
+            };
+          });
+        }, instanceName);
+        const chat = await conversation(owner);
+        assert.equal((await chat.send('Hello')).stream.answer, 'Ordinary Chat answer.');
+        assert.equal(modelRequests[0]!.maxTokens, 10240);
+        assert.ok(modelRequests[0]!.names.includes(summary));
+        assert.ok(modelRequests[0]!.names.includes(studentCreateToolName));
+        assert.ok(!modelRequests[0]!.names.includes('training-student_student_delete'));
+        const long = await chat.send('Give a detailed introduction');
+        assert.equal(long.stream.finish?.status, 'completed');
+        assert.equal(long.stream.answer, longAnswer);
+        assert.deepEqual(long.stream.outcomes, []);
+        const beforeCutoff = await chat.history();
+        const unanswered: [string, string, string][] = [];
+        for (const text of cutoffPrompts) {
+          const start = modelRequests.length;
+          const requestKey = randomUUID();
+          const command = { ...chat.target, requestKey, text };
+          const cut = await readStream(owner, command, 'chat_output_limit');
+          assert.equal(cut.finish?.status, 'interrupted');
+          assert.equal(cut.answer, '');
+          const { id, status, errorCode } = await json<DtoChatRun>(owner, 'status', {
+            ...chat.target,
+            requestKey,
+          });
+          assert.deepEqual(
+            { status, errorCode },
+            { status: 'interrupted', errorCode: 'chat_output_limit' },
+          );
+          unanswered.push(['user', text, String(id)]);
+          const saved = await chat.history();
+          assert.equal(saved.conversation.activeRunId, null);
+          assert.deepEqual(
+            saved.messages.slice(0, beforeCutoff.messages.length),
+            beforeCutoff.messages,
+          );
+          assert.deepEqual(
+            saved.messages
+              .slice(beforeCutoff.messages.length)
+              .map(message => [message.role, message.text, String(message.runId)]),
+            unanswered,
+          );
+          const replay = await readStream(owner, command);
+          assert.deepEqual(replay.finish, cut.finish);
+          assert.equal(replay.answer, '');
+          assert.equal(modelRequests.length, start + 1);
+        }
+        const recovery = await chat.send(recoveryPrompt);
+        assert.equal(recovery.stream.finish?.status, 'completed');
+        assert.equal(recovery.stream.answer, recoveryAnswer);
+        assert.deepEqual(
+          modelRequests
+            .at(-1)!
+            .messages.filter(
+              message => message.role === 'user' && cutoffPrompts.includes(message.content ?? ''),
+            )
+            .map(message => message.content),
+          cutoffPrompts.slice(1),
+        );
+        const beforeRead = modelRequests.length;
+        const read = await chat.send('Read the synthetic summary');
+        assert.ok(
+          modelRequests
+            .slice(beforeRead)
+            .every(({ messages }) =>
+              messages.every(
+                message => ![...cutoffPrompts, partialAnswer].includes(message.content ?? ''),
+              ),
+            ),
+          'a completed reply closes the unanswered-prompt window',
+        );
+        assert.deepEqual(read.stream.outcomes, completed(loadSkillToolName, summary));
+        assert.equal(read.stream.answer, 'Synthetic read marker was returned.');
+
+        for (let index = 0; index < suffixes.length; index++) {
+          const staged = await chat.send(`Create synthetic record ${index}`);
+          assert.equal(staged.stream.finish?.status, 'awaiting_confirmation');
+          const { pendingProposal } = await chat.history();
+          assert.ok(pendingProposal);
+          assert.equal(pendingProposal.toolName, studentCreateToolName);
+          assert.equal((await students(suffixes[index]!, instanceName)).length, 0);
+          if (index === 0) {
+            assert.equal(modelRequests.at(-1)?.maxTokens, 2275);
+            await context(async () => {
+              const configuration = app.scope('cabloy-ai').service.configuration;
+              assert.equal(
+                (
+                  await configuration.saveScene(scene, {
+                    aiModel: alias,
+                    limits: { maxInputCharacters: 32_000, maxOutputTokens: 101, maxSteps: 3 },
+                  })
+                ).id,
+                sceneId,
+              );
+              assert.deepEqual((await configuration.create(scene)).limits, {
+                maxInputCharacters: 32_000,
+                maxOutputTokens: 101,
+                maxSteps: 3,
+                timeoutMs: 60_000,
+              });
+            }, instanceName);
+          }
+          const denied = index === 1;
+          const cutoff = index === 2;
+          if (denied) grants.delete('create');
+          const continuationStart = modelRequests.length;
+          const decision = { ...chat.target, proposalId: pendingProposal.id, decision: 'confirm' };
+          const result = await json<DtoChatRun>(owner, 'decision', decision);
+          assert.equal(result.status, cutoff ? 'interrupted' : 'completed');
+          assert.equal(
+            result.errorCode,
+            denied ? 'chat_proposal_unavailable' : cutoff ? 'chat_output_limit' : null,
+          );
+          assert.deepEqual(await json<DtoChatRun>(owner, 'decision', decision), result);
+          const continuation = modelRequests.slice(continuationStart);
+          assert.equal(continuation.length, denied ? 0 : 1);
+          const rows = await students(suffixes[index]!, instanceName);
+          assert.equal(rows.length, denied ? 0 : 1);
+          if (denied) grants.add('create');
+          if (!denied) {
+            assert.notEqual(String(result.id), String(pendingProposal.runId));
+            const { names: declared, messages, maxTokens } = continuation[0]!;
+            assert.equal(maxTokens, 50);
+            assert.ok(declared.includes(summary));
+            assert.ok(!declared.includes(studentCreateToolName));
+            assert.equal(
+              messages.filter(
+                message => message.role === 'user' && message.content === staged.command.text,
+              ).length,
+              1,
+            );
+            assert.equal(messages.filter(message => message.role === 'tool').length, 1);
+            const [userPrompt, assistantCall, toolResult] = messages.slice(-3);
+            assert.deepEqual(userPrompt, { role: 'user', content: staged.command.text });
+            assert.equal(assistantCall?.role, 'assistant');
+            assert.equal(assistantCall.content, null);
+            assert.equal(assistantCall.tool_calls?.length, 1);
+            const [confirmedCall] = assistantCall.tool_calls!;
+            assert.ok(confirmedCall?.id);
+            assert.equal(confirmedCall.type, 'function');
+            assert.equal(confirmedCall.function.name, studentCreateToolName);
+            assert.deepEqual(JSON.parse(confirmedCall.function.arguments), createArgs(index));
+            assert.equal(toolResult?.role, 'tool');
+            assert.equal(toolResult?.tool_call_id, confirmedCall.id);
+            const proposal = await context(
+              () => ai().proposal.get({ id: pendingProposal.id, status: 'succeeded' }, uncached),
+              instanceName,
+            );
+            assert.equal(String(proposal?.result?.result), String(rows[0]!.id));
+            assert.deepEqual(JSON.parse(toolResult?.content ?? ''), proposal?.result);
+            const saved = await chat.history();
+            assert.equal(saved.conversation.activeRunId, null);
+            assert.equal(saved.pendingProposal, null);
+            assert.ok(
+              saved.messages.some(
+                message =>
+                  String(message.runId) === String(pendingProposal.runId) &&
+                  message.text.includes('Action completed:'),
+              ),
+            );
+            assert.deepEqual(
+              saved.messages
+                .filter(message => String(message.runId) === String(result.id))
+                .map(({ role, text }) => [role, text]),
+              cutoff ? [] : [['assistant', confirmedAnswer]],
+            );
+            const content = await context(
+              () => training().studentContent.get({ studentId: rows[0]!.id }, uncached),
+              instanceName,
+            );
+            assert.equal(
+              content?.descriptionMarkdown,
+              createArgs(index).content.descriptionMarkdown,
+            );
+          }
+        }
+        grants.delete('create');
+        const denied = await chat.send('Describe the unavailable create Action');
+        assert.deepEqual(denied.stream.outcomes, [{ tool: contract, status: 'failed' }]);
+        const history = await chat.history();
+        assert.ok(
+          history.messages.some(message => message.text === 'Synthetic read marker was returned.'),
+        );
+        assert.ok(history.messages.some(message => message.text.includes('Action completed:')));
+        assert.equal(history.pendingProposal, null);
+
+        grants.add('select');
+        const countStart = modelRequests.length;
+        const count = await chat.send(countQuestion);
+        assert.deepEqual(count.stream.outcomes, completed(contract, aggregate));
+        assert.equal(count.stream.finish?.status, 'completed');
+        assert.equal(count.stream.answer, countAnswer);
+        assert.equal((await chat.history()).messages.at(-1)?.text, countAnswer);
+        assert.deepEqual(
+          modelRequests.slice(countStart).map(request => request.maxTokens),
+          [50, 48, 93],
+        );
+        const unreportedStart = modelRequests.length;
+        const unreported = await chat.send(unreportedCountQuestion);
+        assert.equal(unreported.stream.answer, countAnswer);
+        assert.deepEqual(
+          modelRequests.slice(unreportedStart).map(request => request.maxTokens),
+          [50, 25, 26],
+        );
+        const overBudgetStart = modelRequests.length;
+        const overBudget = await readStream(
+          owner,
+          { ...chat.target, requestKey: randomUUID(), text: overBudgetQuestion },
+          'chat_failed',
+        );
+        assert.equal(overBudget.finish?.status, 'failed');
+        assert.equal(modelRequests.length, overBudgetStart + 1);
+
+        await context(
+          () =>
+            app.scope('cabloy-ai').service.configuration.saveScene(scene, {
+              aiModel: alias,
+              limits: { maxInputCharacters: 32_000, maxOutputTokens: 101, maxSteps: 2 },
+            }),
+          instanceName,
+        );
+        const limitedStart = modelRequests.length;
+        const limited = await readStream(
+          owner,
+          {
+            ...chat.target,
+            requestKey: randomUUID(),
+            text: countQuestion,
+          },
+          'chat_failed',
+        );
+        assert.deepEqual(limited.outcomes, completed(contract, aggregate));
+        assert.equal(limited.finish?.status, 'failed');
+        assert.equal(limited.answer, '');
+        assert.deepEqual(
+          modelRequests.slice(limitedStart).map(request => request.maxTokens),
+          [50, 97],
+        );
+
+        expectedBrowserCount = await context(
+          async () => String(await training().student.count({}, uncached)),
+          instanceName,
+        );
+        if (process.env.CABLOY_AI_AGENT_BROWSER_VERIFY === '1') {
+          await verifyInBrowser(owner, password, seedSuffix, 'count', expectedBrowserCount);
+          // Browser sign-in/logout revokes the API token for this test-owned account.
+          owner.token = await context(async () => {
+            const user = await app.bean.user.findOneById(owner.userId);
+            const auth = await app.scope('a-auth').model.auth.get({ userId: owner.userId });
+            assert.ok(user && auth);
+            const roles = await app.bean.role.findAllByUserId(owner.userId);
+            const jwt = await app.bean.passport.signin({ user, auth, roles });
+            return jwt.accessToken;
+          }, instanceName);
+        }
+
+        const responsesModelId = 'gpt-4o-mini';
+        const responsesAlias = `${alias}-responses`;
+        const answer = `当前共有 ${expectedBrowserCount} 名学生。`;
+        const fragments = (id: string, index: number, text: string) => [
+          {
+            type: 'response.output_item.added',
+            output_index: index,
+            item: { type: 'message', id },
+          },
+          { type: 'response.output_text.delta', item_id: id, output_index: index, delta: text },
+          { type: 'response.output_item.done', output_index: index, item: { type: 'message', id } },
+        ];
+        const callItem = {
+          type: 'function_call',
+          id: 'fc_student_count',
+          call_id: 'call_student_count',
+          name: aggregate,
+          arguments: JSON.stringify({ aggrs: { count: ['*'] } }),
+        };
+        const requests: Array<{ store?: boolean; input: Record<string, unknown>[] }> = [];
+        const unregisterResponses = registerResponsesTestFetch(
+          responsesModelId,
+          async (_input, init) => {
+            const body = JSON.parse(String(init?.body)) as (typeof requests)[number];
+            requests.push(body);
+            if (body.input.some(item => item.type === 'item_reference')) {
+              return Response.json(
+                { error: { message: 'Stored items unavailable' } },
+                { status: 502 },
+              );
+            }
+            const first = requests.length === 1;
+            const events = [
+              {
+                type: 'response.created',
+                response: { id: `resp_${requests.length}`, created_at: 1, model: responsesModelId },
+              },
+              ...(first
+                ? [
+                    ...fragments('msg_preliminary', 0, '正在查询学生人数。'),
+                    { type: 'response.output_item.added', output_index: 1, item: callItem },
+                    {
+                      type: 'response.output_item.done',
+                      output_index: 1,
+                      item: { ...callItem, status: 'completed' },
+                    },
+                  ]
+                : fragments('msg_final', 0, answer)),
+              { type: 'response.completed', response: {} },
+            ];
+            return new Response(
+              events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''),
+              {
+                headers: { 'content-type': 'text/event-stream' },
+              },
+            );
+          },
+        );
+        try {
+          await context(async () => {
+            const configuration = app.scope('cabloy-ai').service.configuration;
+            responsesModelRowId = (
+              await configuration.saveModel(responsesAlias, {
+                provider: responsesTestProvider,
+                modelId: responsesModelId,
+              })
+            ).id;
+            await configuration.saveScene(scene, { aiModel: responsesAlias });
+          }, instanceName);
+          const responsesChat = await conversation(owner);
+          const { stream, command } = await responsesChat.send(browserCountQuestion);
+          assert.deepEqual(stream.outcomes, completed(aggregate));
+          assert.equal(stream.finish?.status, 'completed');
+          assert.equal(stream.answer, answer);
+          assert.equal(requests.length, 2);
+          assert.ok(requests.every(body => body.store === false));
+          const continuation = requests[1]!.input;
+          assert.ok(
+            continuation.some(
+              item => item.role === 'assistant' && item.content === '正在查询学生人数。',
+            ),
+          );
+          assert.deepEqual(continuation.slice(-2), [
+            {
+              type: 'function_call',
+              call_id: callItem.call_id,
+              name: aggregate,
+              arguments: callItem.arguments,
+            },
+            {
+              type: 'function_call_output',
+              call_id: callItem.call_id,
+              output: JSON.stringify({ count_all: expectedBrowserCount }),
+            },
+          ]);
+          const { status, errorCode } = await json<DtoChatRun>(owner, 'status', {
+            ...responsesChat.target,
+            requestKey: command.requestKey,
+          });
+          assert.deepEqual({ status, errorCode }, { status: 'completed', errorCode: null });
+          const saved = await responsesChat.history();
+          assert.equal(saved.conversation.activeRunId, null);
+          assert.deepEqual(
+            saved.messages.map(message => message.text),
+            [browserCountQuestion, answer],
+          );
+        } finally {
+          unregisterResponses();
+        }
+
+        await context(async () => {
+          await app.scope('cabloy-ai').service.configuration.saveScene(scene, {
+            aiModel: alias,
+            limits: { maxOutputTokens: 1, maxSteps: 6 },
+          });
+        }, instanceName);
+        const lowBudgetStart = modelRequests.length;
+        const tooSmall = await readStream(
+          owner,
+          {
+            ...chat.target,
+            requestKey: randomUUID(),
+            text: 'Tool-enabled turn with no per-step budget',
+          },
+          'chat_failed',
+        );
+        assert.equal(tooSmall.finish?.status, 'failed');
+        assert.equal(modelRequests.length, lowBudgetStart);
+
+        await context(async () => {
+          assert.ok(owner.roleId);
+          await app.scope('home-user').model.role.update({ id: owner.roleId, siteIds: ['web'] });
+        }, instanceName);
+        const textOnly = await chat.send('Text-only turn with the same output budget');
+        assert.equal(textOnly.stream.finish?.status, 'completed');
+        assert.equal(textOnly.stream.answer, 'Ordinary Chat answer.');
+        assert.deepEqual(
+          modelRequests.slice(lowBudgetStart).map(({ names, maxTokens }) => ({ names, maxTokens })),
+          [{ names: [], maxTokens: 1 }],
+        );
+      } catch (error) {
+        throw transportError ?? error;
+      } finally {
+        removePolicy?.();
+        unregisterTransport();
+        await context(async () => {
+          if (sceneId != null) await ai().aiScene.deleteById(sceneId);
+          if (responsesModelRowId != null) await ai().aiModel.deleteById(responsesModelRowId);
+          if (modelRowId != null) await ai().aiModel.deleteById(modelRowId);
+        }, instanceName);
+        await cleanup(actors, [...suffixes, seedSuffix], instanceName);
+      }
+    },
+  );
+
+  it('does not use a stale systemAdmin snapshot for native Action authorization', async () => {
+    const actors: Actor[] = [];
+    const instanceName = 'shareTest';
+    const summary = 'training-student_student_summary';
+    try {
+      const owner = await createActor(actors, undefined, instanceName);
+      await context(async () => {
+        await app.bean.passport.checkAuthToken(owner.token);
+        const passport = app.bean.passport.current;
+        assert.ok(passport);
+        // Simulate a request that acquired its Passport just before an administrator was demoted.
+        const admin = await app.bean.role.findOneByName('systemAdmin');
+        assert.ok(admin);
+        await app.bean.passport.setCurrent({ ...passport, roles: [...passport.roles!, admin] });
+        const stalePassport = app.bean.passport.current;
+        assert.equal(await app.bean.passport.isSystemAdmin(), true);
+        const agent = app.scope('cabloy-ai').service.agent;
+        const catalog = await agent.catalog(ssrSiteId);
+        assert.ok(await catalog.visibleTool(summary));
+        assert.equal(await agent.canDisclose(ssrSiteId, owner.userId), true);
+        await agent.withActor(ssrSiteId, owner.userId, async () => {
+          assert.equal(await app.bean.passport.isSystemAdmin(), false);
+          assert.equal(await catalog.visibleTool(summary), undefined);
+        });
+        assert.equal(app.bean.passport.current, stalePassport);
+      }, instanceName);
+    } finally {
+      await cleanup(actors);
+    }
+  });
+
+  it('answers directly, reads fresh catalog facts, and replays without MCP exchanges or personal grants', async () => {
+    const release = await acquireTestLock('test-mcp');
+    const actors: Actor[] = [];
+    try {
+      const before = mcpTransportSnapshot(app)?.contexts ?? 0;
+      const owner = await createActor(actors);
+      const chat = await conversation(owner);
+      const expectedHistory: string[] = [];
+      const turn = async (text: string, answer: string, ...tools: string[]) => {
+        const result = await chat.send(text);
+        assert.equal(result.stream.answer, answer);
+        assert.deepEqual(result.stream.outcomes, completed(...tools));
+        assert.equal(result.stream.finish?.status, 'completed');
+        expectedHistory.push(text, answer);
+        return result;
+      };
+      await turn('[chat-direct] Welcome.', 'AI test response: [chat-direct] Welcome.');
+      await turn(
+        '[catalog-list] Find matching products.',
+        '1. Wireless Headphones\n2. Laptop\n3. TypeScript Handbook',
+        contract,
+        chatCatalogTools.search,
+      );
+      await turn('[chat-restate] What was first?', 'The first result was Wireless Headphones.');
+      const { command, stream } = await turn(
+        '[catalog-followup] Which category?',
+        'Wireless Headphones is in Electronics.',
+        contract,
+        chatCatalogTools.search,
+        chatCatalogTools.detail,
+      );
+      const replay = await readStream(owner, command);
+      assert.deepEqual(
+        replay.events.map(event => event.type),
+        ['start', 'finish'],
+      );
+      assert.deepEqual(replay.finish, stream.finish);
+      assert.deepEqual(
+        (await chat.history()).messages.map(message => message.text),
+        expectedHistory,
+      );
+      assert.equal(mcpTransportSnapshot(app)?.contexts ?? 0, before);
+      assert.equal(
+        (
+          await context(() =>
+            app.scope('mcp-auth').model.authorization.select({
+              where: { userId: owner.userId, issuanceKind: 'personal' },
+            }),
+          )
+        ).length,
+        0,
+      );
+    } finally {
+      try {
+        await cleanup(actors);
+      } finally {
+        release();
+      }
+    }
+  });
+
+  it('prepares only named local tools and keeps selected writes behind review', async () => {
+    const { getEffectCount, restoreEffectCount } = await import('vona-module-test-mcp');
+    const release = await acquireTestLock('test-mcp');
+    const actors: Actor[] = [];
+    const before = getEffectCount();
+    try {
+      const owner = await createActor(actors);
+      await context(async () => {
+        await app.bean.passport.checkAuthToken(owner.token);
+        const scope = app.scope('cabloy-ai');
+        const { limits } = await scope.service.configuration.create('cabloy-ai:default');
+        const prepare = (toolNames?: readonly string[], skillPaths?: readonly string[]) =>
+          scope.service.agent.prepareTools({
+            siteId: ssrSiteId,
+            userId: owner.userId,
+            toolNames,
+            skillPaths,
+            limits,
+            deadlineAt: Date.now() + limits.timeoutMs,
+            signal: new AbortController().signal,
+          });
+        const emit = () => {};
+        assert.equal(await prepare([]), undefined);
+        const defaults = await (await prepare())?.(emit);
+        assert.ok(defaults?.options.tools?.[chatCatalogTools.search]);
+        assert.equal(defaults.options.maxSteps, 10);
+        const readOnly = [chatCatalogTools.search];
+        const queryPath = app.util.getAssetPathPhysical(
+          'cabloy-ai',
+          'skills',
+          `${querySkill}/SKILL.md`,
+        );
+        const temp = await mkdtemp(join(tmpdir(), 'cabloy-chat-skills-'));
+        try {
+          const invalid = join(temp, 'invalid.md');
+          const lazy = join(temp, 'lazy.md');
+          await writeFile(invalid, '---\nname: invalid\n---\n# Missing description');
+          const header = '---\nname: lazy-skill\ndescription: Test Skill metadata\n---\n';
+          await writeFile(lazy, `${header}# Initial body`);
+          for (const [paths, message] of [
+            [[invalid], 'CHAT_SKILL_INVALID'],
+            [[queryPath, queryPath], 'CHAT_SKILL_DUPLICATE_NAME'],
+          ] as const) {
+            const activate = await prepare(readOnly, paths);
+            assert.ok(activate);
+            await assert.rejects(() => activate(emit), { message });
+          }
+
+          const readAgent = await (await prepare(readOnly, [queryPath, lazy]))?.(emit);
+          assert.ok(readAgent?.options.prepareStep);
+          const first = await readAgent.options.prepareStep({
+            stepNumber: 0,
+            steps: [],
+            messages: [],
+            instructions: 'Keep the scene instructions.',
+          });
+          assert.deepEqual(first?.activeTools, [
+            chatCatalogTools.search,
+            loadSkillToolName,
+            contract,
+          ]);
+          assert.match(String(first?.instructions), /cabloy-mcp-query: Find, filter/);
+          assert.match(String(first?.instructions), /lazy-skill: Test Skill metadata/);
+          assert.doesNotMatch(String(first?.instructions), /cabloy-mcp-mutations|# Initial body/);
+          const load = readAgent.options.tools?.[loadSkillToolName]?.execute;
+          assert.ok(load);
+          const loadSkill = (skill: string) =>
+            load({ skill }, { toolCallId: 'skill', messages: [], context: undefined });
+          for (const name of ['cabloy-mcp-mutations', lazy]) {
+            assert.deepEqual(await loadSkill(name), { error: 'tool_unavailable' });
+          }
+          await writeFile(lazy, `${header}# Guidance read on demand`);
+          assert.deepEqual(await loadSkill('lazy-skill'), {
+            skill: 'lazy-skill',
+            guidance: '# Guidance read on demand',
+          });
+          const next = await readAgent.options.prepareStep({
+            stepNumber: 1,
+            steps: [],
+            messages: [],
+            instructions: first?.instructions,
+          });
+          assert.match(String(next?.instructions), /^Keep the scene instructions\./);
+          assert.doesNotMatch(
+            String(next?.instructions),
+            /Available Chat Skills|Guidance read on demand/,
+          );
+        } finally {
+          await rm(temp, { recursive: true, force: true });
+        }
+        for (const name of ['unknown_chat_tool', 'mcp_test_action_semantic']) {
+          const activate = await prepare([effectToolName, name]);
+          assert.ok(activate);
+          await assert.rejects(() => activate(emit), { message: 'CHAT_TOOL_UNAVAILABLE' });
+        }
+
+        const selected = await (await prepare([effectToolName, effectToolName], []))?.(emit);
+        const tools = selected?.options.tools;
+        const prepareStep = selected?.options.prepareStep;
+        assert.ok(selected && tools && prepareStep);
+        assert.deepEqual(Object.keys(tools), [effectToolName, contract, loadSkillToolName]);
+        const first = await prepareStep({
+          stepNumber: 0,
+          steps: [],
+          messages: [],
+          instructions: 'Test scene.',
+        });
+        assert.deepEqual(first?.activeTools, [effectToolName, loadSkillToolName, contract]);
+        for (const name of skillNames)
+          assert.ok(String(first?.instructions).includes(`- ${name}: `));
+        const call = (name: string, args: Record<string, unknown>) => {
+          const execute = tools[name]?.execute;
+          assert.ok(execute);
+          return execute(args, { toolCallId: name, messages: [], context: undefined });
+        };
+        assert.deepEqual(
+          await call(contract, { tool: chatCatalogTools.search, section: 'input' }),
+          { error: 'tool_unavailable' },
+        );
+        const args = { params: { label: 'synthetic-chat' }, body: { amount: 2, note: null } };
+        const prerequisitesMissing = { error: 'load_tool_contracts_in_an_earlier_step' };
+        assert.deepEqual(await call(effectToolName, args), prerequisitesMissing);
+        await call(contract, { tool: effectToolName, section: 'input' });
+        await prepareStep({
+          stepNumber: 1,
+          steps: [],
+          messages: [],
+          instructions: first?.instructions,
+        });
+        assert.deepEqual(await call(effectToolName, args), prerequisitesMissing);
+        await call(contract, { tool: effectToolName, section: 'output' });
+        assert.deepEqual(await call(effectToolName, args), prerequisitesMissing);
+        await prepareStep({
+          stepNumber: 2,
+          steps: [],
+          messages: [],
+          instructions: first?.instructions,
+        });
+        assert.deepEqual(await call(effectToolName, args), { status: 'awaiting_user_review' });
+        assert.deepEqual(selected.proposal(), {
+          controller: 'test-mcp.controller.toolFixture',
+          action: 'effect',
+          toolName: effectToolName,
+          args,
+        });
+        assert.equal(getEffectCount(), before);
+      });
+    } finally {
+      try {
+        restoreEffectCount(before);
+        await cleanup(actors);
+      } finally {
+        release();
+      }
+    }
+  });
+
+  it('confirms a nested tool proposal and persists its object result without replaying the effect', async () => {
+    const { getEffectCount, restoreEffectCount } = await import('vona-module-test-mcp');
+    const release = await acquireTestLock('test-mcp');
+    const actors: Actor[] = [];
+    const before = getEffectCount();
+    try {
+      const owner = await createActor(actors);
+      const chat = await conversation(owner);
+      const unavailable = await chat.send('[chat-unadmitted-tool]');
+      assert.equal(unavailable.stream.answer, 'The tool is unavailable.');
+      assert.deepEqual(unavailable.stream.outcomes, [{ tool: contract, status: 'failed' }]);
+
+      const { stream } = await chat.send('[chat-effect]');
+      assert.equal(stream.finish?.status, 'awaiting_confirmation');
+      assert.equal(getEffectCount(), before);
+      const { pendingProposal } = await chat.history();
+      assert.ok(pendingProposal);
+      assert.equal(pendingProposal.toolName, effectToolName);
+      assert.deepEqual(
+        Object.fromEntries(
+          pendingProposal.preview.map(({ field, value }) => [field, JSON.parse(value)]),
+        ),
+        {
+          params: { label: 'synthetic-chat' },
+          body: { amount: 2, note: null },
+        },
+      );
+      const decision = { ...chat.target, proposalId: pendingProposal.id, decision: 'confirm' };
+      const result = await json<DtoChatRun>(owner, 'decision', decision);
+      assert.equal(result.status, 'completed');
+      assert.equal(result.errorCode, null);
+      assert.deepEqual(await json<DtoChatRun>(owner, 'decision', decision), result);
+      assert.equal(getEffectCount(), before + 2);
+      const proposal = await context(() => ai().proposal.get({ id: pendingProposal.id }, uncached));
+      assert.equal(proposal?.status, 'succeeded');
+      assert.deepEqual(proposal?.result, {
+        count: before + 2,
+        label: 'synthetic-chat',
+        note: null,
+      });
+    } finally {
+      try {
+        restoreEffectCount(before);
+        await cleanup(actors);
+      } finally {
+        release();
+      }
+    }
+  });
+
+  it('parks an exact proposal and commits only one Student across competing and replayed decisions', async () => {
+    const actors: Actor[] = [];
+    const suffix = randomUUID();
+    try {
+      const owner = await createActor(actors);
+      const other = await createActor(actors);
+      const chat = await conversation(owner);
+      const early = await chat.send(`[student-early ${suffix} ${mobile} 2]`);
+      assert.deepEqual(early.stream.outcomes, [
+        ...completed(contract, contract),
+        { tool: studentCreateToolName, status: 'failed' },
+      ]);
+      assert.equal((await chat.history()).pendingProposal, null);
+      const invalid = await chat.send(`[student-invalid ${suffix} ${mobile} 2]`);
+      assert.equal(invalid.stream.finish?.status, 'completed');
+      assert.deepEqual(invalid.stream.outcomes.at(-1), {
+        tool: studentCreateToolName,
+        status: 'failed',
+      });
+      assert.equal((await chat.history()).pendingProposal, null);
+      const { command, stream } = await chat.send(`[student-create ${suffix} ${mobile} 2]`);
+      assert.equal(stream.answer, '');
+      assert.equal(stream.finish?.status, 'awaiting_confirmation');
+      assert.deepEqual(stream.outcomes, [
+        ...completed(loadSkillToolName, contract, contract),
+        { tool: studentCreateToolName, status: 'waiting' },
+      ]);
+      const pendingHistory = await chat.history();
+      const { pendingProposal } = pendingHistory;
+      assert.ok(pendingProposal);
+      assert.deepEqual(
+        pendingHistory.messages
+          .filter(message => String(message.runId) === String(pendingProposal.runId))
+          .map(({ role, text }) => [role, text]),
+        [['user', command.text]],
+      );
+      assert.equal(pendingProposal.toolName, studentCreateToolName);
+      assert.deepEqual(
+        Object.fromEntries(pendingProposal.preview.map(({ field, value }) => [field, value])),
+        {
+          name: `Synthetic Student ${suffix}`,
+          mobile,
+          level: '2',
+        },
+      );
+      const state = await json<DtoChatRun>(owner, 'status', command);
+      assert.equal(state.status, 'awaiting_confirmation');
+      assert.deepEqual(state.pendingProposal, pendingProposal);
+      const decision: DtoChatDecision = {
+        ...chat.target,
+        proposalId: pendingProposal.id,
+        decision: 'confirm',
+      };
+      await assertDenied(other, decision, 404);
+      await assertDenied(owner, { ...decision, ssrSiteId: 'web' }, 404);
+      const passport = await context(async () => {
+        await app.bean.passport.checkAuthToken(owner.token);
+        assert.ok(app.bean.passport.current?.auth);
+        return app.bean.passport.current;
+      });
+      const decide = () => app.scope('cabloy-ai').service.proposal.decide(owner.userId, decision);
+      const notFound = (error: unknown) => (error as { status?: number }).status === 404;
+      await context(async () => {
+        await app.bean.passport.setCurrent({
+          ...passport,
+          auth: { ...passport.auth!, id: other.authId! },
+        });
+        assert.equal(
+          (
+            await app
+              .scope('cabloy-ai')
+              .service.conversation.history(owner.userId, ssrSiteId, chat.target.conversationId)
+          ).pendingProposal,
+          null,
+        );
+        await assert.rejects(decide, notFound);
+      });
+      await app.bean.executor.mockCtx(
+        async () => {
+          await app.bean.passport.setCurrent(passport);
+          await assert.rejects(decide, notFound);
+        },
+        { instanceName: 'shareTest' as any },
+      );
+      const extra = await request(owner, 'decision', {
+        ...decision,
+        args: pendingProposal.preview,
+      });
+      assert.ok([400, 422].includes(extra.status), 'decision rejects replacement arguments');
+      await extra.text();
+      assert.equal((await students(suffix)).length, 0, 'no Student exists before confirmation');
+
+      // Each concurrent HTTP operation owns a separate authenticated request context.
+      const results = await Promise.all([
+        json<DtoChatRun>(owner, 'decision', decision),
+        json<DtoChatRun>(owner, 'decision', decision),
+      ]);
+      for (const { status, errorCode } of results) {
+        assert.ok(['confirming', 'running', 'completed'].includes(status), status);
+        assert.equal(errorCode, null);
+      }
+      const replay = await json<DtoChatRun>(owner, 'decision', decision);
+      assert.equal(replay.status, 'completed');
+      assert.equal(replay.errorCode, null);
+      assert.notEqual(String(replay.id), String(pendingProposal.runId));
+      assert.notEqual(replay.requestKey, command.requestKey);
+      assert.ok(results.some(result => result.status === 'completed' && result.id === replay.id));
+      assert.deepEqual(await json<DtoChatRun>(owner, 'decision', decision), replay);
+      await assertCreated(owner, suffix);
+      const [row] = await students(suffix);
+      const history = await chat.history();
+      const origin = await context(async () => new URL(app.util.getAbsoluteUrl()).origin);
+      assert.deepEqual(
+        history.messages
+          .filter(message => String(message.runId) === String(replay.id))
+          .map(({ role, text }) => [role, text]),
+        [
+          [
+            'assistant',
+            `[Open student record](${origin}/admin/rest/resource/training-student%3Astudent/${row!.id})`,
+          ],
+        ],
+      );
+      await context(async () => {
+        const where = {
+          conversationId: decision.conversationId,
+          userId: owner.userId,
+          sourceProposalId: pendingProposal.id,
+        };
+        const children = await ai().run.select({ where }, uncached);
+        assert.deepEqual(
+          children.map(child => String(child.id)),
+          [String(replay.id)],
+        );
+        const usage = await ai().usage.select(
+          { where: { runId: replay.id, userId: owner.userId } },
+          uncached,
+        );
+        assert.equal(usage.length, 1);
+        assert.equal(usage[0]!.outputTokens, 12, 'three fresh model calls');
+      });
+    } finally {
+      await cleanup(actors, [suffix]);
+    }
+  });
+
+  it('keeps the Action receipt when the continuation fails or an admitted child expires', async () => {
+    const actors: Actor[] = [];
+    const suffix = randomUUID();
+    try {
+      const owner = await createActor(actors);
+      const chat = await conversation(owner);
+      await chat.send(`[student-create ${suffix} ${mobile} 2] [continuation-error]`);
+      const { pendingProposal } = await chat.history();
+      assert.ok(pendingProposal);
+      const command = { ...chat.target, proposalId: pendingProposal.id, decision: 'confirm' };
+      const failed = await json<DtoChatRun>(owner, 'decision', command);
+      assert.equal(failed.status, 'failed');
+      assert.equal(failed.errorCode, 'chat_failed');
+      assert.deepEqual(await json<DtoChatRun>(owner, 'decision', command), failed);
+      const [row] = await students(suffix);
+      assert.ok(row);
+      const proposal = await context(() => ai().proposal.get({ id: pendingProposal.id }, uncached));
+      assert.equal(proposal?.status, 'succeeded');
+      assert.equal(String(proposal.result?.result), String(row.id));
+      const history = await chat.history();
+      assert.equal(history.conversation.activeRunId, null);
+      assert.equal(history.messages.at(-1)?.text, studentReceipt(proposal.result));
+
+      // Model the persisted state of a lost continuation owner; never dispatch again.
+      await context(async () => {
+        await ai().usage.delete(
+          { runId: failed.id, userId: owner.userId },
+          { disableDeleted: true },
+        );
+        await ai().run.update({
+          id: failed.id,
+          status: 'running',
+          deadlineAt: Date.now() - 1,
+          finishedAt: null,
+          errorCode: null,
+        });
+        await ai().conversation.update({ id: chat.target.conversationId, activeRunId: failed.id });
+      });
+      const expired = await json<DtoChatRun>(owner, 'decision', command);
+      assert.equal(expired.id, failed.id);
+      assert.equal(expired.status, 'interrupted');
+      assert.equal(expired.errorCode, 'chat_timeout');
+      const reconciled = await chat.history();
+      assert.equal(reconciled.conversation.activeRunId, null);
+      assert.deepEqual(reconciled.messages, history.messages);
+      assert.equal((await students(suffix)).length, 1);
+    } finally {
+      await cleanup(actors, [suffix]);
+    }
+  });
+
+  it('does not write on rejection, expiry, a stranded claim, or revoked Site admission', async () => {
+    const actors: Actor[] = [];
+    const suffixes: string[] = [];
+    try {
+      const owner = await createActor(actors);
+      const chat = await conversation(owner);
+      for (const outcome of ['rejected', 'expired', 'unknown', 'unavailable'] as const) {
+        const suffix = randomUUID();
+        suffixes.push(suffix);
+        await chat.send(`[student-create ${suffix} ${mobile} 2]`);
+        const { pendingProposal } = await chat.history();
+        assert.ok(pendingProposal);
+        if (outcome === 'expired') {
+          await context(() =>
+            ai().proposal.update({ id: pendingProposal.id, expiresAt: Date.now() - 1 }),
+          );
+          assert.equal((await chat.history()).pendingProposal, null, 'reconcile after expiry');
+        } else if (outcome === 'unknown') {
+          // Simulate a lost dispatcher after the committed claim, without dispatching the Action.
+          await context(async () => {
+            await ai().proposal.update({ id: pendingProposal.id, status: 'claimed' });
+            await ai().run.update({
+              id: pendingProposal.runId,
+              status: 'confirming',
+              deadlineAt: Date.now() - 1,
+            });
+          });
+          assert.equal(
+            (await chat.history()).pendingProposal,
+            null,
+            'never reopen an expired claim',
+          );
+        } else if (outcome === 'unavailable') {
+          await context(async () => {
+            const role = await app.scope('home-user').model.role.insert({
+              name: `ai-chat-${randomUUID()}`,
+              title: 'Chat without Admin Site admission',
+              siteIds: ['web'],
+              aiChatAccess: true,
+            });
+            owner.roleId = role.id;
+            await app.bean.role.replaceUserRoleIds(owner.userId, [role.id]);
+          });
+        }
+        const result = await json<DtoChatRun>(owner, 'decision', {
+          ...chat.target,
+          proposalId: pendingProposal.id,
+          decision: outcome === 'rejected' ? 'reject' : 'confirm',
+        });
+        assert.equal(result.status, 'completed');
+        assert.equal(result.errorCode, `chat_proposal_${outcome}`);
+        assert.equal((await students(suffix)).length, 0);
+        assert.equal((await chat.history()).pendingProposal, null);
+      }
+      const text = '[chat-revoked-context] Write a brief thank-you note.';
+      const revoked = await chat.send(text);
+      assert.deepEqual(revoked.stream.outcomes, []);
+      assert.equal(revoked.stream.answer, `AI test response: ${text}`);
+    } finally {
+      await cleanup(actors, suffixes);
+    }
+  });
+
+  it(
+    'recovers the confirmation card on reload and saves the acknowledged Student receipt',
+    {
+      skip: process.env.CABLOY_AI_AGENT_BROWSER_VERIFY !== '1',
+      timeout: 180_000,
+    },
+    async () => {
+      const actors: Actor[] = [];
+      const suffix = randomUUID().replaceAll('-', '');
+      try {
+        const password = randomUUID();
+        const owner = await createActor(actors, password);
+        await verifyInBrowser(owner, password, suffix, 'proposal');
+        // Browser login/logout may revoke our original JWT; assert persisted results directly.
+        await context(async () => {
+          const [proposal] = await ai().proposal.select(
+            { where: { userId: owner.userId, status: 'succeeded' } },
+            uncached,
+          );
+          assert.ok(proposal);
+          const [row] = await training().student.select(
+            { where: { name: `Synthetic Student ${suffix}` } },
+            uncached,
+          );
+          assert.ok(row);
+          assert.equal(String(row.id), String(proposal.result?.result));
+          const messages = await ai().message.select({
+            where: { runId: proposal.runId, userId: owner.userId, role: 'assistant_tool' },
+          });
+          assert.deepEqual(
+            messages.map(item => item.text),
+            [studentReceipt(proposal.result)],
+          );
+        });
+        assert.equal((await students(suffix)).length, 1);
+      } finally {
+        await cleanup(actors, [suffix]);
+      }
+    },
+  );
+});

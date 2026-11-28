@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { app } from 'vona-mock';
 
-import { testApiKey } from '../src/config/config.test.ts';
+import { registerTitleTestGate, testApiKey } from '../src/config/config.test.ts';
 
 function assertNoCredential(value: unknown): void {
   const serialized = typeof value === 'string' ? value : JSON.stringify(value);
@@ -312,26 +312,62 @@ describe('cabloy-ai native HTTP stream', { concurrency: false }, () => {
     }
   });
 
-  it('saves a first-turn title before closing the stream and keeps it on replay and later turns', async () => {
+  it('closes the stream with a saved answer while naming is pending, then saves the first title', async () => {
     let fixture: IFixture | undefined;
+    let body: Promise<Awaited<ReturnType<typeof readStream>>> | undefined;
+    const text = `Order design ${randomUUID()}`;
+    const entered = Promise.withResolvers<AbortSignal | undefined>();
+    const gate = Promise.withResolvers<void>();
+    const transport = AbortSignal.timeout(8_000);
+    const unregister = registerTitleTestGate(text, async signal => {
+      entered.resolve(signal);
+      await gate.promise;
+      signal?.throwIfAborted();
+    });
     try {
       fixture = await createFixture();
       const created = await json(fixture, 'create', { ssrSiteId });
       fixture.conversationIds.push(created.id);
-      const input = {
-        ssrSiteId,
-        conversationId: created.id,
-        requestKey: randomUUID(),
-        text: 'Order design',
-      };
-      const first = await readStream(await request(fixture, 'send', input));
-      assert.equal(
-        first.events.find(event => event.type === 'finish').messageMetadata.status,
-        'completed',
+      const target = { ssrSiteId, conversationId: created.id };
+      const input = { ...target, requestKey: randomUUID(), text };
+      body = request(fixture, 'send', input, transport).then(readStream);
+      const [first, titleSignal] = await Promise.all([
+        body,
+        Promise.race([
+          entered.promise,
+          delay(8_000, undefined, { ref: false }).then(() => {
+            throw new Error('Title request did not start');
+          }),
+        ]),
+      ]);
+      assert.match(first.text, /data: \[DONE\]\n\n$/);
+      const finish = first.events.find(event => event.type === 'finish');
+      assert.equal(finish.messageMetadata.status, 'completed');
+      const status = await json(fixture, 'status', input);
+      assert.equal(status.status, 'completed');
+      assert.equal(String(status.id), finish.messageMetadata.runId);
+      const history = await json(fixture, 'history', target);
+      assert.equal(history.conversation.activeRunId, null);
+      assert.equal(history.conversation.title, '');
+      assert.deepEqual(
+        history.messages.map((message: any) => [message.role, message.text]),
+        [
+          ['user', text],
+          ['assistant', `AI test response: ${text}`],
+        ],
       );
-      const history = await json(fixture, 'history', { ssrSiteId, conversationId: created.id });
-      const title = 'AI test response: Order design';
-      assert.equal(history.conversation.title, title);
+      assert.equal(titleSignal?.aborted, false, 'naming is still pending at HTTP EOF');
+      gate.resolve();
+
+      const title = `AI test response: ${text}`;
+      const deadline = Date.now() + 5_000;
+      let savedTitle: string;
+      do {
+        savedTitle = (await json(fixture, 'history', target)).conversation.title;
+        if (savedTitle) break;
+        await delay(50);
+      } while (Date.now() < deadline);
+      assert.equal(savedTitle, title);
       const list = await json(fixture, 'list', { ssrSiteId });
       assert.equal(list.find((item: any) => String(item.id) === String(created.id)).title, title);
       const replay = await readStream(await request(fixture, 'send', input));
@@ -349,6 +385,9 @@ describe('cabloy-ai native HTTP stream', { concurrency: false }, () => {
         title,
       );
     } finally {
+      gate.resolve();
+      unregister();
+      await body?.catch(() => {});
       await removeFixture(fixture);
     }
   });
@@ -386,7 +425,7 @@ describe('cabloy-ai native HTTP stream', { concurrency: false }, () => {
     }
   });
 
-  it('maps provider errors safely and excludes the incomplete turn from saved history', async () => {
+  it('maps provider errors safely and keeps only the unanswered prompt in saved history', async () => {
     let fixture: IFixture | undefined;
     try {
       fixture = await createFixture();
@@ -397,9 +436,10 @@ describe('cabloy-ai native HTTP stream', { concurrency: false }, () => {
       assert.doesNotMatch(stream.text, /Test provider failure|stack|apiKey/);
       const status = await json(fixture, 'status', input);
       assert.equal(status.status, 'failed');
-      assert.equal(
-        (await json(fixture, 'history', { ssrSiteId, conversationId })).messages.length,
-        0,
+      const history = await json(fixture, 'history', { ssrSiteId, conversationId });
+      assert.deepEqual(
+        history.messages.map((message: any) => [message.role, message.text, message.runId]),
+        [['user', input.text, status.id]],
       );
       await context(async () => {
         const usage = await scope().model.usage.get({ runId: status.id });

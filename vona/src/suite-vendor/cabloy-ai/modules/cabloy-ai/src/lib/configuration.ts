@@ -62,12 +62,18 @@ export const aiSceneSchema = aiModelSchema
       .object({
         maxInputCharacters: z.number().int().positive().optional(),
         maxOutputTokens: z.number().int().positive().optional(),
+        maxSteps: z.number().int().positive().optional(),
         timeoutMs: z.number().int().positive().optional(),
       })
       .strict()
       .optional(),
   })
   .strict();
+export const aiTitleSceneSchema = aiSceneSchema.pick({
+  enabled: true,
+  generation: true,
+  request: true,
+});
 export const aiCallOverridesSchema = aiSceneSchema.omit({ enabled: true, limits: true });
 export const aiConfigNameSchema = z
   .string()

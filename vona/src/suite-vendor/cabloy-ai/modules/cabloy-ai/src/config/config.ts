@@ -44,5 +44,5 @@ export function config(app: VonaApplication): IAiConfig {
       },
     },
   };
-  return app.meta.isTest ? deepExtend({}, defaults, testConfig()) : defaults;
+  return app.meta.isTest ? deepExtend({}, defaults, testConfig(app)) : defaults;
 }

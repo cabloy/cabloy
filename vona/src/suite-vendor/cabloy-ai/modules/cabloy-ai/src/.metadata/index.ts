@@ -8,6 +8,7 @@ export * from '../entity/aiProvider.tsx';
 export * from '../entity/aiScene.tsx';
 export * from '../entity/conversation.tsx';
 export * from '../entity/message.tsx';
+export * from '../entity/proposal.tsx';
 export * from '../entity/run.tsx';
 export * from '../entity/usage.tsx';
 import type { IEntityOptionsAiModel } from '../entity/aiModel.tsx';
@@ -15,6 +16,7 @@ import type { IEntityOptionsAiProvider } from '../entity/aiProvider.tsx';
 import type { IEntityOptionsAiScene } from '../entity/aiScene.tsx';
 import type { IEntityOptionsConversation } from '../entity/conversation.tsx';
 import type { IEntityOptionsMessage } from '../entity/message.tsx';
+import type { IEntityOptionsProposal } from '../entity/proposal.tsx';
 import type { IEntityOptionsRun } from '../entity/run.tsx';
 import type { IEntityOptionsUsage } from '../entity/usage.tsx';
 import 'vona-module-a-orm';
@@ -26,6 +28,7 @@ declare module 'vona-module-a-orm' {
 'cabloy-ai:aiScene': IEntityOptionsAiScene;
 'cabloy-ai:conversation': IEntityOptionsConversation;
 'cabloy-ai:message': IEntityOptionsMessage;
+'cabloy-ai:proposal': IEntityOptionsProposal;
 'cabloy-ai:run': IEntityOptionsRun;
 'cabloy-ai:usage': IEntityOptionsUsage;
     }
@@ -42,6 +45,7 @@ import type { EntityAiProvider } from '../entity/aiProvider.tsx';
 import type { EntityAiScene } from '../entity/aiScene.tsx';
 import type { EntityConversation } from '../entity/conversation.tsx';
 import type { EntityMessage } from '../entity/message.tsx';
+import type { EntityProposal } from '../entity/proposal.tsx';
 import type { EntityRun } from '../entity/run.tsx';
 import type { EntityUsage } from '../entity/usage.tsx';
 export interface IModuleEntity {
@@ -50,6 +54,7 @@ export interface IModuleEntity {
 'aiScene': EntityAiSceneMeta;
 'conversation': EntityConversationMeta;
 'message': EntityMessageMeta;
+'proposal': EntityProposalMeta;
 'run': EntityRunMeta;
 'usage': EntityUsageMeta;
 }
@@ -60,6 +65,7 @@ export type EntityAiProviderTableName = 'cabloyAiProvider';
 export type EntityAiSceneTableName = 'cabloyAiScene';
 export type EntityConversationTableName = 'cabloyAiConversation';
 export type EntityMessageTableName = 'cabloyAiMessage';
+export type EntityProposalTableName = 'cabloyAiProposal';
 export type EntityRunTableName = 'cabloyAiRun';
 export type EntityUsageTableName = 'cabloyAiUsage';
 export type EntityAiModelMeta=TypeEntityMeta<EntityAiModel,EntityAiModelTableName>;
@@ -67,6 +73,7 @@ export type EntityAiProviderMeta=TypeEntityMeta<EntityAiProvider,EntityAiProvide
 export type EntityAiSceneMeta=TypeEntityMeta<EntityAiScene,EntityAiSceneTableName>;
 export type EntityConversationMeta=TypeEntityMeta<EntityConversation,EntityConversationTableName>;
 export type EntityMessageMeta=TypeEntityMeta<EntityMessage,EntityMessageTableName>;
+export type EntityProposalMeta=TypeEntityMeta<EntityProposal,EntityProposalTableName>;
 export type EntityRunMeta=TypeEntityMeta<EntityRun,EntityRunTableName>;
 export type EntityUsageMeta=TypeEntityMeta<EntityUsage,EntityUsageTableName>;
 declare module 'vona-module-a-orm' {
@@ -76,6 +83,7 @@ declare module 'vona-module-a-orm' {
 'cabloyAiScene': EntityAiSceneMeta;
 'cabloyAiConversation': EntityConversationMeta;
 'cabloyAiMessage': EntityMessageMeta;
+'cabloyAiProposal': EntityProposalMeta;
 'cabloyAiRun': EntityRunMeta;
 'cabloyAiUsage': EntityUsageMeta;
   }
@@ -102,6 +110,10 @@ declare module 'vona-module-cabloy-ai' {
       fields?: TypeEntityOptionsFields<EntityMessage, IEntityOptionsMessage[TypeSymbolKeyFieldsMore]>;
     }
 
+    export interface IEntityOptionsProposal {
+      fields?: TypeEntityOptionsFields<EntityProposal, IEntityOptionsProposal[TypeSymbolKeyFieldsMore]>;
+    }
+
     export interface IEntityOptionsRun {
       fields?: TypeEntityOptionsFields<EntityRun, IEntityOptionsRun[TypeSymbolKeyFieldsMore]>;
     }
@@ -117,6 +129,7 @@ export * from '../model/aiProvider.ts';
 export * from '../model/aiScene.ts';
 export * from '../model/conversation.ts';
 export * from '../model/message.ts';
+export * from '../model/proposal.ts';
 export * from '../model/run.ts';
 export * from '../model/usage.ts';
 import type { IModelOptionsAiModel } from '../model/aiModel.ts';
@@ -124,6 +137,7 @@ import type { IModelOptionsAiProvider } from '../model/aiProvider.ts';
 import type { IModelOptionsAiScene } from '../model/aiScene.ts';
 import type { IModelOptionsConversation } from '../model/conversation.ts';
 import type { IModelOptionsMessage } from '../model/message.ts';
+import type { IModelOptionsProposal } from '../model/proposal.ts';
 import type { IModelOptionsRun } from '../model/run.ts';
 import type { IModelOptionsUsage } from '../model/usage.ts';
 import 'vona-module-a-orm';
@@ -135,6 +149,7 @@ declare module 'vona-module-a-orm' {
 'cabloy-ai:aiScene': IModelOptionsAiScene;
 'cabloy-ai:conversation': IModelOptionsConversation;
 'cabloy-ai:message': IModelOptionsMessage;
+'cabloy-ai:proposal': IModelOptionsProposal;
 'cabloy-ai:run': IModelOptionsRun;
 'cabloy-ai:usage': IModelOptionsUsage;
     }
@@ -198,6 +213,17 @@ declare module 'vona-module-cabloy-ai' {
             get $onionOptions(): IModelOptionsMessage;
           }
 
+        export interface ModelProposal {
+          /** @internal */
+          get scope(): ScopeModuleCabloyAi;
+        }
+
+          export interface ModelProposal {
+            get $beanFullName(): 'cabloy-ai.model.proposal';
+            get $onionName(): 'cabloy-ai:proposal';
+            get $onionOptions(): IModelOptionsProposal;
+          }
+
         export interface ModelRun {
           /** @internal */
           get scope(): ScopeModuleCabloyAi;
@@ -227,6 +253,7 @@ import type { ModelAiProvider } from '../model/aiProvider.ts';
 import type { ModelAiScene } from '../model/aiScene.ts';
 import type { ModelConversation } from '../model/conversation.ts';
 import type { ModelMessage } from '../model/message.ts';
+import type { ModelProposal } from '../model/proposal.ts';
 import type { ModelRun } from '../model/run.ts';
 import type { ModelUsage } from '../model/usage.ts';
 export interface IModuleModel {
@@ -235,6 +262,7 @@ export interface IModuleModel {
 'aiScene': ModelAiScene;
 'conversation': ModelConversation;
 'message': ModelMessage;
+'proposal': ModelProposal;
 'run': ModelRun;
 'usage': ModelUsage;
 }
@@ -249,6 +277,7 @@ declare module 'vona' {
 'cabloy-ai.model.aiScene': ModelAiScene;
 'cabloy-ai.model.conversation': ModelConversation;
 'cabloy-ai.model.message': ModelMessage;
+'cabloy-ai.model.proposal': ModelProposal;
 'cabloy-ai.model.run': ModelRun;
 'cabloy-ai.model.usage': ModelUsage;
   }
@@ -456,6 +485,43 @@ export interface ModelMessage {
 updateById<T extends IModelUpdateOptions<EntityMessage,ModelMessage>>(id: TableIdentity, data: TypeModelMutateRelationData<EntityMessage,ModelMessage, T>, options?: T): Promise<TypeModelMutateRelationData<EntityMessage,ModelMessage, T>>;
 deleteById<T extends IModelDeleteOptions<EntityMessage,ModelMessage>>(id: TableIdentity, options?: T): Promise<void>;
     }
+export interface ModelProposal {
+      [SymbolKeyEntity]: EntityProposal;
+      [SymbolKeyEntityMeta]: EntityProposalMeta;
+      [SymbolKeyModelOptions]: IModelOptionsProposal;
+      get<T extends IModelGetOptions<EntityProposal,ModelProposal>>(where: TypeModelWhere<EntityProposal>, options?: T): Promise<TypeModelRelationResult<EntityProposal, ModelProposal, T> | undefined>;
+      /**
+       * Retrieves one matching primary row with a pessimistic FOR UPDATE lock.
+       * Requires an active transaction. The lock is released when that transaction completes.
+       * Entity and query caches are bypassed.
+       */
+      getForUpdate<T extends IModelGetOptions<EntityProposal,ModelProposal>>(where: TypeModelWhere<EntityProposal>, options?: T): Promise<TypeModelRelationResult<EntityProposal, ModelProposal, T> | undefined>;
+      /**
+       * Retrieves a primary row by ID with the same pessimistic FOR UPDATE lock semantics.
+       * Requires an active transaction. The lock is released when that transaction completes.
+       * Entity and query caches are bypassed.
+       */
+      getByIdForUpdate<T extends IModelGetOptions<EntityProposal,ModelProposal>>(id: TableIdentity, options?: T): Promise<TypeModelRelationResult<EntityProposal, ModelProposal, T> | undefined>;
+      mget<T extends IModelGetOptions<EntityProposal,ModelProposal>>(ids: TableIdentity[], options?: T): Promise<TypeModelRelationResult<EntityProposal, ModelProposal, T>[]>;
+      selectAndCount<T extends IModelSelectParams<EntityProposal,ModelProposal,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<TypeModelSelectAndCount<EntityProposal, ModelProposal, T>>;
+      select<T extends IModelSelectParams<EntityProposal,ModelProposal,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<TypeModelRelationResult<EntityProposal, ModelProposal, T>[]>;
+      insert<T extends IModelInsertOptions<EntityProposal,ModelProposal>>(data?: TypeModelMutateRelationData<EntityProposal,ModelProposal, T>, options?: T): Promise<TypeModelMutateRelationData<EntityProposal,ModelProposal, T, true>>;
+      insertBulk<T extends IModelInsertOptions<EntityProposal,ModelProposal>>(items: TypeModelMutateRelationData<EntityProposal,ModelProposal, T>[], options?: T): Promise<TypeModelMutateRelationData<EntityProposal,ModelProposal, T, true>[]>;
+      update<T extends IModelUpdateOptions<EntityProposal,ModelProposal>>(data: TypeModelMutateRelationData<EntityProposal,ModelProposal, T>, options?: T): Promise<TypeModelMutateRelationData<EntityProposal,ModelProposal, T>>;
+      updateBulk<T extends IModelUpdateOptions<EntityProposal,ModelProposal>>(items: TypeModelMutateRelationData<EntityProposal,ModelProposal, T>[], options?: T): Promise<TypeModelMutateRelationData<EntityProposal,ModelProposal, T>[]>;
+      delete<T extends IModelDeleteOptions<EntityProposal,ModelProposal>>(where?: TypeModelWhere<EntityProposal>, options?: T): Promise<void>;
+      deleteBulk<T extends IModelDeleteOptions<EntityProposal,ModelProposal>>(ids: TableIdentity[], options?: T): Promise<void>;
+      mutate<T extends IModelMutateOptions<EntityProposal,ModelProposal>>(data?: TypeModelMutateRelationData<EntityProposal,ModelProposal, T>, options?: T): Promise<TypeModelMutateRelationData<EntityProposal,ModelProposal, T>>;
+      mutateBulk<T extends IModelMutateOptions<EntityProposal,ModelProposal>>(items: TypeModelMutateRelationData<EntityProposal,ModelProposal, T>[], options?: T): Promise<TypeModelMutateRelationData<EntityProposal,ModelProposal, T>[]>;
+      count<T extends IModelSelectCountParams<EntityProposal,ModelProposal,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<string | undefined>;
+      increment<T extends IModelIncrementParams<EntityProposal,ModelProposal,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<number>;
+      decrement<T extends IModelIncrementParams<EntityProposal,ModelProposal,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<number>;
+      aggregate<T extends IModelSelectAggrParams<EntityProposal,ModelProposal,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<TypeModelAggrRelationResult<T>>;
+      group<T extends IModelSelectGroupParams<EntityProposal,ModelProposal,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<TypeModelGroupRelationResult<EntityProposal, T>[]>;
+      getById<T extends IModelGetOptions<EntityProposal,ModelProposal>>(id: TableIdentity, options?: T): Promise<TypeModelRelationResult<EntityProposal, ModelProposal, T> | undefined>;
+updateById<T extends IModelUpdateOptions<EntityProposal,ModelProposal>>(id: TableIdentity, data: TypeModelMutateRelationData<EntityProposal,ModelProposal, T>, options?: T): Promise<TypeModelMutateRelationData<EntityProposal,ModelProposal, T>>;
+deleteById<T extends IModelDeleteOptions<EntityProposal,ModelProposal>>(id: TableIdentity, options?: T): Promise<void>;
+    }
 export interface ModelRun {
       [SymbolKeyEntity]: EntityRun;
       [SymbolKeyEntityMeta]: EntityRunMeta;
@@ -538,6 +604,7 @@ declare module 'vona-module-a-orm' {
 'cabloy-ai:aiScene': ModelAiScene;
 'cabloy-ai:conversation': ModelConversation;
 'cabloy-ai:message': ModelMessage;
+'cabloy-ai:proposal': ModelProposal;
 'cabloy-ai:run': ModelRun;
 'cabloy-ai:usage': ModelUsage;
   }
@@ -546,22 +613,26 @@ declare module 'vona-module-a-orm' {
 /** dto: begin */
 export * from '../dto/chatConversation.tsx';
 export * from '../dto/chatCreate.tsx';
+export * from '../dto/chatDecision.tsx';
 export * from '../dto/chatHistory.tsx';
 export * from '../dto/chatHistoryRequest.tsx';
 export * from '../dto/chatList.tsx';
 export * from '../dto/chatMessage.tsx';
 export * from '../dto/chatPin.tsx';
+export * from '../dto/chatProposal.tsx';
 export * from '../dto/chatRename.tsx';
 export * from '../dto/chatRun.tsx';
 export * from '../dto/chatSend.tsx';
 export * from '../dto/chatStatusRequest.tsx';
 import type { IDtoOptionsChatConversation } from '../dto/chatConversation.tsx';
 import type { IDtoOptionsChatCreate } from '../dto/chatCreate.tsx';
+import type { IDtoOptionsChatDecision } from '../dto/chatDecision.tsx';
 import type { IDtoOptionsChatHistory } from '../dto/chatHistory.tsx';
 import type { IDtoOptionsChatHistoryRequest } from '../dto/chatHistoryRequest.tsx';
 import type { IDtoOptionsChatList } from '../dto/chatList.tsx';
 import type { IDtoOptionsChatMessage } from '../dto/chatMessage.tsx';
 import type { IDtoOptionsChatPin } from '../dto/chatPin.tsx';
+import type { IDtoOptionsChatProposal } from '../dto/chatProposal.tsx';
 import type { IDtoOptionsChatRename } from '../dto/chatRename.tsx';
 import type { IDtoOptionsChatRun } from '../dto/chatRun.tsx';
 import type { IDtoOptionsChatSend } from '../dto/chatSend.tsx';
@@ -572,11 +643,13 @@ declare module 'vona-module-a-web' {
     export interface IDtoRecord {
       'cabloy-ai:chatConversation': IDtoOptionsChatConversation;
 'cabloy-ai:chatCreate': IDtoOptionsChatCreate;
+'cabloy-ai:chatDecision': IDtoOptionsChatDecision;
 'cabloy-ai:chatHistory': IDtoOptionsChatHistory;
 'cabloy-ai:chatHistoryRequest': IDtoOptionsChatHistoryRequest;
 'cabloy-ai:chatList': IDtoOptionsChatList;
 'cabloy-ai:chatMessage': IDtoOptionsChatMessage;
 'cabloy-ai:chatPin': IDtoOptionsChatPin;
+'cabloy-ai:chatProposal': IDtoOptionsChatProposal;
 'cabloy-ai:chatRename': IDtoOptionsChatRename;
 'cabloy-ai:chatRun': IDtoOptionsChatRun;
 'cabloy-ai:chatSend': IDtoOptionsChatSend;
@@ -592,11 +665,13 @@ declare module 'vona-module-cabloy-ai' {
 /** dto: begin */
 import type { DtoChatConversation } from '../dto/chatConversation.tsx';
 import type { DtoChatCreate } from '../dto/chatCreate.tsx';
+import type { DtoChatDecision } from '../dto/chatDecision.tsx';
 import type { DtoChatHistory } from '../dto/chatHistory.tsx';
 import type { DtoChatHistoryRequest } from '../dto/chatHistoryRequest.tsx';
 import type { DtoChatList } from '../dto/chatList.tsx';
 import type { DtoChatMessage } from '../dto/chatMessage.tsx';
 import type { DtoChatPin } from '../dto/chatPin.tsx';
+import type { DtoChatProposal } from '../dto/chatProposal.tsx';
 import type { DtoChatRename } from '../dto/chatRename.tsx';
 import type { DtoChatRun } from '../dto/chatRun.tsx';
 import type { DtoChatSend } from '../dto/chatSend.tsx';
@@ -609,6 +684,10 @@ declare module 'vona-module-cabloy-ai' {
 
     export interface IDtoOptionsChatCreate {
       fields?: TypeEntityOptionsFields<DtoChatCreate, IDtoOptionsChatCreate[TypeSymbolKeyFieldsMore]>;
+    }
+
+    export interface IDtoOptionsChatDecision {
+      fields?: TypeEntityOptionsFields<DtoChatDecision, IDtoOptionsChatDecision[TypeSymbolKeyFieldsMore]>;
     }
 
     export interface IDtoOptionsChatHistory {
@@ -629,6 +708,10 @@ declare module 'vona-module-cabloy-ai' {
 
     export interface IDtoOptionsChatPin {
       fields?: TypeEntityOptionsFields<DtoChatPin, IDtoOptionsChatPin[TypeSymbolKeyFieldsMore]>;
+    }
+
+    export interface IDtoOptionsChatProposal {
+      fields?: TypeEntityOptionsFields<DtoChatProposal, IDtoOptionsChatProposal[TypeSymbolKeyFieldsMore]>;
     }
 
     export interface IDtoOptionsChatRename {
@@ -689,6 +772,7 @@ declare module 'vona-module-a-web' {
 '/cabloy/ai/chat/list': undefined;
 '/cabloy/ai/chat/history': undefined;
 '/cabloy/ai/chat/status': undefined;
+'/cabloy/ai/chat/decision': undefined;
 '/cabloy/ai/chat/remove': undefined;
 '/cabloy/ai/chat/rename': undefined;
 '/cabloy/ai/chat/pin': undefined;
@@ -750,22 +834,36 @@ declare module 'vona' {
 }
 /** bean: end */
 /** service: begin */
+export * from '../service/agent.ts';
 export * from '../service/configuration.ts';
 export * from '../service/conversation.ts';
+export * from '../service/proposal.ts';
 export * from '../service/run.ts';
 
 import 'vona-module-a-bean';
 declare module 'vona-module-a-bean' {
 
     export interface IServiceRecord {
-      'cabloy-ai:configuration': never;
+      'cabloy-ai:agent': never;
+'cabloy-ai:configuration': never;
 'cabloy-ai:conversation': never;
+'cabloy-ai:proposal': never;
 'cabloy-ai:run': never;
     }
 
 
 }
 declare module 'vona-module-cabloy-ai' {
+
+        export interface ServiceAgent {
+          /** @internal */
+          get scope(): ScopeModuleCabloyAi;
+        }
+
+          export interface ServiceAgent {
+            get $beanFullName(): 'cabloy-ai.service.agent';
+            get $onionName(): 'cabloy-ai:agent';
+          }
 
         export interface ServiceConfiguration {
           /** @internal */
@@ -787,6 +885,16 @@ declare module 'vona-module-cabloy-ai' {
             get $onionName(): 'cabloy-ai:conversation';
           }
 
+        export interface ServiceProposal {
+          /** @internal */
+          get scope(): ScopeModuleCabloyAi;
+        }
+
+          export interface ServiceProposal {
+            get $beanFullName(): 'cabloy-ai.service.proposal';
+            get $onionName(): 'cabloy-ai:proposal';
+          }
+
         export interface ServiceRun {
           /** @internal */
           get scope(): ScopeModuleCabloyAi;
@@ -799,12 +907,16 @@ declare module 'vona-module-cabloy-ai' {
 }
 /** service: end */
 /** service: begin */
+import type { ServiceAgent } from '../service/agent.ts';
 import type { ServiceConfiguration } from '../service/configuration.ts';
 import type { ServiceConversation } from '../service/conversation.ts';
+import type { ServiceProposal } from '../service/proposal.ts';
 import type { ServiceRun } from '../service/run.ts';
 export interface IModuleService {
-  'configuration': ServiceConfiguration;
+  'agent': ServiceAgent;
+'configuration': ServiceConfiguration;
 'conversation': ServiceConversation;
+'proposal': ServiceProposal;
 'run': ServiceRun;
 }
 /** service: end */
@@ -813,8 +925,10 @@ export interface IModuleService {
 import 'vona';
 declare module 'vona' {
   export interface IBeanRecordGeneral {
-    'cabloy-ai.service.configuration': ServiceConfiguration;
+    'cabloy-ai.service.agent': ServiceAgent;
+'cabloy-ai.service.configuration': ServiceConfiguration;
 'cabloy-ai.service.conversation': ServiceConversation;
+'cabloy-ai.service.proposal': ServiceProposal;
 'cabloy-ai.service.run': ServiceRun;
   }
 }
@@ -859,12 +973,14 @@ declare module 'vona-module-cabloy-ai' {
 /** meta: end */
 /** aiScene: begin */
 export * from '../bean/aiScene.default.ts';
+export * from '../bean/aiScene.generateTitle.ts';
 
 import { type IDecoratorAiSceneOptions } from 'vona-module-cabloy-ai';
 declare module 'vona-module-cabloy-ai' {
 
     export interface IAiSceneRecord {
       'cabloy-ai:default': IDecoratorAiSceneOptions;
+'cabloy-ai:generateTitle': IDecoratorAiSceneOptions;
     }
 
 
@@ -879,6 +995,17 @@ declare module 'vona-module-cabloy-ai' {
           export interface AiSceneDefault {
             get $beanFullName(): 'cabloy-ai.aiScene.default';
             get $onionName(): 'cabloy-ai:default';
+            get $onionOptions(): IDecoratorAiSceneOptions;
+          }
+
+        export interface AiSceneGenerateTitle {
+          /** @internal */
+          get scope(): ScopeModuleCabloyAi;
+        }
+
+          export interface AiSceneGenerateTitle {
+            get $beanFullName(): 'cabloy-ai.aiScene.generateTitle';
+            get $onionName(): 'cabloy-ai:generateTitle';
             get $onionOptions(): IDecoratorAiSceneOptions;
           }
 }

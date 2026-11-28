@@ -9,6 +9,7 @@ import { z } from 'zod';
 
 import { DtoChatConversation } from '../dto/chatConversation.tsx';
 import { DtoChatCreate } from '../dto/chatCreate.tsx';
+import { DtoChatDecision } from '../dto/chatDecision.tsx';
 import { DtoChatHistory } from '../dto/chatHistory.tsx';
 import { DtoChatHistoryRequest } from '../dto/chatHistoryRequest.tsx';
 import { DtoChatList } from '../dto/chatList.tsx';
@@ -62,6 +63,15 @@ export class ControllerChat extends BeanBase {
     @Arg.body() command: DtoChatStatusRequest,
   ): Promise<DtoChatRun | null> {
     return await this.scope.service.run.status(user.id, command);
+  }
+
+  @Web.post('decision')
+  @Api.body(DtoChatRun)
+  async decision(
+    @Arg.user() user: IUser,
+    @Arg.body(v.object(DtoChatDecision, { strict: true })) command: DtoChatDecision,
+  ): Promise<DtoChatRun> {
+    return await this.scope.service.proposal.decide(user.id, command);
   }
 
   @Web.post('remove')

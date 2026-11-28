@@ -33,7 +33,10 @@
     "postpack": "clean-package restore"
   },
   "dependencies": {
+    "ajv": "8.18.0",
+    "ajv-formats": "3.0.1",
     "http-proxy": "^1.18.1",
+    "vona-module-a-ratelimit": "workspace:^",
     "vona-module-a-socket": "workspace:^"
   },
   "devDependencies": {
@@ -52,6 +55,7 @@
   "vonaModule": {
     "dependencies": {
       "a-vona": "5.0.0",
+      "a-ratelimit": "5.0.0",
       "a-socket": "5.0.0"
     },
     "onions": {

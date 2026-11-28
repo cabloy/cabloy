@@ -19,9 +19,9 @@ const ssrSiteId = 'web';
 const context = <T>(fn: () => Promise<T>) => app.bean.executor.mockCtx(fn);
 const scope = () => app.scope('cabloy-ai');
 
-async function cleanup(conversationId: TableIdentity | undefined) {
+async function cleanup(conversationId: TableIdentity | undefined, inContext = context) {
   if (conversationId == null) return;
-  await context(async () => {
+  await inContext(async () => {
     await scope().model.usage.delete({ conversationId, userId });
     await scope().model.message.delete({ conversationId, userId });
     await scope().model.run.delete({ conversationId, userId });
@@ -144,21 +144,22 @@ describe('cabloy-ai private chat domain', { concurrency: false }, () => {
     }
   });
 
-  it('reconciles expired admission, fences a late completion, and excludes partial turns from history', async () => {
+  it('preserves unanswered prompts in order while fencing late completion after expiry', async () => {
     let conversationId: TableIdentity | undefined;
     try {
       conversationId = await context(
         async () => (await scope().service.conversation.create(userId, { ssrSiteId })).id,
       );
-      const firstInput = command(conversationId);
+      const firstInput = command(conversationId, randomUUID(), 'Original question');
       const first = await context(async () =>
         scope().service.run.prepare(userId, firstInput, identity, limits),
       );
       await context(async () => {
         await scope().model.run.update({ id: first.run.id, deadlineAt: Date.now() - 1 });
       });
+      const secondInput = command(conversationId, randomUUID(), 'Please retry');
       const second = await context(async () =>
-        scope().service.run.prepare(userId, command(conversationId!), identity, limits),
+        scope().service.run.prepare(userId, secondInput, identity, limits),
       );
       await context(async () => {
         const late = await scope().service.run.finalize(
@@ -182,9 +183,17 @@ describe('cabloy-ai private chat domain', { concurrency: false }, () => {
           status: 'failed',
           errorCode: 'chat_failed',
         });
+        const history = await scope().service.conversation.history(
+          userId,
+          ssrSiteId,
+          conversationId!,
+        );
         assert.deepEqual(
-          (await scope().service.conversation.history(userId, ssrSiteId, conversationId!)).messages,
-          [],
+          history.messages.map(message => [message.role, message.text, String(message.runId)]),
+          [
+            ['user', firstInput.text, String(first.run.id)],
+            ['user', secondInput.text, String(second.run.id)],
+          ],
         );
         const status = await scope().service.run.status(userId, firstInput);
         assert.equal(status?.errorCode, 'chat_timeout');
@@ -464,8 +473,8 @@ describe('cabloy-ai private chat domain', { concurrency: false }, () => {
           assert.equal(options.prompt, input.text);
           assert.match(String(options.instructions), /Do not answer/);
           assert.equal(options.maxRetries, 0);
-          assert.equal(options.timeout, 5000);
-          assert.equal(options.maxOutputTokens, 96);
+          assert.equal(options.timeout, 10_000);
+          assert.equal(options.maxOutputTokens, 256);
           const title = 'AI test response: Design an order system';
           assert.equal(
             (await conversation.history(userId, ssrSiteId, conversationId)).conversation.title,
@@ -506,6 +515,79 @@ describe('cabloy-ai private chat domain', { concurrency: false }, () => {
       });
     } finally {
       await cleanup(conversationId);
+    }
+  });
+
+  it('applies saved title settings to the bound Chat invocation without relaxing its limits', async t => {
+    const inContext = <T>(fn: () => Promise<T>) =>
+      app.bean.executor.mockCtx(fn, { instanceName: 'isolateTest' as never });
+    const sceneName = 'cabloy-ai:generateTitle';
+    let conversationId: TableIdentity | undefined;
+    let sceneId: TableIdentity | undefined;
+    try {
+      await inContext(async () => {
+        const { conversation, configuration, run: service } = scope().service;
+        const bound = await app.bean.ai.create();
+        assert.equal(await scope().model.aiScene.get({ name: sceneName }), undefined);
+        await assert.rejects(() => configuration.saveScene(sceneName, { aiModel: 'default' }));
+        await assert.rejects(() => app.bean.ai.create(sceneName), /AI_SCENE_MODEL_REQUIRED/);
+        sceneId = (
+          await configuration.saveScene(sceneName, {
+            generation: { maxOutputTokens: bound.limits.maxOutputTokens + 1, temperature: 0 },
+            request: { timeout: bound.limits.timeoutMs + 1 },
+          })
+        ).id;
+
+        const generateText = bound.generateText.bind(bound);
+        const calls: unknown[] = [];
+        const generate = t.mock.method(bound, 'generateText', options =>
+          generateText({
+            ...options,
+            onStart: ({ modelId, maxOutputTokens, temperature, maxRetries, timeout }) => {
+              calls.push({ modelId, maxOutputTokens, temperature, maxRetries, timeout });
+            },
+          }),
+        );
+        try {
+          conversationId = (await conversation.create(userId, { ssrSiteId })).id;
+          const input = command(conversationId, randomUUID(), 'Configure naming');
+          const { run } = await service.prepare(userId, input, identity, limits);
+          await service.finalize(userId, ssrSiteId, run.id, conversationId, {
+            status: 'completed',
+            text: 'Saved answer',
+          });
+          await conversation.generateTitle(
+            userId,
+            ssrSiteId,
+            conversationId,
+            run.id,
+            input.text,
+            bound,
+          );
+          assert.equal(generate.mock.callCount(), 1);
+          assert.deepEqual(calls, [
+            {
+              modelId: bound.identity.modelId,
+              maxOutputTokens: bound.limits.maxOutputTokens,
+              temperature: 0,
+              maxRetries: 0,
+              timeout: bound.limits.timeoutMs,
+            },
+          ]);
+          assert.equal(
+            (await conversation.requireOwned(userId, ssrSiteId, conversationId)).title,
+            `AI test response: ${input.text}`,
+          );
+        } finally {
+          generate.mock.restore();
+        }
+      });
+    } finally {
+      try {
+        await cleanup(conversationId, inContext);
+      } finally {
+        if (sceneId != null) await inContext(() => scope().model.aiScene.delete({ id: sceneId }));
+      }
     }
   });
 

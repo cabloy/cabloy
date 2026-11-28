@@ -46,6 +46,7 @@ export interface IExecuteBeanCallback {
 export interface IModuleAssetSceneRecord {
   static: never;
   templates: never;
+  skills: never;
   site: never;
   fonts: never;
 }

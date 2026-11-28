@@ -18,8 +18,9 @@ export class EntityMessage extends EntityBase {
   @Api.field(v.required(), v.tableIdentity())
   runId: TableIdentity;
 
-  @Api.field(v.required(), z.enum(['user', 'assistant']))
-  role: 'user' | 'assistant';
+  /** Tool-derived text is visible in the transcript, but not reused as ordinary model context. */
+  @Api.field(v.required(), z.enum(['user', 'assistant', 'assistant_tool']))
+  role: 'user' | 'assistant' | 'assistant_tool';
 
   @Api.field(v.required(), z.string())
   text: string;

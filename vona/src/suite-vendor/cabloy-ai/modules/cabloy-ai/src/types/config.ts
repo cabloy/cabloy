@@ -43,7 +43,38 @@ export interface IAiModelDefinition {
 export type TypeAiProviderFactory = (options: IAiProviderConnection) => {
   languageModel(modelId: string): LanguageModel;
 };
+export interface IAiTestToolIdentity {
+  controller: string;
+  action: string;
+}
+
+export type TypeAiTestToolPolicy =
+  | { readOnly: true }
+  | { readOnly: false; accepts(args: Record<string, unknown>): boolean };
+
+export interface IAiScriptedToolCall {
+  name: string;
+  args: object;
+  id: string;
+}
+
+export interface IAiAgentFixture {
+  /** The managed test Instance and Site that can use the scripted catalog. */
+  instanceName: string;
+  siteId: string;
+  toolPolicy(identity: IAiTestToolIdentity): TypeAiTestToolPolicy | undefined;
+  script?(step: {
+    text: string;
+    previous: string[];
+    hasTool(name: string): boolean;
+    resultFor(id: string): unknown;
+    confirmed?: { toolName: string; result: unknown };
+  }): { calls: IAiScriptedToolCall[] } | { answer: string } | undefined;
+}
+
 export interface IAiConfig {
+  /** Synthetic tool fixture, used only in its managed test Instance. */
+  agentFixture?: IAiAgentFixture;
   base?: {
     aiProviders?: IAiProviderDefinition;
     aiModels?: IAiModelDefinition;

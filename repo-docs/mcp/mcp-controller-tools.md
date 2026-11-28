@@ -24,7 +24,10 @@ Normal site-resource `/mcp/:ssrSiteId` construction requires all of the followin
 3. Admission by the server-owned `includeTool` predicate, when supplied.
 4. Own Action-level `@Mcp.tool()` metadata.
 5. Admission of the requested SSR Site by the Action's optional `ssrSites`.
-6. A supported MCP/OpenAPI contract.
+6. An unset `usage` or `usage: 'mcp'`.
+7. A supported OpenAPI contract.
+
+The [local AI Chat consumer](/backend/ai-guide#local-controller-tools-in-cabloy-basic-admin-chat) shares contract extraction, validation, and native Action dispatch, but not the MCP endpoint, token, or OAuth scopes. Chat admits unset `usage` or `usage: 'agentFunction'` and uses the signed-in user's active instance, Site admission and native Action permissions. Mutating calls require explicit user confirmation. `usage` filters the catalog before naming, collision checks, and contract extraction. An excluded Action cannot be recovered by a known-name call or by `cabloy_tool_contract`. Selecting a consumer does not grant authorization.
 
 OAuth scope eligibility and current business authorization apply independently. Opt-in alone is not exposure on the authenticated endpoint. `@Resource()` is not a generic admission requirement; loaded synthetic/test Controllers can contribute tools under the same rules. Module capability and Controller `meta.mode` filtering occur during startup, before this scan.
 
@@ -48,6 +51,7 @@ See [CRUD Workflow](/backend/crud-workflow#generated-mcp-metadata-and-required-d
 | `description`        | Action-scoped text or locale metadata. Falls back to that Action's OpenAPI description, summary, then Controller/Action identity. A class-level description is not inherited.                                                                                   |
 | `standardCrudUpdate` | Optional `boolean` classification for the generic full-CRUD reminder. Defaults to a registered Resource Controller's exact server Action `update` with effective `readOnly: false`; explicit `true`/`false` overrides inference.                                |
 | `readOnly`           | Action-local read classification. If absent, infers `true` for GET and `false` for other methods; no Controller default applies.                                                                                                                                |
+| `usage`              | `'mcp'` admits only external MCP; `'agentFunction'` admits only in-process agent function calls, such as local AI Chat; omission admits both. Site, scope (where applicable), guards, and runtime policy are still enforced.                                    |
 | `ssrSites`           | Optional nonempty list of SSR Site bean onion names (see the Admin examples above). Omission admits every Site; `[]` is invalid. Simple Site IDs are not accepted. Filters construction before names, contracts and diagnostics, not business authorization.    |
 | `output.pick`        | Top-level object response field allowlist, applied to runtime validation/projection and the advertised schema closure. It does not alter the HTTP DTO.                                                                                                          |
 | `discovery`          | Optional `{ input?: string[][]; output?: string[][] }` paths that compact selected object/array schemas in tool declarations only. Full contracts remain available through `cabloy_tool_contract`.                                                              |

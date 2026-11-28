@@ -239,7 +239,15 @@ const result = scene.streamText({ messages, abortSignal });
 
 Async creation performs configuration/model resolution. After creation, `generateText` returns the SDK promise and `streamText` returns the SDK streaming result synchronously. The default scene is a real registered bean, not a fallback that turns arbitrary names into scenes. Business modules may register their own `AiScene` beans and select named models.
 
-Use v7's canonical `instructions`, `onEnd`, `onAbort`, `stream` and aggregate `usage` interfaces. Older examples may use deprecated names. SDK provider packages have independent versions; their major version need not equal the `ai` package's major.
+Use `streamAgent` when the backend needs to run a bounded tool loop and await its result rather than consume SDK events itself:
+
+```ts
+const result = await scene.streamAgent({ messages, tools, maxSteps: 4, abortSignal });
+```
+
+Supply the tools the caller is allowed to use. `maxSteps` caps the number of model steps, and an optional `stopWhen` can end the loop sooner. For text without tools, pass `maxSteps: 1`. The result distinguishes `finished`, `aborted`, and `failed`; a finished result includes the model's finish reason, final-step text, tool call counts, and aggregate usage. `finished` describes the stream, not whether the application should accept or publish its result. An optional `onText` receives provisional text events, including text from intermediate steps. Omit it if the application must review the result before showing text to a user.
+
+When using the SDK directly, prefer v7's canonical `instructions`, `onEnd`, `onAbort`, `stream` and aggregate `usage` interfaces. Older examples may use deprecated names. SDK provider packages have independent versions; their major version need not equal the `ai` package's major.
 
 Generation defaults are overridable only inside the trusted backend boundary. Disabled entries, ownership, admission and hard execution limits are not ordinary browser-overridable generation options. Do not pass posted SDK option objects directly into the facade.
 
@@ -257,7 +265,9 @@ The API derives the user from Passport and operates inside the active instance. 
 
 Repeating the same request key with the same input references the existing run without another provider call. Reusing it with different input conflicts. This establishes local admission/persistence behavior, not exactly-once remote billing.
 
-Stop aborts the browser transport and propagates cancellation. Server status/history is authoritative after cancellation or a connection failure. Failed/incomplete turns are not reused as completed model history. Unknown usage remains unknown rather than a fabricated zero.
+If an ordinary send fails or is interrupted after the server accepts the message, the saved transcript keeps the user's prompt but not the incomplete reply. A new message such as “Please continue” can use up to two consecutive unanswered prompts immediately before it, subject to the existing conversation access and input limits. This is a fresh request, not a replay, stream resume, or approval of a tool action.
+
+Stop aborts the browser transport and propagates cancellation. Server status and history remain authoritative after a cancellation or connection failure. Aborted turns are not shown in the saved transcript or reused as model context. Unknown usage remains unknown rather than a fabricated zero.
 
 Runs have finite execution deadlines. A later status lookup or admission may mark an expired run interrupted and release its claim; it never resumes or replays that execution. This is not a background job system or a resumable streaming service.
 
@@ -265,9 +275,70 @@ Runs have finite execution deadlines. A later status lookup or admission may mar
 
 The guarded Vona action validates authorization and input before taking ownership of the native response. It sets the response status and disables ordinary response handling, then awaits the SDK's native Node response pump and application finalization inside the live request scope. A lazy Koa body alone does not establish that lifetime.
 
+Chat saves the answer before sending its terminal stream event. Best-effort naming runs after the native response ends, so a generated title can appear in the sidebar and conversation heading after Chat returns to Ready. An unavailable title does not change the saved answer or prevent the next send.
+
+The built-in `cabloy-ai:generateTitle` AI Scene supplies naming options separately from reply generation. It uses the exact model and provider already bound for that reply. To tune naming, add an entry in backend `config.onions.aiScene` or save an instance-scoped override with `configuration.saveScene()`. The built-in defaults are:
+
+```ts
+{
+  'cabloy-ai:generateTitle': {
+    generation: { maxOutputTokens: 256 },
+    request: { maxRetries: 0, timeout: 10_000 },
+  },
+}
+```
+
+This Scene accepts `generation`, `request`, and `enabled` (`false` disables automatic naming). It does not select a model or create a standalone invocation. `request.timeout` is the SDK call timeout in milliseconds, not a deadline for saving the title. The bound Chat invocation's hard limits still apply. The browser's last automatic title check is about 12 seconds after reply reconciliation; a title saved after that can appear on a later refresh.
+
 The Zova transport uses the current API origin, locale/timezone and Passport bearer-token refresh path. Cookie credentials alone are not a replacement for that API authentication contract. The browser uses SDK transport/reader primitives, not a React-specific chat hook. Backend AI invocations use strict provider-wire validation rather than HTTP query coercion; the chat service retains that strict scope through stream consumption and finalization. This preserves valid empty-string provider events without changing the application's ordinary query parsing.
 
+### Local Controller tools in Chat {#local-controller-tools-in-cabloy-basic-admin-chat}
+
+Chat uses the same conversation and composer for direct replies, follow-ups, fresh business reads, and proposed changes. `AI_CHAT_BOT_ENABLE` controls the frontend navigation entry; Passport and `role.aiChatAccess` authorize the backend Chat API. There is no separate Agent mode, flag, or role.
+
+On each turn, Chat gives the configured model compact declarations for the [registered Controller Tools](../mcp/mcp-controller-tools.md) visible to the signed-in user in the current SSR Site and active instance. Ordinary `@Mcp.tool()` Actions and those marked `usage: 'agentFunction'` are eligible; `usage: 'mcp'` is external-only. Site admission and the Action's native authorization still apply. Chat discovers and calls Actions in-process: no MCP connection, token or scopes are used. The model chooses whether to call a tool and can request the exact input, output, or query contract with `cabloy_tool_contract`. The server still validates the full contract before execution.
+
+The model can receive current tool declarations, contracts and authorized projected read results. Select Actions and `output.pick` projections with the configured provider's data boundary in mind. Chat rechecks visibility before passing results into a later model step. Tool-derived answers and write receipts remain visible in the owner's transcript, but Chat does not automatically resend those turns to the model; it can query fresh data when needed. If current Site admission is lost, Chat sends neither tools nor saved conversation context for that Site.
+
+The page shows tool names and projected progress, not raw tool events or provider payloads. Chat streams eligible first-step prose immediately, even when visible tools are available. If that step enters tool execution, the transient prose is reset before the first progress item; only the accepted answer is published after the existing disclosure and settlement checks. A direct first-step answer that passes those checks is not replayed as a second full delta. Tool-derived history and confirmed-write continuations remain review-gated and do not expose provisional prose. Reload restores saved messages and pending review, not transient progress. Same-key replay never calls the model or the tools again.
+
+On a tool-enabled turn, the first model request lists the selected Chat Skills by name and description. The model can call `cabloy_load_skill` with an exact listed name to read its guidance on demand, even when all available Actions are read-only. A Skill does not make a tool visible or authorize a call. The bundled Skills cover queries, write proposals, image handling limits, and Resource page handoffs. They do not add image uploads.
+
+For a mutating Controller Tool, the model must obtain the tool's exact input and output contracts in an earlier step. Loading the mutation Skill is guidance, not a prerequisite. The write call creates a pending proposal without executing the Action. The user reviews the exact submitted values and confirms or rejects. Confirmation rechecks the current user, Site admission, exact Action binding, arguments and native authorization. Only the request that commits the claim may call the Action. Rejection and expiry do not execute the Action, and an unknown outcome is never automatically retried.
+
+After a successful confirmation, Chat saves the Action receipt and starts one fresh Agent in the same conversation. The Agent receives the original request, eligible conversation history, and the confirmed Action call and result as structured context. It starts with fresh `maxOutputTokens` and `maxSteps` budgets and can use authorized read tools and Skills, but it cannot repeat the write or propose a new one. A repeated decision returns the saved run state without dispatching again. If the follow-up fails or expires, the Action receipt remains saved; do not repeat the Action to recover a missing reply.
+
+For example, after creating a record, the continuation can use `cabloy_resource_page_links` with the exact Resource tool name and the record ID from the confirmed result. The helper accepts at most eight page requests and checks permission for each target page independently of the source Action. It uses the current SSR Site path and server-configured origin (`SERVER_SERVE_PROTOCOL` and `SERVER_SERVE_HOST` in production), not an origin supplied by the model or request headers. Returned links are navigation only: they do not prove browser access, record existence, or write success.
+
+#### Tune the Chat step and output budgets
+
+The built-in Chat Scene (`cabloy-ai:default`) defaults to `maxInputCharacters: 128_000`, `maxOutputTokens: 20480`, and `maxSteps: 10`. To override these defaults in backend application configuration, include an entry like this in `config.onions.aiScene`:
+
+```ts
+{
+  'cabloy-ai:default': {
+    limits: { maxOutputTokens: 8192, maxSteps: 6 },
+  },
+}
+```
+
+The same `limits` fields can be set in an instance's stored Scene override. On tool-enabled turns, `maxSteps` must be a positive safe integer. A step is one model invocation, including the initial request and any final answer, not one tool call. For a multi-step turn, Chat gives the first step up to half the output budget (10240 of the default 20480 tokens), leaving at least one token per remaining step. It divides the remaining budget across later steps as they are needed. Chat debits each completed step's reported output usage, which may include reasoning tokens. If usage is missing, zero, or unusable, it debits that step's requested limit instead. A tool-enabled turn cannot start with fewer tokens than configured steps, and no further model call is made once the remaining budget cannot fund a positive allowance.
+
+These limits govern Chat's request allocation, not provider billing or enforcement. Do not override the output cap with raw provider-specific generation options. If the provider ends an otherwise clean Agent reply at the length limit, Chat marks the reply interrupted and suggests asking for a shorter answer. The partial reply is not published or added to conversation history.
+
+`maxSteps: 1` does not disable tools: the model can call a tool on that step but cannot make a follow-up request to turn its result into an answer. Without visible tools, Chat already uses one model invocation and does not divide the output budget. `generation.maxOutputTokens` is a generation default, not the input to this calculation. Direct callers of `streamAgent()` still supply their own explicit `maxSteps`.
+
+#### Select local tools in backend code
+
+Trusted backend callers can pass `toolNames` to `this.$scope.cabloyAi.service.agent.prepareTools({ siteId, userId, limits, deadlineAt, signal, toolNames })` inside the active request. This opens the local Catalog and returns a request-local callback. Call it with the run's progress emitter to resolve current visibility and create the tool runtime; pass the runtime's `options` to `streamAgent()`. The callback can return `undefined` if no tools are visible. Keep the application responsible for handling progress, rechecking disclosures before publishing results, and persisting any proposal for user confirmation.
+
+Omit `toolNames` for the default behavior (all currently visible tools); `[]` skips tool preparation. Use exact, case-sensitive published Controller tool names. Repeated names are deduplicated. If any requested name is unknown or inaccessible, preparation fails without identifying the name or falling back to other tools. The selection narrows declarations, calls, and contract lookups; it does not grant access. Chat's HTTP API does not accept this option, and it does not select tools from a remote MCP server.
+
+Use `skillPaths` on the same backend call to select the Skill files independently of `toolNames`. For bundled files, resolve each path with `this.app.util.getAssetPathPhysical('cabloy-ai', 'skills', '<name>/SKILL.md')`. A nonempty list replaces defaults; omitting `skillPaths` or passing `[]` discovers all bundled `*/SKILL.md` files. Each file declares a unique lowercase `name` (letters, digits, and hyphens) and a nonempty `description` in YAML frontmatter. Invalid metadata or duplicate names fail activation, not fall back to another Skill. Only trusted backend code supplies paths; the model and Chat HTTP API cannot supply paths or read other files through the loader. `toolNames: []` still skips the entire tool runtime.
+
 ### Diagnosing text that appears only at completion
+
+The following timing checks apply to ordinary first-step text, including turns with a visible tool catalog. Provisional prose is intentionally reset when a turn enters tool execution; tool-derived final text remains settlement-gated.
 
 A successful SSE response or a short answer such as `OK` does not prove progressive rendering: a provider may emit the complete answer in one text delta. To observe progress manually, use one public, longer prompt (for example, a roughly 400-character explanation in numbered paragraphs) within the configured output/deadline limits. This makes a real provider request and may incur charges; do not repeatedly resend an uncertain request.
 
@@ -283,11 +354,11 @@ If further authorized diagnosis is needed, compare provider-local Fetch response
 
 A separately authorized request-level `Accept-Encoding: identity` comparison can help investigate compression-dependent delivery. Keep it local to the selected invocation and record only allowlisted encoding classifications and numeric timing/count summaries; check the response's actual `Content-Encoding`, since requesting identity does not guarantee upstream compliance. Preserve an explicit caller/provider compression policy rather than silently changing global Fetch behavior. If delivery improves, treat it as evidence for the negotiated path, not proof of a specific gzip/proxy defect—especially when the baseline response encoding was not recorded. Prefer provider-specific configuration or correcting upstream flush/compression behavior over an unverified framework-wide default.
 
-The managed mock regression checks multiple growing partial texts before completion. It does not qualify a real provider or deployment path. Retain only safe event types, counts and relative timing when investigating; do not share credentials, cookies, raw provider errors or unreviewed HAR files. Do not add artificial typewriter delays to disguise a buffering problem.
+The managed mock regression checks multiple growing partial texts before completion and verifies the reset-to-progress handoff when a tool is selected. It does not qualify a real provider or deployment path. Retain only safe event types, counts and relative timing when investigating; do not share credentials, cookies, raw provider errors or unreviewed HAR files. Do not add artificial typewriter delays to disguise a buffering problem.
 
 ## Verification and limitations
 
-Focused tests use the official AI SDK mock in test mode. The ordinary private-chat browser checks use the managed isolated E2E runner, not a production provider or a development database reset. See [Repository Scripts](../reference/repo-scripts.md) for isolated tests and paired frontend builds.
+Managed regressions use the AI SDK mock for scripted tool and browser flows. An ordinary Chat regression uses the OpenAI-compatible adapter with a test-only Fetch transport, without contacting a provider. Both use synthetic data and isolated test resources, not a development database reset. See [Repository Scripts](../reference/repo-scripts.md) for isolated tests and paired frontend builds.
 
 ### Explicit live-provider chat qualification
 
@@ -297,10 +368,10 @@ Real requests require separate authorization and may incur provider charges. Aft
 CABLOY_AI_LIVE_VERIFY=1 npm run test -- -- --ci src/suite-vendor/cabloy-ai/modules/cabloy-ai/test/live.test.ts
 ```
 
-This managed backend test starts its own isolated Vona application and HTTP listener, temporarily saves the environment-selected real provider/model and default-scene override in that run's database, then asynchronously runs the existing browser runner against Vona integrated SSR. It sends one public short prompt with a 64-token output cap, a 30-second provider timeout and zero SDK/browser retries. It checks native SSE, completed history, private SSR reload/hydration and same-key replay, then removes the owned account, conversations and temporary configuration. No Zova development server, development database reset, environment edit or executable HTTP setup endpoint is required.
+This managed backend test starts its own isolated Vona application and HTTP listener, temporarily saves the environment-selected real provider/model and default-scene override in that run's database, then asynchronously runs the existing browser runner against Vona integrated SSR. It sends one public short prompt with no tools, fixture history, or separate title request, a 64-token output cap, a 30-second provider timeout and zero SDK/browser retries. It checks native SSE, completed history, private SSR reload/hydration and same-key replay, then removes the owned account, conversations and temporary configuration. No Zova development server, development database reset, environment edit or executable HTTP setup endpoint is required.
 
 The test reads already-loaded test-runtime `AI_*` defaults; it does not import dev-only environment layers or qualify an existing deployment's instance overrides. It accepts the built-in `openai`, `anthropic` and `openaiCompatible` factory names, with the environment model's provider alias unset or `default`. Normal test configuration still uses the mock, and both live files skip without the opt-in. Select only this backend file when opting in because it temporarily owns the isolated instance's default scene; do not run the live browser spec independently or combine it with mock chat scenarios.
 
 The real API key is temporarily persisted as plaintext in the isolated provider override, consistent with the credential contract above. Browser traces, videos and screenshots are disabled. Cleanup is attempted in `finally`; a failed managed run can retain its owned resources for inspection, so inspect and resolve any cleanup failure rather than assuming credentials or fixtures were removed. Short replies may contain only one text delta; that establishes stream interoperability, not multi-chunk long-response performance or billing correctness.
 
-This initial slice does not include tool execution, provider management pages, external MCP, agents/workflows, attachments, retrieval, stream reconnection or background continuation. Real-provider interoperability and deployment credential provisioning require separate authorized verification. Stable non-sensitive debug events assist diagnostics; `ai.chat.run.failure` records only a fixed execution phase, SDK error family and validated HTTP status (or `unknown`), never the raw error or provider response. A schema-validation failure does not by itself establish an HTTP rejection or identify the failing response field. Logs are not a substitute for assertions or a billing ledger.
+Cabloy AI does not provide arbitrary MCP connections, writes outside registered Controller Actions, a workflow engine, provider management pages, attachments, retrieval, stream reconnection or background continuation. Real-provider interoperability and deployment credential provisioning require separate authorized verification. Stable non-sensitive debug events assist diagnostics; `ai.chat.run.failure` records only a fixed execution phase, SDK error family and validated HTTP status (or `unknown`), never the raw error or provider response. A schema-validation failure does not by itself establish an HTTP rejection or identify the failing response field. Logs are not a substitute for assertions or a billing ledger.

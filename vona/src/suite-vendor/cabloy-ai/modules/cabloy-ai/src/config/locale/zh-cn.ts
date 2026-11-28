@@ -8,4 +8,10 @@ export default {
   InvalidChatText: '消息内容无效',
   ChatCouldNotStart: '无法启动聊天请求',
   InvalidRequestKey: '请求标识无效',
+  ChatProposalNotFound: '确认提议不存在',
+  ChatProposalUnavailable: '此提议已无法执行。',
+  ChatProposalSucceeded: '操作已完成：%s。',
+  ChatProposalRejected: '已拒绝此提议，未执行操作。',
+  ChatProposalExpired: '确认已过期，未执行操作。',
+  ChatProposalUnknown: '无法核实操作结果。再次尝试前，请先检查受影响的资源。',
 };

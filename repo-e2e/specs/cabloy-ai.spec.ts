@@ -334,6 +334,8 @@ test(
     const sends: Send[] = [];
     const errors = observeBrowser(page, sends);
     const prompt = `[slow] Saved chat ${randomBytes(8).toString('hex')}\n${'Scrollable response line. '.repeat(80).trimEnd()}`;
+    const { promise: savedHistoryGate, resolve: releaseSavedHistory } =
+      Promise.withResolvers<void>();
     try {
       account = await registerAccount(
         request,
@@ -375,6 +377,33 @@ test(
       await expect(input).toHaveValue(prompt);
       expect(await postChat<Conversation[]>(request, account, 'list', {})).toEqual([]);
       expect(sends).toHaveLength(0);
+
+      // Keep the first browser reads untitled without delaying the actual SSE response.
+      let showTitle = false;
+      let savedHistoryBlocked = false;
+      const titleReads = /\/api\/cabloy\/ai\/chat\/(history|list)$/;
+      await page.route(titleReads, async route => {
+        if (showTitle || route.request().headers()['x-vona-openapi-schema']) {
+          await route.continue();
+          return;
+        }
+        const response = await route.fetch();
+        if (!response.ok()) {
+          await route.fulfill({ response });
+          return;
+        }
+        const json = (await response.json()) as { data: History | Conversation[] };
+        const conversations = Array.isArray(json.data) ? json.data : [json.data.conversation];
+        for (const conversation of conversations) conversation.title = '';
+        if (
+          !Array.isArray(json.data) &&
+          json.data.messages.some(item => item.role === 'assistant')
+        ) {
+          savedHistoryBlocked = true;
+          await savedHistoryGate;
+        }
+        await route.fulfill({ response, json });
+      });
 
       let releaseCreation!: () => void;
       const creationGate = new Promise<void>(resolve => {
@@ -418,6 +447,10 @@ test(
         'content-visibility',
         'visible',
       );
+      await expect(page.getByTestId('ai-chat-status')).toHaveText('Receiving response…');
+      await expect(
+        page.getByTestId('ai-chat-messages').locator('article.chat-end .chat-header'),
+      ).toHaveText('You');
       // Mark the live article to verify the save handoff updates it in place.
       await stream.evaluate(article => article.setAttribute('data-observed-live-reply', ''));
       await expect
@@ -455,17 +488,17 @@ test(
           timeout: streamTimeout,
         })
         .toBeLessThanOrEqual(64);
-      await expect(streamBubble).toHaveText(`${responsePrefix}${prompt}`, {
-        timeout: streamTimeout,
-        useInnerText: false,
-      });
       expect((await waitForTerminal(request, account, send)).status).toBe('completed');
-      await expect(page.getByTestId('ai-chat-messages')).toContainText(
-        `${responsePrefix}${prompt}`,
-        {
-          timeout: streamTimeout,
-        },
-      );
+      // Hold back only the saved history response so the handoff gap is observable.
+      try {
+        await expect.poll(() => savedHistoryBlocked, { timeout: streamTimeout }).toBe(true);
+        await expect(page.getByTestId('ai-chat-stop')).toHaveCount(0);
+        await expect(streamBubble).toHaveText(`${responsePrefix}${prompt}`, {
+          useInnerText: false,
+        });
+      } finally {
+        releaseSavedHistory();
+      }
       const history = await readHistory(request, account, conversation.id);
       expectCompletedHistory(history, prompt);
       await expect(page.getByTestId('ai-chat-status')).toHaveText('Ready');
@@ -475,6 +508,21 @@ test(
       ).toContainText(`${responsePrefix}${prompt}`);
       await expect(page.getByTestId('ai-chat-messages').locator('article.chat')).toHaveCount(2);
       await expect(page.getByTestId('ai-chat-error')).toHaveCount(0);
+      const heading = page.getByTestId('ai-chat').getByRole('heading', { level: 2 });
+      const row = conversationRow(page, conversation.id);
+      await expect(input).toBeEnabled();
+      await expect(heading).toHaveText('New conversation');
+      await expect(
+        row.getByRole('button', { name: 'New conversation', exact: true }),
+      ).toBeVisible();
+      // Keep the title hidden beyond the old 6.5s refresh window.
+      await page.waitForTimeout(8_000);
+      showTitle = true;
+      const title = `${responsePrefix}${prompt.replace(/\s+/g, ' ')}`.slice(0, 120);
+      await expect(heading).toHaveText(title, { timeout: 10_000 });
+      await expect(row.getByRole('button', { name: title, exact: true })).toBeVisible();
+      await expect(page.getByTestId('ai-chat-status')).toHaveText('Ready');
+      await page.unroute(titleReads);
 
       const document = await page.reload({ waitUntil: 'load' });
       expect(document?.ok()).toBe(true);
@@ -501,6 +549,7 @@ test(
       expect(errors).toEqual({ page: 0, hydration: 0 });
       completed = true;
     } finally {
+      releaseSavedHistory();
       await finishTest(page, completed, async () => {
         if (account) await cleanupFixtures(request, account, sends);
       });

@@ -45,6 +45,7 @@ Representative examples:
 - `vona-validation-error-message-normalization.md` records the validation failure path from Zod issues or `exceptionFactory(...)` output through object-valued `Error.message`, log-phase JSON normalization, and final error-presentation ordering
 - `backend-test-resource-lifecycle.md` records ownership, cleanup order, tenant scope, and durable-seed boundaries for persisted backend test data
 - `node-test-isolation-lifecycle.md` records why `node:test` summary reporting and Vona host-application shutdown must remain separate lifecycle boundaries in isolated CLI test runs
+- [Cabloy AI Responses Tool Continuation Investigation](./cabloy-ai-responses-tool-continuation-investigation.md) records the stateless continuation fix, real Chrome and gateway timing evidence, and when to reconsider streaming.
 
 ## What should go elsewhere
 
