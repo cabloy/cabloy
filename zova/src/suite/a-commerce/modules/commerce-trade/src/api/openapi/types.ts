@@ -4259,7 +4259,7 @@ export interface components {
       | {
           not: components['schemas']['CommerceOrderSelectQueryPredicate'];
         };
-    'commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_70b5554b80e2dec5751b3c49f1a0caf5b18ff81f':
+    'commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd7d990b36ac16816583f3ec556d2715d1f73b78':
       | {
           /**
            * Format: date-time
@@ -9537,7 +9537,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data?: components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_70b5554b80e2dec5751b3c49f1a0caf5b18ff81f'];
+            data?: components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd7d990b36ac16816583f3ec556d2715d1f73b78'];
           };
         };
       };

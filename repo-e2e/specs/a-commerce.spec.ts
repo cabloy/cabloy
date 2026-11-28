@@ -1123,6 +1123,9 @@ test(
           { name: 'Color', value: 'Black' },
           { name: 'Size', value: 'Small' },
         ]);
+        await expect(
+          adminPage.getByTestId('tab-items').getByRole('tab', { name: orderNo, exact: true }),
+        ).toBeVisible();
         const orderNumberField = adminPage.locator('input[name="orderNo"]');
         await expect(orderNumberField).toHaveValue(orderNo);
         await expect(orderNumberField).not.toBeEditable();

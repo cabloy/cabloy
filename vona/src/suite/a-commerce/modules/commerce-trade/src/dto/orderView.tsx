@@ -20,6 +20,7 @@ export interface IDtoOptionsOrderView extends IDecoratorDtoOptions {}
 @Dto<IDtoOptionsOrderView>({
   blocks: [
     ZovaRender.block('basic-pageentry:blockPageEntry', {
+      pageTitleKey: 'orderNo',
       blocks: [
         ZovaRender.block('basic-pageentry:blockForm', {
           blocks: [
