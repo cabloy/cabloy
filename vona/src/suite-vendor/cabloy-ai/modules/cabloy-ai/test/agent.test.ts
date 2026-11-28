@@ -160,12 +160,14 @@ async function cleanup(
   }
 }
 
-async function request(actor: Actor, action: string, body: object) {
+async function request(actor: Actor, action: string, body: object, locale?: string) {
   const url = await context(async () =>
     app.util.getAbsoluteUrlByApiPath(`/cabloy/ai/chat/${action}`),
   );
   const instanceHeader = app.config.instance.headerField;
+  const localeHeader = app.scope('a-locale').config.locale.headerField;
   if (actor.instanceName) assert.ok(instanceHeader);
+  if (locale) assert.ok(localeHeader);
   return await fetch(url, {
     method: 'POST',
     headers: {
@@ -173,6 +175,7 @@ async function request(actor: Actor, action: string, body: object) {
       'accept': action === 'send' ? 'text/event-stream' : 'application/json',
       'authorization': `Bearer ${actor.token}`,
       ...(actor.instanceName && { [instanceHeader!]: actor.instanceName }),
+      ...(locale && { [localeHeader!]: locale }),
     },
     body: JSON.stringify(body),
     redirect: 'error',
@@ -197,20 +200,20 @@ async function conversation(actor: Actor) {
   return {
     target,
     history: () => json<DtoChatHistory>(actor, 'history', target),
-    send: async (text: string) => {
+    send: async (text: string, locale?: string) => {
       const command = { ...target, requestKey: randomUUID(), text };
-      return { command, stream: await readStream(actor, command) };
+      return { command, stream: await readStream(actor, command, undefined, locale) };
     },
   };
 }
 
 type Chunk = UIMessageChunk<
   { runId: string; requestKey: string; status: string },
-  { 'agent-progress': { tool: string; status: string } }
+  { 'agent-progress': { tool: string; status: string; label?: string } }
 >;
 
-async function readStream(actor: Actor, command: object, expectedError?: string) {
-  const response = await request(actor, 'send', command);
+async function readStream(actor: Actor, command: object, expectedError?: string, locale?: string) {
+  const response = await request(actor, 'send', command, locale);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type') ?? '', /^text\/event-stream/);
   assert.equal(response.headers.get('x-vercel-ai-ui-message-stream'), 'v1');
@@ -251,7 +254,9 @@ async function readStream(actor: Actor, command: object, expectedError?: string)
     const terminal = progress[i + 1]!;
     assert.equal(running.id, `tool-${i / 2 + 1}`);
     assert.equal(terminal.id, running.id);
-    assert.deepEqual(running.data, { tool: terminal.data.tool, status: 'running' });
+    const { tool, label } = terminal.data;
+    assert.equal(label === undefined || (typeof label === 'string' && label.length > 0), true);
+    assert.deepEqual(running.data, { tool, status: 'running', ...(label && { label }) });
     assert.ok(['completed', 'waiting', 'failed'].includes(terminal.data.status));
   }
   const deltas = events.filter(event => event.type === 'text-delta');
@@ -269,7 +274,9 @@ async function readStream(actor: Actor, command: object, expectedError?: string)
       .filter(event => reset < 0 || events.indexOf(event) > reset)
       .map(event => event.delta)
       .join(''),
-    outcomes: progress.filter((_, i) => i % 2 === 1).map(event => event.data),
+    outcomes: progress
+      .filter((_, i) => i % 2 === 1)
+      .map(({ data: { tool, status } }) => ({ tool, status })),
     finish: events.find(event => event.type === 'finish')?.messageMetadata,
   };
 }
@@ -861,8 +868,17 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
 
         grants.add('select');
         const countStart = modelRequests.length;
-        const count = await chat.send(countQuestion);
+        const count = await chat.send(countQuestion, 'en-us');
         assert.deepEqual(count.stream.outcomes, completed(contract, aggregate));
+        assert.ok(
+          count.stream.events.some(
+            event =>
+              event.type === 'data-agent-progress' &&
+              event.data.tool === aggregate &&
+              event.data.status === 'completed' &&
+              event.data.label === 'Aggregate Students',
+          ),
+        );
         assert.equal(count.stream.finish?.status, 'completed');
         assert.equal(count.stream.answer, countAnswer);
         assert.equal((await chat.history()).messages.at(-1)?.text, countAnswer);
@@ -871,7 +887,16 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           [50, 48, 93],
         );
         const unreportedStart = modelRequests.length;
-        const unreported = await chat.send(unreportedCountQuestion);
+        const unreported = await chat.send(unreportedCountQuestion, 'zh-cn');
+        assert.ok(
+          unreported.stream.events.some(
+            event =>
+              event.type === 'data-agent-progress' &&
+              event.data.tool === aggregate &&
+              event.data.status === 'completed' &&
+              event.data.label === '学生统计',
+          ),
+        );
         assert.equal(unreported.stream.answer, countAnswer);
         assert.deepEqual(
           modelRequests.slice(unreportedStart).map(request => request.maxTokens),

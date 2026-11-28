@@ -94,6 +94,7 @@ export interface IControllerToolEntry {
   controller: Constructable;
   controllerSummary: string;
   summary: string;
+  displayLabel?: string;
   declaration: IControllerToolDeclaration;
   readOnly: boolean;
   queryCapabilities: IControllerQueryCapability[];
@@ -403,6 +404,10 @@ export async function createControllerToolCatalog(
             : operation.description ||
               operation.summary ||
               `${controller.beanOptions.beanFullName}#${route.action}`;
+          const displayLabel =
+            usage === 'agentFunction'
+              ? app.meta.text(operation.summary ?? '').trim() || undefined
+              : undefined;
           const hasQuery = queryBindings.length > 0;
           const description = options.formatDescription
             ? options.formatDescription(businessDescription, { standardCrudUpdate, hasQuery })
@@ -476,6 +481,7 @@ export async function createControllerToolCatalog(
               ? app.meta.text(controller.beanOptions.options.summary)
               : '',
             summary: operation.summary ?? '',
+            displayLabel,
             declaration: tool,
             readOnly,
             queryCapabilities,

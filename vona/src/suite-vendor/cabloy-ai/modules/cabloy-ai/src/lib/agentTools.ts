@@ -116,14 +116,18 @@ export async function createAgentTools(options: {
       return false;
     }
   };
-  const execute = (name: string, perform: () => Promise<unknown>) => {
+  const execute = (name: string, perform: () => Promise<unknown>, label?: string) => {
     // The SDK may run sibling calls concurrently. Vona guard scans share mutable request state.
     const current = tail.then(async () => {
       checkDeadline();
       if (failed || proposal) return unavailable;
       const id = `tool-${++dispatched}`;
       const progress = (status: 'running' | 'waiting' | 'completed' | 'failed') =>
-        emit({ type: 'data-agent-progress', id, data: { tool: name, status } });
+        emit({
+          type: 'data-agent-progress',
+          id,
+          data: { tool: name, status, ...(label && { label }) },
+        });
       progress('running');
       try {
         const output = await withActor(perform);
@@ -208,6 +212,10 @@ export async function createAgentTools(options: {
   const origin = linkSources.size ? resourceOrigin() : undefined;
   for (const entry of controllerTools) {
     const { name, description, inputSchema } = entry.declaration;
+    const label = entry.displayLabel
+      ?.replace(/[\s\p{Cc}]+/gu, ' ')
+      .slice(0, 256)
+      .trimEnd();
     if (!entry.readOnly) writeNames.add(name);
     tools[name] = tool({
       description: entry.readOnly
@@ -215,27 +223,31 @@ export async function createAgentTools(options: {
         : `${description} Proposes an Action for explicit user confirmation; does not execute it.`,
       inputSchema: jsonSchema<Record<string, unknown>>(inputSchema),
       execute: args =>
-        execute(name, async () => {
-          if (!allowsTool(entry)) return unavailable;
-          if (entry.readOnly) {
-            const result = await entry.call(args, { beforeDispatch: checkDeadline });
-            if (!result.ok) return unavailable;
+        execute(
+          name,
+          async () => {
+            if (!allowsTool(entry)) return unavailable;
+            if (entry.readOnly) {
+              const result = await entry.call(args, { beforeDispatch: checkDeadline });
+              if (!result.ok) return unavailable;
+              disclosedNames.add(name);
+              return result.data;
+            }
+            if (
+              ![`${name}:input`, `${name}:output`].every(key => (learned.get(key) ?? step) < step)
+            ) {
+              return prerequisitesMissing;
+            }
+            const visible = await catalog.visibleTool(name, allowsTool);
+            if (!visible) return unavailable;
+            const candidate = await prepareProposal(visible, args);
+            if (!candidate) return unavailable;
             disclosedNames.add(name);
-            return result.data;
-          }
-          if (
-            ![`${name}:input`, `${name}:output`].every(key => (learned.get(key) ?? step) < step)
-          ) {
-            return prerequisitesMissing;
-          }
-          const visible = await catalog.visibleTool(name, allowsTool);
-          if (!visible) return unavailable;
-          const candidate = await prepareProposal(visible, args);
-          if (!candidate) return unavailable;
-          disclosedNames.add(name);
-          proposal = candidate;
-          return { status: 'awaiting_user_review' };
-        }),
+            proposal = candidate;
+            return { status: 'awaiting_user_review' };
+          },
+          label,
+        ),
     });
   }
   tools[toolContractName] = tool({

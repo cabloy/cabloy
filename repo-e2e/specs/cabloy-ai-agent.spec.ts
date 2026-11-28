@@ -162,7 +162,7 @@ test(
           await page.getByTestId('ai-chat-new').click();
           await expect(conversations).toHaveCount(2);
           const settled = responseFor(page, `${chatApi}/status`);
-          await send(prompt, ['training-student_student_aggregate: Completed'], 2);
+          await send(prompt, ['Aggregate Students: Completed'], 2);
           const result = await (await settled).json();
           expect({ status: result.data?.status, errorCode: result.data?.errorCode }).toEqual({
             status: 'completed',
@@ -267,7 +267,7 @@ test(
             'Load action guidance: Completed',
             'Read tool contract: Completed',
             'Read tool contract: Completed',
-            'training-student_student_create: Waiting for confirmation',
+            'Create Student: Waiting for confirmation',
           ],
           9,
           true,
