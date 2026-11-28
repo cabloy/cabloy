@@ -59,7 +59,7 @@ export class EntityOrder extends EntityBase {
   @Api.field(v.tableIdentity())
   userId: TableIdentity;
 
-  @Api.field(v.required(), v.openapi({ title: $locale('OrderNo') }), z.string().regex(/^\\d{14}$/))
+  @Api.field(v.title($locale('OrderNo')), z.string().regex(/^\d{14}$/))
   orderNo: string;
 
   @Api.field(v.tableIdentity())

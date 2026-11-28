@@ -30,6 +30,8 @@ export default {
   OrderLineId: 'Order line ID',
   OrderLines: 'Purchased lines',
   OrderMoney: 'Money summary',
+  OrderNo: 'Order number',
+  OrderNoSequence: 'Order number sequence',
   OrderReservation: 'Reservation',
   OrderState: 'Order state',
   OrderStateAwaitingPayment: 'Awaiting payment',

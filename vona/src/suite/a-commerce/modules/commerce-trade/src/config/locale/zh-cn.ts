@@ -30,6 +30,8 @@ export default {
   OrderLineId: '订单行 ID',
   OrderLines: '购买商品',
   OrderMoney: '金额汇总',
+  OrderNo: '订单编号',
+  OrderNoSequence: '订单编号流水',
   OrderReservation: '库存预留',
   OrderState: '订单状态',
   OrderStateAwaitingPayment: '待支付',

@@ -681,12 +681,26 @@ describe('checkoutReservation.test.ts', { concurrency: false }, () => {
           .model.orderAudit.get({ orderId: result.orderId });
         fixture.orderAuditId = audit?.id as number;
         assert.equal(audit?.operation, 'created');
-        const replay = await app.scope('commerce-trade').service.order.checkout({
+        const trade = app.scope('commerce-trade');
+        const order = await trade.model.order.getById(result.orderId);
+        assert.ok(order);
+        assert.match(order.orderNo, /^\d{14}$/);
+        const readSequences = async () =>
+          new Map(
+            (await trade.model.orderNoSequence.select()).map(row => [
+              row.dateKey,
+              row.nextSequence,
+            ]),
+          );
+        const sequencesBeforeReplay = await readSequences();
+        const replay = await trade.service.order.checkout({
           addressId: fixture.addressId,
           correlationId: `checkout-${suffix}`,
         });
         assert.equal(replay.orderId, result.orderId);
         assert.equal(replay.paymentAttemptId, result.paymentAttemptId);
+        assert.equal((await trade.model.order.getById(replay.orderId))?.orderNo, order.orderNo);
+        assert.deepEqual(await readSequences(), sequencesBeforeReplay);
       } finally {
         await cleanup(fixture);
         await app.bean.passport.signout();

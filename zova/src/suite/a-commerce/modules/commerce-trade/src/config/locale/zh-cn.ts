@@ -19,7 +19,7 @@ export default {
   NextPage: '下一页',
   OrdersPageSummary: '第 {pageNo} 页，共 {pageCount} 页',
   OrdersLoadFailed: '无法加载你的订单。',
-  OrderTitle: '订单 #{id}',
+  OrderTitle: '订单 #{orderNo}',
   OrderStateAwaitingPayment: '待支付',
   OrderStatePaid: '已支付',
   OrderStateRefundRequested: '申请退款',

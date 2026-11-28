@@ -5,6 +5,7 @@ import { Api, v } from 'vona-module-a-openapiutils';
 import { Dto } from 'vona-module-a-web';
 import { z } from 'zod';
 
+import { $locale } from '../.metadata/locales.ts';
 import { DtoOrderAddressSnapshot } from './orderAddressSnapshot.tsx';
 import { DtoOrderCouponSnapshot } from './orderCouponSnapshot.tsx';
 import { DtoOrderLineSkuAttributeSnapshot } from './orderLineSkuAttributeSnapshot.tsx';
@@ -40,7 +41,7 @@ export class DtoOrderDetail {
   @Api.field(v.tableIdentity())
   id: TableIdentity;
 
-  @Api.field(v.required(), v.openapi({ title: $locale('OrderNo') }), z.string().regex(/^\\d{14}$/))
+  @Api.field(v.title($locale('OrderNo')), z.string().regex(/^\d{14}$/))
   orderNo: string;
 
   @Api.field(

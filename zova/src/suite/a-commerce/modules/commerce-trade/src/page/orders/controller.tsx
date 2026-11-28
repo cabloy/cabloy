@@ -38,23 +38,22 @@ export class ControllerPageOrders extends BeanControllerPageBase {
           <h1 class="text-3xl font-semibold">{this.scope.locale.MyOrders()}</h1>
           <div class="mt-6 space-y-3">
             {orders.map(order => (
-              <article class="card border border-base-300 bg-base-100 shadow-sm">
-                <div class="card-body flex-row items-center justify-between">
-                  <div>
-                    <h2 class="font-semibold">{this.scope.locale.OrderTitle({ id: order.id })}</h2>
-                    <p class="text-sm text-base-content/70">
-                      {getOrderStateText(this.scope.locale, order.state)} · $
-                      {(order.payableTotalCents / 100).toFixed(2)}
-                    </p>
-                  </div>
-                  <RouterLink
-                    class="btn btn-outline btn-sm"
-                    to={this.$router.getPagePath('/commerce/trade/order/:id', {
-                      params: { id: String(order.id) },
-                    })}
-                  >
-                    {this.scope.locale.ViewOrder()}
-                  </RouterLink>
+              <article key={order.id} class="card border border-base-300 bg-base-100 shadow-sm">
+                <div class="card-body">
+                  <h2 class="font-semibold">
+                    <RouterLink
+                      class="link link-primary"
+                      to={this.$router.getPagePath('/commerce/trade/order/:id', {
+                        params: { id: String(order.id) },
+                      })}
+                    >
+                      {this.scope.locale.OrderTitle({ orderNo: order.orderNo })}
+                    </RouterLink>
+                  </h2>
+                  <p class="text-sm text-base-content/70">
+                    {getOrderStateText(this.scope.locale, order.state)} · $
+                    {(order.payableTotalCents / 100).toFixed(2)}
+                  </p>
                 </div>
               </article>
             ))}

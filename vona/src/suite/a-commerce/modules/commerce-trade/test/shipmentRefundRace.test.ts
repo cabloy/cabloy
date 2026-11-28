@@ -38,6 +38,7 @@ async function createPaidOrder(fixture: IFixture, suffix: string): Promise<void>
   await app.bean.passport.signinMock(fixture.customerName as any);
   try {
     const order = await app.scope('commerce-trade').model.order.insert({
+      orderNo: '20000101000006',
       userId: customer.id,
       addressId: 1,
       correlationId: `shipment-refund-order-${suffix}`,

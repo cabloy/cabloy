@@ -187,20 +187,25 @@ describe('orderSnapshot.test.ts', { concurrency: false }, () => {
         assert.ok(productId !== undefined);
         assert.ok(addressId !== undefined);
         assert.ok(skuId !== undefined);
-        const created = await app.scope('commerce-trade').service.order.createSnapshot({
+        const trade = app.scope('commerce-trade');
+        const command = {
           addressId,
           couponGrantId: fixture.couponGrantId,
           correlationId: `snapshot-order-${suffix}`,
-          lines: [{ skuId: fixture.skuId, quantity: 2 }],
+          lines: [{ skuId, quantity: 2 }],
+        };
+        await app.bean.database.current.transaction.begin(async () => {
+          await assert.rejects(
+            () => trade.service.order.createSnapshot(command),
+            /Order creation must own its transaction/,
+          );
         });
-        fixture.orderId = created.order.id as number;
-        const replay = await app.scope('commerce-trade').service.order.createSnapshot({
-          addressId,
-          couponGrantId: fixture.couponGrantId,
-          correlationId: `snapshot-order-${suffix}`,
-          lines: [{ skuId: fixture.skuId, quantity: 2 }],
-        });
+        const created = await trade.service.order.createSnapshot(command);
+        fixture.orderId = created.order.id;
+        const replay = await trade.service.order.createSnapshot(command);
         assert.equal(replay.order.id, created.order.id);
+        assert.match(created.order.orderNo, /^\d{14}$/);
+        assert.equal(replay.order.orderNo, created.order.orderNo);
         assert.equal(replay.lines[0].id, created.lines[0].id);
         const [_, conflict] = await catchError(() =>
           app.scope('commerce-trade').service.order.createSnapshot({
@@ -260,6 +265,130 @@ describe('orderSnapshot.test.ts', { concurrency: false }, () => {
         await app.bean.passport.signout();
       }
     });
+  });
+
+  it('allocates the first daily order numbers to concurrent snapshots without duplicates', async () => {
+    // No other Commerce scenario creates orders in this managed test instance.
+    const options = { instanceName: 'isolateTest' as const };
+    const fixture: IFixture = {};
+    const suffix = randomUUID().slice(0, 12);
+    const customerName = `first-order-number-${suffix}`;
+    const correlationIds = [`${customerName}-a`, `${customerName}-b`];
+    let ownsSequenceRows = false;
+    try {
+      await app.bean.executor.mockCtx(async () => {
+        const trade = app.scope('commerce-trade');
+        const catalog = app.scope('commerce-catalog');
+        assert.deepEqual(await trade.model.orderNoSequence.select(), []);
+        ownsSequenceRows = true;
+        const customer = await app.bean.user.register({ name: customerName }, true);
+        fixture.userId = customer.id;
+        fixture.categoryId = (
+          await catalog.model.category.insert({
+            name: customerName,
+            published: true,
+          })
+        ).id;
+        fixture.productId = (
+          await catalog.model.product.insert({
+            categoryId: fixture.categoryId,
+            title: customerName,
+            published: true,
+          })
+        ).id;
+        fixture.skuId = (
+          await catalog.model.sku.insert({
+            productId: fixture.productId,
+            code: customerName,
+            priceCents: 1299,
+            attributes: [],
+            lifecycle: 'active',
+          })
+        ).id;
+        await trade.service.stockBalance.adjustStock({
+          skuId: fixture.skuId,
+          delta: 2,
+          reason: 'first order number fixture',
+          correlationId: `${customerName}-stock`,
+        });
+        fixture.addressId = (
+          await app.scope('commerce-member').model.address.insert({
+            userId: fixture.userId,
+            recipientName: 'First Order Customer',
+            phone: '15555550123',
+            countryCode: 'US',
+            region: 'California',
+            city: 'San Francisco',
+            postalCode: '94105',
+            addressLine1: '1 Market Street',
+          })
+        ).id;
+      }, options);
+
+      const results = await Promise.allSettled(
+        correlationIds.map(correlationId =>
+          app.bean.executor.mockCtx(async () => {
+            await app.bean.passport.signinMock(customerName as any);
+            try {
+              return await app.scope('commerce-trade').service.order.createSnapshot({
+                addressId: fixture.addressId!,
+                correlationId,
+                lines: [{ skuId: fixture.skuId!, quantity: 1 }],
+              });
+            } finally {
+              await app.bean.passport.signout();
+            }
+          }, options),
+        ),
+      );
+      for (const result of results) {
+        if (result.status === 'rejected') throw result.reason;
+      }
+
+      await app.bean.executor.mockCtx(async () => {
+        const trade = app.scope('commerce-trade');
+        const numbersByDate = new Map<string, string[]>();
+        for (const correlationId of correlationIds) {
+          const orders = await trade.model.order.select({ where: { correlationId } });
+          assert.equal(orders.length, 1);
+          const orderNo = orders[0].orderNo;
+          assert.match(orderNo, /^\d{14}$/);
+          const dateKey = orderNo.slice(0, 8);
+          const numbers = numbersByDate.get(dateKey) ?? [];
+          numbers.push(orderNo.slice(8));
+          numbersByDate.set(dateKey, numbers);
+        }
+        const sequences = await trade.model.orderNoSequence.select();
+        assert.equal(sequences.length, numbersByDate.size);
+        // The contenders may straddle UTC midnight; each date starts at one.
+        for (const [dateKey, numbers] of numbersByDate) {
+          assert.deepEqual(numbers.sort(), ['000001', '000002'].slice(0, numbers.length));
+          assert.deepEqual(
+            sequences.filter(row => row.dateKey === dateKey).map(row => row.nextSequence),
+            [numbers.length],
+          );
+        }
+        const balance = await trade.model.stockBalance.get({ skuId: fixture.skuId! });
+        assert.deepEqual([balance?.reserved, balance?.available], [2, 0]);
+      }, options);
+    } finally {
+      await app.bean.executor.mockCtx(async () => {
+        const trade = app.scope('commerce-trade');
+        if (fixture.skuId !== undefined)
+          await trade.model.stockAudit.delete({ skuId: fixture.skuId });
+        for (const correlationId of correlationIds) {
+          const orders = await trade.model.order.select({ where: { correlationId } });
+          for (const { id } of orders) await cleanup({ orderId: id });
+        }
+        if (ownsSequenceRows) {
+          // This isolated Commerce counter table was empty before the contenders ran.
+          for (const { id } of await trade.model.orderNoSequence.select()) {
+            await trade.model.orderNoSequence.deleteById(id);
+          }
+        }
+        await cleanup(fixture);
+      }, options);
+    }
   });
 
   it('keeps the order snapshot and refunds to the original balance after a matrix SKU is removed', async () => {

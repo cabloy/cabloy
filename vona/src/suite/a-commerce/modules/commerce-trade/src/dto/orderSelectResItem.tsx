@@ -46,7 +46,8 @@ export interface IDtoOptionsOrderSelectResItem extends IDecoratorDtoOptions {}
     }),
   ],
   fields: {
-    id: $makeMetadata(ZovaRender.order(1, 'core'), ZovaRender.cell('basic-table:actionView')),
+    id: $makeMetadata(ZovaRender.visible(false, 'table')),
+    orderNo: $makeMetadata(ZovaRender.order(1, 'core'), ZovaRender.cell('basic-table:actionView')),
     state: $makeMetadata(
       v.title($locale('OrderState')),
       ZovaRender.order(2),
@@ -72,7 +73,7 @@ export interface IDtoOptionsOrderSelectResItem extends IDecoratorDtoOptions {}
   },
 })
 export class DtoOrderSelectResItem extends $Dto.get(() => ModelOrder, {
-  columns: ['id', 'state', 'payableTotalCents', 'reservationExpiresAt', 'createdAt'],
+  columns: ['id', 'orderNo', 'state', 'payableTotalCents', 'reservationExpiresAt', 'createdAt'],
   include: { customer: true },
 }) {
   @Api.field(

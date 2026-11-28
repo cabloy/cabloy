@@ -239,8 +239,27 @@ function waitForAddressMine(page: Page) {
   return waitForAddressResponse(page, 'GET', addressMinePath);
 }
 
-async function getAdminOrderRow(page: Page, orderId: number): Promise<Locator> {
-  const row = page.locator(`tr:has(td a:text-is("${orderId}"))`);
+async function getCustomerOrderNumber(
+  request: APIRequestContext,
+  testInfo: TestInfo,
+  orderId: number | string,
+): Promise<string> {
+  const token = ownedFixture(testInfo).customerToken;
+  if (!token) throw new Error('Commerce customer fixture token unavailable');
+  const response = await request.get(`/api/commerce/trade/order/viewMine/${orderId}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+  });
+  expect(response.ok()).toBeTruthy();
+  const detail = (await response.json()).data;
+  expect(String(detail.id)).toBe(String(orderId));
+  expect(detail.orderNo).toMatch(/^\d{14}$/);
+  return detail.orderNo;
+}
+
+async function getAdminOrderRow(page: Page, orderNo: string): Promise<Locator> {
+  const row = page.getByRole('row').filter({
+    has: page.getByRole('link', { name: orderNo, exact: true }),
+  });
   await expect(row).toHaveCount(1);
   return row;
 }
@@ -1005,6 +1024,8 @@ test(
           timeout: 40_000,
         },
       );
+      const orderNo = await getCustomerOrderNumber(request, testInfo, checkout.orderId);
+      const orderTitle = `Order #${orderNo}`;
       const orderPath = `/commerce/commerce/trade/order/${checkout.orderId}`;
       const orderResponse = await context.request.get(orderPath);
       expect(orderResponse.ok()).toBeTruthy();
@@ -1012,7 +1033,7 @@ test(
       const orderHtml = await orderResponse.text();
       expect(orderHtml.toLowerCase()).not.toContain('data-zova-hydrated');
       expect(orderHtml).toContain('data-testid="commerce-layout-mine"');
-      expect(orderHtml).toContain(`Order #${checkout.orderId}`);
+      expect(orderHtml).toContain(orderTitle);
       expect(orderHtml).toContain('Paid · $45.99');
       expect(orderHtml).toContain('USD');
       expect(orderHtml).toContain(fixture.recipientName);
@@ -1025,7 +1046,7 @@ test(
       const orderDocumentResponse = await page.reload({ waitUntil: 'load' });
       expect(orderDocumentResponse?.ok()).toBeTruthy();
       await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
-      await expect(page.getByRole('heading', { name: `Order #${checkout.orderId}` })).toBeVisible();
+      await expect(page.getByRole('heading', { name: orderTitle })).toBeVisible();
       const mineNav = page
         .getByTestId('commerce-layout-mine')
         .getByRole('navigation', { name: 'Personal center' });
@@ -1056,7 +1077,7 @@ test(
           'data-zova-hydrated',
           'commerceAdmin',
         );
-        const orderRow = await getAdminOrderRow(adminPage, checkout.orderId);
+        const orderRow = await getAdminOrderRow(adminPage, orderNo);
         await expect(orderRow).toBeVisible();
         await expect(orderRow.locator('td')).toHaveCount(7);
         await expect(
@@ -1084,11 +1105,16 @@ test(
           'GET',
           `/api/commerce/trade/order/${checkout.orderId}`,
         );
-        await orderRow.getByRole('link', { name: String(checkout.orderId), exact: true }).click();
+        await expect(
+          orderRow.getByRole('link', { name: String(checkout.orderId), exact: true }),
+        ).toHaveCount(0);
+        await orderRow.getByRole('link', { name: orderNo, exact: true }).click();
         const orderView = await orderViewResponse;
         expect(orderView.ok()).toBeTruthy();
         const orderData = (await orderView.json()).data;
+        expect(String(orderData.id)).toBe(String(checkout.orderId));
         expect(orderData).toMatchObject({
+          orderNo,
           currency: 'USD',
           payableTotalCents: 4599,
           discountCents: 0,
@@ -1097,6 +1123,9 @@ test(
           { name: 'Color', value: 'Black' },
           { name: 'Size', value: 'Small' },
         ]);
+        const orderNumberField = adminPage.locator('input[name="orderNo"]');
+        await expect(orderNumberField).toHaveValue(orderNo);
+        await expect(orderNumberField).not.toBeEditable();
         await expect(adminPage.getByText('Money summary').first()).toBeVisible();
         await expect(adminPage.getByText('Payable total (USD)', { exact: true })).toBeVisible();
         await expect(adminPage.locator('input[name="payableTotalCents"]')).toHaveValue('45.99');
@@ -1246,35 +1275,46 @@ test(
       await expect(page.getByRole('heading', { name: 'My orders' })).toBeVisible();
       const orderCard = page
         .locator('article')
-        .filter({ has: page.getByRole('heading', { name: `Order #${checkout.orderId}` }) });
+        .filter({ has: page.getByRole('heading', { name: orderTitle }) });
       await expect(orderCard).toContainText('Shipped · $45.99');
-      await expect(orderCard.getByRole('link', { name: 'View', exact: true })).toBeVisible();
+      await expect(orderCard.getByRole('link', { name: orderTitle, exact: true })).toHaveAttribute(
+        'href',
+        orderPath,
+      );
 
       await page.getByLabel('Language', { exact: true }).click();
       await page.getByRole('button', { name: 'Chinese', exact: true }).click();
       await expect(page.getByRole('heading', { name: '我的订单' })).toBeVisible();
+      const chineseOrderTitle = `订单 #${orderNo}`;
       const chineseOrderCard = page
         .locator('article')
-        .filter({ has: page.getByRole('heading', { name: `订单 #${checkout.orderId}` }) });
+        .filter({ has: page.getByRole('heading', { name: chineseOrderTitle }) });
       await expect(chineseOrderCard).toContainText('已发货 · $45.99');
       const chineseOrdersResponse = await context.request.get(ordersPath);
       expect(chineseOrdersResponse.ok()).toBeTruthy();
       expect(chineseOrdersResponse.headers()['cache-control']).toBe('private, no-store');
       const chineseOrdersHtml = await chineseOrdersResponse.text();
-      expect(chineseOrdersHtml).toContain(`订单 #${checkout.orderId}`);
+      expect(chineseOrdersHtml).toContain(chineseOrderTitle);
       expect(chineseOrdersHtml).toContain('已发货 · $45.99');
 
+      const historyLink = chineseOrderCard.getByRole('link', {
+        name: chineseOrderTitle,
+        exact: true,
+      });
+      await expect(historyLink).toHaveAttribute('href', orderPath);
       const historyDetailResponse = waitForApiResponse(
         page,
         'GET',
-        new RegExp(`/api/commerce/trade/order/viewMine/${checkout.orderId}$`),
+        `/api/commerce/trade/order/viewMine/${checkout.orderId}`,
       );
-      await chineseOrderCard.getByRole('link', { name: '查看详情', exact: true }).click();
+      await historyLink.click();
       await expect(page).toHaveURL(
         new RegExp(`/commerce/commerce/trade/order/${checkout.orderId}(?:/|$)`),
       );
-      await historyDetailResponse;
-      await expect(page.getByRole('heading', { name: `订单 #${checkout.orderId}` })).toBeVisible();
+      const historyDetail = await historyDetailResponse;
+      expect(historyDetail.ok()).toBeTruthy();
+      expect((await historyDetail.json()).data.orderNo).toBe(orderNo);
+      await expect(page.getByRole('heading', { name: chineseOrderTitle })).toBeVisible();
       await expect(page.getByText('1 × $45.99 = $45.99')).toBeVisible();
       await expect(page.getByRole('alert')).toHaveCount(0);
       expect(pageErrors).toEqual([]);
@@ -1624,7 +1664,7 @@ test(
         page
           .getByRole('button', { name: 'Add to cart', exact: true })
           .locator('..')
-          .getByText(catalogue.code),
+          .getByText('Standard', { exact: true }),
       ).toBeVisible();
       await expect(page.getByText('$45.99')).toBeVisible();
       const addResponse = waitForApiResponse(page, 'POST', '/api/commerce/trade/cart/items');
@@ -1679,6 +1719,7 @@ test(
       await page.getByRole('button', { name: 'Request refund', exact: true }).click();
       expect((await requestResponse).ok()).toBeTruthy();
       await expect(page.getByText('Refund requested · $45.99')).toBeVisible();
+      const orderNo = await getCustomerOrderNumber(request, testInfo, checkout.orderId);
 
       const adminContext = await browser.newContext();
       const adminPage = await adminContext.newPage();
@@ -1694,7 +1735,7 @@ test(
           'data-zova-hydrated',
           'commerceAdmin',
         );
-        const orderRow = await getAdminOrderRow(adminPage, checkout.orderId);
+        const orderRow = await getAdminOrderRow(adminPage, orderNo);
         await expect(orderRow).toBeVisible();
         await expect(
           orderRow.getByRole('button', { name: 'Review refund', exact: true }),
@@ -1829,13 +1870,13 @@ test(
           .poll(
             async () => {
               await adminPage.reload({ waitUntil: 'load' });
-              const currentOrderRow = await getAdminOrderRow(adminPage, checkout.orderId);
+              const currentOrderRow = await getAdminOrderRow(adminPage, orderNo);
               return (await currentOrderRow.textContent()) ?? '';
             },
             { timeout: 40_000 },
           )
           .toContain('Refunded');
-        await expect(await getAdminOrderRow(adminPage, checkout.orderId)).toContainText('Refunded');
+        await expect(await getAdminOrderRow(adminPage, orderNo)).toContainText('Refunded');
         expect(adminPageErrors).toEqual([]);
       } finally {
         await adminContext.close().catch(() => {});

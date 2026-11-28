@@ -8,7 +8,8 @@ import { app } from 'vona-mock';
 const expectedIndexes = {
   commerceTradeCart: 'userId',
   commerceTradeCartItem: ['cartId', 'skuId'],
-  commerceTradeOrder: ['userId', 'correlationId', 'state', 'reservationExpiresAt'],
+  commerceTradeOrder: ['userId', 'orderNo', 'correlationId', 'state', 'reservationExpiresAt'],
+  commerceTradeOrderNoSequence: ['dateKey'],
   commerceTradeOrderLine: ['orderId', 'skuId'],
   commerceTradeShipment: ['orderId', 'correlationId'],
   commerceTradeOrderAudit: ['orderId', 'correlationId'],

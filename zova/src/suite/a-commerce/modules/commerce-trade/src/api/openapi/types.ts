@@ -3847,6 +3847,8 @@ export interface components {
       createdAt: Date;
       /** @description ID */
       id: number | string;
+      /** @description Order number */
+      orderNo: string;
       /** @enum {string} */
       state:
         | 'awaiting_payment'
@@ -3940,6 +3942,8 @@ export interface components {
     'commerce-trade.dto.orderDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
       | {
           id: number | string;
+          /** @description Order number */
+          orderNo: string;
           /** @enum {string} */
           state:
             | 'awaiting_payment'
@@ -4109,6 +4113,8 @@ export interface components {
       createdAt: Date;
       /** @description ID */
       id: number | string;
+      /** @description Order number */
+      orderNo: string;
       /**
        * @description Order state
        * @enum {string}
@@ -4253,7 +4259,7 @@ export interface components {
       | {
           not: components['schemas']['CommerceOrderSelectQueryPredicate'];
         };
-    'commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0':
+    'commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_70b5554b80e2dec5751b3c49f1a0caf5b18ff81f':
       | {
           /**
            * Format: date-time
@@ -4267,6 +4273,8 @@ export interface components {
           updatedAt: Date;
           /** @description ID */
           id: number | string;
+          /** @description Order number */
+          orderNo: string;
           addressSnapshot: components['schemas']['commerce-trade.dto.orderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38'];
           couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807'];
           /** @description Order state */
@@ -9529,7 +9537,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data?: components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0'];
+            data?: components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_70b5554b80e2dec5751b3c49f1a0caf5b18ff81f'];
           };
         };
       };

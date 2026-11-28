@@ -34,6 +34,7 @@ export interface IDtoOptionsOrderView extends IDecoratorDtoOptions {}
                         type: 'section',
                         columns: { default: 1, md: 2 },
                         children: [
+                          { type: 'field', name: 'orderNo' },
                           { type: 'field', name: 'id' },
                           { type: 'field', name: 'state' },
                         ],
@@ -137,6 +138,7 @@ export interface IDtoOptionsOrderView extends IDecoratorDtoOptions {}
 export class DtoOrderView extends $Dto.get(() => ModelOrder, {
   columns: [
     'id',
+    'orderNo',
     'state',
     'currency',
     'eligibleSubtotalCents',

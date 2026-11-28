@@ -179,28 +179,47 @@ describe('checkoutTransaction.test.ts', { concurrency: false }, () => {
         await app.bean.passport.signinMock(customerName as any);
         let fixture: IFixture | undefined;
         try {
-          const createdFixture = await createFixture(suffix);
-          fixture = createdFixture;
-          const [_, error] = await catchError(() =>
-            app.scope('commerce-trade').service.order.checkoutForTest(
-              {
-                addressId: createdFixture.addressId,
-                couponGrantId: createdFixture.grantId,
-                correlationId: createdFixture.correlationId,
-              },
-              async currentStage => {
-                if (currentStage === stage) throw new Error(`checkout test failure: ${stage}`);
-              },
-            ),
-          );
-          assert.match(error?.message ?? '', new RegExp(stage));
-          await assertRollback(fixture);
-          const result = await app.scope('commerce-trade').service.order.checkout({
+          fixture = await createFixture(suffix);
+          const trade = app.scope('commerce-trade');
+          const command = {
             addressId: fixture.addressId,
             couponGrantId: fixture.grantId,
             correlationId: fixture.correlationId,
-          });
+          };
+          const readSequences = async () =>
+            new Map(
+              (await trade.model.orderNoSequence.select()).map(row => [
+                row.dateKey,
+                row.nextSequence,
+              ]),
+            );
+          const sequencesBefore = await readSequences();
+          const [_, error] = await catchError(() =>
+            trade.service.order.checkoutForTest(command, async currentStage => {
+              if (currentStage === stage) throw new Error(`checkout test failure: ${stage}`);
+            }),
+          );
+          assert.match(error?.message ?? '', new RegExp(stage));
+          await assertRollback(fixture);
+          assert.deepEqual(await readSequences(), sequencesBefore);
+
+          const startedAt = new Date();
+          const result = await trade.service.order.checkout(command);
+          const finishedAt = new Date();
           assert.equal(result.state, 'awaiting_payment');
+          const order = await trade.model.order.getById(result.orderId);
+          assert.ok(order);
+          assert.match(order.orderNo, /^\d{14}$/);
+          const dateKey = order.orderNo.slice(0, 8);
+          assert.ok(
+            [startedAt, finishedAt].some(
+              date => date.toISOString().slice(0, 10).replaceAll('-', '') === dateKey,
+            ),
+            `order number has an unexpected UTC date: ${dateKey}`,
+          );
+          const expectedSequence = (sequencesBefore.get(dateKey) ?? 0) + 1;
+          assert.equal(order.orderNo, `${dateKey}${String(expectedSequence).padStart(6, '0')}`);
+          assert.equal((await readSequences()).get(dateKey), expectedSequence);
         } finally {
           if (fixture) await cleanup(fixture);
           await app.bean.passport.signout();

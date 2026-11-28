@@ -8,6 +8,7 @@ export * from '../entity/cartItem.tsx';
 export * from '../entity/order.tsx';
 export * from '../entity/orderAudit.tsx';
 export * from '../entity/orderLine.tsx';
+export * from '../entity/orderNoSequence.tsx';
 export * from '../entity/shipment.tsx';
 export * from '../entity/stockAudit.tsx';
 export * from '../entity/stockBalance.tsx';
@@ -17,6 +18,7 @@ import type { IEntityOptionsCartItem } from '../entity/cartItem.tsx';
 import type { IEntityOptionsOrder } from '../entity/order.tsx';
 import type { IEntityOptionsOrderAudit } from '../entity/orderAudit.tsx';
 import type { IEntityOptionsOrderLine } from '../entity/orderLine.tsx';
+import type { IEntityOptionsOrderNoSequence } from '../entity/orderNoSequence.tsx';
 import type { IEntityOptionsShipment } from '../entity/shipment.tsx';
 import type { IEntityOptionsStockAudit } from '../entity/stockAudit.tsx';
 import type { IEntityOptionsStockBalance } from '../entity/stockBalance.tsx';
@@ -30,6 +32,7 @@ declare module 'vona-module-a-orm' {
 'commerce-trade:order': IEntityOptionsOrder;
 'commerce-trade:orderAudit': IEntityOptionsOrderAudit;
 'commerce-trade:orderLine': IEntityOptionsOrderLine;
+'commerce-trade:orderNoSequence': IEntityOptionsOrderNoSequence;
 'commerce-trade:shipment': IEntityOptionsShipment;
 'commerce-trade:stockAudit': IEntityOptionsStockAudit;
 'commerce-trade:stockBalance': IEntityOptionsStockBalance;
@@ -48,6 +51,7 @@ import type { EntityCartItem } from '../entity/cartItem.tsx';
 import type { EntityOrder } from '../entity/order.tsx';
 import type { EntityOrderAudit } from '../entity/orderAudit.tsx';
 import type { EntityOrderLine } from '../entity/orderLine.tsx';
+import type { EntityOrderNoSequence } from '../entity/orderNoSequence.tsx';
 import type { EntityShipment } from '../entity/shipment.tsx';
 import type { EntityStockAudit } from '../entity/stockAudit.tsx';
 import type { EntityStockBalance } from '../entity/stockBalance.tsx';
@@ -58,6 +62,7 @@ export interface IModuleEntity {
 'order': EntityOrderMeta;
 'orderAudit': EntityOrderAuditMeta;
 'orderLine': EntityOrderLineMeta;
+'orderNoSequence': EntityOrderNoSequenceMeta;
 'shipment': EntityShipmentMeta;
 'stockAudit': EntityStockAuditMeta;
 'stockBalance': EntityStockBalanceMeta;
@@ -70,6 +75,7 @@ export type EntityCartItemTableName = 'commerceTradeCartItem';
 export type EntityOrderTableName = 'commerceTradeOrder';
 export type EntityOrderAuditTableName = 'commerceTradeOrderAudit';
 export type EntityOrderLineTableName = 'commerceTradeOrderLine';
+export type EntityOrderNoSequenceTableName = 'commerceTradeOrderNoSequence';
 export type EntityShipmentTableName = 'commerceTradeShipment';
 export type EntityStockAuditTableName = 'commerceTradeStockAudit';
 export type EntityStockBalanceTableName = 'commerceTradeStockBalance';
@@ -79,6 +85,7 @@ export type EntityCartItemMeta=TypeEntityMeta<EntityCartItem,EntityCartItemTable
 export type EntityOrderMeta=TypeEntityMeta<EntityOrder,EntityOrderTableName>;
 export type EntityOrderAuditMeta=TypeEntityMeta<EntityOrderAudit,EntityOrderAuditTableName>;
 export type EntityOrderLineMeta=TypeEntityMeta<EntityOrderLine,EntityOrderLineTableName>;
+export type EntityOrderNoSequenceMeta=TypeEntityMeta<EntityOrderNoSequence,EntityOrderNoSequenceTableName>;
 export type EntityShipmentMeta=TypeEntityMeta<EntityShipment,EntityShipmentTableName>;
 export type EntityStockAuditMeta=TypeEntityMeta<EntityStockAudit,EntityStockAuditTableName>;
 export type EntityStockBalanceMeta=TypeEntityMeta<EntityStockBalance,EntityStockBalanceTableName>;
@@ -90,6 +97,7 @@ declare module 'vona-module-a-orm' {
 'commerceTradeOrder': EntityOrderMeta;
 'commerceTradeOrderAudit': EntityOrderAuditMeta;
 'commerceTradeOrderLine': EntityOrderLineMeta;
+'commerceTradeOrderNoSequence': EntityOrderNoSequenceMeta;
 'commerceTradeShipment': EntityShipmentMeta;
 'commerceTradeStockAudit': EntityStockAuditMeta;
 'commerceTradeStockBalance': EntityStockBalanceMeta;
@@ -118,6 +126,10 @@ declare module 'vona-module-commerce-trade' {
       fields?: TypeEntityOptionsFields<EntityOrderLine, IEntityOptionsOrderLine[TypeSymbolKeyFieldsMore]>;
     }
 
+    export interface IEntityOptionsOrderNoSequence {
+      fields?: TypeEntityOptionsFields<EntityOrderNoSequence, IEntityOptionsOrderNoSequence[TypeSymbolKeyFieldsMore]>;
+    }
+
     export interface IEntityOptionsShipment {
       fields?: TypeEntityOptionsFields<EntityShipment, IEntityOptionsShipment[TypeSymbolKeyFieldsMore]>;
     }
@@ -141,6 +153,7 @@ export * from '../model/cartItem.ts';
 export * from '../model/order.ts';
 export * from '../model/orderAudit.ts';
 export * from '../model/orderLine.ts';
+export * from '../model/orderNoSequence.ts';
 export * from '../model/shipment.ts';
 export * from '../model/stockAudit.ts';
 export * from '../model/stockBalance.ts';
@@ -150,6 +163,7 @@ import type { IModelOptionsCartItem } from '../model/cartItem.ts';
 import type { IModelOptionsOrder } from '../model/order.ts';
 import type { IModelOptionsOrderAudit } from '../model/orderAudit.ts';
 import type { IModelOptionsOrderLine } from '../model/orderLine.ts';
+import type { IModelOptionsOrderNoSequence } from '../model/orderNoSequence.ts';
 import type { IModelOptionsShipment } from '../model/shipment.ts';
 import type { IModelOptionsStockAudit } from '../model/stockAudit.ts';
 import type { IModelOptionsStockBalance } from '../model/stockBalance.ts';
@@ -163,6 +177,7 @@ declare module 'vona-module-a-orm' {
 'commerce-trade:order': IModelOptionsOrder;
 'commerce-trade:orderAudit': IModelOptionsOrderAudit;
 'commerce-trade:orderLine': IModelOptionsOrderLine;
+'commerce-trade:orderNoSequence': IModelOptionsOrderNoSequence;
 'commerce-trade:shipment': IModelOptionsShipment;
 'commerce-trade:stockAudit': IModelOptionsStockAudit;
 'commerce-trade:stockBalance': IModelOptionsStockBalance;
@@ -228,6 +243,17 @@ declare module 'vona-module-commerce-trade' {
             get $onionOptions(): IModelOptionsOrderLine;
           }
 
+        export interface ModelOrderNoSequence {
+          /** @internal */
+          get scope(): ScopeModuleCommerceTrade;
+        }
+
+          export interface ModelOrderNoSequence {
+            get $beanFullName(): 'commerce-trade.model.orderNoSequence';
+            get $onionName(): 'commerce-trade:orderNoSequence';
+            get $onionOptions(): IModelOptionsOrderNoSequence;
+          }
+
         export interface ModelShipment {
           /** @internal */
           get scope(): ScopeModuleCommerceTrade;
@@ -279,6 +305,7 @@ import type { ModelCartItem } from '../model/cartItem.ts';
 import type { ModelOrder } from '../model/order.ts';
 import type { ModelOrderAudit } from '../model/orderAudit.ts';
 import type { ModelOrderLine } from '../model/orderLine.ts';
+import type { ModelOrderNoSequence } from '../model/orderNoSequence.ts';
 import type { ModelShipment } from '../model/shipment.ts';
 import type { ModelStockAudit } from '../model/stockAudit.ts';
 import type { ModelStockBalance } from '../model/stockBalance.ts';
@@ -289,6 +316,7 @@ export interface IModuleModel {
 'order': ModelOrder;
 'orderAudit': ModelOrderAudit;
 'orderLine': ModelOrderLine;
+'orderNoSequence': ModelOrderNoSequence;
 'shipment': ModelShipment;
 'stockAudit': ModelStockAudit;
 'stockBalance': ModelStockBalance;
@@ -305,6 +333,7 @@ declare module 'vona' {
 'commerce-trade.model.order': ModelOrder;
 'commerce-trade.model.orderAudit': ModelOrderAudit;
 'commerce-trade.model.orderLine': ModelOrderLine;
+'commerce-trade.model.orderNoSequence': ModelOrderNoSequence;
 'commerce-trade.model.shipment': ModelShipment;
 'commerce-trade.model.stockAudit': ModelStockAudit;
 'commerce-trade.model.stockBalance': ModelStockBalance;
@@ -513,6 +542,43 @@ export interface ModelOrderLine {
 updateById<T extends IModelUpdateOptions<EntityOrderLine,ModelOrderLine>>(id: TableIdentity, data: TypeModelMutateRelationData<EntityOrderLine,ModelOrderLine, T>, options?: T): Promise<TypeModelMutateRelationData<EntityOrderLine,ModelOrderLine, T>>;
 deleteById<T extends IModelDeleteOptions<EntityOrderLine,ModelOrderLine>>(id: TableIdentity, options?: T): Promise<void>;
     }
+export interface ModelOrderNoSequence {
+      [SymbolKeyEntity]: EntityOrderNoSequence;
+      [SymbolKeyEntityMeta]: EntityOrderNoSequenceMeta;
+      [SymbolKeyModelOptions]: IModelOptionsOrderNoSequence;
+      get<T extends IModelGetOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(where: TypeModelWhere<EntityOrderNoSequence>, options?: T): Promise<TypeModelRelationResult<EntityOrderNoSequence, ModelOrderNoSequence, T> | undefined>;
+      /**
+       * Retrieves one matching primary row with a pessimistic FOR UPDATE lock.
+       * Requires an active transaction. The lock is released when that transaction completes.
+       * Entity and query caches are bypassed.
+       */
+      getForUpdate<T extends IModelGetOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(where: TypeModelWhere<EntityOrderNoSequence>, options?: T): Promise<TypeModelRelationResult<EntityOrderNoSequence, ModelOrderNoSequence, T> | undefined>;
+      /**
+       * Retrieves a primary row by ID with the same pessimistic FOR UPDATE lock semantics.
+       * Requires an active transaction. The lock is released when that transaction completes.
+       * Entity and query caches are bypassed.
+       */
+      getByIdForUpdate<T extends IModelGetOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(id: TableIdentity, options?: T): Promise<TypeModelRelationResult<EntityOrderNoSequence, ModelOrderNoSequence, T> | undefined>;
+      mget<T extends IModelGetOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(ids: TableIdentity[], options?: T): Promise<TypeModelRelationResult<EntityOrderNoSequence, ModelOrderNoSequence, T>[]>;
+      selectAndCount<T extends IModelSelectParams<EntityOrderNoSequence,ModelOrderNoSequence,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<TypeModelSelectAndCount<EntityOrderNoSequence, ModelOrderNoSequence, T>>;
+      select<T extends IModelSelectParams<EntityOrderNoSequence,ModelOrderNoSequence,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<TypeModelRelationResult<EntityOrderNoSequence, ModelOrderNoSequence, T>[]>;
+      insert<T extends IModelInsertOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(data?: TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>, options?: T): Promise<TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T, true>>;
+      insertBulk<T extends IModelInsertOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(items: TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>[], options?: T): Promise<TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T, true>[]>;
+      update<T extends IModelUpdateOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(data: TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>, options?: T): Promise<TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>>;
+      updateBulk<T extends IModelUpdateOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(items: TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>[], options?: T): Promise<TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>[]>;
+      delete<T extends IModelDeleteOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(where?: TypeModelWhere<EntityOrderNoSequence>, options?: T): Promise<void>;
+      deleteBulk<T extends IModelDeleteOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(ids: TableIdentity[], options?: T): Promise<void>;
+      mutate<T extends IModelMutateOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(data?: TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>, options?: T): Promise<TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>>;
+      mutateBulk<T extends IModelMutateOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(items: TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>[], options?: T): Promise<TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>[]>;
+      count<T extends IModelSelectCountParams<EntityOrderNoSequence,ModelOrderNoSequence,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<string | undefined>;
+      increment<T extends IModelIncrementParams<EntityOrderNoSequence,ModelOrderNoSequence,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<number>;
+      decrement<T extends IModelIncrementParams<EntityOrderNoSequence,ModelOrderNoSequence,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<number>;
+      aggregate<T extends IModelSelectAggrParams<EntityOrderNoSequence,ModelOrderNoSequence,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<TypeModelAggrRelationResult<T>>;
+      group<T extends IModelSelectGroupParams<EntityOrderNoSequence,ModelOrderNoSequence,ModelJoins>, ModelJoins extends TypeModelsClassLikeGeneral | undefined = undefined>(params?: T, options?: IModelMethodOptions, modelJoins?: ModelJoins): Promise<TypeModelGroupRelationResult<EntityOrderNoSequence, T>[]>;
+      getById<T extends IModelGetOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(id: TableIdentity, options?: T): Promise<TypeModelRelationResult<EntityOrderNoSequence, ModelOrderNoSequence, T> | undefined>;
+updateById<T extends IModelUpdateOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(id: TableIdentity, data: TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>, options?: T): Promise<TypeModelMutateRelationData<EntityOrderNoSequence,ModelOrderNoSequence, T>>;
+deleteById<T extends IModelDeleteOptions<EntityOrderNoSequence,ModelOrderNoSequence>>(id: TableIdentity, options?: T): Promise<void>;
+    }
 export interface ModelShipment {
       [SymbolKeyEntity]: EntityShipment;
       [SymbolKeyEntityMeta]: EntityShipmentMeta;
@@ -669,6 +735,7 @@ declare module 'vona-module-a-orm' {
 'commerce-trade:order': ModelOrder;
 'commerce-trade:orderAudit': ModelOrderAudit;
 'commerce-trade:orderLine': ModelOrderLine;
+'commerce-trade:orderNoSequence': ModelOrderNoSequence;
 'commerce-trade:shipment': ModelShipment;
 'commerce-trade:stockAudit': ModelStockAudit;
 'commerce-trade:stockBalance': ModelStockBalance;
@@ -1374,6 +1441,7 @@ declare module 'vona' {
 /** service: end */
 /** meta: begin */
 export * from '../bean/meta.index.ts';
+export * from '../bean/meta.redlock.ts';
 export * from '../bean/meta.version.ts';
 import type { IMetaOptionsIndex } from 'vona-module-a-index';
 import 'vona-module-a-meta';
@@ -1381,6 +1449,7 @@ declare module 'vona-module-a-meta' {
 
     export interface IMetaRecord {
       'commerce-trade:index': IMetaOptionsIndex;
+'commerce-trade:redlock': never;
 'commerce-trade:version': never;
     }
 
@@ -1399,6 +1468,16 @@ declare module 'vona-module-commerce-trade' {
             get $onionOptions(): IMetaOptionsIndex;
           }
 
+        export interface MetaRedlock {
+          /** @internal */
+          get scope(): ScopeModuleCommerceTrade;
+        }
+
+          export interface MetaRedlock {
+            get $beanFullName(): 'commerce-trade.meta.redlock';
+            get $onionName(): 'commerce-trade:redlock';
+          }
+
         export interface MetaVersion {
           /** @internal */
           get scope(): ScopeModuleCommerceTrade;
@@ -1410,6 +1489,9 @@ declare module 'vona-module-commerce-trade' {
           }
 }
 /** meta: end */
+/** meta redlock: begin */
+import type { MetaRedlock } from '../bean/meta.redlock.ts';
+/** meta redlock: end */
 /** ssrMenu: begin */
 export * from '../bean/ssrMenu.order.ts';
 export * from '../bean/ssrMenu.stockAudit.ts';
@@ -1480,6 +1562,7 @@ locale: TypeModuleLocales<(typeof locales)[TypeLocaleBase]>;
 entity: IModuleEntity;
 model: IModuleModel;
 service: IModuleService;
+redlock: MetaRedlock;
 }
 
 import 'vona';

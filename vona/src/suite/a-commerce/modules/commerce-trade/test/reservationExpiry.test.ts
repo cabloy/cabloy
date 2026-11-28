@@ -21,6 +21,45 @@ interface IFixture {
   orderLineId?: TableIdentity;
   reservationId?: TableIdentity;
   paymentAttemptId?: TableIdentity;
+  paymentSessionId?: TableIdentity;
+}
+
+async function readOrderNoSequences() {
+  return new Map(
+    (await app.scope('commerce-trade').model.orderNoSequence.select()).map(row => [
+      row.id,
+      { dateKey: row.dateKey, nextSequence: row.nextSequence },
+    ]),
+  );
+}
+
+async function restoreOrderNoSequences(before: Awaited<ReturnType<typeof readOrderNoSequences>>) {
+  // The commerce test lock excludes other writers throughout this fixture's lifetime.
+  const model = app.scope('commerce-trade').model.orderNoSequence;
+  for (const [id, { nextSequence }] of await readOrderNoSequences()) {
+    const prior = before.get(id);
+    if (!prior) {
+      await model.deleteById(id);
+    } else if (nextSequence !== prior.nextSequence) {
+      await model.updateById(id, { nextSequence: prior.nextSequence });
+    }
+  }
+}
+
+async function assertNextOrderNo(
+  fixture: IFixture,
+  before: Awaited<ReturnType<typeof readOrderNoSequences>>,
+) {
+  const order = await app.scope('commerce-trade').model.order.getById(fixture.orderId!);
+  assert.ok(order);
+  assert.match(order.orderNo, /^\d{14}$/);
+  const dateKey = order.orderNo.slice(0, 8);
+  const baseline = [...before.values()].find(row => row.dateKey === dateKey)?.nextSequence ?? 0;
+  assert.equal(order.orderNo, `${dateKey}${String(baseline + 1).padStart(6, '0')}`);
+  const persisted = [...(await readOrderNoSequences()).values()].filter(
+    row => row.dateKey === dateKey,
+  );
+  assert.deepEqual(persisted, [{ dateKey, nextSequence: baseline + 1 }]);
 }
 
 async function cleanup(fixture: IFixture) {
@@ -33,6 +72,8 @@ async function cleanup(fixture: IFixture) {
     await trade.model.orderAudit.delete({ orderId: fixture.orderId });
   if (fixture.paymentAttemptId !== undefined)
     await payment.model.paymentAttempt.delete({ id: fixture.paymentAttemptId });
+  if (fixture.paymentSessionId !== undefined)
+    await app.scope('a-pay').model.paymentSession.deleteById(fixture.paymentSessionId);
   if (fixture.skuId !== undefined) await trade.model.stockAudit.delete({ skuId: fixture.skuId });
   if (fixture.reservationId !== undefined)
     await trade.model.stockReservation.delete({ id: fixture.reservationId });
@@ -63,8 +104,7 @@ async function cleanup(fixture: IFixture) {
     await catalog.model.category.delete({ id: fixture.categoryId });
 }
 
-async function createExpiredCheckoutFixture(suffix: string): Promise<IFixture> {
-  const fixture: IFixture = {};
+async function createExpiredCheckoutFixture(fixture: IFixture, suffix: string) {
   const customerName = `schedule-expiry-customer-${suffix}`;
   const customer = await app.bean.user.register({ name: customerName }, true);
   fixture.userId = customer.id as number;
@@ -130,8 +170,9 @@ async function createExpiredCheckoutFixture(suffix: string): Promise<IFixture> {
       addressId: fixture.addressId,
       correlationId: `schedule-expiry-${suffix}`,
     });
-    fixture.orderId = created.orderId as number;
-    fixture.paymentAttemptId = created.paymentAttemptId as number;
+    fixture.orderId = created.orderId;
+    fixture.paymentAttemptId = created.paymentAttemptId;
+    fixture.paymentSessionId = created.paymentSessionId;
     const line = await app.scope('commerce-trade').model.orderLine.get({
       orderId: fixture.orderId,
     });
@@ -142,7 +183,6 @@ async function createExpiredCheckoutFixture(suffix: string): Promise<IFixture> {
     await app.scope('commerce-trade').model.order.updateById(fixture.orderId, {
       reservationExpiresAt: new Date(Date.now() - 1_000),
     });
-    return fixture;
   } finally {
     await app.bean.passport.signout();
   }
@@ -334,20 +374,25 @@ describe('reservationExpiry.test.ts', { concurrency: false }, () => {
 
   it('expires only the current instance due order when the schedule executes', async () => {
     const suffix = randomUUID().slice(0, 12);
-    let defaultFixture: IFixture | undefined;
-    let shareFixture: IFixture | undefined;
+    const defaultFixture: IFixture = {};
+    const shareFixture: IFixture = {};
+    const shareOptions = { instanceName: 'shareTest' as const };
+    const defaultBefore = await app.bean.executor.mockCtx(readOrderNoSequences);
+    const shareBefore = await app.bean.executor.mockCtx(readOrderNoSequences, shareOptions);
     try {
-      await app.bean.executor.mockCtx(async () => {
-        defaultFixture = await createExpiredCheckoutFixture(`default-${suffix}`);
+      const defaultAfter = await app.bean.executor.mockCtx(async () => {
+        await createExpiredCheckoutFixture(defaultFixture, `default-${suffix}`);
+        await assertNextOrderNo(defaultFixture, defaultBefore);
+        return await readOrderNoSequences();
       });
-      await app.bean.executor.mockCtx(
-        async () => {
-          shareFixture = await createExpiredCheckoutFixture(`share-${suffix}`);
-        },
-        { instanceName: 'shareTest' as any },
-      );
+      await app.bean.executor.mockCtx(async () => {
+        assert.deepEqual(await readOrderNoSequences(), shareBefore);
+        await createExpiredCheckoutFixture(shareFixture, `share-${suffix}`);
+        await assertNextOrderNo(shareFixture, shareBefore);
+      }, shareOptions);
 
       await app.bean.executor.mockCtx(async () => {
+        assert.deepEqual(await readOrderNoSequences(), defaultAfter);
         await app.bean._getBean(BeanScheduleOrderExpiry).execute();
         const order = await app
           .scope('commerce-trade')
@@ -372,64 +417,61 @@ describe('reservationExpiry.test.ts', { concurrency: false }, () => {
         );
       });
 
-      await app.bean.executor.mockCtx(
-        async () => {
-          const order = await app
-            .scope('commerce-trade')
-            .model.order.getById(shareFixture!.orderId!);
-          const reservation = await app
-            .scope('commerce-trade')
-            .model.stockReservation.getById(shareFixture!.reservationId!);
-          const paymentAttempt = await app
-            .scope('commerce-payment')
-            .model.paymentAttempt.getById(shareFixture!.paymentAttemptId!);
-          assert.equal(order?.state, 'awaiting_payment');
-          assert.equal(reservation?.state, 'reserved');
-          assert.equal(paymentAttempt?.state, 'created');
-
-          await app.bean._getBean(BeanScheduleOrderExpiry).execute();
-          assert.equal(
-            (await app.scope('commerce-trade').model.order.getById(shareFixture!.orderId!))?.state,
-            'expired',
-          );
-          assert.equal(
-            (
-              await app
-                .scope('commerce-trade')
-                .model.stockReservation.getById(shareFixture!.reservationId!)
-            )?.state,
-            'released',
-          );
-          assert.equal(
-            (
-              await app
-                .scope('commerce-payment')
-                .model.paymentAttempt.getById(shareFixture!.paymentAttemptId!)
-            )?.state,
-            'cancelled',
-          );
-          await app.bean._getBean(BeanScheduleOrderExpiry).execute();
-          const audits = await app.scope('commerce-trade').model.orderAudit.select({
-            where: { orderId: shareFixture!.orderId! },
-            orders: [['id', 'asc']],
-          });
-          assert.deepEqual(
-            audits.map(audit => audit.operation),
-            ['created', 'expired'],
-          );
-        },
-        { instanceName: 'shareTest' as any },
-      );
-    } finally {
-      await app.bean.executor.mockCtx(
-        async () => {
-          if (shareFixture) await cleanup(shareFixture);
-        },
-        { instanceName: 'shareTest' as any },
-      );
       await app.bean.executor.mockCtx(async () => {
-        if (defaultFixture) await cleanup(defaultFixture);
-      });
+        const order = await app.scope('commerce-trade').model.order.getById(shareFixture!.orderId!);
+        const reservation = await app
+          .scope('commerce-trade')
+          .model.stockReservation.getById(shareFixture!.reservationId!);
+        const paymentAttempt = await app
+          .scope('commerce-payment')
+          .model.paymentAttempt.getById(shareFixture!.paymentAttemptId!);
+        assert.equal(order?.state, 'awaiting_payment');
+        assert.equal(reservation?.state, 'reserved');
+        assert.equal(paymentAttempt?.state, 'created');
+
+        await app.bean._getBean(BeanScheduleOrderExpiry).execute();
+        assert.equal(
+          (await app.scope('commerce-trade').model.order.getById(shareFixture!.orderId!))?.state,
+          'expired',
+        );
+        assert.equal(
+          (
+            await app
+              .scope('commerce-trade')
+              .model.stockReservation.getById(shareFixture!.reservationId!)
+          )?.state,
+          'released',
+        );
+        assert.equal(
+          (
+            await app
+              .scope('commerce-payment')
+              .model.paymentAttempt.getById(shareFixture!.paymentAttemptId!)
+          )?.state,
+          'cancelled',
+        );
+        await app.bean._getBean(BeanScheduleOrderExpiry).execute();
+        const audits = await app.scope('commerce-trade').model.orderAudit.select({
+          where: { orderId: shareFixture!.orderId! },
+          orders: [['id', 'asc']],
+        });
+        assert.deepEqual(
+          audits.map(audit => audit.operation),
+          ['created', 'expired'],
+        );
+      }, shareOptions);
+    } finally {
+      try {
+        await app.bean.executor.mockCtx(async () => {
+          await cleanup(shareFixture);
+          await restoreOrderNoSequences(shareBefore);
+        }, shareOptions);
+      } finally {
+        await app.bean.executor.mockCtx(async () => {
+          await cleanup(defaultFixture);
+          await restoreOrderNoSequences(defaultBefore);
+        });
+      }
     }
   });
 });

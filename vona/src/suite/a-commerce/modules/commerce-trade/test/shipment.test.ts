@@ -43,6 +43,7 @@ async function createPaidOrder(suffix: string): Promise<IFixture> {
   await app.bean.passport.signinMock(customerName as any);
   try {
     const order = await app.scope('commerce-trade').model.order.insert({
+      orderNo: '20000101000005',
       userId: customer.id,
       addressId: 1,
       correlationId: `shipment-order-${suffix}`,

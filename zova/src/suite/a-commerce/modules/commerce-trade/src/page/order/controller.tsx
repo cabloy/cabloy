@@ -59,7 +59,7 @@ export class ControllerPageOrder extends BeanControllerPageBase {
           {order && (
             <>
               <h1 class="text-3xl font-semibold">
-                {this.scope.locale.OrderTitle({ id: order.id })}
+                {this.scope.locale.OrderTitle({ orderNo: order.orderNo })}
               </h1>
               <p class="mt-2 text-base-content/70">
                 {getOrderStateText(this.scope.locale, order.state)} · $

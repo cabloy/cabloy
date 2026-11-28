@@ -94,6 +94,7 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
         'eligibleSubtotalCents',
         'id',
         'lines',
+        'orderNo',
         'payableTotalCents',
         'reservationExpiresAt',
         'shipment',
@@ -103,6 +104,9 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
       for (const field of ['iid', 'deleted', 'userId', 'addressId', 'correlationId', 'refund']) {
         assert.equal(viewComponent.properties[field], undefined);
       }
+      assert.equal(viewComponent.properties.orderNo.type, 'string');
+      assert.equal(viewComponent.properties.orderNo.pattern, '^\\d{14}$');
+      assert.ok(viewComponent.required.includes('orderNo'));
       const address = viewComponent.properties.addressSnapshot;
       assert.ok(viewComponent.required.includes('addressSnapshot'));
       const addressSchema = address.$ref
@@ -261,6 +265,7 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
         'createdAt',
         'customer',
         'id',
+        'orderNo',
         'payableTotalCents',
         'reservationExpiresAt',
         'state',
@@ -278,7 +283,9 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
       ]) {
         assert.equal(listComponent.properties[field], undefined);
       }
-      assert.equal(listComponent.properties.id.rest.table.render, 'basic-table:actionView');
+      assert.equal(listComponent.properties.id.rest.table.visible, false);
+      assert.equal(listComponent.properties.orderNo.type, 'string');
+      assert.equal(listComponent.properties.orderNo.rest.table.render, 'basic-table:actionView');
       assert.equal(listComponent.properties.customer.title.toJSON(), 'Customer');
       assert.equal(listComponent.properties.customer.rest.table.visible, true);
       assert.equal(listComponent.properties.customer.rest.table.render, 'basic-username:userName');
@@ -332,6 +339,7 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
   it('action:order:runtimeBoundary', async () => {
     await app.bean.executor.mockCtx(async () => {
       const fixture: IFixture = {};
+      const orderNo = '20000101000004';
       const suffix = randomUUID().slice(0, 12);
       const trade = app.scope('commerce-trade');
       try {
@@ -342,6 +350,7 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
           avatar: `https://example.com/avatar-${suffix}.png`,
         });
         const order = await trade.model.order.insert({
+          orderNo,
           userId: fixture.userId,
           addressId: 1,
           correlationId: `order-presentation-${suffix}`,
@@ -408,6 +417,7 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
           'eligibleSubtotalCents',
           'id',
           'lines',
+          'orderNo',
           'payableTotalCents',
           'reservationExpiresAt',
           'shipment',
@@ -417,6 +427,8 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
         for (const field of ['iid', 'deleted', 'userId', 'addressId', 'correlationId', 'refund']) {
           assert.equal(view[field], undefined);
         }
+        assert.equal(String(view.id), String(fixture.orderId));
+        assert.equal(view.orderNo, orderNo);
         assert.equal(view.addressSnapshot.city, 'San Francisco');
         assert.equal(view.couponSnapshot.couponCode, `ORDER-${suffix}`);
         assert.deepEqual(view.shipment, {
@@ -451,10 +463,12 @@ describe('orderPresentation.test.ts', { concurrency: false }, () => {
           'createdAt',
           'customer',
           'id',
+          'orderNo',
           'payableTotalCents',
           'reservationExpiresAt',
           'state',
         ]);
+        assert.equal(row.orderNo, orderNo);
         assert.deepEqual(row.customer, {
           id: fixture.userId,
           name: `order-presentation-${suffix}`,

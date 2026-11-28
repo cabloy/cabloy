@@ -163,11 +163,19 @@ interface IPreparedOrderLine {
 
 @Service()
 export class ServiceOrder extends BeanBase {
-  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
-  @Core.retryable(serializationRetryOptions)
   async createSnapshot(command: IOrderSnapshotCreateCommand): Promise<IOrderSnapshotCreateResult> {
     this._assertCommand(command);
+    return await this._withOrderNoLock(dateKey =>
+      this._createSnapshotTransaction(command, dateKey),
+    );
+  }
 
+  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
+  @Core.retryable(serializationRetryOptions)
+  private async _createSnapshotTransaction(
+    command: IOrderSnapshotCreateCommand,
+    dateKey: string,
+  ): Promise<IOrderSnapshotCreateResult> {
     const existingOrder = await this.scope.model.order.getForUpdate({
       userId: this.bean.passport.currentUser!.id,
       correlationId: command.correlationId,
@@ -197,7 +205,7 @@ export class ServiceOrder extends BeanBase {
     }, 0);
     const order = await this.scope.model.order.insert({
       userId: this.bean.passport.currentUser!.id,
-      orderNo: await this._nextOrderNo(),
+      orderNo: await this._nextOrderNo(dateKey),
       addressId: address.id,
       correlationId: command.correlationId,
       addressSnapshot: this._toAddressSnapshot(address),
@@ -266,26 +274,45 @@ export class ServiceOrder extends BeanBase {
     return { order, lines };
   }
 
-  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
-  @Core.retryable(checkoutSerializationRetryOptions)
   async checkout(command: DtoCheckoutCreate): Promise<DtoCheckoutResult> {
-    return await this._checkout(command);
+    this._assertCheckoutCommand(command);
+    return await this._withOrderNoLock(dateKey => this._checkoutTransaction(command, dateKey));
   }
 
-  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
-  @Core.retryable(serializationRetryOptions)
   async checkoutForTest(
     command: DtoCheckoutCreate,
     onStage: CheckoutStageCallback,
   ): Promise<DtoCheckoutResult> {
-    return await this._checkout(command, onStage);
+    this._assertCheckoutCommand(command);
+    return await this._withOrderNoLock(dateKey =>
+      this._checkoutTransactionForTest(command, dateKey, onStage),
+    );
+  }
+
+  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
+  @Core.retryable(checkoutSerializationRetryOptions)
+  private async _checkoutTransaction(
+    command: DtoCheckoutCreate,
+    dateKey: string,
+  ): Promise<DtoCheckoutResult> {
+    return await this._checkout(command, dateKey);
+  }
+
+  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
+  @Core.retryable(serializationRetryOptions)
+  private async _checkoutTransactionForTest(
+    command: DtoCheckoutCreate,
+    dateKey: string,
+    onStage: CheckoutStageCallback,
+  ): Promise<DtoCheckoutResult> {
+    return await this._checkout(command, dateKey, onStage);
   }
 
   private async _checkout(
     command: DtoCheckoutCreate,
+    dateKey: string,
     onStage?: CheckoutStageCallback,
   ): Promise<DtoCheckoutResult> {
-    this._assertCheckoutCommand(command);
     const userId = this.bean.passport.currentUser!.id;
     const existingOrder = await this.scope.model.order.getForUpdate({
       userId,
@@ -333,6 +360,7 @@ export class ServiceOrder extends BeanBase {
     const { order } = await this._createOrder({
       userId,
       address,
+      dateKey,
       correlationId: command.correlationId,
       couponGrantId: command.couponGrantId,
       preparedLines,
@@ -1657,6 +1685,7 @@ export class ServiceOrder extends BeanBase {
   private async _createOrder({
     userId,
     address,
+    dateKey,
     correlationId,
     couponGrantId,
     preparedLines,
@@ -1675,6 +1704,7 @@ export class ServiceOrder extends BeanBase {
       addressLine1: string;
       addressLine2?: string;
     };
+    dateKey: string;
     correlationId: string;
     couponGrantId?: TableIdentity;
     preparedLines: IPreparedOrderLine[];
@@ -1690,7 +1720,7 @@ export class ServiceOrder extends BeanBase {
     }, 0);
     const order = await this.scope.model.order.insert({
       userId,
-      orderNo: await this._nextOrderNo(),
+      orderNo: await this._nextOrderNo(dateKey),
       addressId: address.id,
       correlationId,
       addressSnapshot: this._toAddressSnapshot(address),
@@ -1807,19 +1837,26 @@ export class ServiceOrder extends BeanBase {
     };
   }
 
-  private async _nextOrderNo(): Promise<string> {
+  private async _withOrderNoLock<T>(work: (dateKey: string) => Promise<T>): Promise<T> {
+    // Joining an outer transaction would release the lock before the counter row commits.
+    if (this.bean.database.current.transaction.inTransaction) {
+      throw new Error('Order creation must own its transaction');
+    }
     const dateKey = orderNoDateKey();
-    const sequence = await this.scope.redlock.lock(`commerceTrade.orderNo.${dateKey}`, async () => {
-      const existing = await this.scope.model.orderNoSequence.get({ dateKey });
-      if (existing) {
-        const nextSequence = existing.nextSequence + 1;
-        if (nextSequence > 999999) this.app.throw(409, 'order number sequence exhausted');
-        await this.scope.model.orderNoSequence.updateById(existing.id, { nextSequence });
-        return nextSequence;
-      }
-      await this.scope.model.orderNoSequence.insert({ dateKey, nextSequence: 1 });
-      return 1;
-    });
+    const result = await this.scope.redlock.lock(`orderNo.${dateKey}`, () => work(dateKey));
+    this.$logger.debug('commerce.order.creation.transaction_completed');
+    return result;
+  }
+
+  private async _nextOrderNo(dateKey: string): Promise<string> {
+    const existing = await this.scope.model.orderNoSequence.getForUpdate({ dateKey });
+    const sequence = (existing?.nextSequence ?? 0) + 1;
+    if (sequence > 999999) this.app.throw(409, 'order number sequence exhausted');
+    if (existing) {
+      await this.scope.model.orderNoSequence.updateById(existing.id, { nextSequence: sequence });
+    } else {
+      await this.scope.model.orderNoSequence.insert({ dateKey, nextSequence: sequence });
+    }
     return `${dateKey}${String(sequence).padStart(6, '0')}`;
   }
 

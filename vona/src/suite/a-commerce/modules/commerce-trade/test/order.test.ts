@@ -16,6 +16,7 @@ describe('order.test.ts', { concurrency: false }, () => {
       const suffix = randomUUID().slice(0, 12);
       const userIds: TableIdentity[] = [];
       const orderIds: TableIdentity[] = [];
+      const orderNumbers = ['20000101000001', '20000101000002', '20000101000003'];
       try {
         for (const name of [`query-owner-${suffix}`, `query-foreign-${suffix}`]) {
           const user = await app.bean.user.register({ name }, true);
@@ -28,6 +29,7 @@ describe('order.test.ts', { concurrency: false }, () => {
           [userIds[1], 'paid'],
         ] as const) {
           const order = await trade.model.order.insert({
+            orderNo: orderNumbers[orderIds.length],
             userId,
             addressId: 1,
             correlationId: `query-${suffix}-${orderIds.length}`,
@@ -72,10 +74,19 @@ describe('order.test.ts', { concurrency: false }, () => {
             'createdAt',
             'currency',
             'id',
+            'orderNo',
             'payableTotalCents',
             'state',
           ]);
+          assert.equal(result.list[0].orderNo, orderNumbers[0]);
         }
+        const detail = await app.bean.executor.performAction(
+          'get',
+          '/commerce/trade/order/viewMine/:id',
+          { params: { id: orderIds[0] }, innerAccess: false },
+        );
+        assert.equal(String(detail.id), String(orderIds[0]));
+        assert.equal(detail.orderNo, orderNumbers[0]);
         assert.deepEqual(query, original);
         // Reversing the visible predicate cannot turn the foreign customer's row into ours.
         const notPaid = await trade.service.order.mine({
@@ -125,8 +136,11 @@ describe('order.test.ts', { concurrency: false }, () => {
       }) as any;
       assert.deepEqual(
         Object.keys(summaryComponent.properties).sort(),
-        ['id', 'state', 'currency', 'payableTotalCents', 'createdAt'].sort(),
+        ['id', 'orderNo', 'state', 'currency', 'payableTotalCents', 'createdAt'].sort(),
       );
+      assert.equal(summaryComponent.properties.orderNo.type, 'string');
+      assert.equal(summaryComponent.properties.orderNo.pattern, '^\\d{14}$');
+      assert.ok(summaryComponent.required.includes('orderNo'));
 
       const shipmentJson = await app.bean.openapi.generateJsonOfClass(DtoShipmentView);
       const shipmentComponent = Object.values(shipmentJson.components!.schemas as any).find(

@@ -19,7 +19,7 @@ export default {
   NextPage: 'Next',
   OrdersPageSummary: 'Page {pageNo} of {pageCount}',
   OrdersLoadFailed: 'Unable to load your orders.',
-  OrderTitle: 'Order #{id}',
+  OrderTitle: 'Order #{orderNo}',
   OrderStateAwaitingPayment: 'Awaiting payment',
   OrderStatePaid: 'Paid',
   OrderStateRefundRequested: 'Refund requested',
