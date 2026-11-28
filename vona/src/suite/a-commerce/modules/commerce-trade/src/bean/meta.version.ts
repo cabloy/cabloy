@@ -88,6 +88,7 @@ export class MetaVersion extends BeanBase implements IMetaVersionUpdate {
     await this.bean.model.createTable(entityOrder.$table, table => {
       table.comment(entityOrder.$comment.$table);
       table.basicFields();
+      table.string(entityOrder.orderNo, 14).comment(entityOrder.$comment.orderNo);
       table.userId(entityOrder.userId).comment(entityOrder.$comment.userId);
       table.tableIdentity(entityOrder.addressId).comment(entityOrder.$comment.addressId);
       table.string(entityOrder.correlationId, 80).comment(entityOrder.$comment.correlationId);
@@ -106,6 +107,18 @@ export class MetaVersion extends BeanBase implements IMetaVersionUpdate {
       table
         .dateTime(entityOrder.reservationExpiresAt)
         .comment(entityOrder.$comment.reservationExpiresAt);
+    });
+
+    const entityOrderNoSequence = this.scope.entity.orderNoSequence;
+    await this.bean.model.createTable(entityOrderNoSequence.$table, table => {
+      table.comment(entityOrderNoSequence.$comment.$table);
+      table.basicFields();
+      table
+        .string(entityOrderNoSequence.dateKey, 8)
+        .comment(entityOrderNoSequence.$comment.dateKey);
+      table
+        .integer(entityOrderNoSequence.nextSequence)
+        .comment(entityOrderNoSequence.$comment.nextSequence);
     });
 
     const entityOrderLine = this.scope.entity.orderLine;

@@ -49,6 +49,7 @@
   "vonaModule": {
     "dependencies": {
       "a-pay": "5.0.0",
+      "a-redlock": "5.0.0",
       "a-vona": "5.0.0",
       "commerce-member": "5.0.0",
       "commerce-payment": "5.0.0",

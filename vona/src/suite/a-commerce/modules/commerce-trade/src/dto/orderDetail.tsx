@@ -40,6 +40,9 @@ export class DtoOrderDetail {
   @Api.field(v.tableIdentity())
   id: TableIdentity;
 
+  @Api.field(v.required(), v.openapi({ title: $locale('OrderNo') }), z.string().regex(/^\\d{14}$/))
+  orderNo: string;
+
   @Api.field(
     z.enum([
       'awaiting_payment',

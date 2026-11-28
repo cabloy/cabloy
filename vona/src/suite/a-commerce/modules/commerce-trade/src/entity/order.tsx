@@ -39,6 +39,7 @@ export interface IEntityOptionsOrder extends IDecoratorEntityOptions {}
   openapi: { title: $locale('Order') },
   fields: {
     id: $makeMetadata(ZovaRender.order(1, 'core')),
+    orderNo: $makeMetadata(ZovaRender.order(2), ZovaRender.readonly(true)),
     iid: $makeMetadata(ZovaRender.visible(false)),
     userId: $makeMetadata(ZovaRender.visible(false)),
     deleted: $makeMetadata(ZovaRender.visible(false)),
@@ -57,6 +58,9 @@ export interface IEntityOptionsOrder extends IDecoratorEntityOptions {}
 export class EntityOrder extends EntityBase {
   @Api.field(v.tableIdentity())
   userId: TableIdentity;
+
+  @Api.field(v.required(), v.openapi({ title: $locale('OrderNo') }), z.string().regex(/^\\d{14}$/))
+  orderNo: string;
 
   @Api.field(v.tableIdentity())
   addressId: TableIdentity;

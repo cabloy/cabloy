@@ -78,6 +78,13 @@ const checkoutSerializationRetryOptions = {
   retries: 3,
 };
 
+function orderNoDateKey(now = new Date()): string {
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(now.getUTCDate()).padStart(2, '0');
+  return `${year}${month}${day}`;
+}
+
 export interface IOrderSnapshotLineCommand {
   skuId: TableIdentity;
   quantity: number;
@@ -190,6 +197,7 @@ export class ServiceOrder extends BeanBase {
     }, 0);
     const order = await this.scope.model.order.insert({
       userId: this.bean.passport.currentUser!.id,
+      orderNo: await this._nextOrderNo(),
       addressId: address.id,
       correlationId: command.correlationId,
       addressSnapshot: this._toAddressSnapshot(address),
@@ -1164,7 +1172,7 @@ export class ServiceOrder extends BeanBase {
   async select(params?: IQueryParams<ModelOrder>): Promise<DtoOrderSelectRes> {
     return (await this.scope.model.order.selectAndCount({
       ...params,
-      columns: ['id', 'state', 'payableTotalCents', 'reservationExpiresAt', 'createdAt'],
+      columns: ['id', 'orderNo', 'state', 'payableTotalCents', 'reservationExpiresAt', 'createdAt'],
       include: { customer: true },
     })) as DtoOrderSelectRes;
   }
@@ -1173,6 +1181,7 @@ export class ServiceOrder extends BeanBase {
     const order = await this.scope.model.order.getById(id, {
       columns: [
         'id',
+        'orderNo',
         'state',
         'currency',
         'eligibleSubtotalCents',
@@ -1222,6 +1231,7 @@ export class ServiceOrder extends BeanBase {
     const shipment = await this.scope.model.shipment.get({ orderId: order.id });
     return {
       id: order.id,
+      orderNo: order.orderNo,
       state: order.state,
       currency: order.currency,
       eligibleSubtotalCents: order.eligibleSubtotalCents,
@@ -1680,6 +1690,7 @@ export class ServiceOrder extends BeanBase {
     }, 0);
     const order = await this.scope.model.order.insert({
       userId,
+      orderNo: await this._nextOrderNo(),
       addressId: address.id,
       correlationId,
       addressSnapshot: this._toAddressSnapshot(address),
@@ -1794,6 +1805,22 @@ export class ServiceOrder extends BeanBase {
       trackingNumber: shipment.trackingNumber,
       shippedAt: shipment.shippedAt,
     };
+  }
+
+  private async _nextOrderNo(): Promise<string> {
+    const dateKey = orderNoDateKey();
+    const sequence = await this.scope.redlock.lock(`commerceTrade.orderNo.${dateKey}`, async () => {
+      const existing = await this.scope.model.orderNoSequence.get({ dateKey });
+      if (existing) {
+        const nextSequence = existing.nextSequence + 1;
+        if (nextSequence > 999999) this.app.throw(409, 'order number sequence exhausted');
+        await this.scope.model.orderNoSequence.updateById(existing.id, { nextSequence });
+        return nextSequence;
+      }
+      await this.scope.model.orderNoSequence.insert({ dateKey, nextSequence: 1 });
+      return 1;
+    });
+    return `${dateKey}${String(sequence).padStart(6, '0')}`;
   }
 
   private async _viewSnapshot(order: EntityOrder): Promise<IOrderSnapshotCreateResult> {

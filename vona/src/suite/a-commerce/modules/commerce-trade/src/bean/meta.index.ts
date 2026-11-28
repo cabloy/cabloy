@@ -10,10 +10,12 @@ import { $tableColumns } from 'vona-module-a-ormutils';
     ...$tableColumns('commerceTradeCartItem', ['cartId', 'skuId']),
     ...$tableColumns('commerceTradeOrder', [
       'userId',
+      'orderNo',
       'correlationId',
       'state',
       'reservationExpiresAt',
     ]),
+    ...$tableColumns('commerceTradeOrderNoSequence', ['dateKey']),
     ...$tableColumns('commerceTradeOrderLine', ['orderId', 'skuId']),
     ...$tableColumns('commerceTradeShipment', ['orderId', 'correlationId']),
     ...$tableColumns('commerceTradeOrderAudit', ['orderId', 'correlationId']),
