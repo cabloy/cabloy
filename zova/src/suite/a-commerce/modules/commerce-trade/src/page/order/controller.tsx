@@ -105,8 +105,18 @@ export class ControllerPageOrder extends BeanControllerPageBase {
                     <h2 class="card-title">{this.scope.locale.Payment()}</h2>
                     <p>{order.currency}</p>
                     <p>
+                      {this.scope.locale.EligibleSubtotalAmount({
+                        amount: `$${(order.eligibleSubtotalCents / 100).toFixed(2)}`,
+                      })}
+                    </p>
+                    <p>
                       {this.scope.locale.DiscountAmount({
                         amount: `$${(order.discountCents / 100).toFixed(2)}`,
+                      })}
+                    </p>
+                    <p class="font-semibold">
+                      {this.scope.locale.PayableTotalAmount({
+                        amount: `$${(order.payableTotalCents / 100).toFixed(2)}`,
                       })}
                     </p>
                   </div>
