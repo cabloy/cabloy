@@ -11,7 +11,7 @@ const identity = {
   aiModel: 'default',
   modelId: 'mock',
 };
-const limits = { timeoutMs: 60000, maxInputCharacters: 32000, maxOutputTokens: 4096 };
+const limits = { stepTimeoutMs: 60000, maxInputCharacters: 32000, maxOutputTokens: 4096 };
 const userId = -818101;
 const ssrSiteId = 'web';
 
@@ -473,7 +473,7 @@ describe('cabloy-ai private chat domain', { concurrency: false }, () => {
           assert.equal(options.prompt, input.text);
           assert.match(String(options.instructions), /Do not answer/);
           assert.equal(options.maxRetries, 0);
-          assert.equal(options.timeout, 10_000);
+          assert.deepEqual(options.timeout, { stepMs: 20_000 });
           assert.equal(options.maxOutputTokens, 256);
           const title = 'AI test response: Design an order system';
           assert.equal(
@@ -522,7 +522,7 @@ describe('cabloy-ai private chat domain', { concurrency: false }, () => {
     const inContext = <T>(fn: () => Promise<T>) =>
       app.bean.executor.mockCtx(fn, { instanceName: 'isolateTest' as never });
     const sceneName = 'cabloy-ai:generateTitle';
-    let conversationId: TableIdentity | undefined;
+    const conversationIds: TableIdentity[] = [];
     let sceneId: TableIdentity | undefined;
     try {
       await inContext(async () => {
@@ -530,13 +530,8 @@ describe('cabloy-ai private chat domain', { concurrency: false }, () => {
         const bound = await app.bean.ai.create();
         assert.equal(await scope().model.aiScene.get({ name: sceneName }), undefined);
         await assert.rejects(() => configuration.saveScene(sceneName, { aiModel: 'default' }));
+        await assert.rejects(() => configuration.saveScene(sceneName, { limits: { maxSteps: 1 } }));
         await assert.rejects(() => app.bean.ai.create(sceneName), /AI_SCENE_MODEL_REQUIRED/);
-        sceneId = (
-          await configuration.saveScene(sceneName, {
-            generation: { maxOutputTokens: bound.limits.maxOutputTokens + 1, temperature: 0 },
-            request: { timeout: bound.limits.timeoutMs + 1 },
-          })
-        ).id;
 
         const generateText = bound.generateText.bind(bound);
         const calls: unknown[] = [];
@@ -549,34 +544,54 @@ describe('cabloy-ai private chat domain', { concurrency: false }, () => {
           }),
         );
         try {
-          conversationId = (await conversation.create(userId, { ssrSiteId })).id;
-          const input = command(conversationId, randomUUID(), 'Configure naming');
-          const { run } = await service.prepare(userId, input, identity, limits);
-          await service.finalize(userId, ssrSiteId, run.id, conversationId, {
-            status: 'completed',
-            text: 'Saved answer',
-          });
-          await conversation.generateTitle(
-            userId,
-            ssrSiteId,
-            conversationId,
-            run.id,
-            input.text,
-            bound,
-          );
-          assert.equal(generate.mock.callCount(), 1);
-          assert.deepEqual(calls, [
+          const titleLimits = [
+            { maxOutputTokens: 128, stepTimeoutMs: 30_000 },
             {
+              maxOutputTokens: bound.limits.maxOutputTokens + 1,
+              stepTimeoutMs: bound.limits.stepTimeoutMs + 1,
+            },
+          ];
+          for (const titleLimit of titleLimits) {
+            sceneId = (
+              await configuration.saveScene(sceneName, {
+                generation: { temperature: 0 },
+                limits: titleLimit,
+              })
+            ).id;
+            const conversationId = (await conversation.create(userId, { ssrSiteId })).id;
+            conversationIds.push(conversationId);
+            const input = command(conversationId, randomUUID(), 'Configure naming');
+            const { run } = await service.prepare(userId, input, identity, limits);
+            await service.finalize(userId, ssrSiteId, run.id, conversationId, {
+              status: 'completed',
+              text: 'Saved answer',
+            });
+            await conversation.generateTitle(
+              userId,
+              ssrSiteId,
+              conversationId,
+              run.id,
+              input.text,
+              bound,
+            );
+            assert.equal(
+              (await conversation.requireOwned(userId, ssrSiteId, conversationId)).title,
+              `AI test response: ${input.text}`,
+            );
+          }
+          assert.equal(generate.mock.callCount(), 2);
+          assert.deepEqual(
+            calls,
+            [
+              { maxOutputTokens: 128, stepMs: 30_000 },
+              { maxOutputTokens: bound.limits.maxOutputTokens, stepMs: bound.limits.stepTimeoutMs },
+            ].map(({ maxOutputTokens, stepMs }) => ({
               modelId: bound.identity.modelId,
-              maxOutputTokens: bound.limits.maxOutputTokens,
+              maxOutputTokens,
               temperature: 0,
               maxRetries: 0,
-              timeout: bound.limits.timeoutMs,
-            },
-          ]);
-          assert.equal(
-            (await conversation.requireOwned(userId, ssrSiteId, conversationId)).title,
-            `AI test response: ${input.text}`,
+              timeout: { stepMs },
+            })),
           );
         } finally {
           generate.mock.restore();
@@ -584,7 +599,9 @@ describe('cabloy-ai private chat domain', { concurrency: false }, () => {
       });
     } finally {
       try {
-        await cleanup(conversationId, inContext);
+        for (const conversationId of conversationIds.toReversed()) {
+          await cleanup(conversationId, inContext);
+        }
       } finally {
         if (sceneId != null) await inContext(() => scope().model.aiScene.delete({ id: sceneId }));
       }

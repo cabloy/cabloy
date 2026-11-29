@@ -1,5 +1,6 @@
 import type {
   FinishReason,
+  Instructions,
   LanguageModel,
   LanguageModelUsage,
   ModelMessage,
@@ -57,7 +58,7 @@ type TypeAiAgentStep = Pick<
 >;
 type TypeAiAgentStepInput = Pick<
   Parameters<PrepareStepFunction<ToolSet>>[0],
-  'stepNumber' | 'steps' | 'messages' | 'instructions'
+  'stepNumber' | 'steps' | 'messages' | 'instructions' | 'initialInstructions'
 >;
 export type TypeAiAgentTextEvent =
   | { type: 'text-start' | 'text-end'; id: string }
@@ -119,8 +120,27 @@ export interface IAiAgentFailure {
 
 export type TypeAiAgentResult =
   | { status: 'finished'; summary: IAiAgentSummary; usage: LanguageModelUsage }
-  | { status: 'aborted'; usage?: LanguageModelUsage }
+  | { status: 'aborted'; timedOut?: boolean; usage?: LanguageModelUsage }
   | { status: 'failed'; failure: IAiAgentFailure; usage?: LanguageModelUsage };
+
+export const maxAiTimerMs = 2_147_483_647;
+
+function instructionCharacters(instructions: Instructions | undefined): number {
+  return instructions === undefined ? 0 : JSON.stringify(instructions).length;
+}
+
+function isTimeout(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'TimeoutError';
+}
+
+function checkTimeout(ms: number) {
+  if (!Number.isFinite(ms) || ms < 1 || ms > maxAiTimerMs) throw new Error('AI_TIMEOUT_INVALID');
+}
+
+function capOutputTokens(tokens: number, ceiling: number) {
+  if (!Number.isSafeInteger(tokens) || tokens <= 0) throw new Error('AI_OUTPUT_LIMIT_INVALID');
+  return Math.min(tokens, ceiling);
+}
 
 function agentFailure(phase: IAiAgentFailure['phase'], error: unknown): IAiAgentFailure {
   if (APICallError.isInstance(error)) {
@@ -179,10 +199,18 @@ export class AiInvocation {
     );
   }
 
+  inputMessageBudget(prepareInstructions?: (instructions?: Instructions) => Instructions): number {
+    const instructions = this.#defaults.instructions;
+    return (
+      this.limits.maxInputCharacters -
+      instructionCharacters(prepareInstructions ? prepareInstructions(instructions) : instructions)
+    );
+  }
+
   async streamAgent(options: TypeAiAgentOptions): Promise<TypeAiAgentResult> {
     const { maxSteps, stopWhen, prepareStep, onText, onBoundary, abortSignal } = options;
     if (!Number.isSafeInteger(maxSteps) || maxSteps < 1) throw new Error('AI_STEP_LIMIT_INVALID');
-    if (abortSignal?.aborted) return { status: 'aborted' };
+    if (abortSignal?.aborted) return { status: 'aborted', timedOut: isTimeout(abortSignal.reason) };
 
     // Provider parsing is lazy; keep consuming and completing the stream in this scope.
     return await runWithZodQueryCoercion(false, async () => {
@@ -192,6 +220,7 @@ export class AiInvocation {
       let stepNumber = -1;
       let finished = false;
       let aborted = false;
+      let timedOut = false;
       let failure: IAiAgentFailure | undefined;
       const stepLimit = isStepCount(maxSteps);
       try {
@@ -203,38 +232,19 @@ export class AiInvocation {
           tools: options.tools,
           toolChoice: options.toolChoice,
           abortSignal,
-          timeout: options.timeout ?? this.#defaults.timeout,
+          timeout: options.timeout,
           maxRetries: options.maxRetries ?? this.#defaults.maxRetries,
-          maxOutputTokens: options.maxOutputTokens ?? this.#defaults.maxOutputTokens,
+          maxOutputTokens: options.maxOutputTokens,
           headers: options.headers,
           providerOptions: options.providerOptions,
           stopWhen: state => stepLimit(state) || stopWhen?.(state) || false,
-          prepareStep:
-            prepareStep &&
-            (async ({ stepNumber, steps, messages, instructions }) => {
-              const step = await prepareStep({ stepNumber, steps, messages, instructions });
-              if (!step) return;
-              const maxOutputTokens = step.maxOutputTokens;
-              if (
-                maxOutputTokens !== undefined &&
-                (!Number.isInteger(maxOutputTokens) || maxOutputTokens <= 0)
-              ) {
-                throw new Error('AI_OUTPUT_LIMIT_INVALID');
-              }
-              return {
-                activeTools: step.activeTools,
-                instructions: step.instructions,
-                maxOutputTokens:
-                  maxOutputTokens === undefined
-                    ? undefined
-                    : Math.min(
-                        maxOutputTokens,
-                        options.maxOutputTokens ?? this.limits.maxOutputTokens,
-                        this.limits.maxOutputTokens,
-                      ),
-              };
-            }),
+          prepareStep,
+          onAbort: ({ reason }) => {
+            aborted = true;
+            timedOut = isTimeout(reason);
+          },
           onError: ({ error }) => {
+            timedOut ||= isTimeout(error);
             failure ??= agentFailure('sdk', error);
           },
           onEnd: event => {
@@ -280,6 +290,7 @@ export class AiInvocation {
               aborted = true;
               break;
             case 'error':
+              timedOut ||= isTimeout(part.error);
               failure ??= agentFailure('sdk', part.error);
               break;
             case 'tool-error':
@@ -295,9 +306,12 @@ export class AiInvocation {
           }
         }
       } catch (error) {
+        timedOut ||= isTimeout(error);
         failure ??= agentFailure('pump', error);
       }
-      if (aborted || abortSignal?.aborted) return { status: 'aborted', usage };
+      if (aborted || timedOut || abortSignal?.aborted) {
+        return { status: 'aborted', timedOut: timedOut || isTimeout(abortSignal?.reason), usage };
+      }
       if (failure || !finished || !summary || !usage) {
         return {
           status: 'failed',
@@ -317,25 +331,44 @@ export class AiInvocation {
     } as unknown as Parameters<typeof generateText>[0];
     value.providerOptions = deepExtend({}, this.#defaults.providerOptions, value.providerOptions);
     value.headers = { ...this.#defaults.headers, ...value.headers };
-    const maxOutputTokens = value.maxOutputTokens ?? this.limits.maxOutputTokens;
-    if (!Number.isInteger(maxOutputTokens) || maxOutputTokens <= 0)
-      throw new Error('AI_OUTPUT_LIMIT_INVALID');
-    value.maxOutputTokens = Math.min(maxOutputTokens, this.limits.maxOutputTokens);
-    if (typeof value.timeout === 'object') {
-      value.timeout = {
-        ...value.timeout,
-        totalMs: Math.min(value.timeout.totalMs ?? this.limits.timeoutMs, this.limits.timeoutMs),
-      };
-    } else {
-      value.timeout = Math.min(value.timeout ?? this.limits.timeoutMs, this.limits.timeoutMs);
+    const { maxOutputTokens, maxInputCharacters, stepTimeoutMs } = this.limits;
+    const outputCeiling = capOutputTokens(
+      value.maxOutputTokens ?? maxOutputTokens,
+      maxOutputTokens,
+    );
+    value.maxOutputTokens = outputCeiling;
+    const timeout = typeof value.timeout === 'number' ? { totalMs: value.timeout } : value.timeout;
+    checkTimeout(stepTimeoutMs);
+    if (timeout) {
+      for (const ms of [
+        timeout.totalMs,
+        timeout.stepMs,
+        timeout.firstChunkMs,
+        timeout.chunkMs,
+        timeout.toolMs,
+        ...Object.values(timeout.tools ?? {}),
+      ]) {
+        if (ms !== undefined) checkTimeout(ms);
+      }
     }
-    const totalMs = typeof value.timeout === 'number' ? value.timeout : value.timeout.totalMs!;
-    if (!Number.isFinite(totalMs) || totalMs <= 0) throw new Error('AI_TIMEOUT_INVALID');
-    const input =
-      typeof value.prompt === 'string'
-        ? value.prompt
-        : JSON.stringify(value.messages ?? value.prompt ?? []);
-    if (input.length > this.limits.maxInputCharacters) throw new Error('AI_INPUT_LIMIT_EXCEEDED');
+    value.timeout = {
+      ...timeout,
+      stepMs: Math.min(timeout?.stepMs ?? stepTimeoutMs, stepTimeoutMs),
+    };
+    const prepareStep = value.prepareStep;
+    value.prepareStep = async input => {
+      const step = await prepareStep?.(input);
+      const messages = step?.messages ?? input.messages;
+      const instructions = step?.instructions ?? step?.system ?? input.instructions;
+      if (
+        JSON.stringify(messages).length + instructionCharacters(instructions) >
+        maxInputCharacters
+      ) {
+        throw new Error('AI_INPUT_LIMIT_EXCEEDED');
+      }
+      if (step?.maxOutputTokens === undefined) return step;
+      return { ...step, maxOutputTokens: capOutputTokens(step.maxOutputTokens, outputCeiling) };
+    };
     return value;
   }
 }

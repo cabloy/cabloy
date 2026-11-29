@@ -7,6 +7,7 @@ import { MockLanguageModelV4 } from 'ai/test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { deepExtend, runWithZodQueryCoercion } from 'vona';
 import { app } from 'vona-mock';
 import { z } from 'zod';
@@ -381,7 +382,7 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
             modelId: 'fixture-model',
           },
           { maxRetries: 0 },
-          { maxInputCharacters: 1024, maxOutputTokens: 64, timeoutMs: 1000 },
+          { maxInputCharacters: 1024, maxOutputTokens: 64, stepTimeoutMs: 1000 },
         );
         const result = bound.streamText({ prompt: 'fixture' });
         assert.equal('then' in result, false);
@@ -505,30 +506,34 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     });
   });
 
-  it('runs a bounded agent loop and reports execution facts without raw tool data', async () => {
+  it('resets step limits across a bounded agent loop and reports aggregate usage', async () => {
     const usage = {
       inputTokens: { total: 3, noCache: 3, cacheRead: 0, cacheWrite: 0 },
-      outputTokens: { total: 4, text: 4, reasoning: 0 },
+      outputTokens: { total: 40, text: 40, reasoning: 0 },
     };
+    const stepTimeoutMs = 550;
     const model = new MockLanguageModelV4({
-      doStream: async () => ({
-        stream: simulateReadableStream({
-          chunks: [
-            { type: 'stream-start' as const, warnings: [] },
-            {
-              type: 'tool-call' as const,
-              toolCallId: `lookup-${model.doStreamCalls.length}`,
-              toolName: 'lookup',
-              input: '{}',
-            },
-            {
-              type: 'finish' as const,
-              finishReason: { unified: 'tool-calls' as const, raw: 'tool-calls' },
-              usage,
-            },
-          ],
-        }),
-      }),
+      doStream: async ({ abortSignal }) => {
+        await delay(310, undefined, { signal: abortSignal });
+        return {
+          stream: simulateReadableStream({
+            chunks: [
+              { type: 'stream-start' as const, warnings: [] },
+              {
+                type: 'tool-call' as const,
+                toolCallId: `lookup-${model.doStreamCalls.length}`,
+                toolName: 'lookup',
+                input: '{}',
+              },
+              {
+                type: 'finish' as const,
+                finishReason: { unified: 'tool-calls' as const, raw: 'tool-calls' },
+                usage,
+              },
+            ],
+          }),
+        };
+      },
     });
     const bound = new AiInvocation(
       model,
@@ -539,7 +544,7 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
         modelId: 'fixture',
       },
       { maxRetries: 0 },
-      { maxInputCharacters: 1024, maxOutputTokens: 64, timeoutMs: 1000 },
+      { maxInputCharacters: 1024, maxOutputTokens: 64, stepTimeoutMs },
     );
     const tools = {
       lookup: tool({
@@ -547,15 +552,22 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
         execute: async () => ({ privateValue: 'fixture' }),
       }),
     };
+    const prompt = 'lookup'.padEnd(560, 'x');
+    const started = performance.now();
     const result = await bound.streamAgent({
-      prompt: 'lookup',
+      prompt,
       tools,
       maxSteps: 2,
       stopWhen: () => false,
     });
-    assert.equal(model.doStreamCalls.length, 2);
+    assert.ok(performance.now() - started > stepTimeoutMs);
+    assert.deepEqual(
+      model.doStreamCalls.map(call => call.maxOutputTokens),
+      [64, 64],
+    );
     assert.equal(result.status, 'finished');
-    assert.equal(result.usage?.inputTokens, 6);
+    assert.equal(result.usage.inputTokens, 6);
+    assert.equal(result.usage.outputTokens, 80);
     assert.deepEqual(result.summary, {
       finishReason: 'tool-calls',
       text: '',
@@ -576,6 +588,70 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     assert.equal(model.doStreamCalls.length, 3);
     assert.equal(stopped.status, 'finished');
     assert.equal(stopped.summary.steps, 1);
+  });
+
+  it('checks effective messages and instructions and clamps caller step settings', async () => {
+    const usage = {
+      inputTokens: { total: 3, noCache: 3, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: 4, text: 4, reasoning: 0 },
+    };
+    const model = new MockLanguageModelV4({
+      doGenerate: {
+        content: [{ type: 'text', text: 'OK' }],
+        finishReason: { unified: 'stop', raw: 'stop' },
+        usage,
+        warnings: [],
+      },
+    });
+    const bound = new AiInvocation(
+      model,
+      {
+        aiScene: 'cabloy-ai:default',
+        aiProvider: 'fixture',
+        aiModel: 'fixture',
+        modelId: 'fixture',
+      },
+      { instructions: 'Scene instructions' },
+      { maxInputCharacters: 128, maxOutputTokens: 64, stepTimeoutMs: 1000 },
+    );
+    const prompt = 'x'.repeat(120);
+    await assert.rejects(() => bound.generateText({ prompt }), /AI_INPUT_LIMIT_EXCEEDED/);
+    const rejected = await bound.streamAgent({
+      prompt: 'short',
+      maxSteps: 1,
+      prepareStep: () => ({ instructions: prompt }),
+    });
+    assert.equal(rejected.status, 'failed');
+    assert.equal(rejected.failure.family, 'input_limit');
+    assert.equal(model.doGenerateCalls.length + model.doStreamCalls.length, 0);
+
+    const timeouts: unknown[] = [];
+    const messages = [{ role: 'user' as const, content: 'replacement' }];
+    await bound.generateText({
+      prompt,
+      timeout: 2000,
+      maxOutputTokens: 32,
+      prepareStep: () => ({ messages, maxOutputTokens: 128 }),
+      onStart: ({ timeout }) => {
+        timeouts.push(timeout);
+      },
+    });
+    await bound.generateText({
+      messages,
+      timeout: { totalMs: 2500, stepMs: 750, chunkMs: 600, tools: { lookupMs: 500 } },
+      prepareStep: () => ({ maxOutputTokens: 16 }),
+      onStart: ({ timeout }) => {
+        timeouts.push(timeout);
+      },
+    });
+    assert.deepEqual(
+      model.doGenerateCalls.map(call => call.maxOutputTokens),
+      [32, 16],
+    );
+    assert.deepEqual(timeouts, [
+      { totalMs: 2000, stepMs: 1000 },
+      { totalMs: 2500, stepMs: 750, chunkMs: 600, tools: { lookupMs: 500 } },
+    ]);
   });
 
   it('emits agent text events and distinguishes cancellation from a provider failure', async () => {
@@ -689,7 +765,7 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
             await configuration.saveScene('cabloy-ai:default', {
               aiModel: name,
               generation: { stopSequences: ['replacement'] },
-              limits: { maxOutputTokens: 100, maxSteps: 6 },
+              limits: { maxOutputTokens: 100, maxSteps: 6, confirmationWindowMs: 60_000 },
             })
           ).id;
           const bound = await app.bean.ai.create();
@@ -712,7 +788,35 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
           assert.equal(calls[0].maxOutputTokens, 100);
           assert.deepEqual(calls[0].stopSequences, ['replacement']);
           assert.equal(original.identity.aiModel, 'default');
-          assert.equal(original.limits.maxInputCharacters, 128_000);
+          assert.deepEqual(original.limits, {
+            maxInputCharacters: 256_000,
+            maxOutputTokens: 2048,
+            maxSteps: 10,
+            stepTimeoutMs: 120_000,
+            confirmationWindowMs: 20 * 60_000,
+          });
+          await assert.rejects(
+            () =>
+              configuration.saveScene('cabloy-ai:default', { limits: { confirmationWindowMs: 0 } }),
+            z.ZodError,
+          );
+          await assert.rejects(
+            () =>
+              configuration.saveScene('cabloy-ai:default', {
+                limits: { timeoutMs: 1000 },
+              } as never),
+            z.ZodError,
+          );
+          const legacyRequest = { request: { timeout: 1000 } } as never;
+          await assert.rejects(() => configuration.saveModel(name, legacyRequest), z.ZodError);
+          await assert.rejects(
+            () => configuration.saveScene('cabloy-ai:default', legacyRequest),
+            z.ZodError,
+          );
+          await assert.rejects(
+            () => app.bean.ai.create('cabloy-ai:default', legacyRequest),
+            z.ZodError,
+          );
           assert.equal(bound.limits.maxInputCharacters, original.limits.maxInputCharacters);
           assert.equal(bound.identity.aiModel, name);
           assert.equal(
@@ -723,7 +827,10 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
           assert.equal(bound.limits.maxOutputTokens, 100);
           assert.equal(bound.limits.maxSteps, 6);
           await assert.rejects(
-            () => app.bean.ai.create('cabloy-ai:default', { limits: { maxSteps: 2 } } as never),
+            () =>
+              app.bean.ai.create('cabloy-ai:default', {
+                limits: { maxSteps: 2, confirmationWindowMs: 120_000 },
+              } as never),
             z.ZodError,
           );
           assert.deepEqual(
@@ -742,8 +849,10 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
           const restored = await app.bean.ai.create();
           assert.equal(restored.identity.aiModel, 'default');
           assert.equal(restored.limits.maxSteps, original.limits.maxSteps);
+          assert.equal(restored.limits.confirmationWindowMs, original.limits.confirmationWindowMs);
           assert.equal(bound.identity.aiModel, name);
           assert.equal(bound.limits.maxSteps, 6);
+          assert.equal(bound.limits.confirmationWindowMs, 60_000);
           await configuration.saveModel(name, {
             provider: name,
             modelId: 'new-model-id',

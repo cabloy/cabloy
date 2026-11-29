@@ -26,7 +26,16 @@ import type {
 import type { IAiLimits } from '../types/aiScene.ts';
 import type { ServiceAgent } from './agent.ts';
 
+import { defaultAgentMaxSteps } from '../lib/agentTools.ts';
+import { maxAiTimerMs } from '../lib/invocation.ts';
 import { chatTransactionRetry } from './conversation.ts';
+
+const runOverheadMs = 10_000;
+
+export interface IChatContinuation {
+  bound: AiInvocation;
+  durationMs: number;
+}
 
 function chatFingerprint(text: string) {
   return createHash('sha256').update(text).digest('hex');
@@ -40,25 +49,40 @@ interface IChatIdentity {
 }
 type ChatAgent = Awaited<ReturnType<typeof createAgentTools>>;
 
-interface IChatOutcome {
-  status: Exclude<TypeChatRunStatus, 'running' | 'confirming'>;
+type IChatOutcome = {
   text?: string;
   usage?: LanguageModelUsage;
   errorCode?: string;
-  proposal?: IChatProposalCandidate;
   usedTools?: boolean;
-}
+} & (
+  | {
+      status: 'awaiting_confirmation';
+      proposal: IChatProposalCandidate;
+      confirmationWindowMs: number;
+    }
+  | { status: Exclude<TypeChatRunStatus, 'running' | 'confirming' | 'awaiting_confirmation'> }
+);
 
 @Service()
 export class ServiceRun extends BeanBase {
+  runDuration(limits: IAiLimits): number {
+    const { stepTimeoutMs, maxSteps = defaultAgentMaxSteps } = limits;
+    const duration = maxSteps * stepTimeoutMs + runOverheadMs;
+    if (!Number.isSafeInteger(maxSteps) || maxSteps < 1) throw new Error('AI_STEP_LIMIT_INVALID');
+    if (!Number.isSafeInteger(stepTimeoutMs) || stepTimeoutMs < 1 || duration > maxAiTimerMs)
+      throw new Error('AI_TIMEOUT_INVALID');
+    return duration;
+  }
+
   async prepare(
     userId: TableIdentity,
     command: DtoChatSend,
     identity: IChatIdentity,
     limits: IAiLimits,
   ): Promise<{ run: EntityRun; replay: boolean }> {
+    const durationMs = this.runDuration(limits);
     return await this.scope.service.conversation.serializeWrite(() =>
-      this.prepareTransaction(userId, command, identity, limits),
+      this.prepareTransaction(userId, command, identity, limits.maxInputCharacters, durationMs),
     );
   }
 
@@ -68,9 +92,10 @@ export class ServiceRun extends BeanBase {
     userId: TableIdentity,
     command: DtoChatSend,
     identity: IChatIdentity,
-    limits: IAiLimits,
+    maxInputCharacters: number,
+    durationMs: number,
   ): Promise<{ run: EntityRun; replay: boolean }> {
-    const text = this.validateCommand(command, limits.maxInputCharacters);
+    const text = this.validateCommand(command, maxInputCharacters);
     const conversation = await this.scope.service.conversation.lockOwned(
       userId,
       command.ssrSiteId,
@@ -98,7 +123,7 @@ export class ServiceRun extends BeanBase {
       requestKey: command.requestKey,
       fingerprint,
       status: 'running',
-      deadlineAt: Date.now() + limits.timeoutMs,
+      deadlineAt: Date.now() + durationMs,
       finishedAt: null,
       errorCode: null,
       ...identity,
@@ -119,9 +144,10 @@ export class ServiceRun extends BeanBase {
   async prepareContinuationLocked(
     parent: EntityRun,
     sourceProposalId: TableIdentity,
-    bound: AiInvocation | undefined,
+    continuation: IChatContinuation | undefined,
   ): Promise<EntityRun> {
     const now = Date.now();
+    const bound = continuation?.bound;
     const run = await this.scope.model.run.insert({
       conversationId: parent.conversationId,
       userId: parent.userId,
@@ -129,7 +155,7 @@ export class ServiceRun extends BeanBase {
       requestKey: randomUUID(),
       fingerprint: parent.fingerprint,
       status: bound ? 'running' : 'failed',
-      deadlineAt: now + (bound?.limits.timeoutMs ?? 0),
+      deadlineAt: now + (continuation?.durationMs ?? 0),
       finishedAt: bound ? null : now,
       errorCode: bound ? null : 'chat_failed',
       aiScene: parent.aiScene,
@@ -249,11 +275,11 @@ export class ServiceRun extends BeanBase {
     if (Number(run.deadlineAt) <= Date.now())
       outcome = { status: 'interrupted', errorCode: 'chat_timeout', usage: outcome.usage };
     if (outcome.status === 'awaiting_confirmation') {
-      if (!outcome.proposal) throw new Error('CHAT_PROPOSAL_REQUIRED');
       const pending = await this.scope.service.proposal.stageLocked(
         conversation,
         run,
         outcome.proposal,
+        outcome.confirmationWindowMs,
       );
       await this.persistUsage(run, outcome.usage);
       return this.toDto(
@@ -388,11 +414,10 @@ export class ServiceRun extends BeanBase {
           },
         ];
         await this.prependHistory(
-          userId,
-          conversationId,
+          run,
           messages,
-          mode === 'fixture',
-          Math.floor(bound.limits.maxInputCharacters / agent.options.maxSteps),
+          this.historyBudget(bound, agent),
+          signal,
           confirmed.runId,
         );
         // prepareStep checks the confirmed source before every provider call. The same
@@ -413,69 +438,62 @@ export class ServiceRun extends BeanBase {
     return await this.finalize(userId, siteId, run.id, conversationId, outcome);
   }
 
-  private async prependUnansweredPrompts(
-    userId: TableIdentity,
-    run: EntityRun,
-    messages: ModelMessage[],
-    budget: number,
-  ): Promise<void> {
-    const { conversationId } = run;
-    // Limit before filtering so recovery never skips over an intervening turn.
-    const previous = await this.scope.model.run.select({
-      where: { conversationId, userId, id: { _lt_: run.id } },
-      orders: [['id', 'desc']],
-      limit: 2,
-    });
-    const runIds: TableIdentity[] = [];
-    for (const item of previous) {
-      if (item.sourceProposalId != null || !['failed', 'interrupted'].includes(item.status)) break;
-      runIds.push(item.id);
-    }
-    if (!runIds.length) return;
-    const prompts = await this.scope.model.message.select({
-      where: { conversationId, userId, runId: runIds, role: 'user' },
-    });
-    const texts = new Map(prompts.map(prompt => [String(prompt.runId), prompt.text]));
-    for (const id of runIds) {
-      const content = texts.get(String(id));
-      if (!content) break;
-      const prompt: ModelMessage = { role: 'user', content };
-      if (JSON.stringify([prompt, ...messages]).length > budget) break;
-      messages.unshift(prompt);
-    }
+  private historyBudget(bound: AiInvocation, agent: ChatAgent): number {
+    const budget = bound.inputMessageBudget(agent?.prepareInitialInstructions);
+    const headroom =
+      agent && agent.options.maxSteps > 1
+        ? Math.min(32_000, Math.floor(bound.limits.maxInputCharacters / 4))
+        : 0;
+    return budget - headroom;
   }
 
   private async prependHistory(
-    userId: TableIdentity,
-    conversationId: TableIdentity,
+    run: EntityRun,
     messages: ModelMessage[],
-    includeToolHistory: boolean,
     budget: number,
+    signal: AbortSignal,
     excludeRunId?: TableIdentity,
   ): Promise<boolean> {
-    const history = await this.scope.service.conversation.completedMessages(userId, conversationId);
+    const { userId, conversationId } = run;
+    const history: ModelMessage[] = [];
+    let beforeRunId: TableIdentity | undefined = run.id;
+    let remaining = budget - JSON.stringify(messages).length;
     let includedToolHistory = false;
-    for (let index = history.length - 2; index >= 0; index--) {
-      const user = history[index]!;
-      const assistant = history[index + 1]!;
-      if (
-        user.role !== 'user' ||
-        assistant.role === 'user' ||
-        String(user.runId) !== String(assistant.runId) ||
-        String(user.runId) === String(excludeRunId) ||
-        (assistant.role === 'assistant_tool' && !includeToolHistory)
-      ) {
-        continue;
+    // Fit the newest whole runs first; never strand half a turn at the budget boundary.
+    while (beforeRunId != null && remaining > 0) {
+      signal.throwIfAborted();
+      const page = await this.scope.service.conversation.savedMessagePage(
+        userId,
+        conversationId,
+        beforeRunId,
+      );
+      beforeRunId = page.nextBeforeRunId;
+      for (let index = page.messages.length - 1; index >= 0;) {
+        const runId = String(page.messages[index]!.runId);
+        const turn: ModelMessage[] = [];
+        let usedTools = false;
+        while (index >= 0 && String(page.messages[index]!.runId) === runId) {
+          const message = page.messages[index--]!;
+          if (runId === String(excludeRunId)) continue;
+          usedTools ||= message.role === 'assistant_tool';
+          turn.push({
+            role: message.role === 'user' ? 'user' : 'assistant',
+            content: message.text,
+          });
+        }
+        if (!turn.length) continue;
+        // Replacing the turn's brackets with a comma counts the exact added JSON length.
+        const characters = JSON.stringify(turn).length - 1;
+        if (characters > remaining) {
+          beforeRunId = undefined;
+          break;
+        }
+        remaining -= characters;
+        history.push(...turn);
+        includedToolHistory ||= usedTools;
       }
-      const pair: ModelMessage[] = [
-        { role: 'user', content: user.text },
-        { role: 'assistant', content: assistant.text },
-      ];
-      if (JSON.stringify([...pair, ...messages]).length > budget) break;
-      messages.unshift(...pair);
-      if (assistant.role === 'assistant_tool') includedToolHistory = true;
-      index--;
     }
+    messages.unshift(...history.reverse());
     return includedToolHistory;
   }
 
@@ -503,6 +521,10 @@ export class ServiceRun extends BeanBase {
       onBoundary,
     });
     const { usage } = result;
+    if (result.status === 'aborted' && result.timedOut) {
+      this.$logger.debug('ai.chat.run.model_timeout');
+      return { status: 'interrupted', errorCode: 'chat_timeout', usage };
+    }
     if (result.status === 'failed') diagnose.failure(result.failure);
     if (result.status === 'finished' && !signal.aborted) {
       const { summary } = result;
@@ -542,9 +564,13 @@ export class ServiceRun extends BeanBase {
       if (failed) {
         diagnose.outcome(summary);
       } else if (!agent || (await agent.checkDisclosures())) {
-        return proposal
-          ? { status: 'awaiting_confirmation', proposal, usage }
-          : { status: 'completed', text, usage, usedTools: agent?.usedTools() };
+        if (proposal) {
+          const { confirmationWindowMs } = bound.limits;
+          if (confirmationWindowMs === undefined)
+            throw new Error('CHAT_CONFIRMATION_WINDOW_REQUIRED');
+          return { status: 'awaiting_confirmation', proposal, confirmationWindowMs, usage };
+        }
+        return { status: 'completed', text, usage, usedTools: agent?.usedTools() };
       }
     }
     return { status: 'failed', errorCode: 'chat_failed', usage };
@@ -697,18 +723,14 @@ export class ServiceRun extends BeanBase {
                 emit(chunk);
               });
               hasAgentTool = () => !!agent?.usedTools();
-              const agentOptions = agent?.options ?? { maxSteps: 1 };
               const messages: ModelMessage[] = [{ role: 'user', content: command.text.trim() }];
               let includedToolHistory = false;
               if (siteAdmitted && (modelMode !== 'text' || bound.isScriptedTestModel)) {
-                const budget = Math.floor(bound.limits.maxInputCharacters / agentOptions.maxSteps);
-                await this.prependUnansweredPrompts(userId, run, messages, budget);
                 includedToolHistory = await this.prependHistory(
-                  userId,
-                  command.conversationId,
+                  run,
                   messages,
-                  modelMode === 'fixture' && !!agent,
-                  budget,
+                  this.historyBudget(bound, agent),
+                  abort.signal,
                 );
               }
               if (messages.length > 1 && !(await canDisclose())) {

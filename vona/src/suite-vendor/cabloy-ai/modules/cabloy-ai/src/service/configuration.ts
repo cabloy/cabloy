@@ -70,7 +70,7 @@ export class ServiceConfiguration extends BeanBase {
         instructions: scene.instructions,
       },
       deepExtend(
-        { maxInputCharacters: 32000, maxOutputTokens: 4096, timeoutMs: 60000 },
+        { maxInputCharacters: 32_000, maxOutputTokens: 4096, stepTimeoutMs: 60_000 },
         scene.limits,
       ),
       this.app.meta.isTest && isScriptedTestModel(languageModel),

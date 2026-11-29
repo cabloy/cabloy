@@ -51,12 +51,14 @@ export const chatFixture = {
   script({
     text,
     previous,
+    previousPrompts,
     hasTool,
     resultFor,
     confirmed,
   }: {
     text: string;
     previous: string[];
+    previousPrompts: string[];
     hasTool(name: string): boolean;
     resultFor(id: string): unknown;
     confirmed?: { toolName: string; result: unknown };
@@ -118,26 +120,36 @@ export const chatFixture = {
           : 'Student created; no authorized record link.',
       };
     }
+    const nameOnly = /^\[student-name ([A-Za-z0-9-]{1,64})\]$/;
+    const studentFields = /^\[student-fields (0000000\d{4}) ([123])\]$/.exec(text);
     const student =
       /\[(student-create|student-early|student-invalid) ([A-Za-z0-9-]{1,64}) (0000000\d{4}) ([123])\]/.exec(
         text,
       );
     const effect = text.includes('[chat-effect]');
-    const toolName = effect ? effectToolName : student ? studentCreateToolName : undefined;
+    const toolName = effect
+      ? effectToolName
+      : student || studentFields || nameOnly.test(text)
+        ? studentCreateToolName
+        : undefined;
     if (toolName && hasTool(toolName)) {
       const early = student?.[1] === 'student-early';
       const atypical = early || student?.[1] === 'student-invalid';
+      const suffix = studentFields
+        ? nameOnly.exec(previousPrompts.at(-1) ?? '')?.[1]
+        : student?.[2];
+      if (studentFields && !suffix) throw new Error('Missing first-turn Student name');
       const args = effect
         ? { params: { label: 'synthetic-chat' }, body: { amount: 2, note: null } }
-        : {
-            name: `Synthetic Student ${student![2]}`,
-            mobile: student![3],
-            level: Number(student![4]),
-            ...(student![1] === 'student-invalid'
+        : suffix && {
+            name: `Synthetic Student ${suffix}`,
+            mobile: studentFields?.[1] ?? student?.[3],
+            level: Number(studentFields?.[2] ?? student?.[4]),
+            ...(student?.[1] === 'student-invalid'
               ? { content: { descriptionMarkdown: 'Unexpected notes' } }
               : {}),
           };
-      const mutation = call(toolName, args, 'mutation');
+      const mutation = args ? call(toolName, args, 'mutation') : undefined;
       if (!resultFor('mutation-input')) {
         return {
           calls: [
@@ -146,7 +158,7 @@ export const chatFixture = {
               : []),
             call(contract, { tool: toolName, section: 'input' }, 'mutation-input'),
             call(contract, { tool: toolName, section: 'output' }, 'mutation-output'),
-            ...(early ? [mutation] : []),
+            ...(early && mutation ? [mutation] : []),
           ],
         };
       }
@@ -162,7 +174,9 @@ export const chatFixture = {
         z.object({ error: z.string() }).parse(resultFor('mutation'));
         return;
       }
-      return { calls: [mutation] };
+      return mutation
+        ? { calls: [mutation] }
+        : { answer: 'What is the mobile number and training stage?' };
     }
     if (text.includes('[chat-unadmitted-tool]')) {
       if (hasTool(unadmittedToolName)) throw new Error('Unexpected tool declaration');

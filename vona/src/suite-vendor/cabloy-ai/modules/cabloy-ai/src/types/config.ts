@@ -2,7 +2,6 @@ import type { generateText, LanguageModel } from 'ai';
 
 export type TypeAiGeneration = Pick<
   Parameters<typeof generateText>[0],
-  | 'maxOutputTokens'
   | 'temperature'
   | 'topP'
   | 'topK'
@@ -14,7 +13,6 @@ export type TypeAiGeneration = Pick<
 >;
 export interface IAiRequestDefaults {
   maxRetries?: number;
-  timeout?: number;
   headers?: Record<string, string>;
 }
 export type TypeAiProviderOptions = NonNullable<
@@ -66,6 +64,7 @@ export interface IAiAgentFixture {
   script?(step: {
     text: string;
     previous: string[];
+    previousPrompts: string[];
     hasTool(name: string): boolean;
     resultFor(id: string): unknown;
     confirmed?: { toolName: string; result: unknown };

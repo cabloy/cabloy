@@ -8,7 +8,8 @@ export interface IAiLimits {
   maxInputCharacters: number;
   maxOutputTokens: number;
   maxSteps?: number;
-  timeoutMs: number;
+  stepTimeoutMs: number;
+  confirmationWindowMs?: number;
 }
 export interface IDecoratorAiSceneOptions extends Omit<IAiModelDefinition, 'provider' | 'modelId'> {
   aiModel?: string;

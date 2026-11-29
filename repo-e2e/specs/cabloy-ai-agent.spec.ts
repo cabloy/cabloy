@@ -67,7 +67,9 @@ test(
       throw new Error('Agent browser fixture does not match the managed run');
     }
     const studentName = `Synthetic Student ${studentSuffix}`;
-    const studentPrompt = `[student-create ${studentSuffix} 00000001234 2]`;
+    const studentPrompt = `[student-name ${studentSuffix}]`;
+    const studentFollowup = '[student-fields 00000001234 2]';
+    const clarification = 'What is the mobile number and training stage?';
     const target = new URL(origin);
     if (
       target.origin !== origin ||
@@ -260,20 +262,23 @@ test(
         await expect(page.getByTestId('ai-chat-send')).toBeDisabled();
       };
 
-      await test.step('Propose the synthetic Student without showing a speculative reply', async () => {
+      const discovery = [
+        'Load action guidance: Completed',
+        'Read tool contract: Completed',
+        'Read tool contract: Completed',
+      ];
+      await test.step('Ask for missing fields, then propose the Student in the same conversation', async () => {
+        await send(studentPrompt, discovery, 10);
+        await expect(replies.last()).toHaveText(clarification);
+        await expect(card).toHaveCount(0);
         await send(
-          studentPrompt,
-          [
-            'Load action guidance: Completed',
-            'Read tool contract: Completed',
-            'Read tool contract: Completed',
-            'Create Student: Waiting for confirmation',
-          ],
-          9,
+          studentFollowup,
+          [...discovery, 'Create Student: Waiting for confirmation'],
+          11,
           true,
         );
         await checkPreview();
-        await expect(replies).toHaveCount(4);
+        await expect(replies).toHaveCount(5);
         await expect(messages).not.toContainText('Checking local tools');
         await expect(messages).not.toContainText('Action completed');
       });
@@ -288,10 +293,11 @@ test(
         await expect(toggle).toHaveCount(0);
         await expect(conversations).toHaveCount(1);
         await expect(conversations).toHaveAttribute('data-conversation-id', conversationId!);
-        await expect(messages.locator('article')).toHaveCount(9);
+        await expect(messages.locator('article')).toHaveCount(11);
         await expect(messages.locator('article.chat-end .chat-bubble').last()).toHaveText(
-          studentPrompt,
+          studentFollowup,
         );
+        await expect(replies.nth(4)).toHaveText(clarification);
         await expect(replies.nth(0)).toHaveText(directAnswer);
         await expect(replies.nth(1).locator('ol > li')).toHaveText(listTitles);
         await expect(replies.nth(2)).toHaveText(restateAnswer);
@@ -314,7 +320,7 @@ test(
         });
         expect(String(body.conversationId)).toBe(conversationId);
 
-        const receipt = replies.nth(4);
+        const receipt = replies.nth(5);
         const receiptPattern =
           /Action completed: training-student_student_create\.[\s\S]*"result":\s*"?(\d+)"?(?=\s*[,}])/;
         await expect(receipt).toHaveText(receiptPattern);
@@ -322,13 +328,13 @@ test(
         const studentId = receiptPattern.exec(receiptText)?.[1];
         expect(studentId).toBeDefined();
         const href = `${origin}/admin/rest/resource/training-student%3Astudent/${studentId}`;
-        const continuation = replies.nth(5);
+        const continuation = replies.nth(6);
         const recordLink = continuation.getByRole('link');
         const checkConfirmedHistory = async () => {
           await expect(card).toHaveCount(0);
           await expect(status).toHaveText('Ready');
           await expect(conversations).toHaveAttribute('data-conversation-id', conversationId!);
-          await expect(messages.locator('article')).toHaveCount(11);
+          await expect(messages.locator('article')).toHaveCount(13);
           await expect(receipt).toHaveText(receiptText);
           await expect(continuation).toHaveText('Open student record');
           await expect(continuation.getByRole('link')).toHaveCount(1);

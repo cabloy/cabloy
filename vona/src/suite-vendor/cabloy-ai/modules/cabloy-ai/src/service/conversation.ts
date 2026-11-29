@@ -78,11 +78,13 @@ export class ServiceConversation extends BeanBase {
       });
       if (!first || String(first.id) !== String(runId)) return;
       // Reuse the bound Chat model; this Scene only supplies naming options.
-      const { generation, request } =
+      const { generation, request, limits } =
         await this.scope.service.configuration.resolveScene('cabloy-ai:generateTitle');
       const result = await bound.generateText({
         ...generation,
         ...request,
+        maxOutputTokens: limits?.maxOutputTokens,
+        timeout: { stepMs: limits?.stepTimeoutMs },
         instructions: [
           'Summarize the user content as a short, specific conversation title in the same language.',
           'Use at most 20 Chinese characters or 10 words for other languages.',
@@ -147,40 +149,25 @@ export class ServiceConversation extends BeanBase {
     return result;
   }
 
-  async completedMessages(userId: TableIdentity, conversationId: TableIdentity) {
-    const runs = await this.scope.model.run.select({
-      where: { conversationId, userId, status: 'completed' },
-      orders: [['id', 'desc']],
-      limit: 100,
-    });
-    return runs.length
-      ? await this.scope.model.message.select({
-          where: { conversationId, userId, runId: runs.map(run => run.id) },
-          orders: [['id', 'asc']],
-        })
-      : [];
-  }
-
-  async history(
+  async savedMessagePage(
     userId: TableIdentity,
-    ssrSiteId: string,
     conversationId: TableIdentity,
-  ): Promise<DtoChatHistory> {
-    await this.scope.service.run.reconcile(userId, ssrSiteId, conversationId);
-    const conversation = await this.requireOwned(userId, ssrSiteId, conversationId);
-    const pendingProposal = await this.scope.service.proposal.pending(conversation);
+    beforeRunId?: TableIdentity,
+  ) {
+    const pageSize = 100;
     // The transcript keeps admitted prompts even when no answer was saved.
     const runs = await this.scope.model.run.select({
       where: {
         conversationId,
         userId,
+        ...(beforeRunId != null && { id: { _lt_: beforeRunId } }),
         _or_: {
           status: 'completed',
           _and_: { status: ['failed', 'interrupted'], sourceProposalId: null },
         },
       },
       orders: [['id', 'desc']],
-      limit: 100,
+      limit: pageSize,
     });
     const completed = new Set(
       runs.filter(run => run.status === 'completed').map(run => String(run.id)),
@@ -193,6 +180,18 @@ export class ServiceConversation extends BeanBase {
           })
         ).filter(message => message.role === 'user' || completed.has(String(message.runId)))
       : [];
+    return { messages, nextBeforeRunId: runs.length === pageSize ? runs.at(-1)!.id : undefined };
+  }
+
+  async history(
+    userId: TableIdentity,
+    ssrSiteId: string,
+    conversationId: TableIdentity,
+  ): Promise<DtoChatHistory> {
+    await this.scope.service.run.reconcile(userId, ssrSiteId, conversationId);
+    const conversation = await this.requireOwned(userId, ssrSiteId, conversationId);
+    const pendingProposal = await this.scope.service.proposal.pending(conversation);
+    const { messages } = await this.savedMessagePage(userId, conversationId);
     if (
       pendingProposal &&
       !messages.some(message => TableIdentity.isEqual(message.runId, pendingProposal.runId))

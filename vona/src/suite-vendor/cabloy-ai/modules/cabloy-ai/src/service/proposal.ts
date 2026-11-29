@@ -12,11 +12,11 @@ import type { EntityProposal, TypeChatProposalStatus } from '../entity/proposal.
 import type { EntityRun } from '../entity/run.tsx';
 import type { IChatProposalCandidate, TypeChatToolPayload } from '../lib/chatProposal.ts';
 import type { AiInvocation } from '../lib/invocation.ts';
+import type { IChatContinuation } from './run.ts';
 
 import { chatToolPayloadSchema } from '../lib/chatProposal.ts';
 import { chatTransactionRetry } from './conversation.ts';
 
-const confirmationMs = 5 * 60_000;
 const dispatchMs = 60_000;
 const uncached = { disableCacheEntity: true, disableCacheQuery: true };
 
@@ -33,12 +33,13 @@ export class ServiceProposal extends BeanBase {
     conversation: EntityConversation,
     run: EntityRun,
     candidate: IChatProposalCandidate,
+    confirmationWindowMs: number,
   ): Promise<DtoChatProposal> {
     const authId = this.actorAuthId(conversation.userId);
     if (authId == null) {
       this.app.throw(409, this.scope.locale.ChatProposalUnavailable());
     }
-    const expiresAt = Date.now() + confirmationMs;
+    const expiresAt = Date.now() + confirmationWindowMs;
     const proposal = await this.scope.model.proposal.insert({
       userId: conversation.userId,
       authId,
@@ -171,16 +172,17 @@ export class ServiceProposal extends BeanBase {
       } catch {
         outcome = { status: 'unknown' };
       }
-      let bound: AiInvocation | undefined;
+      let continuation: IChatContinuation | undefined;
       if (outcome.status === 'succeeded') {
         try {
-          bound = await this.bean.ai.create('cabloy-ai:default');
+          const bound = await this.bean.ai.create('cabloy-ai:default');
+          continuation = { bound, durationMs: runs.runDuration(bound.limits) };
         } catch {
           // Model configuration failure must not discard an acknowledged Action result.
           this.$logger.debug('ai.chat.continuation.unavailable');
         }
       }
-      return await this.receiptTransaction(userId, authId, command, outcome, bound);
+      return await this.receiptTransaction(userId, authId, command, outcome, continuation);
     });
     if (decision.continuation) {
       // The decision request owns the actor context, not a detached task. No SQLite
@@ -247,7 +249,7 @@ export class ServiceProposal extends BeanBase {
     authId: TableIdentity,
     command: DtoChatDecision,
     outcome: ProposalOutcome,
-    bound: AiInvocation | undefined,
+    prepared: IChatContinuation | undefined,
   ): Promise<{ run: EntityRun; continuation?: AiInvocation }> {
     const { conversation, proposal, run } = await this.lockDecision(userId, authId, command);
     if (
@@ -259,7 +261,7 @@ export class ServiceProposal extends BeanBase {
     }
     const continuation =
       outcome.status === 'succeeded'
-        ? await this.scope.service.run.prepareContinuationLocked(run, proposal.id, bound)
+        ? await this.scope.service.run.prepareContinuationLocked(run, proposal.id, prepared)
         : undefined;
     const completed = await this.completeLocked(
       conversation,
@@ -268,7 +270,10 @@ export class ServiceProposal extends BeanBase {
       outcome,
       continuation?.status === 'running' ? continuation.id : null,
     );
-    return { run: continuation ?? completed, continuation: continuation ? bound : undefined };
+    return {
+      run: continuation ?? completed,
+      continuation: continuation ? prepared?.bound : undefined,
+    };
   }
 
   private async lockDecision(

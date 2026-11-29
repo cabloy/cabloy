@@ -400,7 +400,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
     async () => {
       const instanceName = 'shareTest';
       const actors: Actor[] = [];
-      const suffixes = [randomUUID(), randomUUID(), randomUUID()];
+      const suffixes = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
       const names = suffixes.map(suffix => `Synthetic Student ${suffix}`);
       const seedSuffix = randomUUID();
       const modelId = `ordinary-chat-${randomUUID()}`;
@@ -420,9 +420,12 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       const recoveryPrompt = '请继续';
       const recoveryAnswer = 'Here is a shorter framework explanation.';
       const partialAnswer = 'Unfinished framework explanation.';
-      const longAnswer = 'An answer that needs more than the old first-step allowance.';
+      const longAnswer = 'A detailed answer that fits within the new default step allowance.';
       const unreportedCountQuestion = 'Query the synthetic count without usage';
       const overBudgetQuestion = 'Query the synthetic count with overreported usage';
+      const timeoutPrompt = 'Stall while streaming a reply';
+      const oversizedFollowup = 'Read a Skill with a large prompt'.padEnd(6000, 'x');
+      const timeoutReasons: unknown[] = [];
       let expectedBrowserCount: string | undefined;
       const controller = 'training-student.controller.student';
       const grants = new Set(['create', 'view']);
@@ -443,6 +446,9 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         content: { descriptionMarkdown: 'Synthetic content outside the fixture allowlist' },
       });
       const confirmedAnswer = 'The confirmed Student record was created.';
+      const studentPrompt = `Create a student named ${names[0]}`;
+      const studentFollowup = `Use mobile ${mobile} and stage 2.`;
+      const clarification = 'What is the mobile number and training stage?';
       type ModelMessage = {
         role: string;
         content?: string | null;
@@ -450,6 +456,10 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         tool_call_id?: string;
       };
       const modelRequests: { names: string[]; messages: ModelMessage[]; maxTokens: number }[] = [];
+      const dialogue = (messages: ModelMessage[]) =>
+        messages.filter(({ role }) => role !== 'system');
+      const savedDialogue = (messages: DtoChatHistory['messages']) =>
+        messages.map(({ role, text }) => ({ role, content: text }));
       let transportError: unknown;
       const respond: typeof fetch = async (_input, init) => {
         const body = JSON.parse(String(init?.body)) as {
@@ -483,7 +493,18 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           prompt_tokens: 3,
           completion_tokens: 4,
         };
-        if (text === 'Give a detailed introduction') {
+        let stall = false;
+        if (text === timeoutPrompt) {
+          if (result('timeout-summary')) {
+            stall = true;
+            answer = partialAnswer;
+          } else {
+            calls = [call(summary, { id: seedId }, 'timeout-summary')];
+          }
+        } else if (text === oversizedFollowup) {
+          assert.ok(!result('large-skill'), 'Oversized step must not reach the provider');
+          calls = [call(loadSkillToolName, { skill: 'cabloy-mcp-mutations' }, 'large-skill')];
+        } else if (text === 'Give a detailed introduction') {
           assert.ok(declared.includes(summary));
           finishReason = body.max_tokens < 1428 ? 'length' : 'stop';
           answer = finishReason === 'length' ? partialAnswer : longAnswer;
@@ -547,8 +568,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           text === unreportedCountQuestion ||
           text === overBudgetQuestion
         ) {
-          if (text === overBudgetQuestion) {
-            assert.ok(!result('count-query'), 'Do not continue after the output budget is spent');
+          if (text === overBudgetQuestion && !result('count-query')) {
             usage.completion_tokens = 102;
           }
           if (result('count')) {
@@ -561,17 +581,27 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             assert.ok(declared.includes(aggregate));
             calls = [call(contract, { tool: aggregate, section: 'query' }, 'count-query')];
           }
-        } else if (text?.startsWith('Create synthetic record ')) {
+        } else if (
+          text === studentPrompt ||
+          text === studentFollowup ||
+          text?.startsWith('Create synthetic record ')
+        ) {
+          const index = text?.startsWith('Create synthetic record ') ? Number(text.at(-1)) : 0;
           if (
             messages.at(-1)?.role === 'tool' &&
             messages.at(-2)?.tool_calls?.some(item => item.function.name === studentCreateToolName)
           ) {
-            answer = text.endsWith('2') ? partialAnswer : confirmedAnswer;
-            if (text.endsWith('2')) finishReason = 'length';
+            answer = index >= 2 ? partialAnswer : confirmedAnswer;
+            if (index === 2) finishReason = 'length';
+            if (index === 3) stall = true;
           } else if (result('input')) {
             assert.match(result('input')!, /contractVersion/);
             assert.match(result('output') ?? '', /contractVersion/);
-            calls = [call(studentCreateToolName, createArgs(Number(text.at(-1))), 'create')];
+            if (text === studentPrompt) {
+              answer = clarification;
+            } else {
+              calls = [call(studentCreateToolName, createArgs(index), 'create')];
+            }
           } else {
             calls = [
               call(contract, { tool: studentCreateToolName, section: 'input' }, 'input'),
@@ -580,12 +610,6 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           }
         } else if (text === 'Describe the unavailable create Action') {
           assert.ok(!declared.includes(studentCreateToolName));
-          assert.ok(
-            !messages.some(message =>
-              /Synthetic read marker|Action completed:/.test(message.content ?? ''),
-            ),
-          );
-          assert.ok(messages.some(message => message.content === 'Ordinary Chat answer.'));
           if (result('denied')) {
             assert.deepEqual(JSON.parse(result('denied')!), { error: 'tool_unavailable' });
           } else {
@@ -621,9 +645,30 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             usage,
           },
         ];
+        const headers = { 'content-type': 'text/event-stream' };
+        if (stall) {
+          const signal = init?.signal;
+          assert.ok(signal);
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(
+                  new TextEncoder().encode(`data: ${JSON.stringify(chunks[0])}\n\n`),
+                );
+                const onAbort = () => {
+                  timeoutReasons.push(signal.reason);
+                  controller.error(signal.reason);
+                };
+                if (signal.aborted) onAbort();
+                else signal.addEventListener('abort', onAbort, { once: true });
+              },
+            }),
+            { headers },
+          );
+        }
         return new Response(
           `${chunks.map(chunk => `data: ${JSON.stringify(chunk)}\n\n`).join('')}data: [DONE]\n\n`,
-          { headers: { 'content-type': 'text/event-stream' } },
+          { headers },
         );
       };
       const unregisterTransport = registerCompatibleTestFetch(modelId, async (input, init) => {
@@ -684,7 +729,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         }, instanceName);
         const chat = await conversation(owner);
         assert.equal((await chat.send('Hello')).stream.answer, 'Ordinary Chat answer.');
-        assert.equal(modelRequests[0]!.maxTokens, 10240);
+        assert.equal(modelRequests[0]!.maxTokens, 2048);
         assert.ok(modelRequests[0]!.names.includes(summary));
         assert.ok(modelRequests[0]!.names.includes(studentCreateToolName));
         assert.ok(!modelRequests[0]!.names.includes('training-student_student_delete'));
@@ -730,46 +775,81 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         const recovery = await chat.send(recoveryPrompt);
         assert.equal(recovery.stream.finish?.status, 'completed');
         assert.equal(recovery.stream.answer, recoveryAnswer);
-        assert.deepEqual(
-          modelRequests
-            .at(-1)!
-            .messages.filter(
-              message => message.role === 'user' && cutoffPrompts.includes(message.content ?? ''),
-            )
-            .map(message => message.content),
-          cutoffPrompts.slice(1),
-        );
+        assert.deepEqual(dialogue(modelRequests.at(-1)!.messages), [
+          ...savedDialogue(beforeCutoff.messages),
+          ...cutoffPrompts.map(content => ({ role: 'user', content })),
+          { role: 'user', content: recoveryPrompt },
+        ]);
         const beforeRead = modelRequests.length;
+        const savedBeforeRead = await chat.history();
         const read = await chat.send('Read the synthetic summary');
-        assert.ok(
-          modelRequests
-            .slice(beforeRead)
-            .every(({ messages }) =>
-              messages.every(
-                message => ![...cutoffPrompts, partialAnswer].includes(message.content ?? ''),
-              ),
-            ),
-          'a completed reply closes the unanswered-prompt window',
-        );
+        assert.deepEqual(dialogue(modelRequests[beforeRead]!.messages), [
+          ...savedDialogue(savedBeforeRead.messages),
+          { role: 'user', content: read.command.text },
+        ]);
         assert.deepEqual(read.stream.outcomes, completed(loadSkillToolName, summary));
         assert.equal(read.stream.answer, 'Synthetic read marker was returned.');
 
+        const incomplete = await chat.send(studentPrompt);
+        assert.equal(incomplete.stream.finish?.status, 'completed');
+        assert.equal(incomplete.stream.answer, clarification);
+        assert.deepEqual(incomplete.stream.outcomes, completed(contract, contract));
+        const savedClarification = await chat.history();
+        assert.equal(savedClarification.pendingProposal, null);
+        assert.deepEqual(savedDialogue(savedClarification.messages.slice(-2)), [
+          { role: 'user', content: studentPrompt },
+          { role: 'assistant', content: clarification },
+        ]);
+        assert.equal((await students(suffixes[0]!, instanceName)).length, 0);
+
+        const confirmationWindowMs = 10 * 60_000;
         for (let index = 0; index < suffixes.length; index++) {
-          const staged = await chat.send(`Create synthetic record ${index}`);
+          const savedBeforeProposal = await chat.history();
+          const proposalStart = modelRequests.length;
+          const beforeStage = Date.now();
+          const staged = await chat.send(
+            index === 0 ? studentFollowup : `Create synthetic record ${index}`,
+          );
+          const afterStage = Date.now();
           assert.equal(staged.stream.finish?.status, 'awaiting_confirmation');
+          assert.deepEqual(dialogue(modelRequests[proposalStart]!.messages), [
+            ...savedDialogue(savedBeforeProposal.messages),
+            { role: 'user', content: staged.command.text },
+          ]);
           const { pendingProposal } = await chat.history();
           assert.ok(pendingProposal);
           assert.equal(pendingProposal.toolName, studentCreateToolName);
           assert.equal((await students(suffixes[index]!, instanceName)).length, 0);
+          if (index < 2) {
+            const windowMs = index === 0 ? 20 * 60_000 : confirmationWindowMs;
+            assert.ok(pendingProposal.expiresAt >= beforeStage + windowMs);
+            assert.ok(pendingProposal.expiresAt <= afterStage + windowMs);
+            await context(async () => {
+              const proposal = await ai().proposal.get({ id: pendingProposal.id }, uncached);
+              const run = await ai().run.get({ id: pendingProposal.runId }, uncached);
+              assert.equal(Number(proposal?.expiresAt), pendingProposal.expiresAt);
+              assert.equal(Number(run?.deadlineAt), pendingProposal.expiresAt);
+            }, instanceName);
+          }
           if (index === 0) {
-            assert.equal(modelRequests.at(-1)?.maxTokens, 2275);
+            assert.deepEqual(pendingProposal.preview.slice(0, 3), [
+              { field: 'name', value: names[0] },
+              { field: 'mobile', value: mobile },
+              { field: 'level', value: '2' },
+            ]);
+            assert.equal(modelRequests.at(-1)?.maxTokens, 2048);
             await context(async () => {
               const configuration = app.scope('cabloy-ai').service.configuration;
               assert.equal(
                 (
                   await configuration.saveScene(scene, {
                     aiModel: alias,
-                    limits: { maxInputCharacters: 32_000, maxOutputTokens: 101, maxSteps: 3 },
+                    limits: {
+                      maxInputCharacters: 32_000,
+                      maxOutputTokens: 101,
+                      maxSteps: 3,
+                      confirmationWindowMs,
+                    },
                   })
                 ).id,
                 sceneId,
@@ -778,20 +858,47 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
                 maxInputCharacters: 32_000,
                 maxOutputTokens: 101,
                 maxSteps: 3,
-                timeoutMs: 60_000,
+                stepTimeoutMs: 120_000,
+                confirmationWindowMs,
               });
             }, instanceName);
+            assert.equal(
+              (await chat.history()).pendingProposal?.expiresAt,
+              pendingProposal.expiresAt,
+            );
           }
           const denied = index === 1;
           const cutoff = index === 2;
+          const timedOut = index === 3;
           if (denied) grants.delete('create');
+          if (timedOut) {
+            await context(
+              () =>
+                app.scope('cabloy-ai').service.configuration.saveScene(scene, {
+                  aiModel: alias,
+                  limits: {
+                    maxInputCharacters: 32_000,
+                    maxOutputTokens: 101,
+                    maxSteps: 3,
+                    stepTimeoutMs: 1000,
+                  },
+                }),
+              instanceName,
+            );
+          }
           const continuationStart = modelRequests.length;
           const decision = { ...chat.target, proposalId: pendingProposal.id, decision: 'confirm' };
           const result = await json<DtoChatRun>(owner, 'decision', decision);
-          assert.equal(result.status, cutoff ? 'interrupted' : 'completed');
+          assert.equal(result.status, cutoff || timedOut ? 'interrupted' : 'completed');
           assert.equal(
             result.errorCode,
-            denied ? 'chat_proposal_unavailable' : cutoff ? 'chat_output_limit' : null,
+            denied
+              ? 'chat_proposal_unavailable'
+              : cutoff
+                ? 'chat_output_limit'
+                : timedOut
+                  ? 'chat_timeout'
+                  : null,
           );
           assert.deepEqual(await json<DtoChatRun>(owner, 'decision', decision), result);
           const continuation = modelRequests.slice(continuationStart);
@@ -802,16 +909,13 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           if (!denied) {
             assert.notEqual(String(result.id), String(pendingProposal.runId));
             const { names: declared, messages, maxTokens } = continuation[0]!;
-            assert.equal(maxTokens, 50);
+            assert.equal(maxTokens, 101);
             assert.ok(declared.includes(summary));
             assert.ok(!declared.includes(studentCreateToolName));
-            assert.equal(
-              messages.filter(
-                message => message.role === 'user' && message.content === staged.command.text,
-              ).length,
-              1,
+            assert.deepEqual(
+              dialogue(messages).slice(0, -3),
+              savedDialogue(savedBeforeProposal.messages),
             );
-            assert.equal(messages.filter(message => message.role === 'tool').length, 1);
             const [userPrompt, assistantCall, toolResult] = messages.slice(-3);
             assert.deepEqual(userPrompt, { role: 'user', content: staged.command.text });
             assert.equal(assistantCall?.role, 'assistant');
@@ -844,7 +948,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
               saved.messages
                 .filter(message => String(message.runId) === String(result.id))
                 .map(({ role, text }) => [role, text]),
-              cutoff ? [] : [['assistant', confirmedAnswer]],
+              cutoff || timedOut ? [] : [['assistant', confirmedAnswer]],
             );
             const content = await context(
               () => training().studentContent.get({ studentId: rows[0]!.id }, uncached),
@@ -856,15 +960,54 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             );
           }
         }
+        const timeoutStart = modelRequests.length;
+        const timeoutCommand = { ...chat.target, requestKey: randomUUID(), text: timeoutPrompt };
+        const timeout = await readStream(owner, timeoutCommand, 'chat_timeout');
+        assert.equal(timeout.finish?.status, 'interrupted');
+        assert.deepEqual(timeout.outcomes, completed(summary));
+        assert.equal(timeout.answer, '');
+        const timeoutRun = await json<DtoChatRun>(owner, 'status', timeoutCommand);
+        assert.equal(timeoutRun.status, 'interrupted');
+        assert.equal(timeoutRun.errorCode, 'chat_timeout');
+        const afterTimeout = await chat.history();
+        assert.equal(afterTimeout.conversation.activeRunId, null);
+        assert.deepEqual(
+          savedDialogue(
+            afterTimeout.messages.filter(
+              message => String(message.runId) === String(timeoutRun.id),
+            ),
+          ),
+          [{ role: 'user', content: timeoutPrompt }],
+        );
+        assert.deepEqual((await readStream(owner, timeoutCommand)).finish, timeout.finish);
+        assert.equal(modelRequests.length, timeoutStart + 2);
+        assert.equal(timeoutReasons.length, 2);
+        for (const reason of timeoutReasons) {
+          assert.ok(reason instanceof DOMException);
+          assert.equal(reason.name, 'TimeoutError');
+          assert.match(reason.message, /Step/);
+        }
+
         grants.delete('create');
+        const savedBeforeDenied = await chat.history();
+        assert.ok(
+          savedBeforeDenied.messages.some(
+            message => message.text === 'Synthetic read marker was returned.',
+          ),
+        );
+        assert.ok(
+          savedBeforeDenied.messages.some(message => message.text.includes('Action completed:')),
+        );
+        assert.ok(savedBeforeDenied.messages.some(message => message.text === confirmedAnswer));
+        assert.ok(!savedBeforeDenied.messages.some(message => message.text === partialAnswer));
+        const deniedStart = modelRequests.length;
         const denied = await chat.send('Describe the unavailable create Action');
         assert.deepEqual(denied.stream.outcomes, [{ tool: contract, status: 'failed' }]);
-        const history = await chat.history();
-        assert.ok(
-          history.messages.some(message => message.text === 'Synthetic read marker was returned.'),
-        );
-        assert.ok(history.messages.some(message => message.text.includes('Action completed:')));
-        assert.equal(history.pendingProposal, null);
+        assert.deepEqual(dialogue(modelRequests[deniedStart]!.messages), [
+          ...savedDialogue(savedBeforeDenied.messages),
+          { role: 'user', content: denied.command.text },
+        ]);
+        assert.equal((await chat.history()).pendingProposal, null);
 
         grants.add('select');
         const countStart = modelRequests.length;
@@ -884,7 +1027,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         assert.equal((await chat.history()).messages.at(-1)?.text, countAnswer);
         assert.deepEqual(
           modelRequests.slice(countStart).map(request => request.maxTokens),
-          [50, 48, 93],
+          [101, 101, 101],
         );
         const unreportedStart = modelRequests.length;
         const unreported = await chat.send(unreportedCountQuestion, 'zh-cn');
@@ -900,16 +1043,22 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         assert.equal(unreported.stream.answer, countAnswer);
         assert.deepEqual(
           modelRequests.slice(unreportedStart).map(request => request.maxTokens),
-          [50, 25, 26],
+          [101, 101, 101],
         );
         const overBudgetStart = modelRequests.length;
-        const overBudget = await readStream(
-          owner,
-          { ...chat.target, requestKey: randomUUID(), text: overBudgetQuestion },
-          'chat_failed',
+        const overBudget = await chat.send(overBudgetQuestion);
+        assert.equal(overBudget.stream.finish?.status, 'completed');
+        assert.equal(overBudget.stream.answer, countAnswer);
+        assert.deepEqual(
+          modelRequests.slice(overBudgetStart).map(request => request.maxTokens),
+          [101, 101, 101],
         );
-        assert.equal(overBudget.finish?.status, 'failed');
-        assert.equal(modelRequests.length, overBudgetStart + 1);
+        const overBudgetRun = await json<DtoChatRun>(owner, 'status', overBudget.command);
+        const usage = await context(
+          () => ai().usage.get({ runId: overBudgetRun.id }),
+          instanceName,
+        );
+        assert.equal(usage?.outputTokens, 110);
 
         await context(
           () =>
@@ -934,7 +1083,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         assert.equal(limited.answer, '');
         assert.deepEqual(
           modelRequests.slice(limitedStart).map(request => request.maxTokens),
-          [50, 97],
+          [101, 101],
         );
 
         expectedBrowserCount = await context(
@@ -953,6 +1102,94 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             return jwt.accessToken;
           }, instanceName);
         }
+
+        const pagedChat = await conversation(owner);
+        const currentPrompt = 'Recall the saved transcript';
+        const recentPrompts = Array.from({ length: 101 }, (_, index) => ({
+          role: 'user' as const,
+          content: `Saved prompt ${index + 1}`,
+        }));
+        const oldestPrompt = { role: 'user' as const, content: 'An older short prompt' };
+        const user = (content: string) => ({ role: 'user' as const, content });
+        const reply = (content: string) => ({ role: 'assistant' as const, content });
+        // With a 32k step budget (8k reserved for tools), 20k of history fits, but not
+        // with the old 16k budget. The next whole run does not fit even if its short prompt would.
+        const includedRun = [user('Retain this long answer'), reply('x'.repeat(15_500))];
+        const excludedRun = [user('Do not retain half a turn'), reply('x'.repeat(6000))];
+        const current = user(currentPrompt);
+        await context(async () => {
+          const { conversationId } = pagedChat.target;
+          const identity = { conversationId, userId: owner.userId };
+          const savedRuns = [
+            [oldestPrompt],
+            excludedRun,
+            includedRun,
+            ...recentPrompts.map(prompt => [prompt]),
+          ];
+          const runs = await ai().run.insertBulk(
+            savedRuns.map(messages => ({
+              ...identity,
+              sourceProposalId: null,
+              requestKey: randomUUID(),
+              fingerprint: '0'.repeat(64),
+              status: messages.length === 2 ? 'completed' : 'interrupted',
+              deadlineAt: Date.now(),
+              finishedAt: Date.now(),
+              aiScene: scene,
+              aiProvider: compatibleTestProvider,
+              aiModel: alias,
+              modelId,
+            })),
+          );
+          await ai().message.insertBulk(
+            runs.flatMap(({ id: runId }, index) =>
+              savedRuns[index]!.map(({ role, content }) => ({
+                ...identity,
+                runId,
+                role,
+                text: content,
+              })),
+            ),
+          );
+        }, instanceName);
+        assert.deepEqual(
+          savedDialogue((await pagedChat.history()).messages),
+          recentPrompts.slice(1),
+        );
+        const pagedStart = modelRequests.length;
+        const paged = await pagedChat.send(currentPrompt);
+        assert.equal(paged.stream.finish?.status, 'completed');
+        assert.deepEqual(dialogue(modelRequests[pagedStart]!.messages), [
+          ...includedRun,
+          ...recentPrompts,
+          current,
+        ]);
+
+        await context(
+          () =>
+            app.scope('cabloy-ai').service.configuration.saveScene(scene, {
+              aiModel: alias,
+              limits: { maxInputCharacters: 8000, maxSteps: 2 },
+            }),
+          instanceName,
+        );
+        const oversizedStart = modelRequests.length;
+        const oversized = await readStream(
+          owner,
+          {
+            ...pagedChat.target,
+            requestKey: randomUUID(),
+            text: oversizedFollowup,
+          },
+          'chat_failed',
+        );
+        assert.equal(oversized.finish?.status, 'failed');
+        assert.deepEqual(oversized.outcomes, completed(loadSkillToolName));
+        // The current prompt can use the headroom reserved against optional history.
+        assert.deepEqual(
+          modelRequests.slice(oversizedStart).map(request => dialogue(request.messages)),
+          [[user(oversizedFollowup)]],
+        );
 
         const responsesModelId = 'gpt-4o-mini';
         const responsesAlias = `${alias}-responses`;
@@ -1071,17 +1308,11 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           });
         }, instanceName);
         const lowBudgetStart = modelRequests.length;
-        const tooSmall = await readStream(
-          owner,
-          {
-            ...chat.target,
-            requestKey: randomUUID(),
-            text: 'Tool-enabled turn with no per-step budget',
-          },
-          'chat_failed',
-        );
-        assert.equal(tooSmall.finish?.status, 'failed');
-        assert.equal(modelRequests.length, lowBudgetStart);
+        const lowBudget = await chat.send('Tool-enabled turn with a one-token step cap');
+        assert.equal(lowBudget.stream.finish?.status, 'completed');
+        assert.equal(modelRequests.length, lowBudgetStart + 1);
+        assert.equal(modelRequests[lowBudgetStart]!.maxTokens, 1);
+        assert.ok(modelRequests[lowBudgetStart]!.names.includes(summary));
 
         await context(async () => {
           assert.ok(owner.roleId);
@@ -1091,9 +1322,14 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         assert.equal(textOnly.stream.finish?.status, 'completed');
         assert.equal(textOnly.stream.answer, 'Ordinary Chat answer.');
         assert.deepEqual(
-          modelRequests.slice(lowBudgetStart).map(({ names, maxTokens }) => ({ names, maxTokens })),
+          modelRequests
+            .slice(lowBudgetStart + 1)
+            .map(({ names, maxTokens }) => ({ names, maxTokens })),
           [{ names: [], maxTokens: 1 }],
         );
+        assert.deepEqual(dialogue(modelRequests[lowBudgetStart + 1]!.messages), [
+          { role: 'user', content: textOnly.command.text },
+        ]);
       } catch (error) {
         throw transportError ?? error;
       } finally {
@@ -1219,7 +1455,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             toolNames,
             skillPaths,
             limits,
-            deadlineAt: Date.now() + limits.timeoutMs,
+            deadlineAt: Date.now() + limits.stepTimeoutMs,
             signal: new AbortController().signal,
           });
         const emit = () => {};
@@ -1251,20 +1487,25 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
 
           const readAgent = await (await prepare(readOnly, [queryPath, lazy]))?.(emit);
           assert.ok(readAgent?.options.prepareStep);
+          const scene = { role: 'system' as const, content: 'Keep the scene instructions.' };
           const first = await readAgent.options.prepareStep({
             stepNumber: 0,
             steps: [],
             messages: [],
-            instructions: 'Keep the scene instructions.',
+            instructions: scene,
+            initialInstructions: scene,
           });
           assert.deepEqual(first?.activeTools, [
             chatCatalogTools.search,
             loadSkillToolName,
             contract,
           ]);
-          assert.match(String(first?.instructions), /cabloy-mcp-query: Find, filter/);
-          assert.match(String(first?.instructions), /lazy-skill: Test Skill metadata/);
-          assert.doesNotMatch(String(first?.instructions), /cabloy-mcp-mutations|# Initial body/);
+          assert.ok(Array.isArray(first?.instructions));
+          assert.deepEqual(first.instructions[0], scene);
+          const firstHost = first.instructions[1]!.content;
+          assert.match(firstHost, /cabloy-mcp-query: Find, filter/);
+          assert.match(firstHost, /lazy-skill: Test Skill metadata/);
+          assert.doesNotMatch(firstHost, /cabloy-mcp-mutations|# Initial body/);
           const load = readAgent.options.tools?.[loadSkillToolName]?.execute;
           assert.ok(load);
           const loadSkill = (skill: string) =>
@@ -1281,11 +1522,14 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             stepNumber: 1,
             steps: [],
             messages: [],
-            instructions: first?.instructions,
+            instructions: first.instructions,
+            initialInstructions: scene,
           });
-          assert.match(String(next?.instructions), /^Keep the scene instructions\./);
+          assert.ok(Array.isArray(next?.instructions));
+          assert.equal(next.instructions.length, 2);
+          assert.deepEqual(next.instructions[0], scene);
           assert.doesNotMatch(
-            String(next?.instructions),
+            next.instructions[1]!.content,
             /Available Chat Skills|Guidance read on demand/,
           );
         } finally {
@@ -1302,15 +1546,17 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         const prepareStep = selected?.options.prepareStep;
         assert.ok(selected && tools && prepareStep);
         assert.deepEqual(Object.keys(tools), [effectToolName, contract, loadSkillToolName]);
+        const scene = 'Test scene.';
         const first = await prepareStep({
           stepNumber: 0,
           steps: [],
           messages: [],
-          instructions: 'Test scene.',
+          instructions: scene,
+          initialInstructions: scene,
         });
         assert.deepEqual(first?.activeTools, [effectToolName, loadSkillToolName, contract]);
-        for (const name of skillNames)
-          assert.ok(String(first?.instructions).includes(`- ${name}: `));
+        assert.ok(typeof first?.instructions === 'string');
+        for (const name of skillNames) assert.ok(first.instructions.includes(`- ${name}: `));
         const call = (name: string, args: Record<string, unknown>) => {
           const execute = tools[name]?.execute;
           assert.ok(execute);
@@ -1328,7 +1574,8 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           stepNumber: 1,
           steps: [],
           messages: [],
-          instructions: first?.instructions,
+          instructions: first.instructions,
+          initialInstructions: scene,
         });
         assert.deepEqual(await call(effectToolName, args), prerequisitesMissing);
         await call(contract, { tool: effectToolName, section: 'output' });
@@ -1337,7 +1584,8 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           stepNumber: 2,
           steps: [],
           messages: [],
-          instructions: first?.instructions,
+          instructions: first.instructions,
+          initialInstructions: scene,
         });
         assert.deepEqual(await call(effectToolName, args), { status: 'awaiting_user_review' });
         assert.deepEqual(selected.proposal(), {

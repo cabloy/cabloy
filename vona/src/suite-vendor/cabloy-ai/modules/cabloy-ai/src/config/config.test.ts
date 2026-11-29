@@ -166,6 +166,12 @@ export function testConfig(app: VonaApplication): Partial<IAiConfig> {
               const step = app.config.modules['cabloy-ai']?.agentFixture?.script?.({
                 text,
                 previous,
+                previousPrompts: prompt
+                  .filter(item => item.role === 'user')
+                  .slice(0, -1)
+                  .flatMap(item =>
+                    item.content.map(part => (part.type === 'text' ? part.text : '')),
+                  ),
                 hasTool: name => tools?.some(item => item.name === name) ?? false,
                 resultFor,
                 confirmed,

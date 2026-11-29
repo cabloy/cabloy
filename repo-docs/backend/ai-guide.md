@@ -56,7 +56,7 @@ config.modules = {
       default: {
         provider: 'primary',
         modelId: 'claude-opus-5',
-        generation: { maxOutputTokens: 1024 },
+        generation: { temperature: 0.2 },
         request: { maxRetries: 0 },
       },
     },
@@ -94,7 +94,7 @@ Set common policy or override a specific connection in application module config
 ```ts
 config.modules['cabloy-ai'] = {
   base: {
-    aiModels: { generation: { maxOutputTokens: 1024 } },
+    aiModels: { generation: { temperature: 0.2 } },
   },
   aiProviders: {
     compressed: {
@@ -171,10 +171,11 @@ await configuration.saveProvider('primary', {
   options: { apiKey: newApiKey },
 });
 await configuration.saveModel('default', {
-  generation: { temperature: 0, maxOutputTokens: 512 },
+  generation: { temperature: 0 },
 });
 await configuration.saveScene('cabloy-ai:default', {
   generation: { temperature: 0.2 },
+  limits: { maxOutputTokens: 512 },
 });
 
 // Replace the stored model override with an empty document to inherit code defaults.
@@ -185,7 +186,7 @@ These calls operate inside the current instance and validate the effective refer
 
 ### Keep SDK option layers separate
 
-Connection/factory settings such as `apiKey`, `baseURL` and shared headers belong to the provider. Generation defaults such as temperature and output-token limits belong to model/scene invocation settings. Request timeout, abort and retry settings remain distinct. Provider-specific generation settings use the SDK's `providerOptions` namespaces, not the application's provider alias.
+Connection/factory settings such as `apiKey`, `baseURL` and shared headers belong to the provider. Model and Scene `generation` settings supply defaults such as temperature. Configure the single-step output budget and timeout on the Scene under `limits`; use `request` for retry and header defaults. Provider-specific generation settings use the SDK's `providerOptions` namespaces, not the application's provider alias.
 
 For example, an application alias named `primary` does not change the SDK namespace used by that provider. Do not assume every provider accepts a second options argument when selecting a model; use the installed provider's actual API.
 
@@ -214,7 +215,7 @@ import { AiScene } from 'vona-module-cabloy-ai';
 @AiScene({
   aiModel: 'default',
   instructions: 'Summarize the supplied text without inventing facts.',
-  generation: { maxOutputTokens: 1024 },
+  limits: { maxOutputTokens: 1024 },
 })
 export class AiSceneSummary extends BeanBase {}
 ```
@@ -249,6 +250,12 @@ Supply the tools the caller is allowed to use. `maxSteps` caps the number of mod
 
 When using the SDK directly, prefer v7's canonical `instructions`, `onEnd`, `onAbort`, `stream` and aggregate `usage` interfaces. Older examples may use deprecated names. SDK provider packages have independent versions; their major version need not equal the `ai` package's major.
 
+The input, output, and timeout limits apply to each model step. Without Scene-specific overrides, the invocation defaults to `maxInputCharacters: 32_000`, `maxOutputTokens: 4096`, and `stepTimeoutMs: 60_000`. Before each provider request, it checks the serialized effective messages and instructions and rejects an oversized input. `limits.maxOutputTokens` is the Scene's only output-budget setting. Trusted calls to a bound invocation can request fewer tokens with the SDK's `maxOutputTokens`, including through `prepareStep`, but cannot exceed the Scene budget. Unused tokens do not carry over to another step.
+
+Use `limits.stepTimeoutMs` to configure how long a model step may run. Each new step gets the full time allowance. Remove `request.timeout` from backend model and Scene configuration and from stored overrides; it is no longer accepted. If an override still uses `limits.timeoutMs`, replace it with `limits.stepTimeoutMs` and choose the value for one step rather than the entire run.
+
+Trusted backend calls to an already bound invocation can still pass native SDK timeout options. Those options are not Scene configuration and cannot extend the Scene's step limit.
+
 Generation defaults are overridable only inside the trusted backend boundary. Disabled entries, ownership, admission and hard execution limits are not ordinary browser-overridable generation options. Do not pass posted SDK option objects directly into the facade.
 
 ## Private chat
@@ -265,11 +272,13 @@ The API derives the user from Passport and operates inside the active instance. 
 
 Repeating the same request key with the same input references the existing run without another provider call. Reusing it with different input conflicts. This establishes local admission/persistence behavior, not exactly-once remote billing.
 
-If an ordinary send fails or is interrupted after the server accepts the message, the saved transcript keeps the user's prompt but not the incomplete reply. A new message such as “Please continue” can use up to two consecutive unanswered prompts immediately before it, subject to the existing conversation access and input limits. This is a fresh request, not a replay, stream resume, or approval of a tool action.
+If an ordinary send fails or is interrupted after the server accepts the message, the saved transcript keeps the user's prompt but not the incomplete reply. A new message such as “Please continue” can use those unanswered prompts along with earlier completed dialogue, subject to the conversation's access and input limits. This is a fresh request, not a replay, stream resume, or approval of a tool action.
 
 Stop aborts the browser transport and propagates cancellation. Server status and history remain authoritative after a cancellation or connection failure. Aborted turns are not shown in the saved transcript or reused as model context. Unknown usage remains unknown rather than a fabricated zero.
 
-Runs have finite execution deadlines. A later status lookup or admission may mark an expired run interrupted and release its claim; it never resumes or replays that execution. This is not a background job system or a resumable streaming service.
+If a model step times out, Chat interrupts the run as `chat_timeout` and does not save a partial reply. A browser disconnect is a separate cancellation.
+
+Chat also records a deadline automatically so a failed server process cannot leave a conversation stuck in the running state. It derives this deadline from `maxSteps * stepTimeoutMs` plus 10 seconds for preparation and settlement, using four steps if the Scene does not specify `maxSteps`. No separate timeout setting is required. A later status lookup or admission can release an expired run's claim; it never resumes that execution or accepts a late result.
 
 ### Streaming integration
 
@@ -282,13 +291,13 @@ The built-in `cabloy-ai:generateTitle` AI Scene supplies naming options separate
 ```ts
 {
   'cabloy-ai:generateTitle': {
-    generation: { maxOutputTokens: 256 },
-    request: { maxRetries: 0, timeout: 10_000 },
+    request: { maxRetries: 0 },
+    limits: { maxOutputTokens: 256, stepTimeoutMs: 20_000 },
   },
 }
 ```
 
-This Scene accepts `generation`, `request`, and `enabled` (`false` disables automatic naming). It does not select a model or create a standalone invocation. `request.timeout` is the SDK call timeout in milliseconds, not a deadline for saving the title. The bound Chat invocation's hard limits still apply. The browser's last automatic title check is about 12 seconds after reply reconciliation; a title saved after that can appear on a later refresh.
+This Scene accepts `generation`, `request`, `limits.maxOutputTokens`, `limits.stepTimeoutMs`, and `enabled` (`false` disables automatic naming). It does not select a model or create a standalone invocation. The title call runs one model step. For both output tokens and timeout, it uses the smaller of the title Scene's limit and the bound Chat invocation's limit. The model timeout does not cover saving the title. The browser's last automatic title check is about 12 seconds after reply reconciliation; a title saved after that can appear on a later refresh.
 
 The Zova transport uses the current API origin, locale/timezone and Passport bearer-token refresh path. Cookie credentials alone are not a replacement for that API authentication contract. The browser uses SDK transport/reader primitives, not a React-specific chat hook. Backend AI invocations use strict provider-wire validation rather than HTTP query coercion; the chat service retains that strict scope through stream consumption and finalization. This preserves valid empty-string provider events without changing the application's ordinary query parsing.
 
@@ -298,7 +307,13 @@ Chat uses the same conversation and composer for direct replies, follow-ups, fre
 
 On each turn, Chat gives the configured model compact declarations for the [registered Controller Tools](../mcp/mcp-controller-tools.md) visible to the signed-in user in the current SSR Site and active instance. Ordinary `@Mcp.tool()` Actions and those marked `usage: 'agentFunction'` are eligible; `usage: 'mcp'` is external-only. Site admission and the Action's native authorization still apply. Chat discovers and calls Actions in-process: no MCP connection, token or scopes are used. The model chooses whether to call a tool and can request the exact input, output, or query contract with `cabloy_tool_contract`. The server still validates the full contract before execution.
 
-The model can receive current tool declarations, contracts and authorized projected read results. Select Actions and `output.pick` projections with the configured provider's data boundary in mind. Chat rechecks visibility before passing results into a later model step. Tool-derived answers and write receipts remain visible in the owner's transcript, but Chat does not automatically resend those turns to the model; it can query fresh data when needed. If current Site admission is lost, Chat sends neither tools nor saved conversation context for that Site.
+The model can receive current tool declarations, contracts and authorized projected read results. Select Actions and `output.pick` projections with the configured provider's data boundary in mind. Chat rechecks visibility before passing current tool results into a later model step.
+
+For a user with current Chat access and SSR Site admission who owns the conversation in the active instance, Chat sends saved dialogue to the configured provider as plain user and assistant messages. This includes tool-assisted replies and saved Action receipts, not raw historical tool calls, results, or transient progress. Changes to resource permissions do not retroactively remove saved dialogue from this context. Fresh reads and writes must pass the current tool and native Action checks; an old request or confirmation never authorizes a new write. If current Site admission is lost, Chat sends neither tools nor saved conversation context for that Site.
+
+Chat starts history selection with the full per-step input limit, subtracting the serialized current payload and the actual first-step instructions (Scene instructions and any host instructions). When more tool steps are possible, it also reserves the lesser of 32,000 characters and one quarter of the input limit for later context. This reserve limits only the history selected, not the current input. Chat takes the newest whole saved runs that fit and prepends them in chronological order. The selected history stays fixed across model steps; each later request must still fit the per-step limit, including any new tool results and effective instructions.
+
+Keeping history in order can preserve a request prefix across turns, but provider cache hits depend on the actual request and deployment. History trimming or changes to tool visibility can change that prefix.
 
 The page shows tool names and projected progress, not raw tool events or provider payloads. Chat streams eligible first-step prose immediately, even when visible tools are available. If that step enters tool execution, the transient prose is reset before the first progress item; only the accepted answer is published after the existing disclosure and settlement checks. A direct first-step answer that passes those checks is not replayed as a second full delta. Tool-derived history and confirmed-write continuations remain review-gated and do not expose provisional prose. Reload restores saved messages and pending review, not transient progress. Same-key replay never calls the model or the tools again.
 
@@ -306,27 +321,34 @@ On a tool-enabled turn, the first model request lists the selected Chat Skills b
 
 For a mutating Controller Tool, the model must obtain the tool's exact input and output contracts in an earlier step. Loading the mutation Skill is guidance, not a prerequisite. The write call creates a pending proposal without executing the Action. The user reviews the exact submitted values and confirms or rejects. Confirmation rechecks the current user, Site admission, exact Action binding, arguments and native authorization. Only the request that commits the claim may call the Action. Rejection and expiry do not execute the Action, and an unknown outcome is never automatically retried.
 
-After a successful confirmation, Chat saves the Action receipt and starts one fresh Agent in the same conversation. The Agent receives the original request, eligible conversation history, and the confirmed Action call and result as structured context. It starts with fresh `maxOutputTokens` and `maxSteps` budgets and can use authorized read tools and Skills, but it cannot repeat the write or propose a new one. A repeated decision returns the saved run state without dispatching again. If the follow-up fails or expires, the Action receipt remains saved; do not repeat the Action to recover a missing reply.
+The Chat Scene (`cabloy-ai:default`) sets the review window with `limits.confirmationWindowMs`, which defaults to `20 * 60_000` (20 minutes). The window starts when Chat stages the proposal, using the Scene settings bound at the start of that send. A config change applies to new sends; pending cards keep their recorded expiry. This window is separate from the confirmed Action's 60-second dispatch deadline, the model step timeout, and the continuation deadline.
+
+After a successful confirmation, Chat saves the Action receipt and starts one fresh Agent in the same conversation. The Agent receives eligible conversation history, followed by the original request and the confirmed Action call and result. Only that confirmation is sent as a structured call and result; its parent run is not duplicated in the prepended history. The continuation has its own durable deadline and step count, using the effective Chat Scene limits at confirmation. It can use authorized read tools and Skills, but it cannot repeat the write or propose a new one. A repeated decision returns the saved run state without dispatching again. If the follow-up fails or expires, the Action receipt remains saved; do not repeat the Action to recover a missing reply.
 
 For example, after creating a record, the continuation can use `cabloy_resource_page_links` with the exact Resource tool name and the record ID from the confirmed result. The helper accepts at most eight page requests and checks permission for each target page independently of the source Action. It uses the current SSR Site path and server-configured origin (`SERVER_SERVE_PROTOCOL` and `SERVER_SERVE_HOST` in production), not an origin supplied by the model or request headers. Returned links are navigation only: they do not prove browser access, record existence, or write success.
 
-#### Tune the Chat step and output budgets
+#### Tune the Chat budgets
 
-The built-in Chat Scene (`cabloy-ai:default`) defaults to `maxInputCharacters: 128_000`, `maxOutputTokens: 20480`, and `maxSteps: 10`. To override these defaults in backend application configuration, include an entry like this in `config.onions.aiScene`:
+The built-in Chat Scene (`cabloy-ai:default`) defaults to `maxInputCharacters: 256_000`, `maxOutputTokens: 2048`, and `stepTimeoutMs: 120_000` per step, with up to `maxSteps: 10` per run. To tune these budgets or the proposal review window, add an entry like this to backend `config.onions.aiScene`, or set the same `limits` fields in an instance's stored Scene override:
 
 ```ts
 {
   'cabloy-ai:default': {
-    limits: { maxOutputTokens: 8192, maxSteps: 6 },
+    limits: {
+      maxOutputTokens: 3072,
+      maxSteps: 6,
+      stepTimeoutMs: 90_000,
+      confirmationWindowMs: 10 * 60_000,
+    },
   },
 }
 ```
 
-The same `limits` fields can be set in an instance's stored Scene override. On tool-enabled turns, `maxSteps` must be a positive safe integer. A step is one model invocation, including the initial request and any final answer, not one tool call. For a multi-step turn, Chat gives the first step up to half the output budget (10240 of the default 20480 tokens), leaving at least one token per remaining step. It divides the remaining budget across later steps as they are needed. Chat debits each completed step's reported output usage, which may include reasoning tokens. If usage is missing, zero, or unusable, it debits that step's requested limit instead. A tool-enabled turn cannot start with fewer tokens than configured steps, and no further model call is made once the remaining budget cannot fund a positive allowance.
+A step is one model invocation, including the initial request and any final answer, not one tool call. `maxSteps` must be a positive safe integer. `maxSteps: 1` does not disable tools: the model can call a tool on that step but cannot make a follow-up request to turn its result into an answer. Without visible tools, Chat already uses one step. Direct callers of `streamAgent()` still supply their own explicit `maxSteps`.
 
-These limits govern Chat's request allocation, not provider billing or enforcement. Do not override the output cap with raw provider-specific generation options. If the provider ends an otherwise clean Agent reply at the length limit, Chat marks the reply interrupted and suggests asking for a shorter answer. The partial reply is not published or added to conversation history.
+Input and output allowances are not divided among steps or debited across the run. Reported usage remains aggregate when available; the per-step allowances are neither a total usage cap nor a billing promise. A serialized character count is not a context-window or wire-size guarantee: model tokenization, provider formatting, and body-size or timeout limits at proxies and gateways depend on the deployment.
 
-`maxSteps: 1` does not disable tools: the model can call a tool on that step but cannot make a follow-up request to turn its result into an answer. Without visible tools, Chat already uses one model invocation and does not divide the output budget. `generation.maxOutputTokens` is a generation default, not the input to this calculation. Direct callers of `streamAgent()` still supply their own explicit `maxSteps`.
+Do not override the output cap with raw provider-specific generation options. If the provider ends an otherwise clean Agent reply at the length limit, Chat marks the reply interrupted and suggests asking for a shorter answer. The partial reply is not published or added to conversation history.
 
 #### Select local tools in backend code
 
