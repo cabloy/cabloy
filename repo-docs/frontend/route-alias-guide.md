@@ -76,6 +76,37 @@ When the route declares `meta.locale: true`, `$router.getAliasPath(..., { params
 
 This URL-oriented behavior is distinct from changing the active application language without changing the URL. See [Runtime locale and route locale](/frontend/page-route-guide#runtime-locale-and-route-locale) for the complete distinction and its SSR implications.
 
+## Web site route configuration
+
+A Web flavor's route configuration is the public URL layer for the pages contributed by its modules. Keep the module's `routes.ts` as the source of page identity, parameters, and route metadata; use the flavor config to expose an intentionally designed Web URL. For example, a catalog module can keep its named `catalogue` and `product` routes while a Web flavor maps them to the site root and a short product URL:
+
+```typescript
+const localePrefix = `/:locale(${LocalePattern})?`;
+
+config.routes = {
+  path: {
+    '/home/indexadmin/dashboard': undefined,
+  },
+  name: {
+    'commerce-catalog:catalogue': { alias: localePrefix },
+    'commerce-catalog:product': { alias: `${localePrefix}/product/:id` },
+  },
+};
+```
+
+A locale-aware specification catalog follows the same rule: its list route can use `localePrefix` as the public site entry, while its detail route adds a resource segment such as `${localePrefix}/spec/:code`. The module route remains the owner of the page's `locale`, `code`, authentication, and SSR metadata; the alias only changes the public entry path.
+
+For a Web site flavor, apply these rules:
+
+- Give the public site root to one intentional Web entry page. Do not assign the same root alias to both a generic home page and a catalog entry.
+- Do not include the SSR site's mount prefix in the flavor alias. If the site is served under `/spec`, an alias of `/:locale?` is exposed as `/spec/` or `/spec/zh-cn`; the mount prefix is supplied by the site runtime.
+- Use `routes.name` for parameterized or locale-aware pages and generate links with `$router.getAliasPath(...)`. Do not hand-build `/zh-cn/...` strings in page controllers.
+- Keep the default locale implicit when the locale segment is optional. With `locale: true`, the generated path uses `/product/42` for the default locale and `/zh-cn/product/42` for a non-default locale.
+- Configure only the aliases that the current flavor owns. A flavor does not inherit another flavor's config file. An `undefined` entry is useful only when the loaded shared or flavor configuration really contains an alias that this flavor must clear; it is not needed to disable a route from another flavor.
+- Treat an alias as the canonical public URL when that is the product decision. Do not retain legacy aliases or add redirects unless compatibility is an explicit requirement.
+
+The public URL, access policy, and SSR behavior are separate concerns. A public catalog route may use `requiresAuth: false` and `ssrProfile: 'public'`, while a checkout or order route can keep its named module path and use `requiresAuth: true` with `ssrProfile: 'session'`. Changing an alias must not silently change those route metadata decisions.
+
 ## Generate a configured alias path
 
 When application code needs a user-facing URL for a named route, use the canonical route name with `$router.getAliasPath(...)`:
