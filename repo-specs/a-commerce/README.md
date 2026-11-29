@@ -22,19 +22,19 @@ This directory records the agreed product, system, and delivery baseline for the
 
 ## Confirmed MVP Baseline
 
-| Concern          | Decision                                                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Suite            | `a-commerce` (`providerId = a`, `suiteName = commerce`)                                                                          |
-| Commercial model | One merchant, physical goods, one warehouse per existing Cabloy tenant                                                           |
-| Tenant model     | Reuse Cabloy tenant isolation; do not introduce a store or merchant business entity                                              |
-| Customer site    | `commerce` site ID, `/commerce` public path, `cabloyCommerce` Zova flavor                                                        |
-| Operator site    | `commerceAdmin` site ID, `/commerce-admin` public path, `cabloyCommerceAdmin` Zova flavor                                        |
-| Checkout         | Authenticated users only; all USD amounts are integer cents                                                                      |
-| Inventory        | Reserve stock atomically when an order is created; release it on cancellation, failed payment, or 30 minutes unpaid              |
-| Payment          | Mock payment in the MVP; real providers and multi-channel design are deferred                                                    |
-| Coupon           | At most one fixed-amount coupon per order, subject to minimum spend, limits, and validity                                        |
-| Shipment         | One whole-order shipment entered manually with carrier and tracking number                                                       |
-| Refund           | Customer-requested, operator-approved, whole-order only, before shipment only; mock refund restores inventory but not the coupon |
+| Concern          | Decision                                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Suite            | `a-commerce` (`providerId = a`, `suiteName = commerce`)                                                                                            |
+| Commercial model | One merchant, physical goods, one warehouse per existing Cabloy tenant                                                                             |
+| Tenant model     | Reuse Cabloy tenant isolation; do not introduce a store or merchant business entity                                                                |
+| Customer site    | `commerce` site ID, `/commerce` public path, `cabloyCommerce` Zova flavor                                                                          |
+| Operator site    | `commerceAdmin` site ID, `/commerce-admin` public path, `cabloyCommerceAdmin` Zova flavor                                                          |
+| Checkout         | Authenticated users only; all USD amounts are integer cents                                                                                        |
+| Inventory        | Reserve stock atomically when an order is created; release it on cancellation, failed payment, or 30 minutes unpaid                                |
+| Payment          | Mock payment in the MVP; real providers and multi-channel design are deferred                                                                      |
+| Coupon           | At most one fixed-amount coupon per order, subject to minimum spend, limits, and validity                                                          |
+| Shipment         | One whole-order shipment entered manually with carrier and tracking number                                                                         |
+| Refund           | Customer-requested, operator-approved, whole-order only, before or after shipment; successful refund restores only unshipped stock, not the coupon |
 
 ## Semantic Information Architecture Baseline
 

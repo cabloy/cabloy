@@ -1,9 +1,13 @@
+import type { SchemaObject } from 'openapi3-ts/oas31';
 import type { TableIdentity } from 'table-identity';
 import type { IJsxRenderContextTableCell } from 'zova-module-a-table';
 import type { ModelPayMockPayment } from 'zova-module-pay-mock';
 
+import { nextTick, reactive } from 'vue';
 import { BeanControllerBase, Use } from 'zova';
 import { Controller } from 'zova-module-a-bean';
+import { ZForm } from 'zova-module-a-form';
+import { $QueryEnsureLoaded } from 'zova-module-a-model';
 import { ZButton } from 'zova-module-basic-button';
 
 import type {
@@ -14,6 +18,9 @@ import type { ITableCellOptionsActionRefund } from '../../bean/tableCell.actionR
 import type { ModelOrder } from '../../model/order.ts';
 
 export interface ControllerTableCellActionRefundProps extends ITableCellOptionsActionRefund {}
+
+type RefundDecision = 'approve' | 'reject';
+type RefundDecisionDraft = { reason: string };
 
 @Controller()
 export class ControllerTableCellActionRefund extends BeanControllerBase {
@@ -28,8 +35,6 @@ export class ControllerTableCellActionRefund extends BeanControllerBase {
   @Use({ beanFullName: 'pay-mock.model.payMockPayment' })
   $$modelPayMockPayment: ModelPayMockPayment;
 
-  decisionReason = '';
-  decisionConfirmed = false;
   executionConfirmed = false;
   recoveryOpen = false;
   recoveryLoaded = false;
@@ -39,111 +44,185 @@ export class ControllerTableCellActionRefund extends BeanControllerBase {
   mockCompletionSucceeded = false;
   recoveryReason = '';
   retryRiskAcknowledged = false;
-  approveIdempotencyKey?: string;
-  rejectIdempotencyKey?: string;
   reconcileIdempotencyKey?: string;
   retryIdempotencyKey?: string;
+
+  private _reviewSchema?: SchemaObject;
+  private _closeRefundDecision?: () => void;
+
+  protected async __init__() {
+    if (process.env.CLIENT) {
+      this.$watch(
+        () => this._reviewableOrderId,
+        () => this._closeRefundDecision?.(),
+      );
+    }
+  }
+
+  protected __dispose__() {
+    this._closeRefundDecision?.();
+  }
 
   private get _orderId() {
     return this.$$renderContext.cellContext.row.id as TableIdentity;
   }
 
-  private get _decisionPending() {
-    return (
-      this.$$modelOrder.approveRefund(this._orderId).isPending ||
-      this.$$modelOrder.rejectRefund(this._orderId).isPending
-    );
+  private get _order() {
+    return this.$$renderContext.cellContext.row
+      .original as ApiSchemaCommerceTradeDtoOrderSelectResItem;
   }
 
-  private get _decisionValid() {
-    return !!this.decisionReason.trim() && this.decisionConfirmed;
+  private get _reviewableOrderId() {
+    return this._order.state === 'refund_requested' ? this._orderId : undefined;
   }
 
-  private async _submitDecision(approved: boolean, close: () => void) {
-    const reason = this.decisionReason.trim();
-    if (!reason || !this.decisionConfirmed || this._decisionPending) return;
-    const idempotencyKey = approved
-      ? (this.approveIdempotencyKey ?? crypto.randomUUID())
-      : (this.rejectIdempotencyKey ?? crypto.randomUUID());
-    if (approved) {
-      this.approveIdempotencyKey = idempotencyKey;
-    } else {
-      this.rejectIdempotencyKey = idempotencyKey;
-    }
-    const mutation = approved
-      ? this.$$modelOrder.approveRefund(this._orderId)
-      : this.$$modelOrder.rejectRefund(this._orderId);
-    await mutation.mutateAsync({ reason, idempotencyKey });
-    if (approved) {
-      this.approveIdempotencyKey = undefined;
-    } else {
-      this.rejectIdempotencyKey = undefined;
-    }
-    close();
+  private get _apiSchemasReview() {
+    return this.scope.apiSchema.commerceTradeOrder.approveRefund();
   }
 
-  private _openRefundDecisionDialog() {
-    this.decisionReason = '';
-    this.decisionConfirmed = false;
-    this.approveIdempotencyKey = undefined;
-    this.rejectIdempotencyKey = undefined;
-    this.$appModal.dialog(
-      {
-        title: this.scope.locale.RefundDecision(),
-        slotDefault: () => {
-          return (
-            <>
-              <textarea
-                class="textarea textarea-bordered w-full"
-                name="decisionReason"
-                placeholder={this.scope.locale.RefundDecisionReason()}
-                v-model={this.decisionReason}
+  private async _openRefundDecisionDialog() {
+    const orderId = this._reviewableOrderId;
+    if (orderId === undefined || this._closeRefundDecision) return;
+
+    let dismissReview: (() => void) | undefined;
+    const closeReview = () => {
+      if (this._closeRefundDecision !== closeReview) return;
+      this._closeRefundDecision = undefined;
+      dismissReview?.();
+    };
+    const isCurrent = () =>
+      this._closeRefundDecision === closeReview && this._reviewableOrderId === orderId;
+    this._closeRefundDecision = closeReview;
+    try {
+      await $QueryEnsureLoaded(() => this._apiSchemasReview.sdk);
+      if (!isCurrent()) return;
+      this._reviewSchema ??= this.$computed(() => {
+        const schema = this._apiSchemasReview.requestBody;
+        if (!schema) return;
+        const { idempotencyKey: _, ...properties } = schema.properties ?? {};
+        return {
+          ...schema,
+          properties,
+          required: schema.required?.filter(name => name !== 'idempotencyKey'),
+        };
+      });
+
+      const draft: RefundDecisionDraft = { reason: '' };
+      const state = reactive({ confirming: false });
+      const lastRequests: Partial<
+        Record<RefundDecision, { reason: string; idempotencyKey: string }>
+      > = {};
+      const approve = this.$$modelOrder.approveRefund(orderId);
+      const reject = this.$$modelOrder.rejectRefund(orderId);
+      const isPending = () => approve.isPending || reject.isPending;
+      let editor: HTMLElement | undefined;
+      const submit = async (decision: RefundDecision, reason: string) => {
+        const approved = decision === 'approve';
+        state.confirming = true;
+        let confirmed: boolean;
+        try {
+          confirmed = await this.$appModal.confirm({
+            title: approved ? this.scope.locale.ApproveRefund() : this.scope.locale.RejectRefund(),
+            text: approved
+              ? this.scope.locale.ApproveRefundConfirm()
+              : this.scope.locale.RejectRefundConfirm(),
+          });
+        } finally {
+          state.confirming = false;
+        }
+        if (!isCurrent()) return;
+        if (!confirmed) {
+          await nextTick();
+          if (isCurrent() && !state.confirming) editor?.querySelector('textarea')?.focus();
+          return;
+        }
+        if (isPending()) return;
+        const previous = lastRequests[decision];
+        const idempotencyKey =
+          previous?.reason === reason ? previous.idempotencyKey : crypto.randomUUID();
+        const payload = { reason, idempotencyKey };
+        lastRequests[decision] = payload;
+        await (approved ? approve : reject).mutateAsync(payload);
+        this.$logger.debug(`commerce.refund.review ${decision} completed`);
+        closeReview();
+      };
+      const review = this.$appModal.dialog(
+        {
+          title: this.scope.locale.RefundDecision(),
+          onClose: closeReview,
+          slotDefault: () => (
+            <div
+              inert={state.confirming}
+              ref={(element: unknown) => {
+                editor = element instanceof HTMLElement ? element : undefined;
+              }}
+            >
+              <ZForm<RefundDecisionDraft, RefundDecision>
+                data={draft}
+                schema={this._reviewSchema}
+                formTag="div"
+                onSubmitData={async ({ value, meta }) => {
+                  const reason = value.reason.trim();
+                  if (
+                    !isCurrent() ||
+                    !this._reviewSchema ||
+                    !reason ||
+                    state.confirming ||
+                    isPending()
+                  ) {
+                    return;
+                  }
+                  if (meta === 'approve' || meta === 'reject') await submit(meta, reason);
+                }}
+                onShowError={async ({ error }) => {
+                  if (!isCurrent()) return;
+                  await this.$performCommand('basic-commands:alert', {
+                    type: 'error',
+                    text: error.message,
+                  });
+                }}
+                slotFooter={form => {
+                  const busy = form.formState.isSubmitting || state.confirming || isPending();
+                  const disabled =
+                    busy || !this._reviewSchema || !form.formState.values.reason.trim();
+                  return (
+                    <div class="mt-4 flex justify-end gap-2">
+                      <ZButton class="btn btn-ghost" disabled={busy} onClick={closeReview}>
+                        {this.scope.locale.Cancel()}
+                      </ZButton>
+                      <ZButton
+                        class="btn btn-error"
+                        disabled={disabled}
+                        onPerform={async () => {
+                          await form.submit('reject');
+                        }}
+                      >
+                        {this.scope.locale.RejectRefund()}
+                      </ZButton>
+                      <ZButton
+                        class="btn btn-warning"
+                        disabled={disabled}
+                        onPerform={async () => {
+                          await form.submit('approve');
+                        }}
+                      >
+                        {this.scope.locale.ApproveRefund()}
+                      </ZButton>
+                    </div>
+                  );
+                }}
               />
-              <label class="label cursor-pointer mt-2 justify-start gap-2">
-                <input
-                  class="checkbox checkbox-sm"
-                  name="decisionConfirmed"
-                  type="checkbox"
-                  v-model={this.decisionConfirmed}
-                />
-                <span class="label-text text-xs">{this.scope.locale.Confirm()}</span>
-              </label>
-            </>
-          );
+            </div>
+          ),
         },
-        slotActions: dialog => {
-          const disabled = !this._decisionValid || this._decisionPending;
-          return (
-            <>
-              {this._decisionPending && <span class="loading loading-spinner text-primary"></span>}
-              <button class="btn btn-ghost" type="button" onClick={dialog.close}>
-                {this.scope.locale.Cancel()}
-              </button>
-              <ZButton
-                class="btn btn-error"
-                disabled={disabled}
-                onPerform={() => this._submitDecision(false, dialog.close)}
-              >
-                {this.scope.locale.RejectRefund()}
-              </ZButton>
-              <ZButton
-                class="btn btn-warning"
-                disabled={disabled}
-                onPerform={() => this._submitDecision(true, dialog.close)}
-              >
-                {this.scope.locale.ApproveRefund()}
-              </ZButton>
-            </>
-          );
-        },
-      },
-      {
-        closeOnBackdrop: false,
-        closeOnEscape: false,
-        maxWidth: 480,
-        showCloseButton: true,
-      },
-    );
+        { closeOnBackdrop: false, closeOnEscape: false, showCloseButton: false, maxWidth: 480 },
+      );
+      dismissReview = () => review.close();
+    } catch (error) {
+      if (isCurrent()) throw error;
+    } finally {
+      if (!dismissReview) closeReview();
+    }
   }
 
   private get _executionPending() {
@@ -464,24 +543,11 @@ export class ControllerTableCellActionRefund extends BeanControllerBase {
 
   protected render() {
     const props = this.$props as ControllerTableCellActionRefundProps;
-    const order = this.$$renderContext.cellContext.row
-      .original as ApiSchemaCommerceTradeDtoOrderSelectResItem;
-    if (order.state === 'refund_requested') {
+    if (this._order.state === 'refund_requested') {
       return (
-        <span
-          class={props.class}
-          role="button"
-          tabindex={0}
-          onClick={() => this._openRefundDecisionDialog()}
-          onKeydown={event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              this._openRefundDecisionDialog();
-            }
-          }}
-        >
+        <ZButton class={props.class} onPerform={() => this._openRefundDecisionDialog()}>
           {this.scope.locale.ReviewRefund()}
-        </span>
+        </ZButton>
       );
     }
     return (

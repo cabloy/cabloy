@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A-Commerce is a tenant-isolated commerce MVP for one merchant selling physical goods from one warehouse. It provides an authenticated customer storefront and a separate tenant-operator application. The MVP must complete a trustworthy path from catalogue browsing to checkout, stock reservation, mock payment, manual shipment, and a controlled pre-shipment refund.
+A-Commerce is a tenant-isolated commerce MVP for one merchant selling physical goods from one warehouse. It provides an authenticated customer storefront and a separate tenant-operator application. The MVP must complete a trustworthy path from catalogue browsing to checkout, stock reservation, mock payment, manual shipment, and a controlled whole-order refund.
 
 This PRD defines product outcomes and business acceptance. The technical source of truth is the [Software Requirements Specification](./srs.md).
 
@@ -10,7 +10,7 @@ This PRD defines product outcomes and business acceptance. The technical source 
 
 - Let authenticated customers browse available goods, apply one eligible coupon, place an order, pay through a mock payment flow, and track their own orders.
 - Protect sellable stock by reserving it at order creation rather than after payment.
-- Let tenant operators manage catalogue availability, stock, coupons, orders, manual shipment, and pre-shipment whole-order refunds, and inspect tenant-local customer delivery addresses through a read-only operational surface.
+- Let tenant operators manage catalogue availability, stock, coupons, orders, manual shipment, and whole-order refunds, and inspect tenant-local customer delivery addresses through a read-only operational surface.
 - Keep every customer, operator, record, and operation within Cabloy's existing tenant boundary.
 - Establish a clean domain boundary that can later support real payment providers and additional sales channels without implementing them now.
 
@@ -30,7 +30,7 @@ A tenant operator who reviews orders and manually records shipment carrier and t
 
 ### Refund Approver
 
-A tenant operator authorized to approve or reject a customer refund request before shipment. The MVP does not require a separate approver from the order operator, but the authorization must be explicit.
+A tenant operator authorized to approve or reject a customer refund request. The MVP does not require a separate approver from the order operator, but the authorization must be explicit.
 
 ### Tenant Administrator
 
@@ -49,7 +49,7 @@ A tenant operator who assigns commerce roles. Framework-wide administrative auth
 - Provider-neutral payment sessions with a test/development mock provider, verified provider outcomes, and duplicate-notification handling.
 - Automatic release of unpaid order stock and coupon reservations after 30 minutes, explicit cancellation, or failed payment.
 - Tenant-operator manual shipment for the whole order with a carrier and tracking number.
-- Customer-requested, operator-approved, pre-shipment whole-order refunds through the payment-provider boundary; a successful refund restores inventory and does not restore the redeemed coupon.
+- Customer-requested, operator-approved whole-order refunds before or after shipment through the payment-provider boundary. A successful refund restores inventory only if the order was not shipped and does not restore the redeemed coupon.
 - Separate customer and operator SSR applications at `/commerce` and `/commerce-admin`.
 
 ### Deferred
@@ -85,13 +85,13 @@ A tenant operator who assigns commerce roles. Framework-wide administrative auth
 5. Payment success consumes the coupon. Cancellation, payment failure, or 30-minute expiry releases the coupon reservation.
 6. A successful refund does not restore a coupon that was already redeemed.
 
-### Refund before shipment
+### Whole-order refund
 
-1. A customer requests a refund for a paid order that has not been shipped.
-2. The system rejects requests for unpaid, cancelled, shipped, completed, already-refunded, or otherwise ineligible orders.
+1. A customer requests a whole-order refund for their own paid order, before or after shipment.
+2. The system rejects new requests for unpaid, cancelled, expired, already-refunded, or otherwise ineligible orders, including orders with an active refund request.
 3. An authorized operator approves or rejects the whole-order request and records the decision.
 4. An approved request initiates the mock refund exactly once.
-5. Successful mock refund marks the order refunded, restores the order's stock, and retains the coupon redemption history.
+5. Successful mock refund marks the order refunded and retains coupon redemption history. It restores stock only if the order was not shipped; otherwise the shipment remains visible and stock stays consumed.
 
 ## Product Requirements
 
@@ -108,7 +108,7 @@ A tenant operator who assigns commerce roles. Framework-wide administrative auth
 - **PRD-INV-01**: A customer cannot create an order for more units than are currently sellable. Traceability: `SRS-CAT-01`, `SRS-INV-01`, `SRS-INV-02`.
 - **PRD-INV-02**: Order creation reserves stock atomically; concurrent requests must not oversell an SKU. Traceability: `SRS-INV-02`, `SRS-TXN-01`, `SRS-TXN-02`, `SRS-TXN-03`.
 - **PRD-INV-03**: Cancellation, failed payment, and 30-minute unpaid expiry release a reservation exactly once. Traceability: `SRS-INV-03`, `SRS-TXN-04`, `SRS-TXN-05`.
-- **PRD-INV-04**: A successful eligible refund restores the refunded order's stock exactly once. Traceability: `SRS-INV-03`, `SRS-RFD-03`, `SRS-PAY-03`.
+- **PRD-INV-04**: A successful refund restores unshipped stock exactly once. It does not restore shipped stock. Traceability: `SRS-INV-03`, `SRS-RFD-03`, `SRS-PAY-03`.
 
 ### Address management
 
@@ -143,14 +143,14 @@ A tenant operator who assigns commerce roles. Framework-wide administrative auth
 ### Shipment
 
 - **PRD-SHP-01**: An authorized operator can record one carrier and tracking number for a paid, unshipped order. Traceability: `SRS-AUT-03`, `SRS-SHP-01`, `SRS-SHP-02`.
-- **PRD-SHP-02**: Customers can view shipment information for their own shipped order. Traceability: `SRS-AUT-02`, `SRS-SHP-01`.
-- **PRD-SHP-03**: Shipment makes the MVP refund route unavailable. Traceability: `SRS-ORD-02`, `SRS-ORD-03`, `SRS-RFD-02`.
+- **PRD-SHP-02**: Customers can view their own shipment information during and after a refund. Traceability: `SRS-AUT-02`, `SRS-SHP-01`.
+- **PRD-SHP-03**: Shipment does not prevent a whole-order refund. An active refund prevents creation of a new shipment. Traceability: `SRS-ORD-02`, `SRS-ORD-03`, `SRS-RFD-02`.
 
 ### Refunds
 
-- **PRD-RFD-01**: A customer can request a refund only for a paid, unshipped, whole order. Traceability: `SRS-ORD-03`, `SRS-RFD-01`.
+- **PRD-RFD-01**: A customer can request a whole-order refund on their own order in `paid` or `shipped` state, with no active request. Traceability: `SRS-ORD-03`, `SRS-RFD-01`.
 - **PRD-RFD-02**: An authorized operator approves or rejects each refund request and records an auditable reason. Traceability: `SRS-AUT-05`, `SRS-DAT-02`, `SRS-RFD-01`, `SRS-RFD-02`, `SRS-NFR-01`.
-- **PRD-RFD-03**: An approved refund runs once through mock payment, restores stock on success, and does not restore the coupon. Traceability: `SRS-INV-03`, `SRS-CPN-03`, `SRS-RFD-03`, `SRS-PAY-02`, `SRS-TXN-04`.
+- **PRD-RFD-03**: An approved refund runs once through mock payment, restores stock on success only for unshipped orders, and does not restore the coupon. Traceability: `SRS-INV-03`, `SRS-CPN-03`, `SRS-RFD-03`, `SRS-PAY-02`, `SRS-TXN-04`.
 
 ## Business Rules
 

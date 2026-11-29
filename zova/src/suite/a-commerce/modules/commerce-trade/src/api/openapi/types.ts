@@ -3965,6 +3965,13 @@ export interface components {
           addressSnapshot: components['schemas']['commerce-trade.dto.orderAddressSnapshot'];
           couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807'];
           shipment?: components['schemas']['commerce-trade.dto.shipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+          refundRejection?:
+            | {
+                /** @enum {string} */
+                status: 'rejected';
+                reason?: string | undefined;
+              }
+            | undefined;
           lines: {
             id: number | string;
             skuCodeSnapshot: string;
@@ -4020,7 +4027,13 @@ export interface components {
       refundAttemptId?: number | string | undefined;
       refundOperationId?: number | string | undefined;
       /** @enum {string} */
-      orderState: 'paid' | 'refund_requested' | 'refund_approved' | 'refund_rejected' | 'refunded';
+      orderState:
+        | 'paid'
+        | 'shipped'
+        | 'refund_requested'
+        | 'refund_approved'
+        | 'refund_rejected'
+        | 'refunded';
       /** @enum {string} */
       refundState: 'requested' | 'approved' | 'rejected' | 'refunded' | 'failed';
       /** @enum {string|null} */
@@ -4030,10 +4043,12 @@ export interface components {
       amountCents: number;
     };
     'commerce-trade.dto.refundRequestCreate': {
+      /** @description Reason for refund */
       reason: string;
       idempotencyKey: string;
     };
     'commerce-trade.dto.refundReview': {
+      /** @description Decision reason */
       reason: string;
       idempotencyKey: string;
     };

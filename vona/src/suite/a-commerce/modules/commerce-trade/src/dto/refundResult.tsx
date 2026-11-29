@@ -21,8 +21,23 @@ export class DtoRefundResult {
   @Api.field(v.optional(), v.tableIdentity())
   refundOperationId?: TableIdentity;
 
-  @Api.field(z.enum(['paid', 'refund_requested', 'refund_approved', 'refund_rejected', 'refunded']))
-  orderState: 'paid' | 'refund_requested' | 'refund_approved' | 'refund_rejected' | 'refunded';
+  @Api.field(
+    z.enum([
+      'paid',
+      'shipped',
+      'refund_requested',
+      'refund_approved',
+      'refund_rejected',
+      'refunded',
+    ]),
+  )
+  orderState:
+    | 'paid'
+    | 'shipped'
+    | 'refund_requested'
+    | 'refund_approved'
+    | 'refund_rejected'
+    | 'refunded';
 
   @Api.field(z.enum(['requested', 'approved', 'rejected', 'refunded', 'failed']))
   refundState: 'requested' | 'approved' | 'rejected' | 'refunded' | 'failed';

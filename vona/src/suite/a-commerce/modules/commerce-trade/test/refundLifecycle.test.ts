@@ -1,4 +1,5 @@
 import type { TableIdentity } from 'table-identity';
+import type { IRefundOutcomeEvent } from 'vona-module-a-pay';
 
 import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
@@ -101,8 +102,7 @@ async function cleanup(fixture: IFixture) {
   }
 }
 
-async function createPaidOrder(suffix: string): Promise<IFixture> {
-  const fixture: IFixture = {};
+async function createPaidOrder(suffix: string, fixture: IFixture = {}): Promise<IFixture> {
   await app.bean.passport.signinMock();
   fixture.categoryId = await app.bean.executor.performAction('post', '/commerce/catalog/category', {
     body: { name: `refund-category-${suffix}`, published: true },
@@ -195,6 +195,19 @@ async function createPaidOrder(suffix: string): Promise<IFixture> {
   });
   await pay.queue.outboxDispatch.pushAsync({ outboxEventId: outbox!.id });
   return fixture;
+}
+
+const shipmentCommand = { carrier: 'Cabloy Express', trackingNumber: 'CAB-REFUND' };
+
+async function shipFixture(fixture: IFixture) {
+  await app.bean.passport.signout();
+  await app.bean.passport.signinMock();
+  const shipment = await app
+    .scope('commerce-trade')
+    .service.order.ship(fixture.orderId!, shipmentCommand);
+  await app.bean.passport.signout();
+  await app.bean.passport.signinMock(fixture.customerName as any);
+  return shipment;
 }
 
 async function runInMockCtx<TResult>(
@@ -399,6 +412,8 @@ describe('refundLifecycle.test.ts', { concurrency: false }, () => {
           const fixture = await createPaidOrder(randomUUID().slice(0, 12));
           fixtures.push(fixture);
           const order = app.scope('commerce-trade').service.order;
+          const shipped = index === 1;
+          if (shipped) await shipFixture(fixture);
           await order.requestRefund(fixture.orderId!, {
             reason: 'long provider event',
             idempotencyKey: `long-event-request-${index}`,
@@ -426,7 +441,15 @@ describe('refundLifecycle.test.ts', { concurrency: false }, () => {
           assert.deepEqual(replay, first);
           assert.deepEqual(
             [first.orderState, first.refundState, first.refundAttemptState],
-            ['paid', 'failed', 'failed'],
+            [shipped ? 'shipped' : 'paid', 'failed', 'failed'],
+          );
+          const orderAudit = await app.scope('commerce-trade').model.orderAudit.get({
+            orderId: fixture.orderId,
+            operation: 'refund_failed',
+          });
+          assert.deepEqual(
+            [orderAudit?.fromState, orderAudit?.toState],
+            ['refund_approved', shipped ? 'shipped' : 'paid'],
           );
           const audits = await app.scope('commerce-payment').model.refundAudit.select({
             where: { refundRequestId: approved.refundRequestId },
@@ -463,144 +486,275 @@ describe('refundLifecycle.test.ts', { concurrency: false }, () => {
     }
   });
 
-  it('settles an executed mock-provider refund through the durable outbox', async () => {
-    await app.bean.executor.mockCtx(async () => {
-      const fixture: IFixture = {};
-      try {
-        Object.assign(fixture, await createPaidOrder(randomUUID().slice(0, 12)));
-        const order = app.scope('commerce-trade').service.order;
-        await order.requestRefund(fixture.orderId!, {
-          reason: 'provider-backed refund',
-          idempotencyKey: 'provider-backed-request-1',
-        });
-        await app.bean.passport.signout();
-        await app.bean.passport.signinMock();
-        await order.approveRefund(fixture.orderId!, {
-          reason: 'provider-backed approval',
-          idempotencyKey: 'provider-backed-approve-1',
-        });
-        const executed = await order.executeRefund(fixture.orderId!);
-        assert.ok(executed.refundAttemptId);
-        assert.ok(executed.refundOperationId);
-        assert.deepEqual(
-          [executed.orderState, executed.refundState, executed.refundAttemptState],
-          ['refund_approved', 'approved', 'created'],
-        );
-        const pay = app.scope('a-pay');
-        const refundOperation = await pay.model.refundOperation.getById(executed.refundOperationId);
-        const refundAttempt = await app
-          .scope('commerce-payment')
-          .model.refundAttempt.getById(executed.refundAttemptId);
-        assert.equal(String(refundAttempt?.refundOperationId), String(executed.refundOperationId));
-        assert.equal(refundOperation?.state, 'pending');
-        const receipt = await app
-          .scope('pay-mock')
-          .service.payMock.completeRefundOperation(executed.refundOperationId, 'succeeded');
-        assert.deepEqual(receipt, {
-          refundOperationId: executed.refundOperationId,
-          accepted: true,
-        });
-        const outbox = await pay.model.outboxEvent.get({
-          refundOperationId: executed.refundOperationId,
-          eventType: 'refund.outcome.v1',
-        });
-        assert.ok(outbox);
-        await pay.queue.outboxDispatch.pushAsync({ outboxEventId: outbox.id });
-        await pay.queue.outboxDispatch.pushAsync({ outboxEventId: outbox.id });
-        const [
-          dispatched,
-          settledOrder,
-          settledRequest,
-          settledAttempt,
-          line,
-          balance,
-          grant,
-          audits,
-        ] = await Promise.all([
-          pay.model.outboxEvent.getById(outbox.id),
-          app.scope('commerce-trade').model.order.getById(fixture.orderId!),
-          app.scope('commerce-payment').model.refundRequest.getById(executed.refundRequestId),
-          app.scope('commerce-payment').model.refundAttempt.getById(executed.refundAttemptId),
-          app.scope('commerce-trade').model.orderLine.get({ orderId: fixture.orderId }),
-          app.scope('commerce-trade').model.stockBalance.getById(fixture.balanceId!),
-          app.scope('commerce-promotion').model.couponGrant.getById(fixture.grantId!),
-          app
+  for (const shipped of [false, true]) {
+    it(`settles a mock-provider refund through the durable outbox for a ${shipped ? 'shipped' : 'paid'} order`, async () => {
+      await app.bean.executor.mockCtx(async () => {
+        const fixture: IFixture = {};
+        try {
+          await createPaidOrder(randomUUID().slice(0, 12), fixture);
+          const trade = app.scope('commerce-trade');
+          const order = trade.service.order;
+          const shipment = shipped ? await shipFixture(fixture) : undefined;
+          const command = {
+            reason: 'provider-backed refund',
+            idempotencyKey: 'provider-backed-request-1',
+          };
+          const request = await order.requestRefund(fixture.orderId!, command);
+          assert.deepEqual(await order.requestRefund(fixture.orderId!, command), request);
+          assert.deepEqual(
+            [request.orderState, request.refundState, request.amountCents],
+            ['refund_requested', 'requested', 799],
+          );
+          await app.bean.passport.signout();
+          await app.bean.passport.signinMock();
+          if (shipment)
+            assert.deepEqual(await order.ship(fixture.orderId!, shipmentCommand), shipment);
+          await order.approveRefund(fixture.orderId!, {
+            reason: 'provider-backed approval',
+            idempotencyKey: 'provider-backed-approve-1',
+          });
+          const executed = await order.executeRefund(fixture.orderId!);
+          assert.ok(executed.refundAttemptId);
+          assert.ok(executed.refundOperationId);
+          assert.deepEqual(
+            [executed.orderState, executed.refundState, executed.refundAttemptState],
+            ['refund_approved', 'approved', 'created'],
+          );
+          const pay = app.scope('a-pay');
+          const refundOperation = await pay.model.refundOperation.getById(
+            executed.refundOperationId,
+          );
+          const refundAttempt = await app
             .scope('commerce-payment')
-            .model.refundAudit.select({ where: { orderId: fixture.orderId } }),
-        ]);
-        const reservation = await app
-          .scope('commerce-trade')
-          .model.stockReservation.get({ orderLineId: line?.id });
-        assert.deepEqual([dispatched?.state, dispatched?.attemptCount], ['dispatched', 1]);
-        assert.deepEqual(
-          [settledOrder?.state, settledRequest?.state, settledAttempt?.state, reservation?.state],
-          ['refunded', 'refunded', 'succeeded', 'restored'],
-        );
-        assert.deepEqual([balance?.onHand, balance?.reserved, balance?.available], [1, 0, 1]);
-        assert.equal(grant?.state, 'redeemed');
-        assert.equal(audits.filter(audit => audit.toRefundState === 'refunded').length, 1);
-      } finally {
-        await app.bean.passport.signout();
-        await cleanup(fixture);
-      }
+            .model.refundAttempt.getById(executed.refundAttemptId);
+          assert.equal(
+            String(refundAttempt?.refundOperationId),
+            String(executed.refundOperationId),
+          );
+          assert.equal(refundOperation?.state, 'pending');
+          const receipt = await app
+            .scope('pay-mock')
+            .service.payMock.completeRefundOperation(executed.refundOperationId, 'succeeded');
+          assert.deepEqual(receipt, {
+            refundOperationId: executed.refundOperationId,
+            accepted: true,
+          });
+          const outbox = await pay.model.outboxEvent.get({
+            refundOperationId: executed.refundOperationId,
+            eventType: 'refund.outcome.v1',
+          });
+          assert.ok(outbox);
+          await pay.queue.outboxDispatch.pushAsync({ outboxEventId: outbox.id });
+          await pay.queue.outboxDispatch.pushAsync({ outboxEventId: outbox.id });
+          const [
+            dispatched,
+            settledOrder,
+            settledRequest,
+            settledAttempt,
+            line,
+            balance,
+            grant,
+            audits,
+          ] = await Promise.all([
+            pay.model.outboxEvent.getById(outbox.id),
+            app.scope('commerce-trade').model.order.getById(fixture.orderId!),
+            app.scope('commerce-payment').model.refundRequest.getById(executed.refundRequestId),
+            app.scope('commerce-payment').model.refundAttempt.getById(executed.refundAttemptId),
+            app.scope('commerce-trade').model.orderLine.get({ orderId: fixture.orderId }),
+            app.scope('commerce-trade').model.stockBalance.getById(fixture.balanceId!),
+            app.scope('commerce-promotion').model.couponGrant.getById(fixture.grantId!),
+            app
+              .scope('commerce-payment')
+              .model.refundAudit.select({ where: { orderId: fixture.orderId } }),
+          ]);
+          const reservation = await app
+            .scope('commerce-trade')
+            .model.stockReservation.get({ orderLineId: line?.id });
+          assert.deepEqual([dispatched?.state, dispatched?.attemptCount], ['dispatched', 1]);
+          assert.deepEqual(
+            [settledOrder?.state, settledRequest?.state, settledAttempt?.state, reservation?.state],
+            ['refunded', 'refunded', 'succeeded', shipped ? 'consumed' : 'restored'],
+          );
+          const available = shipped ? 0 : 1;
+          assert.deepEqual(
+            [balance?.onHand, balance?.reserved, balance?.available],
+            [available, 0, available],
+          );
+          assert.equal(grant?.state, 'redeemed');
+          assert.equal(audits.filter(audit => audit.toRefundState === 'refunded').length, 1);
+          const replay = await order.settleRefundFromProvider(
+            outbox.payload as IRefundOutcomeEvent,
+          );
+          assert.deepEqual(
+            [replay.orderState, replay.refundState, replay.refundAttemptState],
+            ['refunded', 'refunded', 'succeeded'],
+          );
+          if (shipment) {
+            assert.deepEqual(await order.ship(fixture.orderId!, shipmentCommand), shipment);
+            await assert.rejects(
+              order.ship(fixture.orderId!, {
+                ...shipmentCommand,
+                trackingNumber: 'CAB-CONFLICT',
+              }),
+              { status: 409 },
+            );
+          }
+          const orderAudits = await trade.model.orderAudit.select({
+            where: { orderId: fixture.orderId },
+            orders: [['id', 'asc']],
+          });
+          assert.deepEqual(
+            orderAudits
+              .filter(audit => audit.operation.startsWith('refund'))
+              .map(audit => [audit.operation, audit.fromState, audit.toState]),
+            [
+              ['refund_requested', shipped ? 'shipped' : 'paid', 'refund_requested'],
+              ['refund_approved', 'refund_requested', 'refund_approved'],
+              ['refunded', 'refund_approved', 'refunded'],
+            ],
+          );
+          assert.equal(
+            orderAudits.filter(audit => audit.operation === 'shipped').length,
+            shipped ? 1 : 0,
+          );
+          const shipments = await trade.model.shipment.select({
+            where: { orderId: fixture.orderId },
+          });
+          assert.equal(shipments.length, shipped ? 1 : 0);
+          const restores = await trade.model.stockAudit.select({
+            where: { skuId: fixture.skuId, operation: 'restore' },
+          });
+          assert.equal(restores.length, shipped ? 0 : 1);
+          await app.bean.passport.signout();
+          await app.bean.passport.signinMock(fixture.customerName as any);
+          const detail = await order.viewMine(fixture.orderId!);
+          assert.equal(detail?.state, 'refunded');
+          assert.deepEqual(detail?.shipment, shipment);
+        } finally {
+          await app.bean.passport.signout();
+          await cleanup(fixture);
+        }
+      });
     });
-  });
+  }
 
-  it('preserves rejected and failed cycles while permitting a fresh request', async () => {
-    await app.bean.executor.mockCtx(async () => {
-      const fixture: IFixture = {};
-      try {
-        Object.assign(fixture, await createPaidOrder(randomUUID().slice(0, 12)));
-        const order = app.scope('commerce-trade').service.order;
-        const first = await order.requestRefund(fixture.orderId!, {
-          reason: 'first',
-          idempotencyKey: 'request-rejected-1',
-        });
-        await app.bean.passport.signout();
-        await app.bean.passport.signinMock();
-        await order.rejectRefund(fixture.orderId!, {
-          reason: 'declined',
-          idempotencyKey: 'reject-1',
-        });
-        await app.bean.passport.signout();
-        await app.bean.passport.signinMock(fixture.customerName as any);
-        const second = await order.requestRefund(fixture.orderId!, {
-          reason: 'second',
-          idempotencyKey: 'request-rejected-2',
-        });
-        assert.notEqual(String(second.refundRequestId), String(first.refundRequestId));
-        await app.bean.passport.signout();
-        await app.bean.passport.signinMock();
-        const approved = await order.approveRefund(fixture.orderId!, {
-          reason: 'approved',
-          idempotencyKey: 'approve-failed-1',
-        });
-        await order.applyRefundOutcome(fixture.orderId!, {
-          outcome: 'failed',
-          idempotencyKey: 'outcome-failed-1',
-        });
-        await app.bean.passport.signout();
-        await app.bean.passport.signinMock(fixture.customerName as any);
-        const third = await order.requestRefund(fixture.orderId!, {
-          reason: 'third',
-          idempotencyKey: 'request-failed-3',
-        });
-        assert.notEqual(String(third.refundRequestId), String(second.refundRequestId));
-        assert.ok(approved.refundAttemptId);
-        const requests = await app
-          .scope('commerce-payment')
-          .model.refundRequest.select({ where: { orderId: fixture.orderId } });
-        assert.deepEqual(requests.map(item => item.state).sort(), [
-          'failed',
-          'rejected',
-          'requested',
-        ]);
-      } finally {
-        await app.bean.passport.signout();
-        await cleanup(fixture);
-      }
+  for (const shipped of [false, true]) {
+    it(`allows a fresh request after rejection and failure for a ${shipped ? 'shipped' : 'paid'} order`, async () => {
+      await app.bean.executor.mockCtx(async () => {
+        const fixture: IFixture = {};
+        try {
+          await createPaidOrder(randomUUID().slice(0, 12), fixture);
+          const trade = app.scope('commerce-trade');
+          const order = trade.service.order;
+          const shipment = shipped ? await shipFixture(fixture) : undefined;
+          const resumeState = shipped ? 'shipped' : 'paid';
+          const command = { reason: 'first', idempotencyKey: 'request-rejected-1' };
+          const first = await order.requestRefund(fixture.orderId!, command);
+          await app.bean.passport.signout();
+          await app.bean.passport.signinMock();
+          const rejected = await order.rejectRefund(fixture.orderId!, {
+            reason: '  declined  ',
+            idempotencyKey: 'reject-1',
+          });
+          assert.deepEqual([rejected.orderState, rejected.refundState], [resumeState, 'rejected']);
+          await app.bean.passport.signout();
+          await app.bean.passport.signinMock(fixture.customerName as any);
+          const rejectedDetail = await order.viewMine(fixture.orderId!);
+          assert.equal(rejectedDetail?.state, resumeState);
+          assert.deepEqual(rejectedDetail?.shipment, shipment);
+          assert.deepEqual(rejectedDetail?.refundRejection, {
+            status: 'rejected',
+            reason: 'declined',
+          });
+          assert.deepEqual(await order.requestRefund(fixture.orderId!, command), rejected);
+          const second = await order.requestRefund(fixture.orderId!, {
+            reason: 'second',
+            idempotencyKey: 'request-rejected-2',
+          });
+          assert.notEqual(String(second.refundRequestId), String(first.refundRequestId));
+          const requestedDetail = await order.viewMine(fixture.orderId!);
+          assert.equal(requestedDetail?.state, 'refund_requested');
+          assert.equal(requestedDetail?.refundRejection, undefined);
+          await app.bean.passport.signout();
+          await app.bean.passport.signinMock();
+          const approved = await order.approveRefund(fixture.orderId!, {
+            reason: 'approved',
+            idempotencyKey: 'approve-failed-1',
+          });
+          const failed = await order.applyRefundOutcome(fixture.orderId!, {
+            outcome: 'failed',
+            idempotencyKey: 'outcome-failed-1',
+          });
+          assert.deepEqual(
+            [failed.orderState, failed.refundState, failed.refundAttemptState],
+            [resumeState, 'failed', 'failed'],
+          );
+          await app.bean.passport.signout();
+          await app.bean.passport.signinMock(fixture.customerName as any);
+          const detail = await order.viewMine(fixture.orderId!);
+          assert.equal(detail?.state, resumeState);
+          assert.deepEqual(detail?.shipment, shipment);
+          assert.equal(detail?.refundRejection, undefined);
+          const third = await order.requestRefund(fixture.orderId!, {
+            reason: 'third',
+            idempotencyKey: 'request-failed-3',
+          });
+          assert.notEqual(String(third.refundRequestId), String(second.refundRequestId));
+          assert.ok(approved.refundAttemptId);
+          const requests = await app
+            .scope('commerce-payment')
+            .model.refundRequest.select({ where: { orderId: fixture.orderId } });
+          assert.deepEqual(requests.map(item => item.state).sort(), [
+            'failed',
+            'rejected',
+            'requested',
+          ]);
+          const orderAudits = await trade.model.orderAudit.select({
+            where: { orderId: fixture.orderId, operation: ['refund_rejected', 'refund_failed'] },
+            orders: [['id', 'asc']],
+          });
+          assert.deepEqual(
+            orderAudits.map(audit => [audit.operation, audit.fromState, audit.toState]),
+            [
+              ['refund_rejected', 'refund_requested', resumeState],
+              ['refund_failed', 'refund_approved', resumeState],
+            ],
+          );
+          const line = await trade.model.orderLine.get({ orderId: fixture.orderId });
+          const reservation = await trade.model.stockReservation.get({ orderLineId: line?.id });
+          const balance = await trade.model.stockBalance.getById(fixture.balanceId!);
+          assert.equal(reservation?.state, 'consumed');
+          assert.deepEqual([balance?.onHand, balance?.reserved, balance?.available], [0, 0, 0]);
+          if (shipped) {
+            await app.bean.passport.signout();
+            await app.bean.passport.signinMock();
+            await order.approveRefund(fixture.orderId!, {
+              reason: 'approved after failure',
+              idempotencyKey: 'approve-after-failure',
+            });
+            const success = {
+              outcome: 'succeeded' as const,
+              idempotencyKey: 'direct-shipped-success',
+            };
+            const settled = await order.applyRefundOutcome(fixture.orderId!, success);
+            assert.deepEqual(
+              [settled.orderState, settled.refundState, settled.refundAttemptState],
+              ['refunded', 'refunded', 'succeeded'],
+            );
+            assert.deepEqual(await order.applyRefundOutcome(fixture.orderId!, success), settled);
+            assert.equal(
+              (await trade.model.stockReservation.getById(reservation!.id))?.state,
+              'consumed',
+            );
+            assert.deepEqual(await trade.model.stockBalance.getById(fixture.balanceId!), balance);
+          }
+        } finally {
+          await app.bean.passport.signout();
+          await cleanup(fixture);
+        }
+      });
     });
-  });
+  }
 
   it('accepts one concurrent PostgreSQL refund success without duplicate effects', async t => {
     if (process.env.DATABASE_DEFAULT_CLIENT !== 'pg') {
@@ -739,6 +893,17 @@ describe('refundLifecycle.test.ts', { concurrency: false }, () => {
     try {
       await app.bean.executor.mockCtx(async () => {
         Object.assign(fixture, await createPaidOrder(randomUUID().slice(0, 12)));
+        const order = app.scope('commerce-trade').service.order;
+        await order.requestRefund(fixture.orderId!, {
+          reason: 'owner refund request',
+          idempotencyKey: 'owner-refund-request-1',
+        });
+        await app.bean.passport.signout();
+        await app.bean.passport.signinMock();
+        await order.rejectRefund(fixture.orderId!, {
+          reason: 'owner-visible rejection',
+          idempotencyKey: 'owner-refund-rejection-1',
+        });
         const foreignName = `refund-foreign-${randomUUID().slice(0, 12)}`;
         const foreign = await app.bean.user.register({ name: foreignName }, true);
         foreignUserId = foreign.id as number;
@@ -818,7 +983,10 @@ describe('refundLifecycle.test.ts', { concurrency: false }, () => {
           .scope('commerce-promotion')
           .model.couponGrant.getById(fixture.grantId!);
         assert.equal(order?.state, 'paid');
-        assert.equal(requests.length, 0);
+        assert.deepEqual(
+          requests.map(request => request.state),
+          ['rejected'],
+        );
         assert.equal(reservation?.state, 'consumed');
         assert.deepEqual([balance?.onHand, balance?.reserved, balance?.available], [0, 0, 0]);
         assert.equal(grant?.state, 'redeemed');

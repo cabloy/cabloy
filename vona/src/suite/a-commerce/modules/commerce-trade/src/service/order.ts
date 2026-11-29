@@ -130,6 +130,7 @@ export type ShipmentFailureStage =
 type ShipmentStageCallback = (stage: ShipmentFailureStage) => void | Promise<void>;
 
 export type RefundFailureStage =
+  | 'beforeRefundRequestOrderLock'
   | 'beforeRefundOutcomeOrderLock'
   | 'afterRefundRequestInsert'
   | 'afterRefundRequestOrderState'
@@ -537,7 +538,8 @@ export class ServiceOrder extends BeanBase {
     const isSucceeded = event.state === 'succeeded';
     const attemptState = isSucceeded ? 'succeeded' : 'failed';
     const refundState = isSucceeded ? 'refunded' : 'failed';
-    const orderState = isSucceeded ? 'refunded' : 'paid';
+    const shipment = await this.scope.model.shipment.get({ orderId: order.id });
+    const orderState = isSucceeded ? 'refunded' : shipment ? 'shipped' : 'paid';
     const correlationId = compactProviderReference(
       'refund-correlation',
       `${order.correlationId}:provider-refund:${event.eventId}`,
@@ -554,7 +556,11 @@ export class ServiceOrder extends BeanBase {
       finalizedAt: now,
     });
     await this.scope.model.order.updateById(order.id, { state: orderState });
-    if (isSucceeded) await this._restoreConsumedOrderStock(order, reason);
+    const restoreStock = isSucceeded && !shipment;
+    if (restoreStock) await this._restoreConsumedOrderStock(order, reason);
+    this.$logger.debug(
+      `commerce.refund.provider outcome ${orderState}; restoreStock=${restoreStock}`,
+    );
     await this._appendAudit({
       orderId: order.id,
       operation: isSucceeded ? 'refunded' : 'refund_failed',
@@ -722,6 +728,7 @@ export class ServiceOrder extends BeanBase {
     if (!reason) this.app.throw(400, 'refund reason is required');
     if (!idempotencyKey) this.app.throw(400, 'refund idempotencyKey is required');
     const userId = this.bean.passport.currentUser!.id;
+    await onStage?.('beforeRefundRequestOrderLock');
     const order = await this.scope.model.order.getByIdForUpdate(orderId);
     if (!order || String(order.userId) !== String(userId)) this.app.throw(404, 'order not found');
 
@@ -736,7 +743,10 @@ export class ServiceOrder extends BeanBase {
       state: ['requested', 'approved'],
     });
     if (activeRequest) this.app.throw(409, 'order already has an active refund request');
-    if (order.state !== 'paid') this.app.throw(409, 'order is not available for refund');
+    if (order.state !== 'paid' && order.state !== 'shipped') {
+      this.app.throw(409, 'order is not available for refund');
+    }
+    this.$logger.debug(`commerce.refund.request eligible from ${order.state}`);
 
     const correlationId = `${order.correlationId}:refund:${idempotencyKey}`;
     const refundRequest = await this.$scope.commercePayment.model.refundRequest.insert({
@@ -763,7 +773,7 @@ export class ServiceOrder extends BeanBase {
     await this._appendAudit({
       orderId: order.id,
       operation: 'refund_requested',
-      fromState: 'paid',
+      fromState: order.state,
       toState: 'refund_requested',
       correlationId,
       reason,
@@ -1073,7 +1083,8 @@ export class ServiceOrder extends BeanBase {
     const now = new Date();
     const isSucceeded = command.outcome === 'succeeded';
     const refundState = isSucceeded ? 'refunded' : 'failed';
-    const orderState = isSucceeded ? 'refunded' : 'paid';
+    const shipment = await this.scope.model.shipment.get({ orderId: order.id });
+    const orderState = isSucceeded ? 'refunded' : shipment ? 'shipped' : 'paid';
     const reason = isSucceeded ? 'mock refund succeeded' : 'mock refund failed';
     await this.$scope.commercePayment.model.refundAttempt.updateById(refundAttempt.id, {
       state: command.outcome,
@@ -1087,7 +1098,7 @@ export class ServiceOrder extends BeanBase {
     await onStage?.('afterRefundOutcomeRequestState');
     await this.scope.model.order.updateById(order.id, { state: orderState });
     await onStage?.('afterRefundOutcomeOrderState');
-    if (isSucceeded) {
+    if (isSucceeded && !shipment) {
       await this._restoreConsumedOrderStock(order, reason);
       await onStage?.('afterRefundStockRestore');
     }
@@ -1148,7 +1159,7 @@ export class ServiceOrder extends BeanBase {
     const order = await this.scope.model.order.getByIdForUpdate(orderId);
     if (!order) this.app.throw(404, 'order not found');
     const existingShipment = await this.scope.model.shipment.get({ orderId: order.id });
-    if (order.state === 'shipped' && existingShipment) {
+    if (existingShipment) {
       if (
         existingShipment.carrier !== carrier ||
         existingShipment.trackingNumber !== trackingNumber
@@ -1158,7 +1169,6 @@ export class ServiceOrder extends BeanBase {
       return this._shipmentView(existingShipment);
     }
     if (order.state !== 'paid') this.app.throw(409, 'order is not available for shipment');
-    if (existingShipment) this.app.throw(409, 'order already has a shipment');
 
     const correlationId = `${order.correlationId}:shipment`;
     const shipment = await this.scope.model.shipment.insert({
@@ -1257,6 +1267,7 @@ export class ServiceOrder extends BeanBase {
       this.app.throw(409, 'order state is not available to customers');
     }
     const shipment = await this.scope.model.shipment.get({ orderId: order.id });
+    const refundRejection = await this._viewRefundRejection(order);
     return {
       id: order.id,
       orderNo: order.orderNo,
@@ -1269,6 +1280,7 @@ export class ServiceOrder extends BeanBase {
       addressSnapshot: order.addressSnapshot,
       couponSnapshot: order.couponSnapshot,
       shipment: shipment ? this._shipmentView(shipment) : undefined,
+      refundRejection,
       lines: lines.map(line => ({
         id: line.id,
         skuCodeSnapshot: line.skuCodeSnapshot,
@@ -1298,6 +1310,41 @@ export class ServiceOrder extends BeanBase {
     return await this._viewSnapshot(order);
   }
 
+  private async _viewRefundRejection(
+    order: Pick<EntityOrder, 'id' | 'userId'>,
+  ): Promise<DtoOrderDetail['refundRejection']> {
+    const { refundRequest, refundAudit } = this.$scope.commercePayment.model;
+    const scope = { orderId: order.id, userId: order.userId };
+    const options = { disableCacheEntity: true, disableCacheQuery: true };
+    const [latest] = await refundRequest.select(
+      {
+        where: scope,
+        columns: ['id', 'state'],
+        orders: [
+          ['createdAt', 'desc'],
+          ['id', 'desc'],
+        ],
+        limit: 1,
+      },
+      options,
+    );
+    if (latest?.state !== 'rejected') return undefined;
+    const [audit] = await refundAudit.select(
+      {
+        where: { ...scope, refundRequestId: latest.id, toRefundState: 'rejected' },
+        columns: ['reason'],
+        orders: [
+          ['processedAt', 'desc'],
+          ['id', 'desc'],
+        ],
+        limit: 1,
+      },
+      options,
+    );
+    if (!audit?.reason) this.$logger.debug('commerce.order.refund_rejection.audit_missing');
+    return { status: 'rejected', reason: audit?.reason || undefined };
+  }
+
   private async _reviewRefund(
     orderId: TableIdentity,
     command: DtoRefundReview,
@@ -1325,14 +1372,12 @@ export class ServiceOrder extends BeanBase {
     if (!refundRequest) this.app.throw(404, 'refund request is not available for review');
     if (order.state !== 'refund_requested')
       this.app.throw(409, 'refund is not available for review');
-    if (await this.scope.model.shipment.get({ orderId: order.id })) {
-      this.app.throw(409, 'shipped order is not available for refund');
-    }
-
+    const shipment =
+      decision === 'rejected' && (await this.scope.model.shipment.get({ orderId: order.id }));
     const actorId = this.bean.passport.currentUser!.id;
     const now = new Date();
     const correlationId = `${order.correlationId}:refund:${decision}:${idempotencyKey}`;
-    const orderState = decision === 'approved' ? 'refund_approved' : 'paid';
+    const orderState = decision === 'approved' ? 'refund_approved' : shipment ? 'shipped' : 'paid';
     await this.$scope.commercePayment.model.refundRequest.updateById(refundRequest.id, {
       state: decision,
       reviewedBy: actorId,
@@ -1457,6 +1502,7 @@ export class ServiceOrder extends BeanBase {
   ): DtoRefundResult {
     if (
       order.state !== 'paid' &&
+      order.state !== 'shipped' &&
       order.state !== 'refund_requested' &&
       order.state !== 'refund_approved' &&
       order.state !== 'refund_rejected' &&

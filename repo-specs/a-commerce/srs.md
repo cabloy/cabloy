@@ -106,12 +106,12 @@ State names in this section are canonical. A later implementation may use intege
 
 ### Stock reservation
 
-| State      | Meaning                                             | Allowed next states    |
-| ---------- | --------------------------------------------------- | ---------------------- |
-| `reserved` | Stock is held for an unpaid order                   | `consumed`, `released` |
-| `consumed` | Payment completed and the held stock became sold    | `restored`             |
-| `released` | The unpaid order was cancelled, failed, or expired  | none                   |
-| `restored` | A successful whole-order refund restored sold stock | none                   |
+| State      | Meaning                                            | Allowed next states    |
+| ---------- | -------------------------------------------------- | ---------------------- |
+| `reserved` | Stock is held for an unpaid order                  | `consumed`, `released` |
+| `consumed` | Payment completed and the held stock became sold   | `restored`             |
+| `released` | The unpaid order was cancelled, failed, or expired | none                   |
+| `restored` | A successful unshipped refund restored sold stock  | none                   |
 
 - **SRS-INV-01**: Available stock is calculated from the tenant's one-warehouse on-hand stock minus active reservations; the persistent representation may store equivalent counters if they preserve this invariant. Traceability: `PRD-CAT-02`, `PRD-INV-01`, `WBS-30-02`, `WBS-80-03`.
 - **SRS-INV-02**: The system must prevent a reservation from reducing available stock below zero. Traceability: `PRD-INV-01`, `PRD-INV-02`, `WBS-30-02`, `WBS-40-03`.
@@ -119,21 +119,21 @@ State names in this section are canonical. A later implementation may use intege
 
 ### Order
 
-| State              | Meaning                                                         | Allowed next states                          |
-| ------------------ | --------------------------------------------------------------- | -------------------------------------------- |
-| `awaiting_payment` | Order and reservations created; payment not accepted            | `paid`, `cancelled`, `expired`               |
-| `paid`             | Payment accepted; shipment not yet recorded                     | `shipped`, `refund_requested`                |
-| `refund_requested` | Customer has requested an eligible refund                       | `paid`, `refund_approved`, `refund_rejected` |
-| `refund_approved`  | Operator approved; provider refund is being executed            | `paid`, `refunded`                           |
-| `refund_rejected`  | Operator rejected the request; order remains paid and unshipped | `paid`                                       |
-| `shipped`          | Whole-order carrier/tracking information recorded               | none                                         |
-| `refunded`         | Whole-order provider refund succeeded and stock was restored    | none                                         |
-| `cancelled`        | Customer/operator cancellation before payment completion        | none                                         |
-| `expired`          | 30-minute unpaid timeout released reservations                  | none                                         |
+| State              | Meaning                                                                  | Allowed next states                  |
+| ------------------ | ------------------------------------------------------------------------ | ------------------------------------ |
+| `awaiting_payment` | Order and reservations created; payment not accepted                     | `paid`, `cancelled`, `expired`       |
+| `paid`             | Payment accepted; shipment not yet recorded                              | `shipped`, `refund_requested`        |
+| `refund_requested` | Customer has requested an eligible refund                                | `paid`, `shipped`, `refund_approved` |
+| `refund_approved`  | Operator approved; provider refund not yet finalized                     | `paid`, `shipped`, `refunded`        |
+| `refund_rejected`  | Legacy order value; new rejections are recorded on the request and audit | none                                 |
+| `shipped`          | Whole-order carrier/tracking information recorded                        | `refund_requested`                   |
+| `refunded`         | Whole-order provider refund succeeded                                    | none                                 |
+| `cancelled`        | Customer/operator cancellation before payment completion                 | none                                 |
+| `expired`          | 30-minute unpaid timeout released reservations                           | none                                 |
 
-- **SRS-ORD-01**: `paid`, `refund_requested`, `refund_approved`, or `refund_rejected` must not transition to `shipped` unless the current state is `paid` at the transaction boundary. Traceability: `PRD-PAY-03`, `WBS-60-01`, `WBS-60-02`, `WBS-80-02`.
-- **SRS-ORD-02**: `shipped`, `refunded`, `cancelled`, and `expired` are final in the MVP. Traceability: `PRD-SHP-03`, `WBS-40-03`, `WBS-50-01`, `WBS-60-01`, `WBS-60-02`.
-- **SRS-ORD-03**: The refund route accepts only `paid` orders. It is unavailable after shipment and for every final or payment-incomplete state. Traceability: `PRD-SHP-03`, `PRD-RFD-01`, `WBS-60-02`.
+- **SRS-ORD-01**: A new shipment can be recorded only from `paid` at the transaction boundary. Returning a rejected or failed refund to `shipped` uses the existing shipment; it does not create one. Traceability: `PRD-PAY-03`, `WBS-60-01`, `WBS-60-02`, `WBS-80-02`.
+- **SRS-ORD-02**: `refunded`, `cancelled`, and `expired` are final in the MVP. Traceability: `PRD-SHP-03`, `WBS-40-03`, `WBS-50-01`, `WBS-60-01`, `WBS-60-02`.
+- **SRS-ORD-03**: The customer refund request accepts `paid` and `shipped` orders owned by the caller, with no active refund request. Final and payment-incomplete states cannot enter the refund flow. Traceability: `PRD-SHP-03`, `PRD-RFD-01`, `WBS-60-02`.
 
 ### Coupon use
 
@@ -160,20 +160,20 @@ State names in this section are canonical. A later implementation may use intege
 | Refund attempt  | `succeeded` | Verified provider refund completed exactly once              |
 | Refund attempt  | `failed`    | Verified provider refund failed and the order is recoverable |
 
-- **SRS-RFD-01**: A refund request records the requesting customer, order, reason, requested time, decision actor, decision reason, and execution attempt. It is created only from the order's current `paid` state. Traceability: `PRD-RFD-01`, `PRD-RFD-02`, `WBS-60-02`.
-- **SRS-RFD-02**: Approval must recheck tenant ownership and that no shipment exists. A refund attempt may run only from `refund_approved`; a rejection returns the order to `paid` without changing stock or coupon redemption. Traceability: `PRD-RFD-02`, `PRD-SHP-03`, `WBS-60-02`.
-- **SRS-RFD-03**: A successful whole-order refund restores each consumed reservation exactly once, transitions the order to `refunded`, and leaves the coupon in `redeemed` state. A failed provider attempt is retained in the refund audit trail and returns the order to `paid`, where the customer may create a new refund request. Traceability: `PRD-RFD-03`, `WBS-60-02`.
+- **SRS-RFD-01**: A refund request records the requesting customer, order, reason, requested time, decision actor, decision reason, and execution attempt. It is created only from the order's current `paid` or `shipped` state. Traceability: `PRD-RFD-01`, `PRD-RFD-02`, `WBS-60-02`.
+- **SRS-RFD-02**: Review must recheck tenant scope and that the order has an active request in `refund_requested`. A refund attempt may run only from `refund_approved`. Rejection returns the order to `shipped` if it has a shipment and `paid` otherwise; it changes neither stock nor coupon redemption. Traceability: `PRD-RFD-02`, `PRD-SHP-03`, `WBS-60-02`.
+- **SRS-RFD-03**: A successful whole-order refund transitions the order to `refunded` and leaves the coupon in `redeemed` state. It restores each consumed reservation exactly once only if no shipment exists; shipped stock stays consumed. A confirmed failed provider attempt is retained in the refund audit trail and returns the order to `shipped` if it has a shipment and `paid` otherwise. Either state allows a new request. Traceability: `PRD-RFD-03`, `WBS-60-02`.
 
 - **SRS-PAY-01**: A payment or refund event has a durable idempotency key scoped to its attempt and tenant. Traceability: `PRD-PAY-02`, `WBS-50-01`, `WBS-60-02`.
 - **SRS-PAY-02**: Replaying a successful event returns the existing final result and must not reapply any stock, coupon, order, or audit mutation. Traceability: `PRD-PAY-02`, `PRD-RFD-03`, `WBS-50-01`, `WBS-60-02`.
-- **SRS-PAY-03**: Payment success consumes reservations and changes the order from `awaiting_payment` to `paid` atomically. Full refund success restores stock and changes the order from `refund_approved` to `refunded` atomically. Traceability: `PRD-PAY-01`, `PRD-PAY-03`, `PRD-INV-04`, `WBS-50-01`, `WBS-60-02`.
+- **SRS-PAY-03**: Payment success consumes reservations and changes the order from `awaiting_payment` to `paid` atomically. Full refund success changes the order from `refund_approved` to `refunded` atomically with any applicable stock restoration under `SRS-RFD-03`. Traceability: `PRD-PAY-01`, `PRD-PAY-03`, `PRD-INV-04`, `WBS-50-01`, `WBS-60-02`.
 - **SRS-PAY-04**: Browser redirects and callbacks are advisory only. The Provider result must be verified through a signed webhook, Provider query, or reconciliation before it changes Commerce state.
 - **SRS-PAY-05**: Provider side effects are driven by durable operations and an outbox. No external payment call runs inside a retryable Commerce database transaction.
 
 ### Shipment
 
 - **SRS-SHP-01**: A shipment is a whole-order record with a non-empty carrier and tracking number, the operator, and the timestamp. Traceability: `PRD-SHP-01`, `PRD-SHP-02`, `WBS-60-01`.
-- **SRS-SHP-02**: Creating the shipment is permitted only for the same tenant's current `paid` order and moves that order to `shipped` in the same transaction. Traceability: `PRD-SHP-01`, `PRD-PAY-03`, `WBS-60-01`.
+- **SRS-SHP-02**: Creating the shipment is permitted only for the same tenant's current `paid` order without a shipment and moves it to `shipped` in the same transaction. Repeating the existing carrier and tracking data returns the stored shipment without mutating the order, including during and after a refund. Conflicting shipment data is rejected. Traceability: `PRD-SHP-01`, `PRD-PAY-03`, `WBS-60-01`.
 - **SRS-SHP-03**: The MVP has no split shipment, tracking-provider integration, delivery confirmation, or post-shipment correction workflow. Traceability: `PRD-SHP-01`, `WBS-60-01`.
 
 ## Transactional and Concurrency Requirements

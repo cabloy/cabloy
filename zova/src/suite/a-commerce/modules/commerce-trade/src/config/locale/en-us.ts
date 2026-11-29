@@ -78,10 +78,15 @@ export default {
   ShipOrder: 'Ship order',
   ShipOrderConfirm: 'Ship this order with the entered shipment details?',
   RequestRefund: 'Request refund',
-  RefundRequestHelp: 'Refunds are for the whole unshipped order only.',
-  RefundReason: 'Reason for refund',
-  RefundDecisionReason: 'Decision reason',
+  RefundRequestHelp: 'You can request a refund for the whole order. Your request will be reviewed.',
+  RefundRejectionReason: 'Rejection reason: {reason}',
+  SubmitRefundRequest: 'Submit refund request',
+  RefundRequestConfirm: 'Submit this whole-order refund request for review?',
   RefundDecision: 'Refund decision',
+  ApproveRefundConfirm:
+    'Approve this whole-order refund request? This does not execute the refund.',
+  RejectRefundConfirm:
+    'Reject this whole-order refund request? The customer will see the reason. Do not include internal notes.',
   RefundExecution: 'Refund execution',
   ReviewRefund: 'Review refund',
   ApproveRefund: 'Approve refund',

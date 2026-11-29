@@ -308,7 +308,7 @@ Acceptance checks:
 - unauthorized or cross-customer order access is rejected server-side;
 - direct browser verification confirms SSR then hydration for public and authenticated Commerce paths.
 
-### Phase 60: Operator shipment and pre-shipment whole-order refunds
+### Phase 60: Operator shipment and whole-order refunds
 
 Dependencies: `WBS-50-*`.
 
@@ -330,8 +330,8 @@ Tasks:
 
 Acceptance checks:
 
-- shipment cannot be created for unpaid, cancelled, expired, refunded, or refund-pending orders;
-- customer order detail exposes shipment data only to its owner;
+- shipment cannot be created for unpaid, cancelled, expired, refunded, `refund_requested`, or `refund_approved` orders; identical shipment data replays the existing record even after refund transitions, while conflicting data is rejected;
+- customer order detail exposes shipment data only to its owner, including during and after a refund;
 - no split-shipment UI or API path exists.
 
 #### WBS-60-02: Deliver request, approval, and mock execution of refunds
@@ -347,13 +347,13 @@ Primary areas:
 Tasks:
 
 - implement customer request, operator approval/rejection, mock refund execution, and audit reason capture;
-- validate state again at approval/execution time to prevent shipment/refund races;
-- restore sold stock exactly once on successful refund and retain coupon redemption without reissuing or restoring the redeemed coupon.
+- recheck eligible refund state at approval and execution under the order lock;
+- restore sold stock exactly once on a successful unshipped refund, leave shipped stock consumed, and retain coupon redemption.
 
 Acceptance checks:
 
-- only paid, unshipped whole orders can enter the refund flow;
-- shipment and refund race tests permit only one legal terminal outcome;
+- customers can request a whole-order refund from `paid` or `shipped`, and can reapply after rejection or confirmed failure returns the order to its previous fulfilment state;
+- when the refund request wins the order lock it blocks new shipment creation; when shipment wins, the waiting request can succeed without changing the shipment;
 - repeated refund success does not duplicate stock restoration or transition history;
 - refund does not restore a redeemed coupon.
 

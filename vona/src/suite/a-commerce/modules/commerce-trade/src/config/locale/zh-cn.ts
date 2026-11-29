@@ -51,6 +51,8 @@ export default {
   PriorReserved: '变更前预留库存',
   Quantity: '数量',
   Reason: '原因',
+  RefundDecisionReason: '审批原因',
+  RefundReason: '退款原因',
   ReservationExpiresAt: '预留截止时间',
   ReservationState: '预留状态',
   Reserved: '预留库存',

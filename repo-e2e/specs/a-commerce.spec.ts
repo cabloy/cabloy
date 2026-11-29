@@ -1,4 +1,12 @@
-import type { APIRequestContext, Browser, Locator, Page, TestInfo } from '@playwright/test';
+import type {
+  APIRequestContext,
+  Browser,
+  Locator,
+  Page,
+  Request,
+  Route,
+  TestInfo,
+} from '@playwright/test';
 
 import { expect, test } from '../scripts/managedTest.ts';
 
@@ -1643,10 +1651,11 @@ test(
   },
 );
 
-test(
-  'Phase 60: customer requests and operator executes a whole-order refund',
-  { tag: ['@web', '@admin', '@flow', '@payment', '@refund'] },
-  async ({ browser, request }, testInfo) => {
+function wholeOrderRefundScenario(fulfilment: 'unshipped' | 'shipped') {
+  return async (
+    { browser, request }: { browser: Browser; request: APIRequestContext },
+    testInfo: TestInfo,
+  ) => {
     test.setTimeout(120_000);
     const { context, fixture, page, pageErrors } = await createAddressThroughCustomerPage(
       browser,
@@ -1706,23 +1715,133 @@ test(
       );
       await page.getByRole('button', { name: 'Payment succeeded', exact: true }).click();
       expect((await completeResponse).ok()).toBeTruthy();
-      expect(await dispatchOwnedOutcome(request, testInfo, checkout)).toMatchObject({
+      const paidOutcome = await dispatchOwnedOutcome(request, testInfo, checkout);
+      expect(paidOutcome).toMatchObject({
         orderState: 'paid',
         attemptState: 'succeeded',
-        stock: 9,
+        stock: catalogue.initialStock - 1,
       });
       await expect(page.getByText('paid · $45.99')).toBeVisible({ timeout: 40_000 });
 
-      const requestResponse = waitForApiResponse(
-        page,
-        'POST',
-        `/api/commerce/trade/order/${checkout.orderId}/requestRefund`,
-      );
-      await page.getByPlaceholder('Reason for refund').fill('E2E refund request');
-      await page.getByRole('button', { name: 'Request refund', exact: true }).click();
-      expect((await requestResponse).ok()).toBeTruthy();
-      await expect(page.getByText('Refund requested · $45.99')).toBeVisible();
       const orderNo = await getCustomerOrderNumber(request, testInfo, checkout.orderId);
+      const shipment =
+        fulfilment === 'shipped'
+          ? { carrier: 'Cabloy Express', trackingNumber: `E2E-${checkout.orderId}` }
+          : undefined;
+      const shipmentHeading = page.getByRole('heading', { name: 'Shipment', exact: true });
+      const shipmentCard = page.locator('article').filter({ has: shipmentHeading });
+      const expectShipment = async () => {
+        if (!shipment) {
+          await expect(shipmentHeading).toHaveCount(0);
+          return;
+        }
+        await expect(shipmentHeading).toBeVisible();
+        await expect(shipmentCard.getByText(shipment.carrier, { exact: true })).toBeVisible();
+        await expect(
+          shipmentCard.getByText(shipment.trackingNumber, { exact: true }),
+        ).toBeVisible();
+      };
+      const submitRefundRequest = async () => {
+        await expectShipment();
+        const refundButton = page.getByRole('button', { name: 'Request refund', exact: true });
+        const refundDialog = page.getByRole('dialog').filter({
+          has: page.getByRole('heading', { name: 'Request refund', exact: true }),
+        });
+        const refundReason = refundDialog
+          .locator('fieldset')
+          .filter({ has: page.locator('legend').filter({ hasText: /^Reason for refund$/ }) })
+          .locator('textarea[name="reason"]');
+        const submitButton = refundDialog.getByRole('button', { name: 'Submit refund request' });
+        const confirmation = page.getByRole('dialog').filter({
+          has: page.getByRole('heading', { name: 'Submit refund request', exact: true }),
+        });
+        const confirmButton = confirmation.getByRole('button', { name: 'Yes', exact: true });
+        const reason = 'E2E refund request';
+        const draftReason = `  ${reason}  `;
+        const refundPath = `/api/commerce/trade/order/${checkout.orderId}/requestRefund`;
+        const matchesRefundPath = (url: URL) => url.pathname === refundPath;
+        const isRefundPost = (request: Request) =>
+          request.method() === 'POST' &&
+          matchesRefundPath(new URL(request.url())) &&
+          !request.headers()['x-vona-openapi-schema'];
+        const refundPosts: Request[] = [];
+        const observeRefund = (request: Request) => {
+          if (isRefundPost(request)) refundPosts.push(request);
+        };
+        page.on('request', observeRefund);
+        try {
+          await refundButton.click();
+          await expect(refundReason).toBeFocused();
+          await expect(refundReason).toHaveAttribute('rows', '3');
+          await expect(refundDialog.getByRole('textbox')).toHaveCount(1);
+          await expect(refundDialog.locator('[name="idempotencyKey"]')).toHaveCount(0);
+          await expect(submitButton).toBeDisabled();
+          await refundReason.fill('   ');
+          await expect(submitButton).toBeDisabled();
+          await refundReason.fill(draftReason);
+          await refundDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+          await expect(refundDialog).toHaveCount(0);
+          await expect(refundButton).toBeFocused();
+          expect(refundPosts).toHaveLength(0);
+
+          await refundButton.click();
+          await expect(refundReason).toHaveValue('');
+          await refundReason.fill(draftReason);
+          await submitButton.click();
+          await expect(confirmation).toBeVisible();
+          await expect(confirmation).toContainText(
+            'Submit this whole-order refund request for review?',
+          );
+          await expect(confirmation.locator('input, textarea, select')).toHaveCount(0);
+          await expect(refundDialog.locator('textarea')).toHaveValue(draftReason);
+          expect(refundPosts).toHaveLength(0);
+          await confirmation.getByRole('button', { name: 'No', exact: true }).click();
+          await expect(refundReason).toHaveValue(draftReason);
+          await expect(refundReason).toBeFocused();
+          await expect(confirmation).toHaveCount(0);
+          expect(refundPosts).toHaveLength(0);
+          await submitButton.click();
+
+          if (!shipment) {
+            const message = 'Refund submission temporarily unavailable';
+            const failRefund = async (route: Route) => {
+              if (!isRefundPost(route.request())) return await route.fallback();
+              await route.fulfill({ status: 500, json: { code: 500, message } });
+            };
+            await page.route(matchesRefundPath, failRefund);
+            try {
+              const failedResponse = waitForApiResponse(page, 'POST', refundPath);
+              await confirmButton.click();
+              expect((await failedResponse).status()).toBe(500);
+              const errorDialog = page.getByRole('dialog').filter({ hasText: message });
+              await errorDialog.getByRole('button', { name: 'Close', exact: true }).click();
+              await expect(confirmation).toHaveCount(0);
+              await expect(refundReason).toHaveValue(draftReason);
+              await expect(submitButton).toBeEnabled();
+              await submitButton.click();
+              expect(refundPosts).toHaveLength(1);
+            } finally {
+              await page.unroute(matchesRefundPath, failRefund);
+            }
+          }
+
+          const requestResponse = waitForApiResponse(page, 'POST', refundPath);
+          await confirmButton.click();
+          const response = await requestResponse;
+          expect(response.ok()).toBeTruthy();
+          const body = response.request().postDataJSON();
+          expect(body).toEqual({ reason, idempotencyKey: expect.any(String) });
+          await expect(refundDialog).toHaveCount(0);
+          await expect(page.getByText('Refund requested · $45.99')).toBeVisible();
+          await expect(refundButton).toHaveCount(0);
+          expect(refundPosts).toHaveLength(shipment ? 1 : 2);
+          if (!shipment) expect(refundPosts[0]!.postDataJSON()).toEqual(body);
+          await expectShipment();
+        } finally {
+          page.off('request', observeRefund);
+        }
+      };
+      if (!shipment) await submitRefundRequest();
 
       const adminContext = await browser.newContext();
       const adminPage = await adminContext.newPage();
@@ -1740,6 +1859,47 @@ test(
         );
         const orderRow = await getAdminOrderRow(adminPage, orderNo);
         await expect(orderRow).toBeVisible();
+        if (shipment) {
+          await orderRow.getByRole('button', { name: 'Ship order', exact: true }).click();
+          const shipmentDialog = adminPage.getByRole('dialog').filter({
+            has: adminPage.getByRole('heading', { name: 'Ship order', exact: true }),
+          });
+          await shipmentDialog
+            .locator('fieldset')
+            .filter({ has: adminPage.locator('legend').filter({ hasText: /^Carrier$/ }) })
+            .getByRole('textbox')
+            .fill(shipment.carrier);
+          await shipmentDialog
+            .locator('fieldset')
+            .filter({ has: adminPage.locator('legend').filter({ hasText: /^Tracking number$/ }) })
+            .getByRole('textbox')
+            .fill(shipment.trackingNumber);
+          await shipmentDialog.getByRole('button', { name: 'Ship order', exact: true }).click();
+          const shipmentResponse = waitForApiResponse(
+            adminPage,
+            'POST',
+            `/api/commerce/trade/order/${checkout.orderId}/ship`,
+          );
+          await adminPage
+            .getByRole('dialog')
+            .filter({ hasText: 'Ship this order with the entered shipment details?' })
+            .getByRole('button', { name: 'Yes', exact: true })
+            .click();
+          expect((await shipmentResponse).ok()).toBeTruthy();
+          await expect(shipmentDialog).toHaveCount(0);
+          await expect(orderRow).toContainText('Shipped');
+
+          const shippedDocument = await page.reload({ waitUntil: 'load' });
+          expect(shippedDocument?.ok()).toBeTruthy();
+          await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
+          await expect(page.getByText('shipped · $45.99')).toBeVisible();
+          await submitRefundRequest();
+          await adminPage.reload({ waitUntil: 'load' });
+          await expect(adminPage.locator('html')).toHaveAttribute(
+            'data-zova-hydrated',
+            'commerceAdmin',
+          );
+        }
         await expect(
           orderRow.getByRole('button', { name: 'Review refund', exact: true }),
         ).toBeVisible();
@@ -1749,19 +1909,154 @@ test(
         await expect(
           orderRow.getByRole('button', { name: 'Reject refund', exact: true }),
         ).toHaveCount(0);
-        await orderRow.getByRole('button', { name: 'Review refund', exact: true }).click();
-        const refundDecisionTitle = adminPage.getByRole('heading', { name: 'Refund decision' });
-        await expect(refundDecisionTitle).toBeVisible();
-        await adminPage.getByPlaceholder('Decision reason').fill('E2E approval');
-        await adminPage.locator('input[name="decisionConfirmed"]').check();
-        const approveResponse = waitForApiResponse(
-          adminPage,
-          'POST',
-          `/api/commerce/trade/order/${checkout.orderId}/approveRefund`,
-        );
-        await adminPage.getByRole('button', { name: 'Approve refund', exact: true }).click();
-        expect((await approveResponse).ok()).toBeTruthy();
-        await expect(refundDecisionTitle).toHaveCount(0);
+        const reviewButton = orderRow.getByRole('button', { name: 'Review refund', exact: true });
+        const reviewDialog = adminPage.getByRole('dialog').filter({
+          has: adminPage.getByRole('heading', { name: 'Refund decision', exact: true }),
+        });
+        const reviewReason = reviewDialog
+          .locator('fieldset')
+          .filter({ has: adminPage.locator('legend').filter({ hasText: /^Decision reason$/ }) })
+          .locator('textarea[name="reason"]');
+        const approveButton = reviewDialog.getByRole('button', {
+          name: 'Approve refund',
+          exact: true,
+        });
+        const rejectButton = reviewDialog.getByRole('button', {
+          name: 'Reject refund',
+          exact: true,
+        });
+        const approvalDialog = adminPage.getByRole('dialog').filter({
+          hasText: 'Approve this whole-order refund request? This does not execute the refund.',
+        });
+        const rejectionDialog = adminPage.getByRole('dialog').filter({
+          hasText:
+            'Reject this whole-order refund request? The customer will see the reason. Do not include internal notes.',
+        });
+        const reviewPath = `/api/commerce/trade/order/${checkout.orderId}`;
+        const approvePath = `${reviewPath}/approveRefund`;
+        const rejectPath = `${reviewPath}/rejectRefund`;
+        const reviewPosts: string[] = [];
+        const observeReview = (request: Request) => {
+          const path = new URL(request.url()).pathname;
+          if (
+            request.method() === 'POST' &&
+            (path === approvePath || path === rejectPath) &&
+            !request.headers()['x-vona-openapi-schema']
+          ) {
+            reviewPosts.push(path);
+          }
+        };
+        adminPage.on('request', observeReview);
+        try {
+          const schemaResponse = adminPage.waitForResponse(
+            response =>
+              new URL(response.url()).pathname.endsWith('/approveRefund') &&
+              !!response.request().headers()['x-vona-openapi-schema'],
+          );
+          await reviewButton.click();
+          const schema = await schemaResponse;
+          expect(schema.ok()).toBeTruthy();
+          const { components } = (await schema.json()).data.doc;
+          expect(components.schemas['commerce-trade.dto.refundReview']).toMatchObject({
+            required: expect.arrayContaining(['reason', 'idempotencyKey']),
+            properties: {
+              reason: {
+                title: 'Decision reason',
+                minLength: 1,
+                maxLength: 255,
+                rest: { form: { render: 'basic-text:formFieldTextarea', options: { rows: 3 } } },
+              },
+              idempotencyKey: { minLength: 1, maxLength: 100 },
+            },
+          });
+          await expect(reviewReason).toBeVisible();
+          await expect(reviewDialog.getByRole('checkbox')).toHaveCount(0);
+          await expect(reviewDialog.locator('[name="idempotencyKey"]')).toHaveCount(0);
+          await expect(approveButton).toBeDisabled();
+          await expect(rejectButton).toBeDisabled();
+          await reviewReason.fill('   ');
+          await expect(approveButton).toBeDisabled();
+          await expect(rejectButton).toBeDisabled();
+
+          const draftReason = '  E2E review reason  ';
+          await reviewReason.fill(draftReason);
+          for (const [button, confirmation] of [
+            [approveButton, approvalDialog],
+            [rejectButton, rejectionDialog],
+          ] as const) {
+            await button.click();
+            await expect(confirmation).toBeVisible();
+            await expect(confirmation.getByRole('textbox')).toHaveCount(0);
+            expect(reviewPosts).toEqual([]);
+            await confirmation.getByRole('button', { name: 'No', exact: true }).click();
+            await expect(confirmation).toHaveCount(0);
+            await expect(reviewReason).toHaveValue(draftReason);
+            expect(reviewPosts).toEqual([]);
+          }
+
+          if (shipment) {
+            await rejectButton.click();
+            await expect(rejectionDialog).toBeVisible();
+            expect(reviewPosts).toEqual([]);
+            const rejectResponse = waitForApiResponse(adminPage, 'POST', rejectPath);
+            await rejectionDialog.getByRole('button', { name: 'Yes', exact: true }).click();
+            const response = await rejectResponse;
+            expect(response.ok()).toBeTruthy();
+            expect(response.request().postDataJSON()).toEqual({
+              reason: draftReason.trim(),
+              idempotencyKey: expect.any(String),
+            });
+            await expect(rejectionDialog).toHaveCount(0);
+            await expect(reviewDialog).toHaveCount(0);
+            await expect(orderRow).toContainText('Shipped');
+            expect(reviewPosts).toEqual([rejectPath]);
+
+            const orderDocument = await page.reload({ waitUntil: 'load' });
+            expect(orderDocument?.ok()).toBeTruthy();
+            expect(orderDocument!.headers()['cache-control']).toBe('private, no-store');
+            const orderHtml = await orderDocument!.text();
+            const rejectionReasonText = `Rejection reason: ${draftReason.trim()}`;
+            expect(orderHtml).toMatch(/<h2[^>]*>Refund rejected<\/h2>/);
+            expect(orderHtml).toContain(rejectionReasonText);
+
+            await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
+            const rejectionHeading = page.getByRole('heading', {
+              name: 'Refund rejected',
+              exact: true,
+            });
+            const rejectionReason = page.getByText(rejectionReasonText, { exact: true });
+            await expect(rejectionHeading).toBeVisible();
+            await expect(rejectionReason).toBeVisible();
+            await expect(page.getByText('Shipped · $45.99', { exact: true })).toBeVisible();
+            await submitRefundRequest();
+            await expect(rejectionHeading).toHaveCount(0);
+            await expect(rejectionReason).toHaveCount(0);
+            await adminPage.reload({ waitUntil: 'load' });
+            await expect(adminPage.locator('html')).toHaveAttribute(
+              'data-zova-hydrated',
+              'commerceAdmin',
+            );
+            await reviewButton.click();
+            await reviewReason.fill(draftReason);
+          }
+
+          await approveButton.click();
+          await expect(approvalDialog).toBeVisible();
+          expect(reviewPosts).toEqual(shipment ? [rejectPath] : []);
+          const approveResponse = waitForApiResponse(adminPage, 'POST', approvePath);
+          await approvalDialog.getByRole('button', { name: 'Yes', exact: true }).click();
+          const response = await approveResponse;
+          expect(response.ok()).toBeTruthy();
+          expect(response.request().postDataJSON()).toEqual({
+            reason: draftReason.trim(),
+            idempotencyKey: expect.any(String),
+          });
+          await expect(approvalDialog).toHaveCount(0);
+          await expect(reviewDialog).toHaveCount(0);
+          expect(reviewPosts).toEqual(shipment ? [rejectPath, approvePath] : [approvePath]);
+        } finally {
+          adminPage.off('request', observeReview);
+        }
         await expect(orderRow).toContainText('Refund approved');
         await expect(
           orderRow.getByRole('button', { name: 'Execute refund', exact: true }),
@@ -1781,36 +2076,38 @@ test(
           exact: true,
         });
         await expect(executionButton).toBeDisabled();
-        const unavailableRecoveryResponse = waitForApiResponse(
-          adminPage,
-          'GET',
-          `/api/commerce/trade/order/${checkout.orderId}/refundRecovery`,
-        );
-        await refundExecutionDialog
-          .getByRole('button', { name: 'Inspect refund recovery', exact: true })
-          .click();
-        expect((await unavailableRecoveryResponse).status()).toBe(404);
-        await expect(
-          refundExecutionDialog.getByText(
-            'Refund recovery is not available yet. Execute the refund first to create a provider refund submission.',
-          ),
-        ).toBeVisible();
-        await expect(refundExecutionDialog.getByText(/Provider operation:/)).toHaveCount(0);
-        await expect(refundExecutionDialog.getByPlaceholder('Recovery reason')).toHaveCount(0);
-        await expect(
-          refundExecutionDialog.getByRole('button', {
-            name: 'Reconcile provider refund',
-            exact: true,
-          }),
-        ).toHaveCount(0);
-        await expect(
-          refundExecutionDialog.getByRole('button', { name: 'Retry refund', exact: true }),
-        ).toHaveCount(0);
-        expect(
-          adminConsoleErrors.filter(error =>
-            /refund recovery is not available|AxiosError/i.test(error),
-          ),
-        ).toEqual([]);
+        if (!shipment) {
+          const unavailableRecoveryResponse = waitForApiResponse(
+            adminPage,
+            'GET',
+            `/api/commerce/trade/order/${checkout.orderId}/refundRecovery`,
+          );
+          await refundExecutionDialog
+            .getByRole('button', { name: 'Inspect refund recovery', exact: true })
+            .click();
+          expect((await unavailableRecoveryResponse).status()).toBe(404);
+          await expect(
+            refundExecutionDialog.getByText(
+              'Refund recovery is not available yet. Execute the refund first to create a provider refund submission.',
+            ),
+          ).toBeVisible();
+          await expect(refundExecutionDialog.getByText(/Provider operation:/)).toHaveCount(0);
+          await expect(refundExecutionDialog.getByPlaceholder('Recovery reason')).toHaveCount(0);
+          await expect(
+            refundExecutionDialog.getByRole('button', {
+              name: 'Reconcile provider refund',
+              exact: true,
+            }),
+          ).toHaveCount(0);
+          await expect(
+            refundExecutionDialog.getByRole('button', { name: 'Retry refund', exact: true }),
+          ).toHaveCount(0);
+          expect(
+            adminConsoleErrors.filter(error =>
+              /refund recovery is not available|AxiosError/i.test(error),
+            ),
+          ).toEqual([]);
+        }
         await refundExecutionDialog.locator('input[name="executionConfirmed"]').check();
         const executeResponse = waitForApiResponse(
           adminPage,
@@ -1829,29 +2126,31 @@ test(
           executeResult.refundAttemptState,
         ]).toEqual(['refund_approved', 'approved', 'created']);
         await expect(refundExecutionTitle).toHaveCount(0);
-        await orderRow.getByRole('button', { name: 'Execute refund', exact: true }).click();
-        await expect(refundExecutionTitle).toBeVisible();
-        const recoveryResponse = waitForApiResponse(
-          adminPage,
-          'GET',
-          `/api/commerce/trade/order/${checkout.orderId}/refundRecovery`,
-        );
-        await adminPage
-          .getByRole('button', { name: 'Inspect refund recovery', exact: true })
-          .click();
-        expect((await recoveryResponse).ok()).toBeTruthy();
-        await expect(adminPage.getByText(/Provider operation:/)).toBeVisible();
-        await expect(
-          adminPage.getByText(
-            'A provider refund identifier is available. Wait for the verified provider webhook; do not resubmit or reconcile by querying.',
-          ),
-        ).toBeVisible();
-        await expect(
-          refundExecutionDialog.getByRole('button', {
-            name: 'Reconcile provider refund',
-            exact: true,
-          }),
-        ).toHaveCount(0);
+        if (!shipment) {
+          await orderRow.getByRole('button', { name: 'Execute refund', exact: true }).click();
+          await expect(refundExecutionTitle).toBeVisible();
+          const recoveryResponse = waitForApiResponse(
+            adminPage,
+            'GET',
+            `/api/commerce/trade/order/${checkout.orderId}/refundRecovery`,
+          );
+          await adminPage
+            .getByRole('button', { name: 'Inspect refund recovery', exact: true })
+            .click();
+          expect((await recoveryResponse).ok()).toBeTruthy();
+          await expect(adminPage.getByText(/Provider operation:/)).toBeVisible();
+          await expect(
+            adminPage.getByText(
+              'A provider refund identifier is available. Wait for the verified provider webhook; do not resubmit or reconcile by querying.',
+            ),
+          ).toBeVisible();
+          await expect(
+            refundExecutionDialog.getByRole('button', {
+              name: 'Reconcile provider refund',
+              exact: true,
+            }),
+          ).toHaveCount(0);
+        }
         // The Admin mock button is intentionally hidden in the production-built SSR UI.
         // Use the existing dev/test Admin API to submit its signed mock webhook, then
         // dispatch the linked event under the customer's separate identity.
@@ -1867,7 +2166,7 @@ test(
         ).toMatchObject({
           orderState: 'refunded',
           refundState: 'refunded',
-          stock: 10,
+          stock: shipment ? paidOutcome.stock : catalogue.initialStock,
         });
         await expect
           .poll(
@@ -1890,13 +2189,28 @@ test(
       await page.reload({ waitUntil: 'load' });
       await expect(page.getByText('refunded · $45.99')).toBeVisible();
       await expect(page.getByText('1 × $45.99 = $45.99')).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Shipment' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Request refund', exact: true })).toHaveCount(
+        0,
+      );
+      await expectShipment();
       await expect(page.getByRole('alert')).toHaveCount(0);
       expect(pageErrors).toEqual([]);
     } finally {
       await context.close().catch(() => {});
     }
-  },
+  };
+}
+
+test(
+  'Phase 60: customer requests and operator executes a whole-order refund',
+  { tag: ['@web', '@admin', '@flow', '@payment', '@refund'] },
+  wholeOrderRefundScenario('unshipped'),
+);
+
+test(
+  'Phase 60: whole-order refund after shipment keeps tracking and consumed stock',
+  { tag: ['@web', '@admin', '@flow', '@payment', '@refund', '@shipment'] },
+  wholeOrderRefundScenario('shipped'),
 );
 
 test(

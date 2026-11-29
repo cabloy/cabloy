@@ -36,6 +36,14 @@ class DtoOrderDetailLine {
   lineTotalCents: number;
 }
 
+class DtoOrderRefundRejection {
+  @Api.field(z.literal('rejected'))
+  status: 'rejected';
+
+  @Api.field(z.string().optional())
+  reason?: string;
+}
+
 @Dto<IDtoOptionsOrderDetail>()
 export class DtoOrderDetail {
   @Api.field(v.tableIdentity())
@@ -91,6 +99,9 @@ export class DtoOrderDetail {
 
   @Api.field(v.optional(), v.object(DtoShipmentView))
   shipment?: DtoShipmentView;
+
+  @Api.field(v.optional(), v.object(DtoOrderRefundRejection))
+  refundRejection?: DtoOrderRefundRejection;
 
   @Api.field(v.array(DtoOrderDetailLine))
   lines: DtoOrderDetailLine[];

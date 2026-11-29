@@ -51,6 +51,8 @@ export default {
   PriorReserved: 'Prior Reserved',
   Quantity: 'Quantity',
   Reason: 'Reason',
+  RefundDecisionReason: 'Decision reason',
+  RefundReason: 'Reason for refund',
   ReservationExpiresAt: 'Reservation deadline',
   ReservationState: 'Reservation State',
   Reserved: 'Reserved',

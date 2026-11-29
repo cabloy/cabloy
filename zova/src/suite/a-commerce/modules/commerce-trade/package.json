@@ -34,6 +34,7 @@
     "postpack": "clean-package restore"
   },
   "dependencies": {
+    "zova-module-a-form": "^5.0.0",
     "zova-module-a-pay": "workspace:^",
     "zova-module-basic-pay": "workspace:^",
     "zova-module-basic-username": "workspace:^",

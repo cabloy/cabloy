@@ -1767,6 +1767,9 @@ importers:
 
   src/suite/a-commerce/modules/commerce-trade:
     dependencies:
+      zova-module-a-form:
+        specifier: ^5.0.0
+        version: link:../../../../suite-vendor/a-zova/modules/a-form
       zova-module-a-pay:
         specifier: workspace:^
         version: link:../../../../suite-vendor/a-pay/modules/a-pay

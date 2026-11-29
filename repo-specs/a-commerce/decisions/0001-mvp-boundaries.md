@@ -57,7 +57,7 @@ The MVP uses mock payment and mock refund outcomes. Payment attempts, idempotenc
 
 An order may apply at most one fixed-amount coupon, subject to minimum spend, validity, total usage limits, and per-customer limits. Cancellation/failure/expiry releases a coupon reservation; a successful refund does not restore a redeemed coupon.
 
-An operator records one carrier and tracking number for a whole paid order. A customer can request a whole-order refund only while it is paid and unshipped. An authorized operator approves or rejects it. A successful mock refund restores stock and does not reissue the coupon.
+An operator records one carrier and tracking number for a whole paid order. A customer can request a whole-order refund for their own paid order before or after shipment. An authorized operator approves or rejects it. A successful mock refund restores stock only for unshipped orders and does not reissue the coupon. A refund does not remove a shipment or imply a physical return.
 
 ## Alternatives Deferred
 

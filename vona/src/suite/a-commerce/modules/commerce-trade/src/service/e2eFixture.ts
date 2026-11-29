@@ -459,6 +459,7 @@ export class ServiceE2eFixture extends BeanBase {
     });
     if (payload.state !== refund.state || payload.providerRefundId !== refund.providerRefundId)
       this.app.throw(409, 'refund webhook outcome conflicts with operation');
+    const shipment = await this.scope.model.shipment.get({ orderId: order.id });
     if (this._needsDispatch(event)) {
       if (
         attempt.state !== 'created' ||
@@ -477,7 +478,10 @@ export class ServiceE2eFixture extends BeanBase {
     const currentRequest = await this.$scope.commercePayment.model.refundRequest.getById(
       request.id,
     );
+    const currentShipment = await this.scope.model.shipment.get({ orderId: order.id });
     const succeeded = payload.state === 'succeeded';
+    const expectedOrderState = succeeded ? 'refunded' : shipment ? 'shipped' : 'paid';
+    const restoresStock = succeeded && !shipment;
     const line = await this.scope.model.orderLine.get({ orderId: order.id });
     const reservation =
       line && (await this.scope.model.stockReservation.get({ orderLineId: line.id }));
@@ -487,14 +491,17 @@ export class ServiceE2eFixture extends BeanBase {
       currentAttempt?.state !== (succeeded ? 'succeeded' : 'failed') ||
       currentAttempt.providerRefundId !== payload.providerRefundId ||
       currentRequest?.state !== (succeeded ? 'refunded' : 'failed') ||
-      currentOrder?.state !== (succeeded ? 'refunded' : 'paid') ||
+      currentOrder?.state !== expectedOrderState ||
+      currentShipment?.id !== shipment?.id ||
+      currentShipment?.carrier !== shipment?.carrier ||
+      currentShipment?.trackingNumber !== shipment?.trackingNumber ||
       !reservation ||
       !line ||
       !balance ||
       !fixtureReservationMatchesLine(reservation, line, balance) ||
-      reservation.state !== (succeeded ? 'restored' : 'consumed') ||
+      reservation.state !== (restoresStock ? 'restored' : 'consumed') ||
       balance.reserved !== 0 ||
-      balance.onHand !== (succeeded ? 10 : 10 - reservation!.quantity) ||
+      balance.onHand !== (restoresStock ? 10 : 10 - reservation.quantity) ||
       balance.available !== balance.onHand
     ) {
       this.app.throw(409, 'refund event did not durably settle the Commerce order');
@@ -551,7 +558,7 @@ export class ServiceE2eFixture extends BeanBase {
     });
     if (
       attempts.length > 1 ||
-      refunds.length > 1 ||
+      refunds.filter(item => item.state !== 'rejected').length > 1 ||
       refundAttempts.length > 1 ||
       (attempts.length === 0 &&
         (refunds.length > 0 || refundAttempts.length > 0 || order.state !== 'awaiting_payment')) ||
