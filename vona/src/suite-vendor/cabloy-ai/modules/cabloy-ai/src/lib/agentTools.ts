@@ -23,6 +23,15 @@ import { loadSkillToolName } from './chatToolNames.ts';
 
 export const defaultAgentMaxSteps = 4;
 
+export function normalizeControllerToolDisplayLabel(label: string | undefined): string | undefined {
+  return (
+    label
+      ?.replace(/[\s\p{Cc}]+/gu, ' ')
+      .slice(0, 256)
+      .trimEnd() || undefined
+  );
+}
+
 const unavailable = { error: 'tool_unavailable' };
 const prerequisitesMissing = { error: 'load_tool_contracts_in_an_earlier_step' };
 const skillArgs = z.strictObject({ skill: z.string() });
@@ -208,10 +217,7 @@ export async function createAgentTools(options: {
   const origin = linkSources.size ? resourceOrigin() : undefined;
   for (const entry of controllerTools) {
     const { name, description, inputSchema } = entry.declaration;
-    const label = entry.displayLabel
-      ?.replace(/[\s\p{Cc}]+/gu, ' ')
-      .slice(0, 256)
-      .trimEnd();
+    const label = normalizeControllerToolDisplayLabel(entry.displayLabel);
     if (!entry.readOnly) writeNames.add(name);
     tools[name] = tool({
       description: entry.readOnly

@@ -249,17 +249,52 @@ test(
         await expect(messages).not.toContainText('Checking local tools');
       });
 
-      const checkPreview = async () => {
-        await expect(card.getByRole('heading', { name: 'Confirm action' })).toBeVisible();
-        await expect(card.locator('dt')).toHaveText(['Tool', 'name', 'mobile', 'level', 'Expires']);
-        await expect(card.locator('dd').first()).toHaveText('training-student_student_create');
-        await expect(card.locator('dd').nth(1)).toHaveText(studentName);
-        await expect(card.locator('dd').nth(2)).toHaveText('00000001234');
-        await expect(card.locator('dd').nth(3)).toHaveText('2');
-        await expect(card.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d\d-\d\dT/);
+      const selectLocale = async (label: 'Chinese' | '英语') => {
+        const actions = page.getByTestId('header-actions');
+        const panel = actions.locator(':scope > .header-actions-panel');
+        const more = actions.locator('button').first();
+        const locale = panel.locator(':scope > ul > li > details').first();
+        if (!(await panel.isVisible())) await more.click();
+        await expect(panel).toBeVisible();
+        await locale.locator('summary').click();
+        await locale.getByText(label, { exact: true }).click();
+      };
+
+      const checkPreview = async (locale: 'en-us' | 'zh-cn' = 'en-us') => {
+        const copy =
+          locale === 'zh-cn'
+            ? {
+                title: '确认操作',
+                tool: '工具',
+                label: '创建学生',
+                deadline: '确认截止时间',
+                explanation: '请在截止时间前确认，逾期将不执行此操作。',
+              }
+            : {
+                title: 'Confirm action',
+                tool: 'Tool',
+                label: 'Create Student',
+                deadline: 'Confirmation deadline',
+                explanation:
+                  'Confirm before this deadline. After it passes, the action will not run.',
+              };
+        await expect(card.getByRole('heading', { name: copy.title })).toBeVisible();
+        await expect(card.locator('dt')).toHaveText(['name', 'mobile', 'level']);
+        await expect(card.locator('dd')).toHaveText([studentName, '00000001234', '2']);
+        await expect(
+          card
+            .locator('div')
+            .filter({ hasText: `${copy.tool}:` })
+            .first(),
+        ).toContainText(`${copy.tool}: ${copy.label}`);
+        const deadline = card.locator('footer');
+        await expect(deadline).toContainText(copy.deadline);
+        await expect(deadline).toContainText(copy.explanation);
+        await expect(deadline.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d\d-\d\dT/);
         await expect(confirm).toBeEnabled();
         await expect(reject).toBeEnabled();
         await expect(page.getByTestId('ai-chat-send')).toBeDisabled();
+        return deadline.locator('time');
       };
 
       const discovery = [
@@ -277,7 +312,13 @@ test(
           11,
           true,
         );
+        const deadline = await checkPreview();
+        const deadlineIso = await deadline.getAttribute('datetime');
+        await selectLocale('Chinese');
+        await checkPreview('zh-cn');
+        await selectLocale('英语');
         await checkPreview();
+        await expect(deadline).toHaveAttribute('datetime', deadlineIso!);
         await expect(replies).toHaveCount(5);
         await expect(messages).not.toContainText('Checking local tools');
         await expect(messages).not.toContainText('Action completed');
@@ -322,7 +363,7 @@ test(
 
         const receipt = replies.nth(5);
         const receiptPattern =
-          /Action completed: training-student_student_create\.[\s\S]*"result":\s*"?(\d+)"?(?=\s*[,}])/;
+          /Action completed: Create Student\.[\s\S]*"result":\s*"?(\d+)"?(?=\s*[,}])/;
         await expect(receipt).toHaveText(receiptPattern);
         const receiptText = (await receipt.textContent()) ?? '';
         const studentId = receiptPattern.exec(receiptText)?.[1];

@@ -21,7 +21,7 @@ const dispatchMs = 60_000;
 const uncached = { disableCacheEntity: true, disableCacheQuery: true };
 
 type ProposalOutcome =
-  | { status: 'succeeded'; result: TypeChatToolPayload }
+  | { status: 'succeeded'; result: TypeChatToolPayload; displayLabel?: string }
   | { status: Exclude<TypeChatProposalStatus, 'pending' | 'claimed' | 'succeeded'> };
 
 type Claim = { run: EntityRun; candidate?: IChatProposalCandidate };
@@ -118,7 +118,19 @@ export class ServiceProposal extends BeanBase {
     );
     if (!proposal || Number(proposal.expiresAt) <= Date.now()) return null;
     const candidate = this.candidate(proposal);
-    return candidate ? this.preview(proposal, candidate.args) : null;
+    if (!candidate) return null;
+    let displayLabel: string | undefined;
+    try {
+      displayLabel = await this.scope.service.agent.proposalDisplayLabel(
+        ssrSiteId,
+        userId,
+        proposal,
+      );
+    } catch {
+      this.$logger.debug('ai.chat.proposal.label_unavailable');
+    }
+    if (Number(proposal.expiresAt) <= Date.now()) return null;
+    return this.preview(proposal, candidate.args, displayLabel);
   }
 
   async decide(userId: TableIdentity, command: DtoChatDecision): Promise<DtoChatRun> {
@@ -168,7 +180,17 @@ export class ServiceProposal extends BeanBase {
           claim.candidate,
           Number(claim.run.deadlineAt),
         );
-        outcome = { status: 'succeeded', result };
+        let displayLabel: string | undefined;
+        try {
+          displayLabel = await this.scope.service.agent.proposalDisplayLabel(
+            command.ssrSiteId,
+            userId,
+            claim.candidate,
+          );
+        } catch {
+          this.$logger.debug('ai.chat.proposal.receipt_label_unavailable');
+        }
+        outcome = { status: 'succeeded', result, displayLabel };
       } catch {
         outcome = { status: 'unknown' };
       }
@@ -315,7 +337,7 @@ export class ServiceProposal extends BeanBase {
           .split('\n')
           .map(line => `    ${line}`)
           .join('\n');
-        return `${locale.ChatProposalSucceeded(`\`${proposal.toolName}\``)}\n\n${receipt}`;
+        return `${locale.ChatProposalSucceeded(`\`${outcome.displayLabel ?? proposal.toolName}\``)}\n\n${receipt}`;
       },
       rejected: () => locale.ChatProposalRejected(),
       expired: () => locale.ChatProposalExpired(),
@@ -364,11 +386,16 @@ export class ServiceProposal extends BeanBase {
     }
   }
 
-  private preview(proposal: EntityProposal, args: TypeChatToolPayload): DtoChatProposal {
+  private preview(
+    proposal: EntityProposal,
+    args: TypeChatToolPayload,
+    displayLabel?: string,
+  ): DtoChatProposal {
     return {
       id: proposal.id,
       runId: proposal.runId,
       toolName: proposal.toolName,
+      ...(displayLabel && { displayLabel }),
       preview: Object.entries(args).map(([field, value]) => ({
         field,
         value: typeof value === 'string' ? value : JSON.stringify(value, null, 2),

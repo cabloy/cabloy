@@ -18,6 +18,9 @@ export class DtoChatProposal {
   @Api.field(v.required(), z.string())
   toolName: string;
 
+  @Api.field(v.optional(), z.string())
+  displayLabel?: string;
+
   @Api.field(v.required(), z.array(z.object({ field: z.string(), value: z.string() })))
   preview: { field: string; value: string }[];
 

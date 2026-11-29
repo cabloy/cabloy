@@ -183,8 +183,8 @@ async function request(actor: Actor, action: string, body: object, locale?: stri
   });
 }
 
-async function json<T>(actor: Actor, action: string, body: object): Promise<T> {
-  const response = await request(actor, action, body);
+async function json<T>(actor: Actor, action: string, body: object, locale?: string): Promise<T> {
+  const response = await request(actor, action, body, locale);
   assert.equal(response.status, 200, action);
   const result = (await response.json()) as { code: number; data: T };
   assert.equal(result.code, 0, action);
@@ -199,7 +199,7 @@ async function conversation(actor: Actor) {
   const target = { ssrSiteId, conversationId: row.id };
   return {
     target,
-    history: () => json<DtoChatHistory>(actor, 'history', target),
+    history: (locale?: string) => json<DtoChatHistory>(actor, 'history', target, locale),
     send: async (text: string, locale?: string) => {
       const command = { ...target, requestKey: randomUUID(), text };
       return { command, stream: await readStream(actor, command, undefined, locale) };
@@ -352,8 +352,15 @@ async function assertDenied(actor: Actor, body: object, status: number) {
   await response.text();
 }
 
-function studentReceipt(result: unknown) {
-  return `Action completed: \`${studentCreateToolName}\`.\n\n${JSON.stringify(result, null, 2)
+function studentReceipt(result: unknown, label = 'Create Student') {
+  return `Action completed: \`${label}\`.\n\n${JSON.stringify(result, null, 2)
+    .split('\n')
+    .map(line => `    ${line}`)
+    .join('\n')}`;
+}
+
+function localizedStudentReceipt(result: unknown) {
+  return `操作已完成：\`创建学生\`。\n\n${JSON.stringify(result, null, 2)
     .split('\n')
     .map(line => `    ${line}`)
     .join('\n')}`;
@@ -819,6 +826,20 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           const { pendingProposal } = await chat.history();
           assert.ok(pendingProposal);
           assert.equal(pendingProposal.toolName, studentCreateToolName);
+          assert.equal(pendingProposal.displayLabel, 'Create Student');
+          const localized = await chat.history('zh-cn');
+          assert.equal(localized.pendingProposal?.displayLabel, '创建学生');
+          assert.equal(localized.pendingProposal?.expiresAt, pendingProposal.expiresAt);
+          const restored = await chat.history('en-us');
+          assert.equal(restored.pendingProposal?.displayLabel, 'Create Student');
+          const status = await json<DtoChatRun>(
+            owner,
+            'status',
+            { ...chat.target, requestKey: staged.command.requestKey },
+            'zh-cn',
+          );
+          assert.equal(status.pendingProposal?.displayLabel, '创建学生');
+          assert.equal(status.pendingProposal?.expiresAt, pendingProposal.expiresAt);
           assert.equal((await students(suffixes[index]!, instanceName)).length, 0);
           if (index < 2) {
             const windowMs = index === 0 ? 20 * 60_000 : confirmationWindowMs;
@@ -1624,6 +1645,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       const { pendingProposal } = await chat.history();
       assert.ok(pendingProposal);
       assert.equal(pendingProposal.toolName, effectToolName);
+      assert.equal(pendingProposal.displayLabel, undefined);
       assert.deepEqual(
         Object.fromEntries(
           pendingProposal.preview.map(({ field, value }) => [field, JSON.parse(value)]),
@@ -1646,6 +1668,12 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         label: 'synthetic-chat',
         note: null,
       });
+      const history = await chat.history();
+      assert.ok(
+        history.messages.some(message =>
+          message.text.includes(`Action completed: \`${effectToolName}\`.`),
+        ),
+      );
     } finally {
       try {
         restoreEffectCount(before);
@@ -1812,7 +1840,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       const { pendingProposal } = await chat.history();
       assert.ok(pendingProposal);
       const command = { ...chat.target, proposalId: pendingProposal.id, decision: 'confirm' };
-      const failed = await json<DtoChatRun>(owner, 'decision', command);
+      const failed = await json<DtoChatRun>(owner, 'decision', command, 'zh-cn');
       assert.equal(failed.status, 'failed');
       assert.equal(failed.errorCode, 'chat_failed');
       assert.deepEqual(await json<DtoChatRun>(owner, 'decision', command), failed);
@@ -1823,7 +1851,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       assert.equal(String(proposal.result?.result), String(row.id));
       const history = await chat.history();
       assert.equal(history.conversation.activeRunId, null);
-      assert.equal(history.messages.at(-1)?.text, studentReceipt(proposal.result));
+      assert.equal(history.messages.at(-1)?.text, localizedStudentReceipt(proposal.result));
 
       // Model the persisted state of a lost continuation owner; never dispatch again.
       await context(async () => {

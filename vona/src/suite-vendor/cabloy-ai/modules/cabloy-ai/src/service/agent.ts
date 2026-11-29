@@ -12,7 +12,7 @@ import type { EntityProposal } from '../entity/proposal.tsx';
 import type { IChatProposalCandidate, TypeChatToolPayload } from '../lib/chatProposal.ts';
 import type { IAiLimits } from '../types/aiScene.ts';
 
-import { createAgentTools } from '../lib/agentTools.ts';
+import { createAgentTools, normalizeControllerToolDisplayLabel } from '../lib/agentTools.ts';
 import { chatToolPayloadSchema } from '../lib/chatProposal.ts';
 import { loadSkillToolName } from '../lib/chatToolNames.ts';
 
@@ -184,6 +184,25 @@ export class ServiceAgent extends BeanBase {
     }
     await entry.validate(parsed.data);
     return { ...entry.identity, toolName: entry.declaration.name, args: parsed.data };
+  }
+
+  async proposalDisplayLabel(
+    siteId: string,
+    userId: TypeTableIdentity,
+    proposal: Pick<EntityProposal, 'toolName' | 'controller' | 'action'>,
+  ): Promise<string | undefined> {
+    return await this.withActor(siteId, userId, async () => {
+      const catalog = await this.catalog(siteId);
+      const entry = await catalog.visibleTool(
+        proposal.toolName,
+        item =>
+          !item.readOnly &&
+          item.identity.controller === proposal.controller &&
+          item.identity.action === proposal.action &&
+          this.allowsTool(item),
+      );
+      return normalizeControllerToolDisplayLabel(entry?.displayLabel);
+    });
   }
 
   async bindProposal(siteId: string, userId: TypeTableIdentity, proposal: IChatProposalCandidate) {
