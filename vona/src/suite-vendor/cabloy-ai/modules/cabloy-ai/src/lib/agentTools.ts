@@ -1,11 +1,11 @@
 import type { Instructions, ToolExecutionOptions, ToolSet, UIMessageChunk } from 'ai';
-import type { IControllerToolEntry, IResourcePageLink } from 'vona-module-a-ssr';
+import type { IControllerToolEntry, IResourcePageLinkDetails } from 'vona-module-a-ssr';
 
 import { jsonSchema, tool } from 'ai';
 import {
   controllerToolContractInputSchema,
   isResourcePageLinksInput,
-  resolveResourcePageLink,
+  resolveResourcePagePath,
   resourcePageLinksInputSchema,
   resourcePageLinksTargetActions,
   resourcePageLinksToolName,
@@ -67,7 +67,6 @@ export async function createAgentTools(options: {
   prepareProposal: ServiceAgent['prepareProposal'];
   confirmedSource?: Pick<IChatProposalCandidate, 'toolName' | 'controller' | 'action'>;
   sameAuth?: () => boolean;
-  resourceOrigin: () => { protocol: string; host: string } | undefined;
 }) {
   const {
     catalog,
@@ -83,7 +82,6 @@ export async function createAgentTools(options: {
     prepareProposal,
     confirmedSource,
     sameAuth,
-    resourceOrigin,
   } = options;
   const tools: ToolSet = Object.create(null);
   const learned = new Map<string, number>();
@@ -214,7 +212,7 @@ export async function createAgentTools(options: {
       )
       .map(entry => [entry.declaration.name, entry]),
   );
-  const origin = linkSources.size ? resourceOrigin() : undefined;
+  const resourceLinksAvailable = linkSources.size > 0;
   for (const entry of controllerTools) {
     const { name, description, inputSchema } = entry.declaration;
     const label = normalizeControllerToolDisplayLabel(entry.displayLabel);
@@ -276,10 +274,10 @@ export async function createAgentTools(options: {
         return contract;
       }),
   });
-  if (origin) {
+  if (resourceLinksAvailable) {
     tools[resourcePageLinksToolName] = tool({
       description:
-        'Return trusted browser navigation links for an exact visible Resource tool on the current Chat Site. Links do not grant browser access or prove a record exists.',
+        'Return trusted router-local browser navigation links for an exact visible Resource tool on the current Chat Site. Links do not grant browser access or prove a record exists.',
       inputSchema: jsonSchema(resourcePageLinksInputSchema),
       execute: (args, { abortSignal }: ToolExecutionOptions<unknown>) =>
         execute(resourcePageLinksToolName, abortSignal, async beforeDispatch => {
@@ -294,21 +292,25 @@ export async function createAgentTools(options: {
             entry => entry.resource === resource && allowsTool(entry),
           );
           beforeDispatch();
-          const resolved: IResourcePageLink[] = [];
+          const resolved: IResourcePageLinkDetails[] = [];
           for (const request of links) {
             const target = targets.find(
               entry => entry.identity.action === resourcePageLinksTargetActions[request.page],
             );
             // Dot segments are normalized by URL and would escape the requested record route.
             if (!target || request.id === '.' || request.id === '..') continue;
-            resolved.push(
-              resolveResourcePageLink({
-                ...origin,
-                publicPath: String(catalog.ssrSiteOptions.publicPath),
-                businessResource: resource,
-                request,
-              }),
-            );
+            const pagePath = resolveResourcePagePath({
+              businessResource: resource,
+              request,
+            });
+            const pageLabel = request.page === 'list' ? 'list' : request.page;
+            resolved.push({
+              page: request.page,
+              ...(request.id === undefined ? {} : { id: request.id }),
+              pagePath,
+              name: `Open ${resource} ${pageLabel} page`,
+              description: `Open the ${pageLabel} page for ${resource}. Browser authentication and Resource permissions still apply.`,
+            });
             disclosedNames.add(target.declaration.name);
           }
           disclosedNames.add(sourceTool);
@@ -364,7 +366,7 @@ export async function createAgentTools(options: {
           if (await catalog.visibleTool(name, allowsTool)) names.push(name);
         }
         const hasControllerTools = names.length > 0;
-        if (origin) {
+        if (resourceLinksAvailable) {
           let hasResource = names.some(name => linkSources.has(name));
           if (!hasResource && confirmedSource && linkSources.has(confirmedSource.toolName)) {
             // disclosuresVisible already checked this exact binding under the same actor.

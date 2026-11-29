@@ -368,7 +368,8 @@ test(
         const receiptText = (await receipt.textContent()) ?? '';
         const studentId = receiptPattern.exec(receiptText)?.[1];
         expect(studentId).toBeDefined();
-        const href = `${origin}/admin/rest/resource/training-student%3Astudent/${studentId}`;
+        const pagePath = `/rest/resource/training-student%3Astudent/${studentId}`;
+        const href = `${origin}/admin${pagePath}`;
         const continuation = replies.nth(6);
         const recordLink = continuation.getByRole('link');
         const checkConfirmedHistory = async () => {
@@ -380,10 +381,17 @@ test(
           await expect(continuation).toHaveText('Open student record');
           await expect(continuation.getByRole('link')).toHaveCount(1);
           await expect(recordLink).toBeVisible();
-          await expect(recordLink).toHaveAttribute('href', href);
+          await expect(recordLink).toHaveAttribute('href', pagePath);
+          await expect(recordLink).not.toHaveAttribute('href', /\/admin\/rest\/resource\//);
           await expect(page.getByTestId('ai-chat-error')).toHaveCount(0);
         };
         await checkConfirmedHistory();
+        await recordLink.click();
+        await expect(page).toHaveURL(href);
+        await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
+        await page.goto(`${origin}${chatPath}`, { waitUntil: 'load' });
+        await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
+        await expect(recordLink).toHaveAttribute('href', pagePath);
 
         await page.reload({ waitUntil: 'load' });
         await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');

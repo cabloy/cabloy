@@ -16,6 +16,10 @@ import { createAgentTools, normalizeControllerToolDisplayLabel } from '../lib/ag
 import { chatToolPayloadSchema } from '../lib/chatProposal.ts';
 import { loadSkillToolName } from '../lib/chatToolNames.ts';
 
+type TypeAgentToolsActivator = (
+  emit: (chunk: UIMessageChunk) => void,
+) => ReturnType<typeof createAgentTools>;
+
 @Service()
 export class ServiceAgent extends BeanBase {
   private get testFixture() {
@@ -118,7 +122,7 @@ export class ServiceAgent extends BeanBase {
     deadlineAt: number;
     signal: AbortSignal;
     confirmedSource?: Pick<EntityProposal, 'authId' | 'toolName' | 'controller' | 'action'>;
-  }) {
+  }): Promise<TypeAgentToolsActivator | undefined> {
     const { siteId, userId, toolNames, skillPaths, limits, deadlineAt, signal, confirmedSource } =
       options;
     if (toolNames?.length === 0) return;
@@ -149,17 +153,6 @@ export class ServiceAgent extends BeanBase {
         sameAuth:
           confirmedSource &&
           (() => TableIdentity.isEqual(this.bean.passport.currentAuth?.id, confirmedSource.authId)),
-        resourceOrigin: () => {
-          // The model and incoming Host/forwarded headers do not choose a link's origin.
-          const { protocol, host } = this.ctx.config.server.serve;
-          if (this.app.meta.isProd && (!protocol || !host)) return;
-          if (protocol && protocol !== 'https' && protocol !== 'http') return;
-          const port = this.app.meta.env.SERVER_LISTEN_PORT;
-          return {
-            protocol: protocol || 'http',
-            host: host || (port ? `localhost:${port}` : 'localhost'),
-          };
-        },
       });
   }
 

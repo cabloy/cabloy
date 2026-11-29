@@ -1795,7 +1795,6 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       await assertCreated(owner, suffix);
       const [row] = await students(suffix);
       const history = await chat.history();
-      const origin = await context(async () => new URL(app.util.getAbsoluteUrl()).origin);
       assert.deepEqual(
         history.messages
           .filter(message => String(message.runId) === String(replay.id))
@@ -1803,7 +1802,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         [
           [
             'assistant',
-            `[Open student record](${origin}/admin/rest/resource/training-student%3Astudent/${row!.id})`,
+            `[Open student record](/rest/resource/training-student%3Astudent/${row!.id})`,
           ],
         ],
       );

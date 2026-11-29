@@ -179,6 +179,14 @@ export interface IResourcePageLink {
   description: string;
 }
 
+export interface IResourcePageLinkDetails {
+  page: TypeResourcePage;
+  id?: string;
+  pagePath: string;
+  name: string;
+  description: string;
+}
+
 const recordPages = new Set<TypeResourcePage>(['view', 'edit']);
 
 function hasControlCharacters(value: string): boolean {
@@ -211,6 +219,39 @@ function assertPageRequest(request: IResourcePageLinkRequest) {
   }
 }
 
+function resolveResourcePageLinkDetails(options: {
+  businessResource: string;
+  request: IResourcePageLinkRequest;
+}): IResourcePageLinkDetails {
+  assertPageRequest(options.request);
+  if (!options.businessResource || hasControlCharacters(options.businessResource)) {
+    throw new Error('Invalid business Resource');
+  }
+  const resource = encodeURIComponent(options.businessResource);
+  const pagePath =
+    options.request.page === 'list'
+      ? ''
+      : options.request.page === 'create'
+        ? '/create'
+        : `/${encodeURIComponent(options.request.id!)}${options.request.page === 'edit' ? '/edit' : ''}`;
+  const pageLabel = options.request.page === 'list' ? 'list' : options.request.page;
+  return {
+    page: options.request.page,
+    ...(options.request.id === undefined ? {} : { id: options.request.id }),
+    pagePath: `/rest/resource/${resource}${pagePath}`,
+    name: `Open ${options.businessResource} ${pageLabel} page`,
+    description: `Open the ${pageLabel} page for ${options.businessResource}. Browser authentication and Resource permissions still apply.`,
+  };
+}
+
+/** Resolve a canonical router-local Resource page path without a Site public path. */
+export function resolveResourcePagePath(options: {
+  businessResource: string;
+  request: IResourcePageLinkRequest;
+}): string {
+  return resolveResourcePageLinkDetails(options).pagePath;
+}
+
 /** Resolve one canonical Resource page URL from trusted server-owned URL parts. */
 export function resolveResourcePageLink(options: {
   protocol: string;
@@ -219,29 +260,18 @@ export function resolveResourcePageLink(options: {
   businessResource: string;
   request: IResourcePageLinkRequest;
 }): IResourcePageLink {
-  assertPageRequest(options.request);
-  if (!options.businessResource || hasControlCharacters(options.businessResource)) {
-    throw new Error('Invalid business Resource');
-  }
+  const details = resolveResourcePageLinkDetails(options);
   const publicPath = normalizePublicPath(options.publicPath);
-  const resource = encodeURIComponent(options.businessResource);
-  const pagePath =
-    options.request.page === 'list'
-      ? ''
-      : options.request.page === 'create'
-        ? '/create'
-        : `/${encodeURIComponent(options.request.id!)}${options.request.page === 'edit' ? '/edit' : ''}`;
   const origin = new URL(`${options.protocol}://${options.host}`);
-  origin.pathname = `${publicPath ? `/${publicPath}` : ''}/rest/resource/${resource}${pagePath}`;
+  origin.pathname = `${publicPath ? `/${publicPath}` : ''}${details.pagePath}`;
   origin.search = '';
   origin.hash = '';
-  const pageLabel = options.request.page === 'list' ? 'list' : options.request.page;
   return {
-    page: options.request.page,
-    ...(options.request.id === undefined ? {} : { id: options.request.id }),
+    page: details.page,
+    ...(details.id === undefined ? {} : { id: details.id }),
     uri: origin.href,
-    name: `Open ${options.businessResource} ${pageLabel} page`,
-    description: `Open the ${pageLabel} page for ${options.businessResource}. Browser authentication and Resource permissions still apply.`,
+    name: details.name,
+    description: details.description,
   };
 }
 

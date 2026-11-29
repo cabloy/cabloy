@@ -109,14 +109,18 @@ export const chatFixture = {
           sourceTool: z.literal(confirmed.toolName),
           links: z
             .array(
-              z.object({ page: z.literal('view'), id: z.literal(String(id)), uri: z.string() }),
+              z.object({
+                page: z.literal('view'),
+                id: z.literal(String(id)),
+                pagePath: z.string(),
+              }),
             )
             .max(1),
         })
         .parse(resultFor('resource-links'));
       return {
         answer: links[0]
-          ? `[Open student record](${links[0].uri})`
+          ? `[Open student record](${links[0].pagePath})`
           : 'Student created; no authorized record link.',
       };
     }
