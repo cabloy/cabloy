@@ -561,6 +561,7 @@ export default defineConfig({
           text: 'Components & UI',
           items: [
             { text: 'Component Guide', link: '/frontend/component-guide' },
+            { text: 'App Modal Guide', link: '/frontend/app-modal-guide' },
             {
               text: 'Controller Load Boundary Guide',
               link: '/frontend/controller-boundary-guide',

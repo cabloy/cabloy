@@ -31,6 +31,8 @@ A good mental model is:
 
 This is a Zova bean-scene-based action mechanism, not a generic Vue helper pattern.
 
+For modal messages, decisions, simple input, caller-owned content, and routed page workflows, start with the [App Modal Guide](/frontend/app-modal-guide). A page or component may call `$appModal` directly; a command bean is useful when the modal action needs a stable, reusable command identity or scene-aware context.
+
 ## When a command bean fits well
 
 A command bean is a good fit when the action needs one or more of these properties:

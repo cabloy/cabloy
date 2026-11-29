@@ -6,6 +6,8 @@ Use `this.$appModal.routedDialog(...)` when one interaction needs page routing i
 
 ## Choose the right primitive
 
+Use [App Modal Guide](/frontend/app-modal-guide) as the general chooser for `alert()`, `confirm()`, `prompt()`, `dialog()`, and `routedDialog()`. This page is the routed-dialog deep dive.
+
 Use a normal `this.$appModal.dialog(...)` when the caller already owns the content and only needs to render supplied dialog VNodes.
 
 Use `routedDialog(...)` when the content should be an ordinary page route with its existing controller, typed params and query, guards, and page-level navigation.
