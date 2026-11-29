@@ -251,6 +251,23 @@ Zova provides the following built-in environment variables. Configure them in `z
 
 `ROUTER_MODE`, `ROUTER_PAGE_HOME`, `ROUTER_PAGE_LOGIN`, `ROUTER_KEY_RETURNTO`
 
+`ROUTER_PAGE_HOME` is the router-local page-path template used by framework-level home navigation and as the fallback when no valid `returnTo` target is available. Configure it in the active Web flavor when the site's public home page has route parameters, such as an optional locale:
+
+```dotenv
+ROUTER_PAGE_HOME = /:locale
+```
+
+The value is a router-local path. Do not include `APP_PUBLIC_PATH` in it. The router applies the current locale and omits the configured default locale for an optional locale parameter, while the active SSR Site supplies its public mount prefix. For example, a site mounted at `/spec` can resolve this template to `/spec/` for the default locale and `/spec/zh-cn` for a non-default locale; a site mounted at `/commerce` resolves to `/commerce/` and `/commerce/zh-cn` respectively.
+
+Keep `ROUTER_PAGE_HOME` consistent with the public alias of the page that serves as the Web entry. It does not create a route or an alias by itself:
+
+- the module `routes.ts` defines the page identity, parameters, and route metadata;
+- `config.routes.name` or `config.routes.path` exposes that page at the intended public URL;
+- `ROUTER_PAGE_HOME` tells framework-level navigation which router-local path represents home;
+- `APP_PUBLIC_PATH` supplies the SSR Site's mount prefix.
+
+If a flavor has no locale parameter in its home path, use the corresponding static router-local path instead. Do not use `ROUTER_PAGE_HOME` as a substitute for `$router.getAliasPath(...)` when generating links to a named business route; use the configured alias helper for those links. See the [Route Alias Guide](/frontend/route-alias-guide) for the Web flavor alias pattern.
+
 ### Development-server settings
 
 `DEV_SERVER_HOSTNAME`, `DEV_SERVER_PORT`, `DEV_SERVER_HMR_PORT`

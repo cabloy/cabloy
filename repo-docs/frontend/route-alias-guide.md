@@ -107,6 +107,8 @@ For a Web site flavor, apply these rules:
 
 The public URL, access policy, and SSR behavior are separate concerns. A public catalog route may use `requiresAuth: false` and `ssrProfile: 'public'`, while a checkout or order route can keep its named module path and use `requiresAuth: true` with `ssrProfile: 'session'`. Changing an alias must not silently change those route metadata decisions.
 
+The Web flavor's `ROUTER_PAGE_HOME` is related but separate: it tells framework-level home navigation which router-local path to use as the fallback home path. It does not create an alias or replace `$router.getAliasPath(...)`. Keep it consistent with the public alias of the selected Web entry page, and leave out the SSR Site's `APP_PUBLIC_PATH`; the site runtime adds that mount prefix. See [Environment and Config Guide](/frontend/environment-config-guide#router-settings) for the complete relationship.
+
 ## Generate a configured alias path
 
 When application code needs a user-facing URL for a named route, use the canonical route name with `$router.getAliasPath(...)`:
