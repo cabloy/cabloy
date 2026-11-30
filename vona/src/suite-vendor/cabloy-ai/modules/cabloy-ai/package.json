@@ -56,7 +56,7 @@
   },
   "title": "cabloy-ai",
   "vonaModule": {
-    "fileVersion": 2,
+    "fileVersion": 1,
     "dependencies": {
       "a-vona": "5.0.0",
       "a-onion": "5.0.0",
