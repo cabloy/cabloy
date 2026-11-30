@@ -166,6 +166,8 @@ Important details:
 - page-level icon state is derived from `pageMeta` such as `pageDirty` and `formMeta.formScene`
 - the actual routed content still enters through `<ZRouterViewTabs>`
 
+When a `keepAliveWithoutTab` tool has no current tab, the Admin header offers a return link to the most recently visited ordinary tab item, if that item is still open. The link uses the item's full route, including query and hash, rather than the workspace entry. It does not select the previous tab or navigate automatically. The return target is local to the live host and identity; it is not restored with saved tabs.
+
 For the authoring-side write path that produces those `pageMeta` values, see [Page Meta Guide](/frontend/page-meta-guide).
 
 This is the second important source-level fact about layout integration:

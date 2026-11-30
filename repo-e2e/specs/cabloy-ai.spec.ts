@@ -545,6 +545,86 @@ for (const site of sites) {
   );
 }
 
+const adminTasks = [
+  {
+    site: sites[0],
+    resource: 'training-student%3Astudent',
+    width: 1440,
+    workspaceTitle: undefined,
+  },
+  {
+    site: sites[3],
+    resource: 'commerce-promotion%3AcouponTemplate',
+    width: 320,
+    workspaceTitle: 'Coupon Template',
+  },
+] as const;
+
+for (const { site, resource, width, workspaceTitle } of adminTasks) {
+  test(
+    `AI chat: ${site.id} returns to the recent business task from the header`,
+    { tag: ['@admin', '@ai', '@flow', '@layout'] },
+    async ({ page }) => {
+      test.setTimeout(60_000);
+      const errors = observeBrowser(page, []);
+      const input = page.getByTestId('ai-chat-input');
+      const returnLink = page.getByTestId('recent-tab-link');
+      const taskTabs = page.getByTestId('tab-items');
+      const documentMarker = page.locator('html');
+      const taskPath = `${site.prefix}/rest/resource/${resource}/create?from=workbench#task`;
+      let completed = false;
+      try {
+        await page.setViewportSize({ width, height: 900 });
+        await loginAtSiteHome(page, site, { username: 'admin', password: '123456' });
+        await page.goto(taskPath);
+        await expect(documentMarker).toHaveAttribute('data-zova-hydrated', site.id);
+        await expect(taskTabs).toHaveAttribute('data-compact', String(width < 600));
+        const activeTask = taskTabs.getByRole('tab', { selected: true });
+        await expect(activeTask).toBeVisible();
+        if (workspaceTitle) {
+          await expect(page.getByRole('group', { name: 'Basic Information' })).toBeVisible();
+        } else {
+          await expect(activeTask).toHaveText(/\S/);
+        }
+        const title = workspaceTitle ?? (await activeTask.textContent())?.trim();
+        await expect(returnLink).toHaveCount(0);
+        await documentMarker.evaluate(element =>
+          element.setAttribute('data-ai-e2e-document', 'original'),
+        );
+
+        await enterChat(page, site);
+        await expect(returnLink).toBeVisible();
+        await expect(returnLink).toHaveAccessibleName(`Return to ${title}`);
+        await expect(returnLink).toHaveAttribute('href', taskPath);
+        await expect(returnLink).not.toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('[role="tab"].tab-active')).toHaveCount(0);
+        await expect(taskTabs).toHaveCount(0);
+        const draft = 'Unsent draft while switching to a business task';
+        await input.fill(draft);
+        await returnLink.focus();
+        await returnLink.press('Enter');
+        await expect(page).toHaveURL(taskPath);
+        await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
+        await expect(activeTask).toBeVisible();
+        await expect(returnLink).toHaveCount(0);
+
+        await enterChat(page, site);
+        await expect(input).toHaveValue(draft);
+        await expect(returnLink).toHaveAttribute('href', taskPath);
+        // The ordinary tabs may be restored; the return target never is.
+        await page.reload();
+        await expect(documentMarker).toHaveAttribute('data-zova-hydrated', site.id);
+        await expect(input).toBeVisible();
+        await expect(returnLink).toHaveCount(0);
+        expect(errors).toEqual({ page: 0, hydration: 0 });
+        completed = true;
+      } finally {
+        await finishTest(page, completed, async () => {});
+      }
+    },
+  );
+}
+
 test(
   'AI chat: Web draft and dialogs respect same-document hiding and logout',
   { tag: ['@web', '@ai', '@flow'] },

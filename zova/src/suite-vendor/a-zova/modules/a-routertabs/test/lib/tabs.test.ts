@@ -560,6 +560,94 @@ test('memory-only tabs preserve immediate initialization, writes and boolean add
   }
 });
 
+test('recent Tab items come from the rendered visit, not forwarding or metadata updates', async () => {
+  const f = fixture(false);
+  try {
+    await f.init();
+    const anchor = route('/workspace');
+    const task = {
+      ...route('/workspace/edit/1', { tabKey: anchor.path }),
+      fullPath: '/workspace/edit/1?section=details#notes',
+    };
+    const chat = route('/chat', { keepAliveWithoutTab: true });
+    f.rejectedTabs.add(chat.path);
+    assert.equal(f.model.recentTabItem, undefined);
+
+    f.model.forwardRoute(anchor);
+    f.render(anchor);
+    f.model.forwardRoute(task);
+    f.render(task);
+    f.model.setPageMeta(task, { pageTitle: 'Record 1' });
+    f.model.updateTabInfo('/initial');
+
+    const forwarded = route('/never-rendered');
+    f.model.forwardRoute(forwarded);
+    f.render(forwarded, false);
+    f.model.forwardRoute(chat);
+    f.render(chat);
+    assert.equal(f.model.tabCurrent, undefined);
+    assert.equal(f.model.componentKeyCurrent, undefined);
+    assert.equal(f.model.recentTabItem?.tab.tabKey, anchor.path);
+    assert.equal(f.model.recentTabItem?.item.fullPath, task.fullPath);
+    assert.equal(f.model.recentTabItem?.item.pageMeta?.pageTitle, 'Record 1');
+
+    await f.model.deleteTabItem(anchor.path, task.path, false);
+    assert.equal(f.model.recentTabItem, undefined);
+    assert.deepEqual(f.navigations, []);
+    f.model.addTab(f.model.prepareRouteMeta(task));
+    f.render(task); // The old visit cannot be revived just because the key exists again.
+    assert.equal(f.model.recentTabItem, undefined);
+    const nextVisit = { ...task };
+    f.model.forwardRoute(nextVisit);
+    f.render(nextVisit);
+    assert.equal(f.model.recentTabItem?.item.fullPath, task.fullPath);
+    await f.model.deleteTab(anchor.path, true, false);
+    assert.equal(f.model.recentTabItem, undefined);
+  } finally {
+    await f.dispose();
+  }
+});
+
+test('a restored or forwarded Tab is not recent until rendered in the current identity', async () => {
+  const f = fixture();
+  try {
+    const chat = route('/chat', { keepAliveWithoutTab: true });
+    f.rejectedTabs.add(chat.path);
+    const task = route('/task');
+    f.store(null, [tab(task.path)]);
+    f.model.$currentRoute = chat;
+    await f.init();
+    f.render(chat);
+    assert.equal(f.model.recentTabItem, undefined);
+
+    f.model.forwardRoute(task);
+    f.render(task);
+    assert.equal(f.model.recentTabItem?.item.fullPath, task.fullPath);
+    await f.model.$persisterFlush();
+    assert.doesNotMatch(records.get(f.key(null))!, /recentTabVisit/);
+
+    const pending = f.block('next');
+    f.store('next', [tab(task.path)]);
+    f.model.$currentRoute = chat;
+    f.persistence.update({ siteId: 'site', userId: 'next' });
+    assert.equal(f.model.recentTabItem, undefined);
+    pending.resolve();
+    await tick();
+    f.render(task);
+    f.render(chat);
+    assert.equal(f.model.recentTabItem, undefined);
+    const nextVisit = { ...task };
+    f.model.forwardRoute(nextVisit);
+    f.render(nextVisit);
+    assert.equal(f.model.recentTabItem?.item.fullPath, task.fullPath);
+
+    f.model.__dispose__();
+    assert.equal(f.model.recentTabItem, undefined);
+  } finally {
+    await f.dispose();
+  }
+});
+
 test('the latest rendered eligible page owns one transient slot with a fresh key after eviction', async () => {
   const f = fixture(false);
   try {

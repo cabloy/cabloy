@@ -44,7 +44,7 @@ interface TablessPageCache {
   generation: number;
   visit?: { componentKey: string; retired: boolean };
   entry?: { componentKey: string; key: string };
-  tabVisits: WeakSet<RouteLocationNormalizedLoadedGeneric>;
+  tabVisits: WeakMap<RouteLocationNormalizedLoadedGeneric, { epoch: number; rendered?: true }>;
 }
 
 @Model<IModelOptionsTabs>({
@@ -60,6 +60,7 @@ export class ModelTabs extends BeanModelBase {
   private _tabsDisposed = false;
   private _offPersistence?: () => void;
   private _tablessCache?: TablessPageCache;
+  private _recentTabVisit?: { epoch: number; tabKey: string; componentKey: string };
 
   get tabs(): RouteTab[] {
     if (this._tabsDisposed || this.ctx.disposed) return [];
@@ -86,7 +87,27 @@ export class ModelTabs extends BeanModelBase {
         }
       }
     }
+    const recent = this._recentTabVisit;
+    if (
+      recent &&
+      !value.some(
+        tab =>
+          tab.tabKey === recent.tabKey &&
+          tab.items?.some(item => item.componentKey === recent.componentKey),
+      )
+    ) {
+      this._recentTabVisit = undefined;
+    }
     this._tabsState = value;
+  }
+
+  get recentTabItem() {
+    if (this._tabsDisposed || this.ctx.disposed) return;
+    const recent = this._recentTabVisit;
+    if (!recent || recent.epoch !== this.$modelPersistence.epoch) return;
+    const [, tab] = this.findTab(recent.tabKey);
+    const item = tab?.items?.find(item => item.componentKey === recent.componentKey);
+    if (tab && item) return { tab, item };
   }
 
   componentKeyCurrent?: string;
@@ -104,10 +125,10 @@ export class ModelTabs extends BeanModelBase {
     // options
     this.tabsOptions = deepExtend({}, this.$onionOptions, options);
     if (process.env.CLIENT) {
-      this._tablessCache = markRaw({
+      this._tablessCache = markRaw<TablessPageCache>({
         epoch: this.$modelPersistence.epoch,
         generation: 0,
-        tabVisits: new WeakSet(),
+        tabVisits: new WeakMap(),
       });
     }
     // computed
@@ -187,6 +208,7 @@ export class ModelTabs extends BeanModelBase {
     this._tabsDisposed = true;
     this._offPersistence?.();
     this._tablessCache = undefined;
+    this._recentTabVisit = undefined;
     this._tabsReadiness?.work.splice(0);
     if (this._eventSsrHmrReload) {
       this._eventSsrHmrReload();
@@ -713,6 +735,17 @@ export class ModelTabs extends BeanModelBase {
       cache.entry = undefined;
       if (cache.visit) cache.visit.retired = true;
     }
+    const tabVisit = route && cache.tabVisits.get(toRaw(route));
+    if (tabVisit && tabVisit.epoch === epoch && !tabVisit.rendered) {
+      // Forwarding and restore can admit routes that never reach this outlet.
+      tabVisit.rendered = true;
+      const [, tab] = this.findTab(routeMeta.tabKey);
+      if (
+        tab?.items?.some(item => item.componentKey === key && item.fullPath === routeMeta.fullPath)
+      ) {
+        this._recentTabVisit = { epoch, tabKey: tab.tabKey, componentKey: key };
+      }
+    }
     const optedIn = route?.meta.keepAliveWithoutTab === true;
     if (!optedIn) {
       // A non-opted-in route can share the same logical key without owning the slot.
@@ -723,11 +756,7 @@ export class ModelTabs extends BeanModelBase {
         cache.visit = eligible ? { componentKey: key, retired: false } : undefined;
       }
       const ready = !this.tabsOptions.cache || this._getTabsReadiness().ready;
-      if (
-        !eligible ||
-        cache.tabVisits.has(toRaw(route)) ||
-        (ready && this._hasTabItem(this.tabs, key))
-      ) {
+      if (!eligible || tabVisit || (ready && this._hasTabItem(this.tabs, key))) {
         this._retireTablessPage(cache, key);
       } else if (
         ready &&
@@ -780,7 +809,10 @@ export class ModelTabs extends BeanModelBase {
     const routeMeta = this.prepareRouteMeta(route);
     if (this.addTab(routeMeta) && this._tablessCache) {
       const cache = this._tablessCache;
-      cache.tabVisits.add(toRaw(route));
+      const visit = toRaw(route);
+      if (!cache.tabVisits.has(visit)) {
+        cache.tabVisits.set(visit, { epoch: this.$modelPersistence.epoch });
+      }
       this._retireTablessPage(cache, routeMeta.componentKey);
     }
   }
