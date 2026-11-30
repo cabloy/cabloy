@@ -257,7 +257,9 @@ export class ServiceAgent extends BeanBase {
     target: Pick<TypeChatImageReplaceBinding, 'id' | 'field'>,
     detail: Record<string, unknown>,
     imageId?: TypeChatImageIdentity,
-  ) {
+  ): Promise<
+    { args: TypeChatToolPayload; previousImageId: TypeChatImageIdentity | null } | undefined
+  > {
     const { id, field } = target;
     const previousImageId = chatImageDetailIdentity(view, detail, id, field);
     if (previousImageId === undefined) return;

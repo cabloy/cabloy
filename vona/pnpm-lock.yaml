@@ -2014,7 +2014,7 @@ importers:
         specifier: ^5.0.2
         version: link:modules/a-layoutprofile
       vona-module-a-markdown:
-        specifier: ^5.0.5
+        specifier: ^5.0.6
         version: link:modules/a-markdown
       vona-module-a-rbac:
         specifier: ^5.0.38
@@ -2403,16 +2403,16 @@ importers:
   src/suite-vendor/a-test:
     dependencies:
       vona-module-test-ai:
-        specifier: ^5.0.0
+        specifier: ^5.0.1
         version: link:modules/test-ai
       vona-module-test-file:
         specifier: ^5.0.12
         version: link:modules/test-file
       vona-module-test-markdown:
-        specifier: ^5.0.5
+        specifier: ^5.0.6
         version: link:modules/test-markdown
       vona-module-test-mcp:
-        specifier: ^5.0.18
+        specifier: ^5.0.19
         version: link:modules/test-mcp
       vona-module-test-pay:
         specifier: ^5.0.13
@@ -2517,7 +2517,7 @@ importers:
   src/suite-vendor/a-test/modules/test-markdown:
     dependencies:
       vona-module-a-markdown:
-        specifier: ^5.0.5
+        specifier: ^5.0.6
         version: link:../../../a-cabloy/modules/a-markdown
     devDependencies:
       clean-package:
@@ -3616,7 +3616,7 @@ importers:
   src/suite-vendor/cabloy-ai:
     dependencies:
       vona-module-cabloy-ai:
-        specifier: ^5.0.4
+        specifier: ^5.0.5
         version: link:modules/cabloy-ai
 
   src/suite-vendor/cabloy-ai/modules/cabloy-ai:
