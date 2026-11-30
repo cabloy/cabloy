@@ -1,20 +1,45 @@
 import type { UIMessageChunk } from 'ai';
 import type { TableIdentity as TypeTableIdentity } from 'table-identity';
+import type { IImageSceneRecord } from 'vona-module-a-image';
 import type { IControllerToolEntry, IDecoratorSsrSiteOptions } from 'vona-module-a-ssr';
 
+import { isDeepStrictEqual } from 'node:util';
 import { TableIdentity } from 'table-identity';
 import { assertTestAppIdentity, BeanBase, runWithZodQueryCoercion } from 'vona';
 import { Service } from 'vona-module-a-bean';
+import { withReviewedImageUploadPolicy } from 'vona-module-a-image';
 import { roleSiteIdAll } from 'vona-module-a-openapiutils';
 import { createControllerToolCatalog, resourcePageLinksToolName } from 'vona-module-a-ssr';
 
 import type { EntityProposal } from '../entity/proposal.tsx';
+import type {
+  TypeChatImageBinding,
+  TypeChatImageReceipt,
+  TypeChatImageState,
+} from '../lib/chatImage.ts';
 import type { IChatProposalCandidate, TypeChatToolPayload } from '../lib/chatProposal.ts';
 import type { IAiLimits } from '../types/aiScene.ts';
 
 import { createAgentTools, normalizeControllerToolDisplayLabel } from '../lib/agentTools.ts';
+import {
+  argsWithChatImage,
+  chatImageReceiptSchema,
+  imagePolicyToolName,
+  isChatImageAction,
+  matchesChatImageBinding,
+  prepareImageToolName,
+  resolveChatImagePolicy,
+  reviewedImageFilename,
+  uploadImageToolName,
+} from '../lib/chatImage.ts';
 import { chatToolPayloadSchema } from '../lib/chatProposal.ts';
 import { loadSkillToolName } from '../lib/chatToolNames.ts';
+
+export interface IChatImageCreateProof {
+  binding: TypeChatImageBinding;
+  imageScene: string;
+  receipt: TypeChatImageReceipt;
+}
 
 type TypeAgentToolsActivator = (
   emit: (chunk: UIMessageChunk) => void,
@@ -108,7 +133,7 @@ export class ServiceAgent extends BeanBase {
     return createControllerToolCatalog(this.app, {
       ssrSiteId: siteId,
       usage: 'agentFunction',
-      reservedNames: [loadSkillToolName, resourcePageLinksToolName],
+      reservedNames: [loadSkillToolName, resourcePageLinksToolName, prepareImageToolName],
       ...(fixture && { includeTool: identity => !!fixture.toolPolicy(identity) }),
     });
   }
@@ -122,9 +147,21 @@ export class ServiceAgent extends BeanBase {
     deadlineAt: number;
     signal: AbortSignal;
     confirmedSource?: Pick<EntityProposal, 'authId' | 'toolName' | 'controller' | 'action'>;
+    imageDraftId?: string;
+    imageCreate?: IChatImageCreateProof;
   }): Promise<TypeAgentToolsActivator | undefined> {
-    const { siteId, userId, toolNames, skillPaths, limits, deadlineAt, signal, confirmedSource } =
-      options;
+    const {
+      siteId,
+      userId,
+      toolNames,
+      skillPaths,
+      limits,
+      deadlineAt,
+      signal,
+      confirmedSource,
+      imageDraftId,
+      imageCreate,
+    } = options;
     if (toolNames?.length === 0) return;
     const fixture = this.testFixture;
     if (fixture && fixture.siteId !== siteId) {
@@ -147,9 +184,13 @@ export class ServiceAgent extends BeanBase {
         withActor: operation => this.withActor(siteId, userId, operation),
         allowsTool: entry => this.allowsTool(entry),
         prepareProposal: (entry, args) => this.prepareProposal(entry, args),
+        validateImageCreate: (entry, binding) => this.validateImageCreate(entry, binding),
+        debug: message => this.$logger.debug(message),
         skillRoot,
         skillPaths: selectedSkillPaths,
         confirmedSource,
+        imageDraftId,
+        imageCreate,
         sameAuth:
           confirmedSource &&
           (() => TableIdentity.isEqual(this.bean.passport.currentAuth?.id, confirmedSource.authId)),
@@ -179,6 +220,31 @@ export class ServiceAgent extends BeanBase {
     return { ...entry.identity, toolName: entry.declaration.name, args: parsed.data };
   }
 
+  async validateImageCreate(entry: IControllerToolEntry, binding: TypeChatImageBinding) {
+    const body = binding.grouped ? binding.args.body : binding.args;
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      Array.isArray(body) ||
+      Object.hasOwn(body, binding.field)
+    ) {
+      return false;
+    }
+    // Check the shape including required fields without persisting or sending a dummy identity.
+    // Fixture restrictions also apply to the actual acknowledged invocation at proposal time.
+    const sample = this.imageIdIsNumeric() ? 1 : '1';
+    try {
+      await entry.validate(argsWithChatImage(binding, sample));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private imageIdIsNumeric() {
+    return this.app.util.getModuleConfigRaw('a-orm')?.table?.identityType === 'number';
+  }
+
   async proposalDisplayLabel(
     siteId: string,
     userId: TypeTableIdentity,
@@ -198,19 +264,78 @@ export class ServiceAgent extends BeanBase {
     });
   }
 
-  async bindProposal(siteId: string, userId: TypeTableIdentity, proposal: IChatProposalCandidate) {
-    await this.withActor(siteId, userId, () => this.resolveProposal(siteId, proposal));
+  async refreshImagePolicy(
+    siteId: string,
+    userId: TypeTableIdentity,
+    proposal: IChatProposalCandidate,
+  ) {
+    return await this.withActor(siteId, userId, () => this.resolveImageProposal(siteId, proposal));
   }
 
-  private async resolveProposal(siteId: string, proposal: IChatProposalCandidate) {
+  private async resolveImageProposal(siteId: string, proposal: IChatProposalCandidate) {
+    const image = proposal.image;
+    if (!image) throw new Error('CHAT_IMAGE_UNAVAILABLE');
+    const catalog = await this.catalog(siteId);
+    const visible = (name: string) => catalog.visibleTool(name, entry => this.allowsTool(entry));
+    const upload = await visible(uploadImageToolName);
+    const policyTool = await visible(imagePolicyToolName);
+    if (
+      !upload ||
+      !policyTool ||
+      !isChatImageAction(upload, uploadImageToolName) ||
+      !isChatImageAction(policyTool, imagePolicyToolName) ||
+      proposal.toolName !== uploadImageToolName ||
+      proposal.controller !== upload.identity.controller ||
+      proposal.action !== upload.identity.action
+    ) {
+      throw new Error('CHAT_IMAGE_UNAVAILABLE');
+    }
+    const imageScene = image.policy.imageScene;
+    if (image.create) {
+      const target = await visible(image.create.tool);
+      if (!target || !matchesChatImageBinding(target, image.create, imageScene)) {
+        throw new Error('CHAT_IMAGE_CREATE_UNAVAILABLE');
+      }
+    }
+    const policy = resolveChatImagePolicy(
+      await this.bean.imageUploadPolicy.resolveSceneUploadPolicy({
+        imageScene: imageScene as keyof IImageSceneRecord,
+      }),
+      imageScene,
+    );
+    if (!policy) throw new Error('CHAT_IMAGE_POLICY_UNAVAILABLE');
+    return { upload, ...policy };
+  }
+
+  async bindProposal(
+    siteId: string,
+    userId: TypeTableIdentity,
+    proposal: IChatProposalCandidate,
+    imageCreate?: IChatImageCreateProof,
+  ) {
+    await this.withActor(siteId, userId, () => this.resolveProposal(siteId, proposal, imageCreate));
+  }
+
+  private async resolveProposal(
+    siteId: string,
+    proposal: IChatProposalCandidate,
+    imageCreate?: IChatImageCreateProof,
+  ) {
     const fixture = this.testFixture;
     if (fixture && fixture.siteId !== siteId) throw new Error('CHAT_TOOL_UNAVAILABLE');
     const catalog = await this.catalog(siteId);
     const entry = await catalog.visibleTool(proposal.toolName, item => this.allowsTool(item));
     if (
       !entry ||
+      isChatImageAction(entry, uploadImageToolName) ||
       entry.identity.controller !== proposal.controller ||
       entry.identity.action !== proposal.action ||
+      (imageCreate &&
+        (!matchesChatImageBinding(entry, imageCreate.binding, imageCreate.imageScene) ||
+          !isDeepStrictEqual(
+            proposal.args,
+            argsWithChatImage(imageCreate.binding, imageCreate.receipt.result.id),
+          ))) ||
       !(await this.prepareProposal(entry, proposal.args))
     ) {
       throw new Error('CHAT_TOOL_UNAVAILABLE');
@@ -223,9 +348,14 @@ export class ServiceAgent extends BeanBase {
     userId: TypeTableIdentity,
     proposal: IChatProposalCandidate,
     deadlineAt: number,
+    imageBytes?: Buffer,
+    imageCreate?: IChatImageCreateProof,
   ): Promise<TypeChatToolPayload> {
     return await this.withActor(siteId, userId, async () => {
-      const entry = await this.resolveProposal(siteId, proposal);
+      if (proposal.image) {
+        return await this.dispatchImage(siteId, proposal, proposal.image, imageBytes, deadlineAt);
+      }
+      const entry = await this.resolveProposal(siteId, proposal, imageCreate);
       const result = await entry.call(proposal.args, {
         beforeDispatch: () => {
           if (Date.now() >= deadlineAt) throw new Error('CHAT_PROPOSAL_EXPIRED');
@@ -234,5 +364,57 @@ export class ServiceAgent extends BeanBase {
       if (!result.ok) throw new Error('CHAT_PROPOSAL_UNACKNOWLEDGED');
       return runWithZodQueryCoercion(false, () => chatToolPayloadSchema.parse(result.data));
     });
+  }
+
+  private async dispatchImage(
+    siteId: string,
+    proposal: IChatProposalCandidate,
+    image: TypeChatImageState,
+    bytes: Buffer | undefined,
+    deadlineAt: number,
+  ): Promise<TypeChatImageReceipt> {
+    const { upload, policy, policyKey } = await this.resolveImageProposal(siteId, proposal);
+    const review = image.review;
+    const filename = review && reviewedImageFilename(policy, review);
+    if (!bytes || !review || !filename || policyKey !== image.policyKey) {
+      throw new Error('CHAT_IMAGE_REVIEW_UNAVAILABLE');
+    }
+    const args = {
+      imageScene: policy.imageScene,
+      filename,
+      mimeType: review.mimeType,
+      base64: bytes.toString('base64'),
+    };
+    const fixture = this.testFixture?.toolPolicy(upload.identity);
+    if (fixture?.readOnly === false && !fixture.accepts(args)) {
+      throw new Error('CHAT_IMAGE_UNAVAILABLE');
+    }
+    const result = await withReviewedImageUploadPolicy(
+      nativePolicy => {
+        const native = resolveChatImagePolicy(nativePolicy, policy.imageScene);
+        if (Date.now() >= deadlineAt || native?.policyKey !== policyKey) {
+          throw new Error('CHAT_IMAGE_REVIEW_UNAVAILABLE');
+        }
+      },
+      () =>
+        upload.call(args, {
+          beforeDispatch: () => {
+            if (Date.now() >= deadlineAt) throw new Error('CHAT_PROPOSAL_EXPIRED');
+          },
+        }),
+    );
+    if (!result.ok) throw new Error('CHAT_PROPOSAL_UNACKNOWLEDGED');
+    const receipt = runWithZodQueryCoercion(false, () =>
+      chatImageReceiptSchema.parse({ result: { id: result.data.id } }),
+    );
+    const imageIdIsNumeric = this.imageIdIsNumeric();
+    if (
+      (imageIdIsNumeric && typeof receipt.result.id !== 'number') ||
+      (!imageIdIsNumeric && typeof receipt.result.id !== 'string') ||
+      result.data.public !== policy.public
+    ) {
+      throw new Error('CHAT_PROPOSAL_UNACKNOWLEDGED');
+    }
+    return receipt;
   }
 }

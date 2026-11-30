@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+import {
+  chatImageReceiptSchema,
+  imagePolicyToolName,
+  imageSkillName,
+  prepareImageToolName,
+  uploadImageToolName,
+} from '../chatImage.ts';
+
 export const chatCatalogTools = {
   categories: 'commerce_categories_list',
   search: 'commerce_products_search',
@@ -13,7 +21,19 @@ const contract = 'cabloy_tool_contract';
 const loadSkill = 'cabloy_load_skill';
 const resourceSkill = 'cabloy-mcp-resource-pages';
 const resourceLinks = 'cabloy_resource_page_links';
+const studentImageNamePrompt = '请新建学生，姓名叫Kevin';
+const studentImageFieldsPrompt = '手机号111111111111，培训级别是基础班，请使用这张照片。';
+const uploadOnlyPrompt = '[chat-image-upload] Upload this photo to training-record:sceneImage.';
+const studentImageScene = 'training-student:studentImage';
+const uploadOnlyScene = 'training-record:sceneImage';
+export const imageStudentArgs = { name: 'Kevin', mobile: '111111111111', level: 1 } as const;
 
+const studentImageInput = z.strictObject({
+  name: z.literal(imageStudentArgs.name),
+  mobile: z.literal(imageStudentArgs.mobile),
+  level: z.literal(imageStudentArgs.level),
+  imageId: chatImageReceiptSchema.shape.result.shape.id,
+});
 const studentInput = z.strictObject({
   name: z.string().regex(/^Synthetic Student [A-Za-z0-9-]{1,64}$/),
   mobile: z.string().regex(/^0000000\d{4}$/),
@@ -23,6 +43,29 @@ const effectInput = z.strictObject({
   params: z.strictObject({ label: z.literal('synthetic-chat') }),
   body: z.strictObject({ amount: z.literal(2), note: z.null() }),
 });
+const imageUploadInput = z.strictObject({
+  imageScene: z.enum([studentImageScene, uploadOnlyScene]),
+  filename: z.union([z.literal('chat-image.jpg'), z.literal('chat-image.jpeg')]),
+  mimeType: z.literal('image/jpeg'),
+  base64: z.base64().min(4),
+});
+
+function imageContracts(tools: readonly string[], resultFor: (id: string) => unknown) {
+  return tools.flatMap(tool =>
+    (['input', 'output'] as const).flatMap(section => {
+      const id = `image-contract-${tool}-${section}`;
+      const result = resultFor(id);
+      if (result == null) return [{ name: contract, args: { tool, section }, id }];
+      z.object({
+        tool: z.literal(tool),
+        section: z.literal(section),
+        contractVersion: z.literal(1),
+        schema: z.object({}),
+      }).parse(result);
+      return [];
+    }),
+  );
+}
 
 export const chatFixture = {
   toolPolicy({ controller, action }: { controller: string; action: string }) {
@@ -36,10 +79,20 @@ export const chatFixture = {
       if (action === 'create') {
         return {
           readOnly: false,
-          accepts: (args: object) => studentInput.safeParse(args).success,
+          accepts: (args: object) =>
+            studentInput.safeParse(args).success || studentImageInput.safeParse(args).success,
         } as const;
       }
       if (action === 'view') return { readOnly: true } as const;
+    }
+    if (controller === 'a-image.controller.image') {
+      if (action === 'getUploadPolicy') return { readOnly: true } as const;
+      if (action === 'uploadBase64') {
+        return {
+          readOnly: false,
+          accepts: (args: object) => imageUploadInput.safeParse(args).success,
+        } as const;
+      }
     }
     if (controller === 'test-mcp.controller.toolFixture' && action === 'effect') {
       return {
@@ -64,8 +117,37 @@ export const chatFixture = {
     confirmed?: { toolName: string; result: unknown };
   }) {
     const call = (name: string, args: object, id: string) => ({ name, args, id });
+    const studentImage = text === studentImageFieldsPrompt;
+    const imageOnly = text === uploadOnlyPrompt;
+    if (hasTool(uploadImageToolName))
+      throw new Error('Chat exposed the upload Action to the model');
+    if (confirmed?.toolName === uploadImageToolName) {
+      if (hasTool(effectToolName) || hasTool(prepareImageToolName)) {
+        throw new Error('Image continuation exposed an unrelated write tool');
+      }
+      const {
+        result: { id },
+      } = chatImageReceiptSchema.parse(confirmed.result);
+      if (imageOnly) {
+        if (hasTool(studentCreateToolName))
+          throw new Error('Upload-only continuation exposed create');
+        return { answer: `Image uploaded: ${id}.` };
+      }
+      if (!studentImage || !hasTool(studentCreateToolName)) {
+        throw new Error('Missing exact create in the pinned image continuation');
+      }
+      const calls = imageContracts([studentCreateToolName], resultFor);
+      if (calls.length) return { calls };
+      return {
+        calls: [call(studentCreateToolName, { ...imageStudentArgs, imageId: id }, 'image-create')],
+      };
+    }
     if (confirmed) {
-      if (hasTool(studentCreateToolName) || hasTool(effectToolName)) {
+      if (
+        hasTool(studentCreateToolName) ||
+        hasTool(effectToolName) ||
+        hasTool(prepareImageToolName)
+      ) {
         throw new Error('Continuation exposed a write tool');
       }
       if (confirmed.toolName === effectToolName) {
@@ -123,6 +205,68 @@ export const chatFixture = {
           ? `[Open student record](${links[0].pagePath})`
           : 'Student created; no authorized record link.',
       };
+    }
+    if (text === studentImageNamePrompt) {
+      return {
+        answer: hasTool(prepareImageToolName)
+          ? '请补充手机号和培训级别。'
+          : 'Attach an image to continue.',
+      };
+    }
+    if (studentImage || imageOnly) {
+      if (!hasTool(prepareImageToolName)) return { answer: 'Attach an image to continue.' };
+      if (studentImage && previousPrompts.at(-1) !== studentImageNamePrompt) {
+        throw new Error('Missing first-turn Student name for the retained image');
+      }
+      if (!resultFor('image-skill')) {
+        return { calls: [call(loadSkill, { skill: imageSkillName }, 'image-skill')] };
+      }
+      z.object({
+        skill: z.literal(imageSkillName),
+        guidance: z.string().includes(prepareImageToolName),
+      }).parse(resultFor('image-skill'));
+      const imageScene = studentImage ? studentImageScene : uploadOnlyScene;
+      const policy = (id: string) => call(imagePolicyToolName, { imageScene }, id);
+      const prepare = (id: string) =>
+        call(
+          prepareImageToolName,
+          {
+            imageScene,
+            ...(studentImage && {
+              create: { tool: studentCreateToolName, field: 'imageId', args: imageStudentArgs },
+            }),
+          },
+          id,
+        );
+      const policyResult = z.object({
+        imageScene: z.literal(imageScene),
+        public: z.boolean(),
+        processing: z.object({ enableCrop: z.literal(studentImage) }),
+      });
+      const calls = imageContracts(
+        [
+          imagePolicyToolName,
+          uploadImageToolName,
+          ...(studentImage ? [studentCreateToolName] : []),
+        ],
+        resultFor,
+      );
+      if (calls.length) {
+        // Reproduce a successful policy read that came too early to count as proof.
+        return { calls: studentImage ? [...calls, policy('image-policy-early')] : calls };
+      }
+      if (studentImage) {
+        policyResult.parse(resultFor('image-policy-early'));
+        const rejected = resultFor('image-prepare-early');
+        if (rejected == null) return { calls: [prepare('image-prepare-early')] };
+        z.object({
+          error: z.literal('read_image_policy'),
+          guidance: z.string().includes(imagePolicyToolName),
+        }).parse(rejected);
+      }
+      if (resultFor('image-policy') == null) return { calls: [policy('image-policy')] };
+      policyResult.parse(resultFor('image-policy'));
+      return { calls: [prepare('image-prepare')] };
     }
     const nameOnly = /^\[student-name ([A-Za-z0-9-]{1,64})\]$/;
     const studentFields = /^\[student-fields (0000000\d{4}) ([123])\]$/.exec(text);

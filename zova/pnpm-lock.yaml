@@ -2045,6 +2045,9 @@ importers:
       zova-module-basic-button:
         specifier: ^5.0.0
         version: link:../../../cabloy-basic/modules/basic-button
+      zova-module-basic-image:
+        specifier: ^5.0.0
+        version: link:../../../cabloy-basic/modules/basic-image
       zova-module-basic-table:
         specifier: ^5.0.6
         version: link:../../../cabloy-basic/modules/basic-table

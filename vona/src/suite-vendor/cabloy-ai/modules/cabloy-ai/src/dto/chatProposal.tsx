@@ -5,6 +5,10 @@ import { Api, v } from 'vona-module-a-openapiutils';
 import { Dto } from 'vona-module-a-web';
 import { z } from 'zod';
 
+import type { TypeChatImageProposal } from '../lib/chatImage.ts';
+
+import { chatImageProposalSchema } from '../lib/chatImage.ts';
+
 export interface IDtoOptionsChatProposal extends IDecoratorDtoOptions {}
 
 @Dto<IDtoOptionsChatProposal>()
@@ -26,4 +30,7 @@ export class DtoChatProposal {
 
   @Api.field(v.required(), z.number().int())
   expiresAt: number;
+
+  @Api.field(v.optional(), chatImageProposalSchema)
+  image?: TypeChatImageProposal;
 }

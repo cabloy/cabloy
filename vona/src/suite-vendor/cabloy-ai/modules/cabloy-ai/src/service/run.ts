@@ -7,6 +7,7 @@ import { finished } from 'node:stream/promises';
 import { BeanBase, runWithZodQueryCoercion } from 'vona';
 import { Service } from 'vona-module-a-bean';
 import { Core } from 'vona-module-a-core';
+import { toolContractName } from 'vona-module-a-ssr';
 
 import type { DtoChatProposal } from '../dto/chatProposal.tsx';
 import type { DtoChatRun } from '../dto/chatRun.tsx';
@@ -27,6 +28,14 @@ import type { IAiLimits } from '../types/aiScene.ts';
 import type { ServiceAgent } from './agent.ts';
 
 import { defaultAgentMaxSteps } from '../lib/agentTools.ts';
+import {
+  chatImageDraftSchema,
+  chatImageReceiptSchema,
+  imagePolicyToolName,
+  prepareImageToolName,
+  uploadImageToolName,
+} from '../lib/chatImage.ts';
+import { loadSkillToolName } from '../lib/chatToolNames.ts';
 import { maxAiTimerMs } from '../lib/invocation.ts';
 import { chatTransactionRetry } from './conversation.ts';
 
@@ -37,8 +46,11 @@ export interface IChatContinuation {
   durationMs: number;
 }
 
-function chatFingerprint(text: string) {
-  return createHash('sha256').update(text).digest('hex');
+function chatFingerprint(text: string, imageDraftId?: string) {
+  // Preserve existing text-only fingerprints. Domain-separate image turns from UTF-8 text.
+  const hash = createHash('sha256');
+  if (imageDraftId) hash.update(Buffer.from([0xff])).update(imageDraftId);
+  return hash.update(text).digest('hex');
 }
 
 interface IChatIdentity {
@@ -102,7 +114,7 @@ export class ServiceRun extends BeanBase {
       command.conversationId,
     );
     await this.reconcileLocked(userId, conversation);
-    const fingerprint = chatFingerprint(text);
+    const fingerprint = chatFingerprint(text, command.imageDraftId);
     const existing = await this.scope.model.run.get(
       { conversationId: conversation.id, userId, requestKey: command.requestKey },
       {
@@ -326,8 +338,12 @@ export class ServiceRun extends BeanBase {
       { disableCacheEntity: true, disableCacheQuery: true },
     );
     if (existing) {
-      if (existing.sourceProposalId != null || existing.fingerprint !== chatFingerprint(text))
+      if (
+        existing.sourceProposalId != null ||
+        existing.fingerprint !== chatFingerprint(text, command.imageDraftId)
+      ) {
         this.app.throw(409, this.scope.locale.RequestKeyTextConflict());
+      }
       await this.replay(existing as EntityRun);
       return;
     }
@@ -338,8 +354,11 @@ export class ServiceRun extends BeanBase {
       bound.isScriptedTestModel,
     );
     this.validateCommand(command, bound.limits.maxInputCharacters);
-    if (JSON.stringify([{ role: 'user', content: text }]).length > bound.limits.maxInputCharacters)
+    if (
+      JSON.stringify([{ role: 'user', content: text }]).length > bound.limits.maxInputCharacters
+    ) {
       this.app.throw(422, this.scope.locale.InvalidChatText());
+    }
     const { run, replay } = await this.prepare(userId, command, bound.identity, bound.limits);
     if (replay) {
       await this.replay(run);
@@ -371,8 +390,39 @@ export class ServiceRun extends BeanBase {
         );
         if (!confirmed || confirmed.result == null)
           throw new Error('CHAT_CONTINUATION_SOURCE_UNAVAILABLE');
+        const parent = await this.scope.model.run.get(
+          { id: confirmed.runId, userId, conversationId },
+          uncached,
+        );
+        if (!parent) throw new Error('CHAT_CONTINUATION_SOURCE_UNAVAILABLE');
+        let rootRunId = parent.id;
+        if (parent.sourceProposalId != null) {
+          // The only two-write chain is an acknowledged image followed by its pinned create.
+          await this.scope.service.proposal.imageCreateProof(siteId, parent, confirmed.authId);
+          const upload = await this.scope.model.proposal.get(
+            {
+              id: parent.sourceProposalId,
+              userId,
+              conversationId,
+              ssrSiteId: siteId,
+              authId: confirmed.authId,
+              status: 'succeeded',
+            },
+            uncached,
+          );
+          if (!upload) throw new Error('CHAT_CONTINUATION_SOURCE_UNAVAILABLE');
+          rootRunId = upload.runId;
+        }
+        const imageResult =
+          confirmed.toolName === uploadImageToolName
+            ? chatImageReceiptSchema.parse(confirmed.result)
+            : undefined;
+        const imageCreate =
+          imageResult && confirmed.image?.create
+            ? await this.scope.service.proposal.imageCreateProof(siteId, run, confirmed.authId)
+            : undefined;
         const prompt = await this.scope.model.message.get(
-          { userId, conversationId, runId: confirmed.runId, role: 'user' },
+          { userId, conversationId, runId: rootRunId, role: 'user' },
           uncached,
         );
         const mode = agentService.modelMode(siteId, bound.isScriptedTestModel);
@@ -384,6 +434,7 @@ export class ServiceRun extends BeanBase {
           deadlineAt: Number(run.deadlineAt),
           signal,
           confirmedSource: confirmed,
+          imageCreate,
         });
         const agent = await activate?.(() => {});
         if (!agent) throw new Error('CHAT_CONTINUATION_UNAVAILABLE');
@@ -408,7 +459,7 @@ export class ServiceRun extends BeanBase {
                 type: 'tool-result',
                 toolCallId,
                 toolName: confirmed.toolName,
-                output: { type: 'json', value: confirmed.result },
+                output: { type: 'json', value: imageResult ?? confirmed.result },
               },
             ],
           },
@@ -418,7 +469,7 @@ export class ServiceRun extends BeanBase {
           messages,
           this.historyBudget(bound, agent),
           signal,
-          confirmed.runId,
+          new Set([String(rootRunId), String(confirmed.runId)]),
         );
         // prepareStep checks the confirmed source before every provider call. The same
         // check in invokeAgent prevents persistence if disclosure has since been revoked.
@@ -452,7 +503,7 @@ export class ServiceRun extends BeanBase {
     messages: ModelMessage[],
     budget: number,
     signal: AbortSignal,
-    excludeRunId?: TableIdentity,
+    excludedRuns?: ReadonlySet<string>,
   ): Promise<boolean> {
     const { userId, conversationId } = run;
     const history: ModelMessage[] = [];
@@ -474,7 +525,7 @@ export class ServiceRun extends BeanBase {
         let usedTools = false;
         while (index >= 0 && String(page.messages[index]!.runId) === runId) {
           const message = page.messages[index--]!;
-          if (runId === String(excludeRunId)) continue;
+          if (excludedRuns?.has(runId)) continue;
           usedTools ||= message.role === 'assistant_tool';
           turn.push({
             role: message.role === 'user' ? 'user' : 'assistant',
@@ -607,6 +658,30 @@ export class ServiceRun extends BeanBase {
     let timedOut = false;
     let disconnected = false;
     let terminal: Promise<DtoChatRun> | undefined;
+    const startedAt = performance.now();
+    const elapsedMs = () => Math.round(performance.now() - startedAt);
+    const imageTiming = command.imageDraftId
+      ? {
+          runId: String(run.id),
+          events: [] as ({ ms: number; stage: string } & (
+            | { stepNumber?: number }
+            | { tool: string; status: string }
+          ))[],
+          droppedEvents: 0,
+          settled: null as { ms: number; status: TypeChatRunStatus; imageProposal: boolean } | null,
+        }
+      : undefined;
+    const markImage = (
+      stage: string,
+      detail?: { stepNumber: number } | { tool: string; status: string },
+    ) => {
+      if (!imageTiming) return;
+      if (imageTiming.events.length < 48) {
+        imageTiming.events.push({ ms: elapsedMs(), stage, ...detail });
+      } else {
+        imageTiming.droppedEvents++;
+      }
+    };
     let failureLogged = false;
     let hasAgentTool = () => false;
     const diagnoseFailure = ({
@@ -645,16 +720,21 @@ export class ServiceRun extends BeanBase {
       );
     };
     const settle = (outcome: IChatOutcome) =>
-      (terminal ??= this.finalize(
-        userId,
-        command.ssrSiteId,
-        run.id,
-        run.conversationId,
-        outcome,
-      ).catch(error => {
-        diagnoseFailure({ phase: 'finalize', family: 'finalize_failed' });
-        throw error;
-      }));
+      (terminal ??= this.finalize(userId, command.ssrSiteId, run.id, run.conversationId, outcome)
+        .then(final => {
+          if (imageTiming) {
+            imageTiming.settled = {
+              ms: elapsedMs(),
+              status: final.status,
+              imageProposal: !!final.pendingProposal?.image,
+            };
+          }
+          return final;
+        })
+        .catch(error => {
+          diagnoseFailure({ phase: 'finalize', family: 'finalize_failed' });
+          throw error;
+        }));
     const abortOutcome = (): IChatOutcome =>
       timedOut
         ? { status: 'interrupted', errorCode: 'chat_timeout' }
@@ -673,7 +753,6 @@ export class ServiceRun extends BeanBase {
       },
       Math.max(1, Number(run.deadlineAt) - Date.now()),
     );
-    const startedAt = performance.now();
     let firstTextMs: number | undefined;
     let lastTextMs: number | undefined;
     const textWindows: { ms: number; deltas: number; characters: number }[] = [];
@@ -692,12 +771,16 @@ export class ServiceRun extends BeanBase {
               limits: bound.limits,
               deadlineAt: Number(run.deadlineAt),
               signal: abort.signal,
+              imageDraftId: command.imageDraftId,
             })
           : undefined;
       const stream = new ReadableStream<UIMessageChunk>({
         start: controller => {
           const emit = (chunk: UIMessageChunk) => {
-            if (!disconnected) controller.enqueue(chunk);
+            if (disconnected) return;
+            controller.enqueue(chunk);
+            if (!imageTiming) return;
+            if (chunk.type === 'start' || chunk.type === 'finish') markImage(`sse-${chunk.type}`);
           };
           execution = (async () => {
             try {
@@ -721,6 +804,19 @@ export class ServiceRun extends BeanBase {
               const agent = await activateTools?.(chunk => {
                 if (chunk.type === 'data-agent-progress') resetPreview();
                 emit(chunk);
+                if (!imageTiming || disconnected || chunk.type !== 'data-agent-progress') return;
+                const { tool, status } = chunk.data as { tool: string; status: string };
+                const category =
+                  tool === loadSkillToolName
+                    ? 'skill'
+                    : tool === toolContractName
+                      ? 'contract'
+                      : tool === imagePolicyToolName
+                        ? 'policy'
+                        : tool === prepareImageToolName
+                          ? 'prepare'
+                          : 'other';
+                markImage('sse-progress', { tool: category, status });
               });
               hasAgentTool = () => !!agent?.usedTools();
               const messages: ModelMessage[] = [{ role: 'user', content: command.text.trim() }];
@@ -778,6 +874,16 @@ export class ServiceRun extends BeanBase {
                   emit({ type: 'text-delta', id: part.id, delta: part.text });
                 },
                 boundary => {
+                  if (boundary.type !== 'tool') {
+                    markImage(
+                      boundary.type === 'before-model'
+                        ? 'sdk-before-model'
+                        : 'sdk-first-step-event',
+                      {
+                        stepNumber: boundary.stepNumber,
+                      },
+                    );
+                  }
                   if (
                     boundary.type === 'tool' ||
                     (boundary.type === 'step' && boundary.stepNumber > 0)
@@ -877,8 +983,9 @@ export class ServiceRun extends BeanBase {
         `ai.chat.stream.timing ${JSON.stringify({
           firstTextMs: firstTextMs ?? null,
           lastTextMs: lastTextMs ?? null,
-          durationMs: Math.round(performance.now() - startedAt),
+          durationMs: elapsedMs(),
           textWindows,
+          ...(imageTiming && { image: { ...imageTiming, disconnected, timedOut } }),
         })}`,
       );
     }
@@ -898,6 +1005,12 @@ export class ServiceRun extends BeanBase {
   private validateCommand(command: DtoChatSend, maxInput: number): string {
     if (typeof command.requestKey !== 'string' || !/^[\w-]{1,100}$/.test(command.requestKey))
       this.app.throw(422, this.scope.locale.InvalidRequestKey());
+    if (
+      command.imageDraftId !== undefined &&
+      !chatImageDraftSchema.safeParse(command.imageDraftId).success
+    ) {
+      this.app.throw(422, this.scope.locale.ChatProposalUnavailable());
+    }
     const text = typeof command.text === 'string' ? command.text.trim() : '';
     if (!text || text.length > Math.min(32000, maxInput))
       this.app.throw(422, this.scope.locale.InvalidChatText());

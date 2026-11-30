@@ -11,6 +11,10 @@ export class MetaVersion extends BeanBase implements IMetaVersionUpdate {
       await this.bean.model.alterTable(run.$table, table => {
         table.tableIdentity(run.sourceProposalId).nullable();
       });
+      const proposal = this.scope.entity.proposal;
+      await this.bean.model.alterTable(proposal.$table, table => {
+        table.json(proposal.image).nullable();
+      });
       return;
     }
     if (options.version !== 1) return;

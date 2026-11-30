@@ -3576,9 +3576,18 @@ importers:
       ai:
         specifier: 7.0.173
         version: 7.0.173(@cabloy/zod@4.3.8)
+      sharp:
+        specifier: ^0.35.2
+        version: 0.35.5(@types/node@22.20.5)
+      vona-module-a-image:
+        specifier: workspace:*
+        version: link:../../../a-image/modules/a-image
       vona-module-a-ssr:
         specifier: workspace:*
         version: link:../../../a-cabloy/modules/a-ssr
+      vona-module-a-upload:
+        specifier: workspace:*
+        version: link:../../../a-vona/modules/a-upload
       yaml:
         specifier: ^2.9.1
         version: 2.9.1

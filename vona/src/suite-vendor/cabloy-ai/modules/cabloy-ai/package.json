@@ -36,7 +36,10 @@
     "@ai-sdk/openai": "4.0.118",
     "@ai-sdk/openai-compatible": "3.0.92",
     "ai": "7.0.173",
+    "sharp": "^0.35.2",
+    "vona-module-a-image": "workspace:*",
     "vona-module-a-ssr": "workspace:*",
+    "vona-module-a-upload": "workspace:*",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
@@ -66,6 +69,8 @@
       "a-aspect": "5.0.0",
       "a-web": "5.0.0",
       "a-user": "5.0.0",
+      "a-upload": "5.0.0",
+      "a-image": "5.0.0",
       "a-redlock": "5.0.0",
       "a-ssr": "5.0.0",
       "home-user": "5.0.0"

@@ -1,9 +1,11 @@
 ---
 name: cabloy-mcp-mutations
-description: Prepare a reviewable proposal to create, update, or delete business data or execute a supported business command in Chat. Use especially for full updates that must preserve existing values and child records.
+description: Prepare a reviewable proposal to create, update, or delete business data or execute a supported business command in Chat. Use especially for full updates that must preserve existing values and child records. For local image attachments, use cabloy-mcp-image instead.
 ---
 
 # Cabloy Chat write proposals
+
+For an attached image, let `cabloy-mcp-image` own upload-only and create-after-upload. Never propose the contract-only `a-image_image_uploadBase64` as a write or use this Skill to bypass the attachment workflow or update an existing record's image. A create-after-upload continuation may propose only the pinned create after the host acknowledges the upload; it still requires its own confirmation.
 
 Establish the exact target, intended change, and material effects. Clarify ambiguities without inventing values or expanding the request. Use only the current visible Action that matches the effect. Before proposing, fetch its exact `input` and `output` separately with `cabloy_tool_contract` in an earlier step. Verify `contractVersion: 1`, matching tool and section, and resolve reachable `$ref` and `$defs` in each schema. Follow flat/grouped locations, requiredness, types and limits. If the supported contract or target is unclear, stop; do not infer semantics from a name or HTTP PATCH.
 

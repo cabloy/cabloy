@@ -1,3 +1,7 @@
+import type { IUploadFile } from 'vona-module-a-upload';
+
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { TableIdentity } from 'table-identity';
 import { BeanBase, runWithZodQueryCoercion } from 'vona';
@@ -7,13 +11,22 @@ import { Core } from 'vona-module-a-core';
 import type { DtoChatDecision } from '../dto/chatDecision.tsx';
 import type { DtoChatProposal } from '../dto/chatProposal.tsx';
 import type { DtoChatRun } from '../dto/chatRun.tsx';
+import type { DtoChatSealImage } from '../dto/chatSealImage.tsx';
 import type { EntityConversation } from '../entity/conversation.tsx';
 import type { EntityProposal, TypeChatProposalStatus } from '../entity/proposal.tsx';
 import type { EntityRun } from '../entity/run.tsx';
 import type { IChatProposalCandidate, TypeChatToolPayload } from '../lib/chatProposal.ts';
 import type { AiInvocation } from '../lib/invocation.ts';
+import type { IChatImageCreateProof } from './agent.ts';
 import type { IChatContinuation } from './run.ts';
 
+import {
+  chatImageReceiptSchema,
+  chatImageReviewSchema,
+  chatImageStateSchema,
+  reviewedImageFilename,
+  validateReviewedImage,
+} from '../lib/chatImage.ts';
 import { chatToolPayloadSchema } from '../lib/chatProposal.ts';
 import { chatTransactionRetry } from './conversation.ts';
 
@@ -133,7 +146,115 @@ export class ServiceProposal extends BeanBase {
     return this.preview(proposal, candidate.args, displayLabel);
   }
 
-  async decide(userId: TableIdentity, command: DtoChatDecision): Promise<DtoChatRun> {
+  async sealImage(userId: TableIdentity, command: DtoChatSealImage): Promise<DtoChatProposal> {
+    const authId = this.actorAuthId(userId);
+    if (authId == null) this.notFound();
+    const owner = this.scope.service.conversation;
+    await owner.requireOwned(userId, command.ssrSiteId, command.conversationId);
+    const proposal = await this.scope.model.proposal.get(
+      this.decisionBinding(userId, authId, command),
+      uncached,
+    );
+    if (!proposal) this.notFound();
+    const snapshot = this.snapshot(proposal);
+    const image = snapshot?.candidate.image;
+    if (!image || proposal.status !== 'pending' || Number(proposal.expiresAt) <= Date.now())
+      this.imageUnavailable();
+    const current = await this.currentImagePolicy(userId, command.ssrSiteId, snapshot.candidate);
+    const { policy, policyKey } = current;
+    if (command.policyKey !== image.policyKey) this.imageUnavailable();
+    const review = runWithZodQueryCoercion(false, () =>
+      chatImageReviewSchema.safeParse(command.review),
+    );
+    if (
+      policyKey === command.policyKey &&
+      (!review.success || !reviewedImageFilename(policy, review.data))
+    ) {
+      this.app.throw(422, this.scope.locale.ChatProposalUnavailable());
+    }
+    const sealed = await owner.serializeWrite(() =>
+      this.sealTransaction(userId, authId, command, snapshot, {
+        ...image,
+        policy,
+        policyKey,
+        review:
+          policyKey === command.policyKey && review.success
+            ? { ...review.data, token: randomUUID() }
+            : undefined,
+      }),
+    );
+    if (!sealed.image?.review) this.imageUnavailable();
+    return sealed;
+  }
+
+  @Core.transaction()
+  @Core.retryable(chatTransactionRetry)
+  private async sealTransaction(
+    userId: TableIdentity,
+    authId: TableIdentity,
+    command: DtoChatSealImage,
+    snapshot: NonNullable<ReturnType<ServiceProposal['snapshot']>>,
+    image: NonNullable<IChatProposalCandidate['image']>,
+  ): Promise<DtoChatProposal> {
+    const { conversation, proposal, run } = await this.lockDecision(userId, authId, command);
+    if (
+      !TableIdentity.isEqual(conversation.activeRunId, run.id) ||
+      run.status !== 'awaiting_confirmation' ||
+      proposal.status !== 'pending' ||
+      Number(proposal.expiresAt) <= Date.now() ||
+      Number(run.deadlineAt) <= Date.now() ||
+      !isDeepStrictEqual(snapshot, this.snapshot(proposal))
+    ) {
+      this.imageUnavailable();
+    }
+    await this.scope.model.proposal.update({ id: proposal.id, image });
+    this.$logger.debug(image.review ? 'ai.chat.image.sealed' : 'ai.chat.image.policy_changed');
+    return this.preview({ ...proposal, image }, snapshot.candidate.args);
+  }
+
+  private async currentImagePolicy(
+    userId: TableIdentity,
+    siteId: string,
+    candidate: IChatProposalCandidate,
+  ) {
+    try {
+      return await this.scope.service.agent.refreshImagePolicy(siteId, userId, candidate);
+    } catch {
+      this.imageUnavailable();
+    }
+  }
+
+  async imageCreateProof(siteId: string, run: EntityRun, authId: TableIdentity) {
+    if (run.sourceProposalId == null) return;
+    const source = await this.scope.model.proposal.get(
+      {
+        id: run.sourceProposalId,
+        userId: run.userId,
+        conversationId: run.conversationId,
+        ssrSiteId: siteId,
+        authId,
+        status: 'succeeded',
+      },
+      uncached,
+    );
+    const image = source && this.candidate(source)?.image;
+    const receipt = runWithZodQueryCoercion(false, () =>
+      chatImageReceiptSchema.safeParse(source?.result),
+    );
+    if (!image?.create || !image.review || !receipt.success)
+      throw new Error('CHAT_IMAGE_CREATE_UNAVAILABLE');
+    return {
+      binding: image.create,
+      imageScene: image.policy.imageScene,
+      receipt: receipt.data,
+    } satisfies IChatImageCreateProof;
+  }
+
+  async decide(
+    userId: TableIdentity,
+    command: DtoChatDecision,
+    upload?: { file: IUploadFile; reviewToken: string },
+  ): Promise<DtoChatRun> {
     const authId = this.actorAuthId(userId);
     if (authId == null) this.notFound();
     const owner = this.scope.service.conversation;
@@ -146,23 +267,53 @@ export class ServiceProposal extends BeanBase {
     if (!proposal) this.notFound();
 
     let authorized: ReturnType<ServiceProposal['snapshot']> | undefined;
+    let imageBytes: Buffer | undefined;
+    let imageCreate: IChatImageCreateProof | undefined;
+    if (command.decision === 'confirm' && Boolean(proposal.image) !== Boolean(upload))
+      this.imageUnavailable();
     if (
       command.decision === 'confirm' &&
       proposal.status === 'pending' &&
       Number(proposal.expiresAt) > Date.now()
     ) {
-      try {
-        const snapshot = this.snapshot(proposal);
-        if (snapshot) {
-          await this.scope.service.agent.bindProposal(
-            proposal.ssrSiteId,
-            userId,
-            snapshot.candidate,
-          );
-          authorized = snapshot;
+      const snapshot = this.snapshot(proposal);
+      if (upload) {
+        const image = snapshot?.candidate.image;
+        if (!snapshot || !image?.review || image.review.token !== upload.reviewToken)
+          this.imageUnavailable();
+        const { policy, policyKey } = await this.currentImagePolicy(
+          userId,
+          proposal.ssrSiteId,
+          snapshot.candidate,
+        );
+        if (policyKey !== image.policyKey || !reviewedImageFilename(policy, image.review))
+          this.imageUnavailable();
+        if (upload.file.info.mimeType !== image.review.mimeType)
+          this.app.throw(422, this.scope.locale.ChatProposalUnavailable());
+        imageBytes = await readFile(upload.file.file);
+        if (!(await validateReviewedImage(imageBytes, image.review)))
+          this.app.throw(422, this.scope.locale.ChatProposalUnavailable());
+        authorized = snapshot;
+      } else {
+        try {
+          if (snapshot) {
+            const run = await this.scope.model.run.get(
+              { id: proposal.runId, userId, conversationId: proposal.conversationId },
+              uncached,
+            );
+            if (!run) this.notFound();
+            imageCreate = await this.imageCreateProof(proposal.ssrSiteId, run, authId);
+            await this.scope.service.agent.bindProposal(
+              proposal.ssrSiteId,
+              userId,
+              snapshot.candidate,
+              imageCreate,
+            );
+            authorized = snapshot;
+          }
+        } catch {
+          this.$logger.debug('ai.chat.proposal.authorization_denied');
         }
-      } catch {
-        this.$logger.debug('ai.chat.proposal.authorization_denied');
       }
     }
     const runs = this.scope.service.run;
@@ -179,6 +330,8 @@ export class ServiceProposal extends BeanBase {
           userId,
           claim.candidate,
           Number(claim.run.deadlineAt),
+          imageBytes,
+          imageCreate,
         );
         let displayLabel: string | undefined;
         try {
@@ -253,6 +406,7 @@ export class ServiceProposal extends BeanBase {
     }
     // Authorization belongs to the exact persisted invocation read before the lock.
     if (!authorized || !isDeepStrictEqual(authorized, this.snapshot(proposal))) {
+      if (proposal.image) this.imageUnavailable();
       return {
         run: await this.completeLocked(conversation, run, proposal, { status: 'unavailable' }),
       };
@@ -301,7 +455,7 @@ export class ServiceProposal extends BeanBase {
   private async lockDecision(
     userId: TableIdentity,
     authId: TableIdentity,
-    command: DtoChatDecision,
+    command: Pick<DtoChatDecision, 'proposalId' | 'conversationId' | 'ssrSiteId'>,
   ) {
     const conversation = await this.scope.service.conversation.lockOwned(
       userId,
@@ -376,7 +530,12 @@ export class ServiceProposal extends BeanBase {
     const args = runWithZodQueryCoercion(false, () =>
       chatToolPayloadSchema.safeParse(proposal.args),
     );
-    if (args.success) return { toolName, controller, action, args: args.data };
+    if (!args.success) return;
+    if (proposal.image == null) return { toolName, controller, action, args: args.data };
+    const image = runWithZodQueryCoercion(false, () =>
+      chatImageStateSchema.safeParse(proposal.image),
+    );
+    if (image.success) return { toolName, controller, action, args: args.data, image: image.data };
   }
 
   private snapshot(proposal: EntityProposal) {
@@ -391,12 +550,22 @@ export class ServiceProposal extends BeanBase {
     args: TypeChatToolPayload,
     displayLabel?: string,
   ): DtoChatProposal {
+    const image = proposal.image;
     return {
       id: proposal.id,
       runId: proposal.runId,
       toolName: proposal.toolName,
       ...(displayLabel && { displayLabel }),
-      preview: Object.entries(args).map(([field, value]) => ({
+      ...(image && {
+        image: {
+          draftId: image.draftId,
+          policy: image.policy,
+          policyKey: image.policyKey,
+          ...(image.create && { create: { tool: image.create.tool, field: image.create.field } }),
+          ...(image.review && { review: image.review }),
+        },
+      }),
+      preview: Object.entries(image ? (image.create?.args ?? {}) : args).map(([field, value]) => ({
         field,
         value: typeof value === 'string' ? value : JSON.stringify(value, null, 2),
       })),
@@ -404,7 +573,11 @@ export class ServiceProposal extends BeanBase {
     };
   }
 
-  private decisionBinding(userId: TableIdentity, authId: TableIdentity, command: DtoChatDecision) {
+  private decisionBinding(
+    userId: TableIdentity,
+    authId: TableIdentity,
+    command: Pick<DtoChatDecision, 'proposalId' | 'conversationId' | 'ssrSiteId'>,
+  ) {
     return {
       id: command.proposalId,
       userId,
@@ -426,6 +599,10 @@ export class ServiceProposal extends BeanBase {
       return undefined;
     }
     return passport.currentAuth?.id;
+  }
+
+  private imageUnavailable(): never {
+    return this.app.throw(409, this.scope.locale.ChatProposalUnavailable());
   }
 
   private notFound(): never {

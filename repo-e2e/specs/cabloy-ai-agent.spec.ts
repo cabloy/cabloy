@@ -1,4 +1,6 @@
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+
+import { createHash } from 'node:crypto';
 
 import { expect, test } from '../scripts/managedTest.ts';
 
@@ -27,6 +29,356 @@ function responseFor(page: Page, path: string) {
       new URL(response.url()).pathname === path &&
       !response.request().headers()['x-vona-openapi-schema'],
   );
+}
+
+async function verifyImageChat(
+  page: Page,
+  request: APIRequestContext,
+  origin: string,
+  token: string,
+) {
+  const uploadPrompt = '[chat-image-upload] Upload this photo to training-record:sceneImage.';
+  const studentNamePrompt = '请新建学生，姓名叫Kevin';
+  const studentFieldsPrompt = '手机号111111111111，培训级别是基础班，请使用这张照片。';
+  const attachment = page.getByTestId('ai-chat-image-attachment');
+  const submit = page.getByTestId('ai-chat-send');
+  const status = page.getByTestId('ai-chat-status');
+  const replies = page.getByTestId('ai-chat-messages').locator('article.chat-start .chat-bubble');
+  const card = page.getByTestId('ai-chat-pending-proposal');
+  const imageCard = page.getByTestId('ai-chat-image-proposal');
+  const prepareImage = imageCard.getByTestId('ai-chat-prepare-image');
+  const reviewedImage = imageCard.getByTestId('ai-chat-image-review');
+  const uploadConfirm = card.getByTestId('ai-chat-confirm-image');
+  const crop = page.getByRole('dialog').filter({ hasText: 'Crop image' });
+  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
+  const jsonPost = async (action: string, data: object) => {
+    const response = await request.post(`${origin}${chatApi}/${action}`, { headers, data });
+    expect(response.ok(), action).toBe(true);
+    const payload = await response.json();
+    expect(payload.code).toBe(0);
+    return payload.data;
+  };
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#4263eb';
+    ctx.fillRect(0, 0, 640, 480);
+    ctx.fillStyle = '#f3bc35';
+    ctx.fillRect(250, 140, 140, 200);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  const file = {
+    name: 'synthetic-photo.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(photo, 'base64'),
+  };
+  const browserWrites: string[] = [];
+  page.on('request', incoming => {
+    if (incoming.method() !== 'POST' || incoming.headers()['x-vona-openapi-schema']) return;
+    const path = new URL(incoming.url()).pathname;
+    if (
+      [
+        `${chatApi}/confirm-image`,
+        `${chatApi}/decision`,
+        '/api/image/upload',
+        '/api/image/upload-base64',
+        '/api/training/student',
+      ].includes(path)
+    ) {
+      browserWrites.push(path);
+    }
+  });
+  const pickImage = () => page.getByTestId('ai-chat-image-input').setInputFiles(file);
+  const send = async (text: string, hasImageDraft: boolean) => {
+    await page.getByTestId('ai-chat-input').fill(text);
+    const sent = responseFor(page, `${chatApi}/send`);
+    await submit.click();
+    const response = await sent;
+    expect(response.ok()).toBe(true);
+    expect(response.headers()['x-vercel-ai-ui-message-stream']).toBe('v1');
+    const body = response.request().postDataJSON();
+    expect(body).toEqual({
+      ssrSiteId: 'admin',
+      conversationId: expect.anything(),
+      requestKey: expect.any(String),
+      text,
+      ...(hasImageDraft && { imageDraftId: expect.stringMatching(/^[0-9a-f-]{36}$/) }),
+    });
+    const { ssrSiteId, conversationId, requestKey, imageDraftId } = body;
+    return { target: { ssrSiteId, conversationId }, requestKey, imageDraftId };
+  };
+  const expectImageProposal = async ({
+    target,
+    imageDraftId,
+  }: Awaited<ReturnType<typeof send>>) => {
+    await expect(imageCard).toBeVisible();
+    const { pendingProposal } = await jsonPost('history', target);
+    expect(pendingProposal?.image?.draftId).toBe(imageDraftId);
+    return pendingProposal;
+  };
+  const confirmBytes = (target: object, reviewToken: string, original: Buffer) =>
+    request.post(`${origin}${chatApi}/confirm-image`, {
+      headers,
+      multipart: {
+        ...Object.fromEntries(Object.entries(target).map(([key, value]) => [key, String(value)])),
+        reviewToken,
+        image: { name: 'reviewed.jpg', mimeType: 'image/jpeg', buffer: original },
+      },
+    });
+  const studentCount = async () => {
+    const response = await request.get(`${origin}/api/training/student`, {
+      headers,
+      params: { where: JSON.stringify({ field: 'name', op: 'eq', value: 'Kevin' }), pageSize: 5 },
+    });
+    expect(response.ok()).toBe(true);
+    const { code, data } = await response.json();
+    expect(code).toBe(0);
+    expect(String(data.total)).toMatch(/^\d+$/);
+    return Number(data.total);
+  };
+  const initialStudents = await studentCount();
+
+  await test.step('Ask for the missing attachment, then reject unreviewed bytes and the upload', async () => {
+    await send(uploadPrompt, false);
+    await expect(replies.last()).toHaveText('Attach an image to continue.');
+    await expect(imageCard).toHaveCount(0);
+    await expect(status).toHaveText('Ready');
+    await pickImage();
+    const sent = await send(uploadPrompt, true);
+    const { target } = sent;
+    const pending = await expectImageProposal(sent);
+    expect(pending.image.policy.imageScene).toBe('training-record:sceneImage');
+    expect(pending.image.create).toBeUndefined();
+    await expect(uploadConfirm).toBeDisabled();
+    const mismatched = Buffer.from(
+      await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1280;
+        canvas.height = 1280;
+        return canvas.toDataURL('image/jpeg').split(',')[1]!;
+      }),
+      'base64',
+    );
+    const uploadTarget = { ...target, proposalId: pending.id };
+    const reviewRequest = {
+      ...uploadTarget,
+      policyKey: pending.image.policyKey,
+      review: {
+        digest: createHash('sha256').update('not the selected bytes').digest('hex'),
+        size: mismatched.length,
+        mimeType: 'image/jpeg',
+        width: 1280,
+        height: 1280,
+      },
+    };
+    const firstSeal = await jsonPost('seal-image', reviewRequest);
+    const sealed = await jsonPost('seal-image', reviewRequest);
+    expect(sealed.image.review.token).not.toBe(firstSeal.image.review.token);
+    expect(
+      (await confirmBytes(uploadTarget, firstSeal.image.review.token, mismatched)).status(),
+    ).toBe(409);
+    expect((await confirmBytes(uploadTarget, sealed.image.review.token, mismatched)).status()).toBe(
+      422,
+    );
+    expect((await jsonPost('history', target)).pendingProposal.id).toBe(pending.id);
+    const declined = responseFor(page, `${chatApi}/decision`);
+    await card.getByTestId('ai-chat-reject').click();
+    expect((await declined).ok()).toBe(true);
+    await expect(imageCard).toHaveCount(0);
+    await expect(status).toHaveText('Ready');
+    await expect(attachment).toHaveCount(0);
+    expect(browserWrites).toEqual([`${chatApi}/decision`]);
+    expect(await studentCount()).toBe(initialStudents);
+  });
+
+  await test.step('Confirm an upload-only image and get just the safe receipt', async () => {
+    await pickImage();
+    await expectImageProposal(await send(uploadPrompt, true));
+    await expect(imageCard.getByTestId('ai-chat-image-scene')).toHaveText(
+      'training-record:sceneImage',
+    );
+    await expect(imageCard.getByTestId('ai-chat-image-create')).toHaveCount(0);
+    await expect(uploadConfirm).toBeDisabled();
+    await prepareImage.click();
+    await expect(reviewedImage.getByRole('img')).toBeVisible();
+    await expect(uploadConfirm).toBeEnabled();
+    const uploaded = responseFor(page, `${chatApi}/confirm-image`);
+    await uploadConfirm.click();
+    expect((await uploaded).ok()).toBe(true);
+    await expect(status).toHaveText('Ready');
+    await expect(replies.last()).toHaveText(/^Image uploaded: [1-9]\d*\.$/);
+    await expect(card).toHaveCount(0);
+    expect(await studentCount()).toBe(initialStudents);
+  });
+
+  const clarification =
+    await test.step('Keep the local photo when required fields are missing', async () => {
+      await pickImage();
+      const preview = attachment.getByRole('img');
+      const previewUrl = await preview.getAttribute('src');
+      const sent = await send(studentNamePrompt, true);
+      await expect(replies.last()).toHaveText('请补充手机号和培训级别。');
+      await expect(status).toHaveText('Ready');
+      const run = await jsonPost('status', { ...sent.target, requestKey: sent.requestKey });
+      expect(run).toMatchObject({ status: 'completed', errorCode: null, pendingProposal: null });
+      const history = await jsonPost('history', sent.target);
+      expect(history.pendingProposal).toBeNull();
+      await expect(card).toHaveCount(0);
+      await expect(attachment).toContainText(file.name);
+      await expect(attachment).toContainText('Selected on this device. Not uploaded.');
+      await expect(preview).toHaveAttribute('src', previewUrl!);
+      await expect(preview).toHaveJSProperty('naturalWidth', 640);
+      await expect(attachment.getByRole('button', { name: 'Remove image' })).toBeEnabled();
+      await expect(page.getByRole('button', { name: 'Replace image' })).toBeEnabled();
+      expect(browserWrites).toEqual([`${chatApi}/decision`, `${chatApi}/confirm-image`]);
+      expect(await studentCount()).toBe(initialStudents);
+      return sent;
+    });
+
+  await test.step('Crop the retained photo and confirm upload before a separate create review', async () => {
+    const sent = await send(studentFieldsPrompt, true);
+    const { target } = sent;
+    expect(target).toEqual(clarification.target);
+    expect(sent.requestKey).not.toBe(clarification.requestKey);
+    expect(sent.imageDraftId).toBe(clarification.imageDraftId);
+    const uploadProposal = await expectImageProposal(sent);
+    const progress = page
+      .getByTestId('ai-chat-agent-progress-item')
+      .filter({ hasText: 'Prepare image for review:' });
+    await expect(progress).toHaveText([
+      'Prepare image for review: Failed',
+      'Prepare image for review: Waiting for confirmation',
+    ]);
+    await expect(page.getByTestId('ai-chat-error')).toHaveCount(0);
+    await expect(attachment).toHaveCount(0);
+    const uploadTarget = { ...target, proposalId: uploadProposal.id };
+    await expect(imageCard.getByTestId('ai-chat-image-scene')).toHaveText(
+      'training-student:studentImage',
+    );
+    await expect(imageCard.getByTestId('ai-chat-image-create')).toContainText('imageId');
+    await expect(uploadConfirm).toBeDisabled();
+    await prepareImage.click();
+    await expect(crop).toBeVisible();
+    await expect(uploadConfirm).toBeDisabled();
+    const apply = crop.getByRole('button', { name: 'Apply crop', exact: true });
+    await expect(apply).toBeEnabled();
+    const [sealResponse] = await Promise.all([
+      responseFor(page, `${chatApi}/seal-image`),
+      apply.click(),
+    ]);
+    expect(sealResponse.ok()).toBe(true);
+    const { policyKey, review } = sealResponse.request().postDataJSON();
+    expect(sealResponse.request().postDataJSON()).toEqual({
+      ...uploadTarget,
+      policyKey: expect.stringMatching(/^[0-9a-f]{64}$/),
+      review: {
+        digest: expect.stringMatching(/^[0-9a-f]{64}$/),
+        size: expect.any(Number),
+        mimeType: 'image/jpeg',
+        width: 512,
+        height: 512,
+      },
+    });
+    const sealedProposal = (await sealResponse.json()).data;
+    expect(sealedProposal.image).toMatchObject({
+      policyKey,
+      create: { tool: 'training-student_student_create', field: 'imageId' },
+      review: { ...review, token: expect.any(String) },
+    });
+    await expect(crop).toBeHidden();
+    await expect(reviewedImage.getByRole('img')).toBeVisible();
+    await expect(reviewedImage.locator('figcaption')).toHaveText(/^512 × 512 · image\/jpeg · /);
+    await expect(uploadConfirm).toBeEnabled();
+    expect(browserWrites).toEqual([`${chatApi}/decision`, `${chatApi}/confirm-image`]);
+    expect(await studentCount()).toBe(initialStudents);
+
+    const reviewedBytes = Buffer.from(
+      await reviewedImage.getByRole('img').evaluate(async (image: HTMLImageElement) => {
+        const blob = await (await fetch(image.src)).blob();
+        return Array.from(new Uint8Array(await blob.arrayBuffer()));
+      }),
+    );
+    expect(reviewedBytes.length).toBe(review.size);
+    expect(createHash('sha256').update(reviewedBytes).digest('hex')).toBe(review.digest);
+    // Submit the same review from independent requests; either request may claim it first.
+    const confirmReviewed = () =>
+      confirmBytes(uploadTarget, sealedProposal.image.review.token, reviewedBytes);
+    const rival = Promise.withResolvers<Awaited<ReturnType<typeof confirmReviewed>>>();
+    await page.route(
+      `${origin}${chatApi}/confirm-image`,
+      async route => {
+        try {
+          const [, reply] = await Promise.all([route.continue(), confirmReviewed()]);
+          rival.resolve(reply);
+        } catch (error) {
+          rival.reject(error);
+        }
+      },
+      { times: 1 },
+    );
+    const [uploadResponse, rivalResponse] = await Promise.all([
+      responseFor(page, `${chatApi}/confirm-image`),
+      rival.promise,
+      uploadConfirm.click(),
+    ]);
+    expect(uploadResponse.ok()).toBe(true);
+    expect(uploadResponse.request().headers()['content-type']).toMatch(
+      /^multipart\/form-data; boundary=/,
+    );
+    expect(rivalResponse.ok()).toBe(true);
+    expect((await confirmReviewed()).ok()).toBe(true);
+    await expect(card.getByRole('heading', { name: 'Confirm action', exact: true })).toBeVisible();
+    await expect(card.getByTestId('ai-chat-confirm')).toBeEnabled();
+    const { pendingProposal } = await jsonPost('history', target);
+    const recordId = pendingProposal.id;
+    const imageId = pendingProposal.preview.find(
+      (item: { field: string }) => item.field === 'imageId',
+    )?.value;
+    expect(imageId).toMatch(/^[1-9]\d*$/);
+    await expect(card.locator('dt')).toHaveText(['name', 'mobile', 'level', 'imageId']);
+    await expect(card.locator('dd')).toHaveText(['Kevin', '111111111111', '1', imageId]);
+    expect(await studentCount()).toBe(initialStudents);
+
+    const confirmation = responseFor(page, `${chatApi}/decision`);
+    await card.getByTestId('ai-chat-confirm').click();
+    expect((await confirmation).ok()).toBe(true);
+    await expect(status).toHaveText('Ready');
+    await expect(card).toHaveCount(0);
+    const link = replies.last().getByRole('link', { name: 'Open student record' });
+    await expect(link).toHaveAttribute(
+      'href',
+      /\/admin\/rest\/resource\/training-student%3Astudent\/[1-9]\d*$/,
+    );
+    await jsonPost('decision', { ...target, proposalId: recordId, decision: 'confirm' });
+    expect(await studentCount()).toBe(initialStudents + 1);
+    await page.reload({ waitUntil: 'load' });
+    await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
+    await expect(link).toBeVisible();
+    await expect(card).toHaveCount(0);
+    await expect(page.getByTestId('ai-chat-error')).toHaveCount(0);
+    const detailPath = (await link.getAttribute('href'))!;
+    const studentId = detailPath.split('/').at(-1);
+    const detail = await request.get(`${origin}/api/training/student/${studentId}`, { headers });
+    expect(detail.ok()).toBe(true);
+    const { code, data: student } = await detail.json();
+    expect(code).toBe(0);
+    expect(student).toMatchObject({ name: 'Kevin', mobile: '111****11111', level: 1 });
+    expect(String(student.image.id)).toBe(imageId);
+    await link.click();
+    await expect(page).toHaveURL(`${origin}${detailPath}`);
+    const portrait = page.getByRole('img', { name: /^chat-image\.jpe?g$/ });
+    await expect(portrait).toBeVisible();
+    await expect(portrait).toHaveJSProperty('naturalWidth', 512);
+    await expect(portrait).toHaveJSProperty('naturalHeight', 512);
+    expect(browserWrites).toEqual([
+      `${chatApi}/decision`,
+      `${chatApi}/confirm-image`,
+      `${chatApi}/confirm-image`,
+      `${chatApi}/decision`,
+    ]);
+  });
 }
 
 test(
@@ -60,7 +412,7 @@ test(
       !baseURL ||
       !studentSuffix ||
       !/^[a-z0-9-]{1,64}$/i.test(studentSuffix) ||
-      (scenario !== 'proposal' && scenario !== 'count') ||
+      (scenario !== 'proposal' && scenario !== 'count' && scenario !== 'image') ||
       (scenario === 'count' &&
         (instanceName !== 'shareTest' || !instanceHeader || !/^\d+$/.test(expectedCount ?? '')))
     ) {
@@ -86,7 +438,17 @@ test(
         route.continue({ headers: { ...route.request().headers(), ...instanceHeaders } }),
       );
     }
+    if (scenario === 'image') test.setTimeout(90_000);
     let loginToken: string | undefined;
+    const logout = async () => {
+      if (!loginToken) return;
+      const response = await request.post(`${origin}/api/home/user/passport/logout`, {
+        headers: { ...instanceHeaders, Authorization: `Bearer ${loginToken}` },
+        maxRedirects: 0,
+      });
+      expect(response.ok()).toBe(true);
+    };
+    let failed = false;
     try {
       console.warn('ai-chat-agent-browser-login');
       const errors = { page: 0, hydration: 0 };
@@ -112,6 +474,12 @@ test(
       });
 
       console.warn('ai-chat-agent-browser-send');
+      if (scenario === 'image') {
+        await verifyImageChat(page, request, origin, loginToken!);
+        expect(errors).toEqual({ page: 0, hydration: 0 });
+        console.warn('ai-chat-agent-browser-image-passed');
+        return;
+      }
       const toggle = page.getByTestId('ai-chat-agent-toggle');
       const progress = page.getByTestId('ai-chat-agent-progress-item');
       const conversations = page.getByTestId('ai-chat-conversation');
@@ -400,14 +768,13 @@ test(
         await expect(progress).toHaveCount(0);
         expect(errors).toEqual({ page: 0, hydration: 0 });
       });
+    } catch (error) {
+      failed = true;
+      throw error;
     } finally {
-      if (loginToken) {
-        const response = await request.post(`${origin}/api/home/user/passport/logout`, {
-          headers: { ...instanceHeaders, Authorization: `Bearer ${loginToken}` },
-          maxRedirects: 0,
-        });
-        expect(response.ok()).toBe(true);
-      }
+      // A logout failure must not mask the original test failure.
+      if (failed) await logout().catch(() => {});
+      else await logout();
     }
     console.warn('ai-chat-agent-browser-proposal-passed');
   },

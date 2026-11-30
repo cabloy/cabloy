@@ -65,7 +65,7 @@ export type TypeAiAgentTextEvent =
   | { type: 'text-delta'; id: string; text: string };
 
 export type TypeAiAgentBoundaryEvent =
-  | { type: 'step'; stepNumber: number }
+  | { type: 'before-model' | 'step'; stepNumber: number }
   | { type: 'tool'; providerExecuted: boolean };
 
 export type TypeAiAgentOptions = (
@@ -239,6 +239,8 @@ export class AiInvocation {
           providerOptions: options.providerOptions,
           stopWhen: state => stepLimit(state) || stopWhen?.(state) || false,
           prepareStep,
+          onStepStart:
+            onBoundary && (({ stepNumber }) => onBoundary({ type: 'before-model', stepNumber })),
           onAbort: ({ reason }) => {
             aborted = true;
             timedOut = isTimeout(reason);

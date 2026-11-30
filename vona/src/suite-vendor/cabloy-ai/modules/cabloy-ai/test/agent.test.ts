@@ -3,19 +3,23 @@ import type { TableIdentity } from 'table-identity';
 
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { promisify } from 'node:util';
+import sharp from 'sharp';
+import { runWithZodQueryCoercion } from 'vona';
 import { assertTestAppIdentity } from 'vona-core';
 import { acquireTestLock, app } from 'vona-mock';
+import { BeanImageUploadPolicy } from 'vona-module-a-image';
 import { mcpTransportSnapshot } from 'vona-module-cabloy-mcp';
 
 import type { DtoChatConversation } from '../src/dto/chatConversation.tsx';
 import type { DtoChatDecision } from '../src/dto/chatDecision.tsx';
 import type { DtoChatHistory } from '../src/dto/chatHistory.tsx';
+import type { DtoChatProposal } from '../src/dto/chatProposal.tsx';
 import type { DtoChatRun } from '../src/dto/chatRun.tsx';
 
 import {
@@ -25,10 +29,18 @@ import {
   responsesTestProvider,
   testApiKey,
 } from '../src/config/config.test.ts';
+import {
+  chatImageReceiptSchema,
+  imagePolicyToolName,
+  imageSkillName,
+  prepareImageToolName,
+  uploadImageToolName,
+} from '../src/lib/chatImage.ts';
 import { loadSkillToolName } from '../src/lib/chatToolNames.ts';
 import {
   chatCatalogTools,
   effectToolName,
+  imageStudentArgs,
   studentCreateToolName,
 } from '../src/lib/testing/chatFixture.ts';
 
@@ -289,7 +301,7 @@ async function verifyInBrowser(
   owner: Actor,
   password: string,
   studentSuffix: string,
-  scenario: 'count' | 'proposal',
+  scenario: 'count' | 'proposal' | 'image',
   expectedCount?: string,
 ) {
   const runId = assertTestAppIdentity(
@@ -1627,6 +1639,116 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
     }
   });
 
+  it('guides image preparation through earlier contract and policy steps', async () => {
+    const actors: Actor[] = [];
+    try {
+      const owner = await createActor(actors);
+      await context(async () => {
+        await app.bean.passport.checkAuthToken(owner.token);
+        const scope = app.scope('cabloy-ai');
+        const { limits } = await scope.service.configuration.create('cabloy-ai:default');
+        const draftId = randomUUID();
+        const activate = await scope.service.agent.prepareTools({
+          siteId: ssrSiteId,
+          userId: owner.userId,
+          limits,
+          deadlineAt: Date.now() + limits.stepTimeoutMs,
+          signal: new AbortController().signal,
+          imageDraftId: draftId,
+          toolNames: [imagePolicyToolName, uploadImageToolName, studentCreateToolName],
+        });
+        const agent = await activate?.(() => {});
+        assert.ok(agent?.options.prepareStep && agent.options.tools);
+        const { prepareStep, tools } = agent.options;
+        const step = (stepNumber: number) =>
+          prepareStep({
+            stepNumber,
+            steps: [],
+            messages: [],
+            instructions: '',
+            initialInstructions: '',
+          });
+        const call = (name: string, args: Record<string, unknown>) => {
+          const execute = tools[name]?.execute;
+          assert.ok(execute);
+          // Match streamAgent: tool payloads are native JSON, not HTTP query values.
+          return runWithZodQueryCoercion(false, () =>
+            execute(args, { toolCallId: name, messages: [], context: undefined }),
+          );
+        };
+        await step(0);
+        const loaded = (await call(loadSkillToolName, { skill: imageSkillName })) as {
+          skill: string;
+          guidance: string;
+        };
+        assert.equal(loaded.skill, imageSkillName);
+        assert.match(
+          loaded.guidance,
+          /Batch the separate `input` and `output` calls[\s\S]*For \*\*both\*\* upload-only and create-after-upload, call `a-image_image_getUploadPolicy`[^\n]*in a separate model step after the contract lookups[\s\S]*In a later model step[^\n]*`cabloy_prepare_image`/,
+        );
+
+        const imageScene = 'training-student:studentImage';
+        const create = { tool: studentCreateToolName, field: 'imageId', args: imageStudentArgs };
+        const prepare = () => call(prepareImageToolName, { imageScene, create });
+        const readPolicy = async () => {
+          const result = (await call(imagePolicyToolName, { imageScene })) as {
+            imageScene: string;
+          };
+          assert.equal(result.imageScene, imageScene);
+        };
+        const expectRejection = (result: unknown, error: string) => {
+          assert.ok(result && typeof result === 'object' && 'error' in result);
+          assert.equal(result.error, error);
+          assert.ok('guidance' in result && typeof result.guidance === 'string' && result.guidance);
+          assert.equal(agent.proposal(), undefined);
+          assert.equal(agent.hasFailed(), false);
+          return result.guidance;
+        };
+        await step(1);
+        expectRejection(await prepare(), 'load_image_contracts');
+        for (const tool of [imagePolicyToolName, uploadImageToolName, studentCreateToolName]) {
+          for (const section of ['input', 'output']) await call(contract, { tool, section });
+        }
+        await readPolicy();
+        await step(2);
+        assert.match(expectRejection(await prepare(), 'read_image_policy'), /getUploadPolicy/);
+        await readPolicy();
+        expectRejection(await prepare(), 'wait_for_image_policy');
+        assert.equal(agent.hasRejectedTool(), true);
+        const students = () => training().student.select({ where: imageStudentArgs }, uncached);
+        const images = () =>
+          app.scope('a-image').model.image.select({ where: { imageScene } }, uncached);
+        const before = [(await students()).length, (await images()).length];
+        const ready = await step(3);
+        assert.ok(ready?.activeTools?.includes(prepareImageToolName));
+        assert.ok(!ready?.activeTools?.includes(uploadImageToolName));
+        assert.ok(!ready?.activeTools?.includes(studentCreateToolName));
+        expectRejection(
+          await call(prepareImageToolName, { imageScene, create: { ...create, field: 'image' } }),
+          'image_create_slot_mismatch',
+        );
+        expectRejection(
+          await call(prepareImageToolName, { imageScene, create: { ...create, args: {} } }),
+          'image_create_args_invalid',
+        );
+        assert.deepEqual(await prepare(), { status: 'awaiting_user_review' });
+        const candidate = agent.proposal();
+        assert.equal(candidate?.toolName, uploadImageToolName);
+        assert.equal(candidate?.image?.draftId, draftId);
+        assert.equal(candidate?.image?.policy.imageScene, imageScene);
+        assert.deepEqual(candidate?.image?.create, {
+          ...create,
+          controller: 'training-student.controller.student',
+          action: 'create',
+          grouped: false,
+        });
+        assert.deepEqual([(await students()).length, (await images()).length], before);
+      });
+    } finally {
+      await cleanup(actors);
+    }
+  });
+
   it('confirms a nested tool proposal and persists its object result without replaying the effect', async () => {
     const { getEffectCount, restoreEffectCount } = await import('vona-module-test-mcp');
     const release = await acquireTestLock('test-mcp');
@@ -1980,6 +2102,220 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         assert.equal((await students(suffix)).length, 1);
       } finally {
         await cleanup(actors, [suffix]);
+      }
+    },
+  );
+
+  it('stops a reviewed Chat upload if visibility changes before the native write', async t => {
+    const actors: Actor[] = [];
+    const imageScene = 'training-record:sceneImage';
+    const imageModel = () => app.scope('a-image').model.image;
+    const images = () =>
+      imageModel().select(
+        { where: { imageScene, filename: ['chat-image.jpg', 'chat-image.jpeg'] } },
+        uncached,
+      );
+    const existingImages = new Set((await context(images)).map(row => String(row.id)));
+    const uploadedImages = async () =>
+      (await images()).filter(row => !existingImages.has(String(row.id)));
+    try {
+      const owner = await createActor(actors);
+      const chat = await conversation(owner);
+      const stream = await readStream(owner, {
+        ...chat.target,
+        requestKey: randomUUID(),
+        imageDraftId: randomUUID(),
+        text: '[chat-image-upload] Upload this photo to training-record:sceneImage.',
+      });
+      assert.equal(stream.finish?.status, 'awaiting_confirmation');
+      const pending = (await chat.history()).pendingProposal;
+      assert.ok(pending?.image);
+      assert.equal(pending.image.policy.public, false);
+      const width = 1280;
+      const height = 1280;
+      const mimeType = 'image/jpeg';
+      const bytes = await sharp({ create: { width, height, channels: 3, background: '#4263eb' } })
+        .jpeg()
+        .toBuffer();
+      const target = { ...chat.target, proposalId: pending.id };
+      const sealed = await json<DtoChatProposal>(owner, 'seal-image', {
+        ...target,
+        policyKey: pending.image.policyKey,
+        review: {
+          digest: createHash('sha256').update(bytes).digest('hex'),
+          size: bytes.length,
+          mimeType,
+          width,
+          height,
+        },
+      });
+      assert.ok(sealed.image?.review);
+      const body = new FormData();
+      for (const [key, value] of Object.entries(target)) body.set(key, String(value));
+      body.set('reviewToken', sealed.image.review.token);
+      body.set('image', new Blob([Uint8Array.from(bytes)], { type: mimeType }), 'reviewed.jpg');
+      const url = await context(async () =>
+        app.util.getAbsoluteUrlByApiPath('/cabloy/ai/chat/confirm-image'),
+      );
+      const confirm = async () => {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { accept: 'application/json', authorization: `Bearer ${owner.token}` },
+          body,
+          redirect: 'error',
+          signal: AbortSignal.timeout(25000),
+        });
+        assert.equal(response.status, 200);
+        const payload = (await response.json()) as { code: number; data: DtoChatRun };
+        assert.equal(payload.code, 0);
+        return payload.data;
+      };
+
+      const resolveUploadPolicy = BeanImageUploadPolicy.prototype.resolveUploadPolicy;
+      let nativeChecks = 0;
+      const policyChange = t.mock.method(
+        BeanImageUploadPolicy.prototype,
+        'resolveUploadPolicy',
+        async function (
+          this: BeanImageUploadPolicy,
+          input: Parameters<typeof resolveUploadPolicy>[0],
+        ) {
+          const policy = await resolveUploadPolicy.call(this, input);
+          if (
+            input.imageScene !== imageScene ||
+            String(this.app.ctx.bean.passport.currentUser?.id) !== String(owner.userId)
+          ) {
+            return policy;
+          }
+          // Introduce drift only in the native Action, after the Chat claim and its own checks.
+          ++nativeChecks;
+          return { ...policy, public: !policy.public };
+        },
+      );
+      let run: DtoChatRun;
+      try {
+        run = await confirm();
+        assert.equal(nativeChecks, 1);
+      } finally {
+        policyChange.mock.restore();
+      }
+      assert.equal(run.errorCode, 'chat_proposal_unknown');
+      assert.deepEqual(await confirm(), run, 'restoring the policy does not permit a retry');
+      await context(async () => {
+        const proposal = await ai().proposal.get(
+          { id: pending.id, userId: owner.userId },
+          uncached,
+        );
+        assert.equal(proposal?.status, 'unknown');
+        assert.equal(proposal?.result, null);
+        const continuation = await ai().run.get(
+          { sourceProposalId: pending.id, userId: owner.userId },
+          uncached,
+        );
+        assert.ok(!continuation);
+        assert.deepEqual(await uploadedImages(), []);
+      });
+    } finally {
+      try {
+        await context(async () => {
+          for (const { id } of await uploadedImages()) {
+            await app.bean.image.delete(id);
+            await imageModel().deleteById(id, { disableDeleted: true });
+          }
+        });
+      } finally {
+        await cleanup(actors);
+      }
+    }
+  });
+
+  it(
+    'uploads reviewed Chat images once and binds the exact image after a separate Student confirmation',
+    {
+      skip: process.env.CABLOY_AI_AGENT_BROWSER_VERIFY !== '1',
+      timeout: 180_000,
+    },
+    async () => {
+      const actors: Actor[] = [];
+      const fixtureStudents = () =>
+        training().student.select({ where: imageStudentArgs }, uncached);
+      const imageModel = () => app.scope('a-image').model.image;
+      const fixtureImages = () =>
+        imageModel().select(
+          {
+            where: {
+              imageScene: ['training-student:studentImage', 'training-record:sceneImage'],
+              filename: ['chat-image.jpg', 'chat-image.jpeg'],
+            },
+          },
+          uncached,
+        );
+      const { existingStudents, existingImages } = await context(async () => ({
+        existingStudents: new Set((await fixtureStudents()).map(row => String(row.id))),
+        existingImages: new Set((await fixtureImages()).map(row => String(row.id))),
+      }));
+      const createdStudents = async () =>
+        (await fixtureStudents()).filter(row => !existingStudents.has(String(row.id)));
+      const uploadedImages = async () =>
+        (await fixtureImages()).filter(row => !existingImages.has(String(row.id)));
+      try {
+        const password = randomUUID();
+        const owner = await createActor(actors, password);
+        await verifyInBrowser(owner, password, randomUUID(), 'image');
+        await context(async () => {
+          const rows = await createdStudents();
+          assert.equal(rows.length, 1, 'one actual Student after repeated confirmation');
+          const [student] = rows;
+          assert.deepEqual(
+            { name: student!.name, mobile: student!.mobile, level: student!.level },
+            imageStudentArgs,
+          );
+          const proposals = await ai().proposal.select(
+            { where: { userId: owner.userId } },
+            uncached,
+          );
+          const creates = proposals.filter(row => row.toolName === studentCreateToolName);
+          assert.equal(creates.length, 1, 'only the create pinned to the reviewed image');
+          assert.equal(creates[0]!.status, 'succeeded');
+          assert.equal(String(creates[0]!.result?.result), String(rows[0]!.id));
+
+          const uploads = proposals.filter(row => row.toolName === uploadImageToolName);
+          assert.deepEqual(uploads.map(row => row.status).toSorted(), [
+            'rejected',
+            'succeeded',
+            'succeeded',
+          ]);
+          const receipts = uploads
+            .filter(row => row.status === 'succeeded')
+            .map(row => String(chatImageReceiptSchema.parse(row.result).result.id))
+            .toSorted();
+          const images = await uploadedImages();
+          assert.deepEqual(images.map(row => String(row.id)).toSorted(), receipts);
+          const portrait = images.find(row => row.imageScene === 'training-student:studentImage');
+          const sceneImage = images.find(row => row.imageScene === 'training-record:sceneImage');
+          assert.ok(portrait && sceneImage);
+          assert.equal(String(rows[0]!.imageId), String(portrait.id));
+          assert.equal(String(creates[0]!.args.imageId), String(portrait.id));
+          assert.deepEqual(
+            [portrait.contentType, portrait.width, portrait.height],
+            ['image/jpeg', 512, 512],
+          );
+        });
+      } finally {
+        try {
+          await context(async () => {
+            for (const { id } of await createdStudents()) {
+              await training().studentContent.delete({ studentId: id }, { disableDeleted: true });
+              await training().student.deleteById(id, { disableDeleted: true });
+            }
+            for (const { id } of await uploadedImages()) {
+              await app.bean.image.delete(id);
+              await imageModel().deleteById(id, { disableDeleted: true });
+            }
+          });
+        } finally {
+          await cleanup(actors);
+        }
       }
     },
   );
