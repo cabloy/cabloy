@@ -1,5 +1,9 @@
 import '../../../a-model/test/lib/modelLoader.mjs';
-import { registerHooks } from 'node:module';
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
+
+const modelMetadata = new URL('../../../a-model/src/.metadata/this.ts', import.meta.url).href;
+const modelPersistence = new URL('../../../a-model/src/lib/modelPersistence.ts', import.meta.url)
+  .href;
 
 // Reuse the model fixture's container-free imports, but retain the real deep
 // option merge needed by $useStateLocalAsync (including its default factory).
@@ -28,6 +32,21 @@ registerHooks({
           export const cast = value => value;
           export const deepExtend = (...values) => extend(true, ...values);
         `,
+      };
+    }
+    if (url === modelMetadata) {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: "export const __ThisModule__ = 'a-model';",
+      };
+    }
+    if (url === modelPersistence) {
+      const { source } = nextLoad(url, context);
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: stripTypeScriptTypes(source.toString(), { mode: 'transform' }),
       };
     }
     return nextLoad(url, context);

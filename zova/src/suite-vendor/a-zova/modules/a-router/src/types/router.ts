@@ -44,6 +44,7 @@ declare module '@cabloy/vue-router' {
     keepAlive?:
       | ((this: ZovaApplication, route: RouteLocationNormalizedLoaded) => boolean)
       | boolean;
+    keepAliveWithoutTab?: boolean;
   }
 }
 

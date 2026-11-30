@@ -43,14 +43,22 @@ export class BeanRouterViewBase extends BeanControllerBase implements IRouterVie
     return undefined;
   }
 
+  protected getPageCache(
+    _component: IRouterViewSlotParams,
+    routeMeta: IRouteViewRouteMeta,
+  ): { key: string; include: string[] | undefined } {
+    return { key: routeMeta.componentKey, include: this.getKeepAliveInclude() };
+  }
+
   protected render() {
     const slots = {
       default: (component: IRouterViewSlotParams) => {
         const routeMeta = this.prepareRouteMeta(component.route);
         return h(Transition, null, {
           default: () => {
+            const { key, include } = this.getPageCache(component, routeMeta);
             const vnode = h(component.Component as any, {
-              key: routeMeta.componentKey,
+              key,
               route: component.route,
             });
             cast(vnode).zovaHostProviders = {
@@ -58,15 +66,7 @@ export class BeanRouterViewBase extends BeanControllerBase implements IRouterVie
               [pageRouteKey]: component.route,
               'a-router.bean.router': this.$router,
             };
-            return [
-              h(
-                KeepAlive,
-                {
-                  include: this.getKeepAliveInclude(),
-                },
-                [vnode],
-              ),
-            ];
+            return [h(KeepAlive, { include }, [vnode])];
           },
         });
       },

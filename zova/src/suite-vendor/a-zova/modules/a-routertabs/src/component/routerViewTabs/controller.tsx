@@ -5,6 +5,7 @@ import {
   BeanRouterViewBase,
   IPageMeta,
   IRouterViewPropsBase,
+  IRouterViewSlotParams,
   IRouteViewRouteMeta,
 } from 'zova-module-a-router';
 
@@ -37,7 +38,10 @@ export class ControllerRouterViewTabs extends BeanRouterViewBase {
     return this.$$modelTabs.prepareRouteMeta(route);
   }
 
-  protected getKeepAliveInclude(): string[] | undefined {
-    return this.$$modelTabs.keepAliveInclude;
+  protected getPageCache(component: IRouterViewSlotParams, routeMeta: IRouteViewRouteMeta) {
+    return this.$$modelTabs.getPageCache(
+      routeMeta,
+      component.Component ? component.route : undefined,
+    );
   }
 }
