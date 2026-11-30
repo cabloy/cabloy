@@ -242,7 +242,12 @@ export function serializeDateTransport(
     let result: unknown = currentValue;
     if (Array.isArray(result) && resolved.items) {
       result = result.map(item => visit(item, resolved.items, new Set(refs)));
-    } else if (typeof result === 'object' && result !== null && !Array.isArray(result)) {
+    } else if (
+      typeof result === 'object' &&
+      result !== null &&
+      !Array.isArray(result) &&
+      !(result instanceof Date)
+    ) {
       const source = result as Record<string, unknown>;
       const copy = { ...source };
       for (const [key, propertySchema] of Object.entries(resolved.properties ?? {})) {

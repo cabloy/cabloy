@@ -1,12 +1,23 @@
 ---
 name: cabloy-mcp-resource-pages
-description: Help the user open a business Resource page, including the record returned by a confirmed Action.
+description: Return authorized clickable Resource page links in Chat. Include a detail link when a successful read resolves the record the user wants to inspect, or when a confirmed create returns a record ID, even if the user did not ask for a link.
 ---
 
 # Cabloy Chat Resource pages
 
-Determine whether the user wants to list, create, view, or edit in the browser. Opening a page is not a business read or mutation request by itself.
+## Choose a page from the user's intent
 
-Use `cabloy_resource_page_links` when available. Pass the exact Resource-backed `sourceTool` name and a `links` array with up to eight requests. For `list` or `create`, pass only `page`. For `view` or `edit`, include the exact record `id` as a string. After a confirmed write, use the confirmed Action as the source and obtain the ID from its acknowledged result, not from the proposal or the user's text.
+- **`view`:** open a specific record for inspection or review. By default, include this link when a successful read answers a record-level request and resolves one record or a small, explicitly selected set with stable IDs. Also include it after an acknowledged Resource create that returns a stable new-record ID. Do not wait for the user to ask for the link.
+- **`edit`:** open a specific record only when the user explicitly wants to continue editing it in the browser. Do not infer `edit` from a completed write. Ordinary updates get no default handoff; use `view` for an explicit review request or `edit` for explicit continued editing.
+- **`list`:** open the collection page only for explicit browser navigation, not when the user asks Chat for a list, count, or report.
+- **`create`:** open a blank form only when the user wants to create the record in the browser. Do not substitute a form link for a request to perform an Action.
 
-In AI Chat, present only a returned `pagePath` that matches the intended page and record. `pagePath` is a router-local path for the current Zova Chat Site; pass it to the Chat renderer rather than constructing a URL or adding a Site public path. MCP clients should continue to use the returned absolute `uri`. Do not construct a URL from the ID or turn arbitrary URLs in record data into trusted links. If no matching link is returned, keep the valid business result and say that a link is unavailable. A link does not prove browser access, record existence, or write success. Never repeat a write to obtain a link.
+An explicit no-link or data-only request overrides these defaults. A generic list that happens to contain one row is still a list. Don't request automatic links for field-only answers, reports or aggregates, incidental related rows, ambiguous or empty results, missing stable IDs, or reads performed only as internal prerequisites.
+
+## Resolve and present authorized links
+
+Use `cabloy_resource_page_links` when available. For a record read, pass the exact Action that produced the record as `sourceTool`; for an acknowledged write, use the exact confirmed Action and its returned record ID, not the proposal or an upload receipt. For a pure navigation request, use the exact current visible source for the intended Resource and an already established identity for `view` or `edit`. Ask if the target is ambiguous; do not call a business Action unnecessarily just to open a page. Let the helper validate Resource binding and target permission independently. Do not guess from tool-name suffixes.
+
+Send a `links` array with at most eight requests for that source. For `list` or `create`, pass only `page`. For `view` or `edit`, include the exact stable record `id` as a string without losing precision. Ask the user to narrow a larger selection rather than silently omitting records or requesting an unbounded series of links.
+
+Present only matching returned `pagePath` values as Markdown links with labels in the user's language. A `pagePath` is router-local to the current Chat Site: do not add the Site prefix, rewrite the path, construct a URL from an ID, or present an arbitrary URL in record data as a Resource link. If only some links are returned, use only the matching authorized subset. If none are available, keep the valid business result and explain the navigation limitation when relevant. Do not repeat a read or write to get a link. A link does not grant browser access or prove record existence, verification, or write success.

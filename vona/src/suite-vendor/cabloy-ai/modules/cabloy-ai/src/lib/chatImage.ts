@@ -3,7 +3,7 @@ import type { IControllerToolEntry, ToolSchema } from 'vona-module-a-ssr';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import sharp from 'sharp';
-import { deepExtend } from 'vona';
+import { deepExtend, runWithZodQueryCoercion } from 'vona';
 import {
   imageUploadBase64MaxSize,
   imageUploadBase64MimeTypes,
@@ -27,11 +27,21 @@ const mimeType = z.enum(imageUploadBase64MimeTypes);
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const dimension = z.number().int().positive().max(chatImageMaxPixels);
 
-export const chatImageDraftSchema = z.uuid();
-export const chatImagePrepareSchema = z.strictObject({
-  imageScene: scene,
-  create: z.strictObject({ tool: toolName, field, args: chatToolPayloadSchema }).optional(),
+const imageIdentity = z.union([z.number().int().positive(), z.string().regex(/^[1-9]\d{0,19}$/)]);
+const replaceTargetSchema = z.strictObject({
+  tool: toolName,
+  view: toolName,
+  field,
+  id: imageIdentity,
 });
+export const chatImageDraftSchema = z.uuid();
+export const chatImagePrepareSchema = z
+  .strictObject({
+    imageScene: scene,
+    create: z.strictObject({ tool: toolName, field, args: chatToolPayloadSchema }).optional(),
+    replace: replaceTargetSchema.optional(),
+  })
+  .refine(value => !(value.create && value.replace));
 
 // Expose only the browser preparation surface, not provider/client options or scene metadata.
 const processingSchema = z.object({
@@ -91,15 +101,22 @@ const bindingSchema = bindingLabelSchema.extend({
   grouped: z.boolean(),
   args: chatToolPayloadSchema,
 });
-export const chatImageStateSchema = chatImageProposalSchema.extend({
-  create: bindingSchema.optional(),
+const replaceBindingSchema = replaceTargetSchema.extend({
+  controller: z.string(),
+  previousImageId: imageIdentity.nullable(),
 });
+export const chatImageStateSchema = chatImageProposalSchema
+  .extend({
+    create: bindingSchema.optional(),
+    replace: replaceBindingSchema.optional(),
+  })
+  .refine(value => !(value.create && value.replace));
 export type TypeChatImageState = z.infer<typeof chatImageStateSchema>;
 export type TypeChatImageBinding = z.infer<typeof bindingSchema>;
+export type TypeChatImageReplaceBinding = z.infer<typeof replaceBindingSchema>;
+export type TypeChatImageIdentity = z.infer<typeof imageIdentity>;
 export const chatImageReceiptSchema = z.strictObject({
-  result: z.strictObject({
-    id: z.union([z.number().int().positive(), z.string().regex(/^[1-9]\d{0,19}$/)]),
-  }),
+  result: z.strictObject({ id: imageIdentity }),
 });
 export type TypeChatImageReceipt = z.infer<typeof chatImageReceiptSchema>;
 
@@ -205,7 +222,26 @@ export function isChatImageAction(entry: IControllerToolEntry, name: string) {
 }
 
 export function chatImageCreateSlot(entry: IControllerToolEntry) {
-  if (entry.readOnly || entry.identity.action !== 'create' || !entry.bodyArgumentPath) return;
+  if (entry.readOnly || entry.identity.action !== 'create') return;
+  return chatImageSlot(entry);
+}
+
+export function chatImageReplaceSlot(entry: IControllerToolEntry) {
+  if (
+    entry.readOnly ||
+    !entry.standardCrudUpdate ||
+    entry.identity.action !== 'update' ||
+    !entry.resource
+  ) {
+    return;
+  }
+  // A standard record update takes its identity from the route, not the editable body.
+  if (!entry.inputContract.properties?.params || entry.bodyArgumentPath?.length !== 1) return;
+  return chatImageSlot(entry);
+}
+
+function chatImageSlot(entry: IControllerToolEntry) {
+  if (!entry.bodyArgumentPath) return;
   const root = entry.inputContract;
   const defs = root.$defs ?? {};
   const grouped = entry.bodyArgumentPath.length > 0;
@@ -243,6 +279,58 @@ export function chatImageCreateSlot(entry: IControllerToolEntry) {
     }
   }
   if (slots.length === 1) return slots[0];
+}
+
+export function isChatImageReplaceView(update: IControllerToolEntry, view: IControllerToolEntry) {
+  return (
+    !!update.resource &&
+    view.resource === update.resource &&
+    view.identity.controller === update.identity.controller &&
+    view.readOnly &&
+    view.identity.action === 'view'
+  );
+}
+
+export function matchesChatImageReplaceBinding(
+  entry: IControllerToolEntry,
+  binding: TypeChatImageReplaceBinding,
+  imageScene: string,
+) {
+  return (
+    entry.declaration.name === binding.tool &&
+    entry.identity.controller === binding.controller &&
+    isDeepStrictEqual(chatImageReplaceSlot(entry), {
+      field: binding.field,
+      imageScene,
+      grouped: true,
+    })
+  );
+}
+
+export function chatImageDetailIdentity(
+  view: IControllerToolEntry,
+  detail: Record<string, unknown>,
+  id: TypeChatImageIdentity,
+  field: string,
+) {
+  const contract = resolveSchema(view.outputContract, view.outputContract.$defs ?? {});
+  if (
+    !contract.properties ||
+    !Object.hasOwn(contract.properties, 'id') ||
+    !Object.hasOwn(contract.properties, field) ||
+    !Object.hasOwn(detail, 'id') ||
+    detail.id !== id
+  ) {
+    return;
+  }
+  if (!Object.hasOwn(detail, field)) {
+    if (!contract.required?.includes(field)) return null;
+    return;
+  }
+  const value = detail[field];
+  if (value === null) return null;
+  const parsed = runWithZodQueryCoercion(false, () => imageIdentity.safeParse(value));
+  if (parsed.success && parsed.data === value) return parsed.data;
 }
 
 export function argsWithChatImage(

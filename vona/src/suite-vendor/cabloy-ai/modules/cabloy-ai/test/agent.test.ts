@@ -13,8 +13,10 @@ import sharp from 'sharp';
 import { runWithZodQueryCoercion } from 'vona';
 import { assertTestAppIdentity } from 'vona-core';
 import { acquireTestLock, app } from 'vona-mock';
-import { BeanImageUploadPolicy } from 'vona-module-a-image';
+import { BeanImage, BeanImageUploadPolicy } from 'vona-module-a-image';
+import { resourcePageLinksToolName } from 'vona-module-a-ssr';
 import { mcpTransportSnapshot } from 'vona-module-cabloy-mcp';
+import { ServiceStudent } from 'vona-module-training-student';
 
 import type { DtoChatConversation } from '../src/dto/chatConversation.tsx';
 import type { DtoChatDecision } from '../src/dto/chatDecision.tsx';
@@ -40,8 +42,14 @@ import { loadSkillToolName } from '../src/lib/chatToolNames.ts';
 import {
   chatCatalogTools,
   effectToolName,
+  imageReplacedAnswer,
+  imageReplacementUnverifiedAnswer,
+  imageReplacePrompt,
   imageStudentArgs,
   studentCreateToolName,
+  studentImageScene,
+  studentUpdateToolName,
+  studentViewToolName,
 } from '../src/lib/testing/chatFixture.ts';
 
 const skillNames = [
@@ -76,13 +84,14 @@ async function createActor(
   actors: Actor[],
   password = randomUUID(),
   instanceName: Actor['instanceName'] = '',
+  ordinary = !!instanceName,
 ) {
   return await context(async () => {
     const username = `ai-agent-${randomUUID()}`;
     const user = await app.bean.user.register({ name: username }, true);
     const actor: Actor = { userId: user.id, username, instanceName };
     actors.push(actor);
-    if (instanceName) {
+    if (ordinary) {
       const role = await app.scope('home-user').model.role.insert({
         name: `ai-chat-${randomUUID()}`,
         title: 'Ordinary Chat tools test',
@@ -297,6 +306,49 @@ function completed(...names: string[]) {
   return names.map(tool => ({ tool, status: 'completed' }));
 }
 
+async function reviewChatImage(
+  actor: Actor,
+  target: Awaited<ReturnType<typeof conversation>>['target'],
+  proposal: DtoChatProposal,
+  bytes: Buffer,
+  size: { width: number; height: number },
+) {
+  assert.ok(proposal.image);
+  const decision = { ...target, proposalId: proposal.id };
+  const mimeType = 'image/jpeg';
+  const sealed = await json<DtoChatProposal>(actor, 'seal-image', {
+    ...decision,
+    policyKey: proposal.image.policyKey,
+    review: {
+      digest: createHash('sha256').update(bytes).digest('hex'),
+      size: bytes.length,
+      mimeType,
+      ...size,
+    },
+  });
+  assert.ok(sealed.image?.review);
+  const body = new FormData();
+  for (const [key, value] of Object.entries(decision)) body.set(key, String(value));
+  body.set('reviewToken', sealed.image.review.token);
+  body.set('image', new Blob([Uint8Array.from(bytes)], { type: mimeType }), 'reviewed.jpg');
+  const url = await context(async () =>
+    app.util.getAbsoluteUrlByApiPath('/cabloy/ai/chat/confirm-image'),
+  );
+  return async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { accept: 'application/json', authorization: `Bearer ${actor.token}` },
+      body,
+      redirect: 'error',
+      signal: AbortSignal.timeout(25000),
+    });
+    assert.equal(response.status, 200);
+    const payload = (await response.json()) as { code: number; data: DtoChatRun };
+    assert.equal(payload.code, 0);
+    return payload.data;
+  };
+}
+
 async function verifyInBrowser(
   owner: Actor,
   password: string,
@@ -426,7 +478,14 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       const alias = modelId;
       const scene = 'cabloy-ai:default';
       const summary = 'training-student_student_summary';
+      const select = 'training-student_student_select';
       const aggregate = 'training-student_student_aggregate';
+      const seedName = `Synthetic Student ${seedSuffix}`;
+      const detailQuestion = `Tell me about ${seedName}`;
+      const restrictedDetailQuestion = `What do we know about ${seedName}?`;
+      const detailAnswer = (pagePath: string) => `${seedName}. [Open record](${pagePath})`;
+      const restrictedDetailAnswer = `${seedName} was found, but its detail page is unavailable.`;
+      const seedPagePath = (id: TableIdentity) => `/rest/resource/training-student%3Astudent/${id}`;
       const countQuestion = '当前有多少个测试学生？';
       const countAnswer = '当前有 1 个测试学生。';
       const browserCountQuestion = '当前有多少学生';
@@ -485,7 +544,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           stream: boolean;
           max_tokens: number;
           messages: ModelMessage[];
-          tools?: { function: { name: string } }[];
+          tools?: { function: { name: string; description?: string } }[];
         };
         if (!body.stream) {
           assert.equal(body.messages.at(-1)?.content, browserCountQuestion);
@@ -548,11 +607,13 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             const { skill, guidance } = JSON.parse(skillResult);
             assert.equal(skill, querySkill);
             assert.match(guidance, /^# Cabloy Chat queries/);
+            assert.match(guidance, /Default detail-page handoff/);
             assert.doesNotMatch(instructions, /Available Chat Skills|# Cabloy Chat queries/);
           } else {
             assert.ok(declared.includes(loadSkillToolName));
             for (const name of skillNames) assert.ok(instructions.includes(`- ${name}: `));
-            assert.match(instructions, /Find, filter, sort, page/);
+            assert.match(instructions, /cabloy-mcp-query: .*clickable detail links by default/);
+            assert.match(instructions, /cabloy-mcp-resource-pages: .*even if the user did not ask/);
             assert.doesNotMatch(
               JSON.stringify(messages),
               /# Cabloy Chat |SKILL\.md|assets\/skills/,
@@ -569,6 +630,71 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             calls = [
               call(loadSkillToolName, { skill: querySkill }, 'query-skill'),
               call(summary, { id: seedId }, 'summary'),
+            ];
+          }
+        } else if (text === detailQuestion || text === restrictedDetailQuestion) {
+          const restricted = text === restrictedDetailQuestion;
+          const sourceTool = restricted ? select : studentViewToolName;
+          const helper = body.tools?.find(
+            ({ function: fn }) => fn.name === resourcePageLinksToolName,
+          );
+          assert.match(
+            helper?.function.description ?? '',
+            /request view links.*even when not asked/,
+          );
+          assert.match(
+            helper?.function.description ?? '',
+            /Skip automatic links for generic lists/,
+          );
+          assert.equal(declared.includes(studentViewToolName), !restricted);
+          const recordResult = result('record');
+          const linkResult = result('record-link');
+          if (linkResult) {
+            const { links } = JSON.parse(linkResult);
+            if (restricted) {
+              assert.deepEqual(links, []);
+              answer = restrictedDetailAnswer;
+            } else {
+              assert.equal(links.length, 1);
+              const [{ page, id, pagePath }] = links;
+              assert.deepEqual(
+                { page, id, pagePath },
+                {
+                  page: 'view',
+                  id: String(seedId),
+                  pagePath: seedPagePath(seedId),
+                },
+              );
+              answer = detailAnswer(pagePath);
+            }
+          } else if (recordResult) {
+            const data = JSON.parse(recordResult);
+            const record = restricted ? data.list[0] : data;
+            if (restricted) assert.equal(data.list.length, 1);
+            assert.equal(record.name, seedName);
+            assert.equal(String(record.id), String(seedId));
+            calls = [
+              call(
+                resourcePageLinksToolName,
+                {
+                  sourceTool,
+                  links: [{ page: 'view', id: String(record.id) }],
+                },
+                'record-link',
+              ),
+            ];
+          } else if (restricted && !result('select-query')) {
+            calls = [call(contract, { tool: select, section: 'query' }, 'select-query')];
+          } else {
+            if (restricted) assert.equal(JSON.parse(result('select-query')!).tool, select);
+            calls = [
+              call(
+                sourceTool,
+                restricted
+                  ? { where: { field: 'name', op: 'eq', value: seedName } }
+                  : { id: seedId },
+                'record',
+              ),
             ];
           }
         } else if (text === browserCountQuestion) {
@@ -808,6 +934,31 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         ]);
         assert.deepEqual(read.stream.outcomes, completed(loadSkillToolName, summary));
         assert.equal(read.stream.answer, 'Synthetic read marker was returned.');
+
+        const detail = await chat.send(detailQuestion);
+        assert.deepEqual(
+          detail.stream.outcomes,
+          completed(studentViewToolName, resourcePageLinksToolName),
+        );
+        assert.equal(detail.stream.finish?.status, 'completed');
+        assert.equal(detail.stream.answer, detailAnswer(seedPagePath(seedId)));
+        assert.equal((await chat.history()).messages.at(-1)?.text, detail.stream.answer);
+
+        grants.add('select');
+        grants.delete('view');
+        try {
+          const restricted = await chat.send(restrictedDetailQuestion);
+          assert.deepEqual(
+            restricted.stream.outcomes,
+            completed(contract, select, resourcePageLinksToolName),
+          );
+          assert.equal(restricted.stream.finish?.status, 'completed');
+          assert.equal(restricted.stream.answer, restrictedDetailAnswer);
+          assert.equal((await chat.history()).messages.at(-1)?.text, restrictedDetailAnswer);
+        } finally {
+          grants.add('view');
+          grants.delete('select');
+        }
 
         const incomplete = await chat.send(studentPrompt);
         assert.equal(incomplete.stream.finish?.status, 'completed');
@@ -1684,7 +1835,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         assert.equal(loaded.skill, imageSkillName);
         assert.match(
           loaded.guidance,
-          /Batch the separate `input` and `output` calls[\s\S]*For \*\*both\*\* upload-only and create-after-upload, call `a-image_image_getUploadPolicy`[^\n]*in a separate model step after the contract lookups[\s\S]*In a later model step[^\n]*`cabloy_prepare_image`/,
+          /Batch (?:the )?separate `input` and `output` lookups[\s\S]*In a model step after loading the Skill and retrieving the contracts, call `a-image_image_getUploadPolicy`[\s\S]*In a later model step, after those reads, call the Chat-only `cabloy_prepare_image`/,
         );
 
         const imageScene = 'training-student:studentImage';
@@ -2106,6 +2257,430 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
     },
   );
 
+  it('replaces a Student photo only after separate upload and full-update confirmations', async t => {
+    const actors: Actor[] = [];
+    const studentIds: TableIdentity[] = [];
+    const imageIds: TableIdentity[] = [];
+    const suffix = randomUUID();
+    const subject = {
+      name: `Image replacement subject ${suffix}`,
+      score: 91,
+      description: 'Existing subject',
+    };
+    const record = {
+      name: `Image replacement record ${suffix}`,
+      description: 'Existing training record',
+      subjectCount: 1,
+      totalScore: 91,
+      averageScore: 91,
+      trainingTime: new Date('2026-06-15T09:30:00.000Z'),
+    };
+    const student = {
+      name: `Synthetic Student Image-${suffix}`,
+      mobile,
+      level: 2,
+      content: { descriptionMarkdown: `# Kept Student notes\n\n${suffix}` },
+    };
+    const dimensions = { width: 512, height: 512 };
+    const photo = (background: string) =>
+      sharp({ create: { ...dimensions, channels: 3, background } })
+        .jpeg()
+        .toBuffer();
+    const directory = await mkdtemp(join(tmpdir(), 'chat-image-replace-'));
+    try {
+      const owner = await createActor(actors, undefined, '', true);
+      const filename = `original-${suffix}.jpg`;
+      const file = join(directory, filename);
+      const originalBytes = await photo('#4263eb');
+      const replacementBytes = await photo('#087f5b');
+      await writeFile(file, originalBytes);
+      const { id, otherId, originalImageId } = await context(async () => {
+        const image = await app.bean.image.upload(
+          'image-native:native',
+          { file, filename, contentType: 'image/jpeg', public: true },
+          { imageScene: studentImageScene },
+        );
+        imageIds.push(image.id);
+        const service = app.scope('training-student').service.student;
+        const { id } = await service.create({
+          ...student,
+          imageId: image.id,
+          trainingRecords: [{ ...record, trainingRecordSubjects: [subject] }],
+        });
+        studentIds.push(id);
+        const { id: otherId } = await service.create({
+          name: suffix,
+          mobile,
+          level: 1,
+          content: { descriptionMarkdown: '' },
+          trainingRecords: [],
+        });
+        studentIds.push(otherId);
+        return { id, otherId, originalImageId: image.id };
+      });
+      const stored = () =>
+        context(async () => {
+          const row = await training().student.getById(id, {
+            ...uncached,
+            include: {
+              content: true,
+              contentHtml: true,
+              trainingRecords: { include: { trainingRecordSubjects: true } },
+            },
+          });
+          assert.ok(row);
+          const { name, level, mobile, content, contentHtml, trainingRecords, imageId } = row;
+          return {
+            id: row.id,
+            name,
+            level,
+            mobile,
+            content,
+            contentHtml,
+            trainingRecords,
+            imageId,
+          };
+        });
+      const original = await stored();
+      assert.equal(original.imageId, originalImageId);
+      assert.equal(original.mobile, mobile);
+      assert.equal(original.content?.descriptionMarkdown, student.content.descriptionMarkdown);
+      assert.ok(original.content?.id);
+      assert.equal(original.trainingRecords?.length, 1);
+      const initialRecord = original.trainingRecords?.[0];
+      assert.ok(initialRecord?.id);
+      assert.equal(initialRecord.trainingRecordSubjects?.length, 1);
+      const initialSubject = initialRecord.trainingRecordSubjects?.[0];
+      assert.ok(initialSubject?.id);
+
+      const isActor = () =>
+        app.ctx.instanceName === '' &&
+        String(app.bean.passport.currentUser?.id) === String(owner.userId);
+      let denied: 'view' | 'update' | undefined;
+      let ackOnly = false;
+      let omitNestedIdAfterUpload = false;
+      let uploadedThisTurn = false;
+      let incompleteReads = 0;
+      let dispatches = 0;
+      const removePolicy = app.scope('a-rbac').event.resolvePolicy.on((request, next) => {
+        if (
+          !isActor() ||
+          request.action.controllerBeanFullName !== 'training-student.controller.student'
+        ) {
+          return next();
+        }
+        const { action, actionKey } = request.action;
+        return {
+          allowed: (action === 'view' || action === 'update') && action !== denied,
+          actionKey,
+          action: request.action,
+          terms: [{ dataScope: 'all' as const }],
+        };
+      });
+      const nativeUpload = BeanImage.prototype.upload;
+      const upload = t.mock.method(
+        BeanImage.prototype,
+        'upload',
+        async function (this: BeanImage, ...args: Parameters<typeof nativeUpload>) {
+          const image = await nativeUpload.apply(this, args);
+          if (isActor() && args[2]?.imageScene === studentImageScene) {
+            imageIds.push(image.id);
+            uploadedThisTurn = true;
+          }
+          return image;
+        },
+      );
+      const nativeUpdate = ServiceStudent.prototype.update;
+      const update = t.mock.method(
+        ServiceStudent.prototype,
+        'update',
+        async function (this: ServiceStudent, ...args: Parameters<typeof nativeUpdate>) {
+          if (isActor()) {
+            ++dispatches;
+            assert.equal(String(args[0]), String(id), 'never dispatch an unbound Student target');
+            // The native controller still acknowledges null, but the stored link does not change.
+            if (ackOnly) return undefined as unknown as Awaited<ReturnType<typeof nativeUpdate>>;
+          }
+          return await nativeUpdate.apply(this, args);
+        },
+      );
+      const nativeView = ServiceStudent.prototype.view;
+      const view = t.mock.method(
+        ServiceStudent.prototype,
+        'view',
+        async function (this: ServiceStudent, targetId: TableIdentity) {
+          const detail = await nativeView.call(this, targetId);
+          const row = detail?.trainingRecords?.[0];
+          if (
+            !omitNestedIdAfterUpload ||
+            !uploadedThisTurn ||
+            !isActor() ||
+            String(targetId) !== String(id) ||
+            !row
+          ) {
+            return detail;
+          }
+          ++incompleteReads;
+          const { id: _missing, ...incomplete } = row;
+          return { ...detail, trainingRecords: [incomplete] } as typeof detail;
+        },
+      );
+      const proposal = (proposalId: TableIdentity) =>
+        context(() => ai().proposal.get({ id: proposalId, userId: owner.userId }, uncached));
+      try {
+        for (const scenario of [
+          'wrong-field',
+          'wrong-target',
+          'wrong-receipt',
+          'revoked-read',
+          'revoked-write',
+          'changed-detail',
+          'incomplete-detail',
+          'unverified',
+          'verified',
+        ] as const) {
+          await t.test(scenario, async () => {
+            uploadedThisTurn = false;
+            const uploadsBefore = imageIds.length;
+            const writesBefore = dispatches;
+            const chat = await conversation(owner);
+            const fault =
+              scenario === 'wrong-target'
+                ? ` [wrong-target ${otherId}]`
+                : scenario === 'wrong-field' ||
+                    scenario === 'wrong-receipt' ||
+                    scenario === 'incomplete-detail'
+                  ? ` [${scenario}]`
+                  : '';
+            const sent = await readStream(owner, {
+              ...chat.target,
+              requestKey: randomUUID(),
+              imageDraftId: randomUUID(),
+              text: imageReplacePrompt(id) + fault,
+            });
+            assert.deepEqual(sent.outcomes, [
+              ...completed(
+                loadSkillToolName,
+                ...Array.from<string>({ length: 8 }).fill(contract),
+                imagePolicyToolName,
+                studentViewToolName,
+              ),
+              {
+                tool: prepareImageToolName,
+                status: scenario === 'wrong-field' ? 'failed' : 'waiting',
+              },
+            ]);
+            assert.equal(imageIds.length, uploadsBefore, 'preparation never uploads');
+            const pending = (await chat.history()).pendingProposal;
+            if (scenario === 'wrong-field') {
+              assert.equal(sent.finish?.status, 'completed');
+              assert.equal(pending, null);
+              assert.equal(dispatches, writesBefore);
+              return;
+            }
+            assert.equal(sent.finish?.status, 'awaiting_confirmation');
+            assert.ok(pending?.image);
+            assert.equal(pending.toolName, uploadImageToolName);
+            assert.deepEqual(
+              Object.fromEntries(pending.preview.map(({ field, value }) => [field, value])),
+              {
+                tool: studentUpdateToolName,
+                id: String(id),
+                imageField: 'imageId',
+                previousImageId: String(originalImageId),
+              },
+            );
+            const confirmUpload = await reviewChatImage(
+              owner,
+              chat.target,
+              pending,
+              replacementBytes,
+              dimensions,
+            );
+            assert.equal(imageIds.length, uploadsBefore, 'sealing never uploads');
+            omitNestedIdAfterUpload = scenario === 'incomplete-detail';
+            const uploaded = await confirmUpload().finally(() => {
+              omitNestedIdAfterUpload = false;
+            });
+            const receipt = await proposal(pending.id);
+            assert.equal(receipt?.status, 'succeeded');
+            const {
+              result: { id: imageId },
+            } = runWithZodQueryCoercion(false, () => chatImageReceiptSchema.parse(receipt.result));
+            assert.equal(imageIds.length, uploadsBefore + 1);
+            assert.equal(String(imageIds.at(-1)), String(imageId));
+            assert.notEqual(String(imageId), String(originalImageId));
+            const uploadReplay = await confirmUpload();
+            assert.equal(
+              uploadReplay.id,
+              uploaded.id,
+              'upload confirmation replays its continuation',
+            );
+            assert.equal(uploadReplay.status, uploaded.status);
+            assert.equal(imageIds.length, uploadsBefore + 1);
+            assert.deepEqual(
+              await stored(),
+              original,
+              'first approval leaves the Student untouched',
+            );
+            assert.equal(dispatches, writesBefore);
+
+            const review = uploaded.pendingProposal;
+            if (
+              scenario === 'wrong-target' ||
+              scenario === 'wrong-receipt' ||
+              scenario === 'incomplete-detail'
+            ) {
+              assert.equal(uploaded.status, 'completed');
+              assert.equal(review, null, 'unsafe update arguments never reach review');
+              const answer = (await chat.history()).messages.at(-1)?.text ?? '';
+              if (scenario === 'incomplete-detail') {
+                assert.equal(
+                  incompleteReads,
+                  1,
+                  'the receipt-linked detail is missing a child identity',
+                );
+              }
+              assert.match(answer, /not accepted/);
+              return;
+            }
+            assert.equal(uploaded.status, 'awaiting_confirmation');
+            assert.ok(review);
+            assert.equal(review.toolName, studentUpdateToolName);
+            assert.equal(review.image, undefined);
+            assert.notEqual(review.id, pending.id);
+            const values = Object.fromEntries(
+              review.preview.map(({ field, value }) => [
+                field,
+                JSON.parse(value, function (this: Record<string, unknown>, key: string) {
+                  return this[key];
+                }),
+              ]),
+            );
+            assert.deepEqual(values, {
+              params: { id: String(id) },
+              body: {
+                ...student,
+                mobile: '000****1234',
+                imageId,
+                trainingRecords: [
+                  {
+                    ...record,
+                    id: String(initialRecord.id),
+                    deleted: false,
+                    trainingTime: record.trainingTime.toISOString(),
+                    trainingRecordSubjects: [
+                      { ...subject, id: String(initialSubject.id), deleted: false },
+                    ],
+                  },
+                ],
+              },
+            });
+            const decision = { ...chat.target, proposalId: review.id, decision: 'confirm' };
+            const confirmUpdate = () => json<DtoChatRun>(owner, 'decision', decision);
+            denied =
+              scenario === 'revoked-read'
+                ? 'view'
+                : scenario === 'revoked-write'
+                  ? 'update'
+                  : undefined;
+            ackOnly = scenario === 'unverified';
+            const changed = scenario === 'changed-detail';
+            const name = `${student.name} edited during review`;
+            if (changed) await context(() => training().student.updateById(id, { name }));
+            let result: DtoChatRun;
+            try {
+              result = await confirmUpdate();
+            } finally {
+              ackOnly = false;
+              denied = undefined;
+              if (changed) {
+                assert.equal(
+                  (await stored()).name,
+                  name,
+                  'confirmation must not overwrite a newer edit',
+                );
+                await context(() => training().student.updateById(id, { name: student.name }));
+              }
+            }
+            assert.equal(result.status, 'completed');
+            assert.equal(result.pendingProposal, null);
+            assert.deepEqual(
+              await proposal(pending.id),
+              receipt,
+              'later outcomes preserve the upload receipt',
+            );
+            assert.deepEqual(await confirmUpdate(), result);
+            assert.equal(imageIds.length, uploadsBefore + 1);
+            if (scenario === 'verified' || scenario === 'unverified') {
+              const verified = scenario === 'verified';
+              assert.equal(result.errorCode, null);
+              assert.equal(
+                dispatches,
+                writesBefore + 1,
+                'replay never re-dispatches the acknowledged update',
+              );
+              const updated = await proposal(review.id);
+              assert.equal(updated?.status, 'succeeded');
+              assert.deepEqual(updated.result, { result: null, imageReplacement: { verified } });
+              assert.equal(
+                (await chat.history()).messages.at(-1)?.text,
+                verified ? imageReplacedAnswer : imageReplacementUnverifiedAnswer,
+              );
+              const { imageId: storedImageId, ...storedDetail } = await stored();
+              const { imageId: oldImageId, ...originalDetail } = original;
+              assert.equal(String(storedImageId), String(verified ? imageId : oldImageId));
+              assert.deepEqual(storedDetail, originalDetail);
+              if (verified) {
+                const [oldPhoto, newPhoto] = await context(() =>
+                  Promise.all([
+                    app.bean.image.downloadForDelivery(originalImageId, 'original'),
+                    app.bean.image.downloadForDelivery(imageId, 'original'),
+                  ]),
+                );
+                assert.deepEqual(oldPhoto.buffer, originalBytes, 'the old asset remains readable');
+                assert.ok(newPhoto.buffer && !newPhoto.buffer.equals(oldPhoto.buffer!));
+                const metadata = await sharp(newPhoto.buffer).metadata();
+                assert.deepEqual([metadata.width, metadata.height], [512, 512]);
+              }
+            } else {
+              assert.equal(result.errorCode, 'chat_proposal_unavailable');
+              assert.equal((await proposal(review.id))?.status, 'unavailable');
+              assert.equal(
+                dispatches,
+                writesBefore,
+                'denied replacement never enters the native write',
+              );
+              assert.deepEqual(await stored(), original);
+            }
+          });
+        }
+      } finally {
+        view.mock.restore();
+        update.mock.restore();
+        upload.mock.restore();
+        removePolicy();
+      }
+    } finally {
+      try {
+        await cleanup(actors);
+      } finally {
+        try {
+          await context(async () => {
+            for (const id of studentIds.toReversed())
+              await app.scope('training-student').service.student.deleteForce(id);
+            for (const id of imageIds.toReversed()) {
+              await app.bean.image.delete(id);
+              await app.scope('a-image').model.image.deleteById(id, { disableDeleted: true });
+            }
+          });
+        } finally {
+          await rm(directory, { recursive: true, force: true });
+        }
+      }
+    }
+  });
+
   it('stops a reviewed Chat upload if visibility changes before the native write', async t => {
     const actors: Actor[] = [];
     const imageScene = 'training-record:sceneImage';
@@ -2131,45 +2706,11 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       const pending = (await chat.history()).pendingProposal;
       assert.ok(pending?.image);
       assert.equal(pending.image.policy.public, false);
-      const width = 1280;
-      const height = 1280;
-      const mimeType = 'image/jpeg';
-      const bytes = await sharp({ create: { width, height, channels: 3, background: '#4263eb' } })
+      const dimensions = { width: 1280, height: 1280 };
+      const bytes = await sharp({ create: { ...dimensions, channels: 3, background: '#4263eb' } })
         .jpeg()
         .toBuffer();
-      const target = { ...chat.target, proposalId: pending.id };
-      const sealed = await json<DtoChatProposal>(owner, 'seal-image', {
-        ...target,
-        policyKey: pending.image.policyKey,
-        review: {
-          digest: createHash('sha256').update(bytes).digest('hex'),
-          size: bytes.length,
-          mimeType,
-          width,
-          height,
-        },
-      });
-      assert.ok(sealed.image?.review);
-      const body = new FormData();
-      for (const [key, value] of Object.entries(target)) body.set(key, String(value));
-      body.set('reviewToken', sealed.image.review.token);
-      body.set('image', new Blob([Uint8Array.from(bytes)], { type: mimeType }), 'reviewed.jpg');
-      const url = await context(async () =>
-        app.util.getAbsoluteUrlByApiPath('/cabloy/ai/chat/confirm-image'),
-      );
-      const confirm = async () => {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { accept: 'application/json', authorization: `Bearer ${owner.token}` },
-          body,
-          redirect: 'error',
-          signal: AbortSignal.timeout(25000),
-        });
-        assert.equal(response.status, 200);
-        const payload = (await response.json()) as { code: number; data: DtoChatRun };
-        assert.equal(payload.code, 0);
-        return payload.data;
-      };
+      const confirm = await reviewChatImage(owner, chat.target, pending, bytes, dimensions);
 
       const resolveUploadPolicy = BeanImageUploadPolicy.prototype.resolveUploadPolicy;
       let nativeChecks = 0;
@@ -2230,7 +2771,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
   });
 
   it(
-    'uploads reviewed Chat images once and binds the exact image after a separate Student confirmation',
+    'uploads reviewed Chat images once and separately confirms Student creation and photo replacement',
     {
       skip: process.env.CABLOY_AI_AGENT_BROWSER_VERIFY !== '1',
       timeout: 180_000,
@@ -2279,27 +2820,52 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           assert.equal(creates[0]!.status, 'succeeded');
           assert.equal(String(creates[0]!.result?.result), String(rows[0]!.id));
 
+          const updates = proposals.filter(row => row.toolName === studentUpdateToolName);
+          assert.equal(updates.length, 1, 'only the update pinned to the replacement image');
+          assert.equal(updates[0]!.status, 'succeeded');
+          assert.deepEqual(updates[0]!.result, {
+            result: null,
+            imageReplacement: { verified: true },
+          });
+
           const uploads = proposals.filter(row => row.toolName === uploadImageToolName);
           assert.deepEqual(uploads.map(row => row.status).toSorted(), [
             'rejected',
             'succeeded',
             'succeeded',
+            'succeeded',
           ]);
-          const receipts = uploads
-            .filter(row => row.status === 'succeeded')
-            .map(row => String(chatImageReceiptSchema.parse(row.result).result.id))
-            .toSorted();
+          const receipts = runWithZodQueryCoercion(false, () =>
+            uploads
+              .filter(row => row.status === 'succeeded')
+              .map(row => String(chatImageReceiptSchema.parse(row.result).result.id))
+              .toSorted(),
+          );
           const images = await uploadedImages();
           assert.deepEqual(images.map(row => String(row.id)).toSorted(), receipts);
-          const portrait = images.find(row => row.imageScene === 'training-student:studentImage');
-          const sceneImage = images.find(row => row.imageScene === 'training-record:sceneImage');
-          assert.ok(portrait && sceneImage);
-          assert.equal(String(rows[0]!.imageId), String(portrait.id));
-          assert.equal(String(creates[0]!.args.imageId), String(portrait.id));
-          assert.deepEqual(
-            [portrait.contentType, portrait.width, portrait.height],
-            ['image/jpeg', 512, 512],
+          const portraits = images.filter(
+            row => row.imageScene === 'training-student:studentImage',
           );
+          const sceneImage = images.find(row => row.imageScene === 'training-record:sceneImage');
+          assert.equal(portraits.length, 2);
+          assert.ok(sceneImage);
+          const originalId = String(creates[0]!.args.imageId);
+          const replacementId = String(student!.imageId);
+          assert.notEqual(replacementId, originalId);
+          assert.deepEqual(
+            portraits.map(row => String(row.id)).toSorted(),
+            [originalId, replacementId].toSorted(),
+          );
+          assert.equal(
+            String((updates[0]!.args.body as { imageId: unknown }).imageId),
+            replacementId,
+          );
+          for (const portrait of portraits) {
+            assert.deepEqual(
+              [portrait.contentType, portrait.width, portrait.height],
+              ['image/jpeg', 512, 512],
+            );
+          }
         });
       } finally {
         try {

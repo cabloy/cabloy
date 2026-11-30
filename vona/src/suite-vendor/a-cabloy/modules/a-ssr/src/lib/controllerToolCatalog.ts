@@ -102,6 +102,7 @@ export interface IControllerToolEntry {
   outputContract: ToolSchema;
   compactPaths: { input: string[][]; output: string[][] };
   resource?: string;
+  standardCrudUpdate: boolean;
   /** Native JSON body location in the tool input: root when flat, otherwise `body`. */
   bodyArgumentPath?: [] | ['body'];
   /** Check native query limits and exact input schema without calling the Action. */
@@ -487,6 +488,7 @@ export async function createControllerToolCatalog(
             displayLabel,
             declaration: tool,
             readOnly,
+            standardCrudUpdate,
             queryCapabilities,
             inputContract,
             outputContract,
@@ -553,8 +555,15 @@ export async function createControllerToolCatalog(
                 const parsed = await runWithZodQueryCoercion(true, () =>
                   validator.parseAsync(result),
                 );
-                const structuredContent = JSON.parse(
-                  JSON.stringify(direct ? parsed : { result: parsed }),
+                const serialized = JSON.stringify(direct ? parsed : { result: parsed });
+                // Chat forwards protocol JSON to the model. Keep date-looking strings literal
+                // instead of letting Vona's JSON reviver turn them into native Dates.
+                const structuredContent = (
+                  usage === 'agentFunction'
+                    ? JSON.parse(serialized, function (this: Record<string, unknown>, key: string) {
+                        return this[key];
+                      })
+                    : JSON.parse(serialized)
                 ) as Record<string, unknown>;
                 return { ok: true, data: structuredContent };
               } catch (error) {

@@ -15,6 +15,8 @@ export const chatCatalogTools = {
 } as const;
 
 export const studentCreateToolName = 'training-student_student_create';
+export const studentViewToolName = 'training-student_student_view';
+export const studentUpdateToolName = 'training-student_student_update';
 export const effectToolName = 'mcp_test_action_effect';
 const unadmittedToolName = 'mcp_test_action_semantic';
 const contract = 'cabloy_tool_contract';
@@ -24,7 +26,14 @@ const resourceLinks = 'cabloy_resource_page_links';
 const studentImageNamePrompt = '请新建学生，姓名叫Kevin';
 const studentImageFieldsPrompt = '手机号111111111111，培训级别是基础班，请使用这张照片。';
 const uploadOnlyPrompt = '[chat-image-upload] Upload this photo to training-record:sceneImage.';
-const studentImageScene = 'training-student:studentImage';
+export const studentImageScene = 'training-student:studentImage';
+const imageReplacePromptPattern =
+  /^\[chat-image-replace\] Replace the Student photo for id ([1-9]\d{0,19})\.(?: \[(wrong-target ([1-9]\d{0,19})|wrong-field|wrong-receipt|incomplete-detail)\])?$/;
+export const imageReplacePrompt = (id: string | number | bigint) =>
+  `[chat-image-replace] Replace the Student photo for id ${id}.`;
+export const imageReplacedAnswer = 'Student photo replaced.';
+export const imageReplacementUnverifiedAnswer =
+  'Image uploaded; Student update acknowledged, but the replacement could not be verified.';
 const uploadOnlyScene = 'training-record:sceneImage';
 export const imageStudentArgs = { name: 'Kevin', mobile: '111111111111', level: 1 } as const;
 
@@ -39,6 +48,73 @@ const studentInput = z.strictObject({
   mobile: z.string().regex(/^0000000\d{4}$/),
   level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
 });
+const imageId = chatImageReceiptSchema.shape.result.shape.id;
+const detailSubject = z.object({
+  id: imageId,
+  deleted: z.literal(false).optional(),
+  name: z.string(),
+  score: z.number().optional(),
+  description: z.string().optional(),
+});
+const detailRecord = z.object({
+  id: imageId,
+  deleted: z.literal(false).optional(),
+  name: z.string(),
+  subjectCount: z.number().int().optional(),
+  totalScore: z.number().int().optional(),
+  averageScore: z.number().optional(),
+  trainingTime: z.iso.datetime().optional(),
+  sceneImageIds: z.array(imageId).optional(),
+  dossierFileIds: z.array(imageId).optional(),
+  description: z.string().optional(),
+  trainingRecordSubjects: z.array(detailSubject),
+});
+const writableStudentDetail = z.object({
+  name: z.string(),
+  mobile: z.string(),
+  level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  content: z.object({ descriptionMarkdown: z.string().optional() }).optional(),
+  trainingRecords: z.array(detailRecord),
+});
+const studentImageUpdateInput = z.strictObject({
+  params: z.strictObject({ id: imageId }),
+  body: z.strictObject({
+    ...writableStudentDetail.shape,
+    imageId,
+    content: z.strictObject({ descriptionMarkdown: z.string().optional() }).optional(),
+    trainingRecords: z.array(
+      z.strictObject({
+        ...detailRecord.shape,
+        trainingRecordSubjects: z.array(z.strictObject(detailSubject.shape)),
+      }),
+    ),
+  }),
+});
+
+function acceptsStudentImageUpdate(args: object) {
+  const parsed = studentImageUpdateInput.safeParse(args);
+  if (!parsed.success) return false;
+  const { name, mobile, level, content, trainingRecords } = parsed.data.body;
+  if (
+    name === imageStudentArgs.name &&
+    mobile === '111****11111' &&
+    level === imageStudentArgs.level
+  ) {
+    return (content?.descriptionMarkdown ?? '') === '' && trainingRecords.length === 0;
+  }
+  const match = /^Synthetic Student Image-([a-f0-9-]{36})$/.exec(name);
+  return (
+    !!match &&
+    mobile === '000****1234' &&
+    level === 2 &&
+    content?.descriptionMarkdown === `# Kept Student notes\n\n${match[1]}` &&
+    trainingRecords.length === 1 &&
+    trainingRecords[0]!.name === `Image replacement record ${match[1]}` &&
+    trainingRecords[0]!.trainingRecordSubjects.length === 1 &&
+    trainingRecords[0]!.trainingRecordSubjects[0]!.name === `Image replacement subject ${match[1]}`
+  );
+}
+
 const effectInput = z.strictObject({
   params: z.strictObject({ label: z.literal('synthetic-chat') }),
   body: z.strictObject({ amount: z.literal(2), note: z.null() }),
@@ -84,6 +160,9 @@ export const chatFixture = {
         } as const;
       }
       if (action === 'view') return { readOnly: true } as const;
+      if (action === 'update') {
+        return { readOnly: false, accepts: acceptsStudentImageUpdate } as const;
+      }
     }
     if (controller === 'a-image.controller.image') {
       if (action === 'getUploadPolicy') return { readOnly: true } as const;
@@ -119,8 +198,146 @@ export const chatFixture = {
     const call = (name: string, args: object, id: string) => ({ name, args, id });
     const studentImage = text === studentImageFieldsPrompt;
     const imageOnly = text === uploadOnlyPrompt;
+    const replacement = imageReplacePromptPattern.exec(text);
     if (hasTool(uploadImageToolName))
       throw new Error('Chat exposed the upload Action to the model');
+    if (replacement) {
+      const [, id, fault, wrongTarget] = replacement;
+      const targetId = id!;
+      const replace = {
+        tool: studentUpdateToolName,
+        view: studentViewToolName,
+        field: 'imageId',
+        id: targetId,
+      };
+      const view = () => ({
+        calls: [call(studentViewToolName, { id: targetId }, 'replacement-view')],
+      });
+      if (
+        (confirmed || hasTool(prepareImageToolName)) &&
+        (hasTool(studentCreateToolName) || hasTool(effectToolName))
+      ) {
+        throw new Error('Image replacement exposed an unrelated write tool');
+      }
+      if (confirmed?.toolName === studentUpdateToolName) {
+        if (hasTool(studentUpdateToolName) || hasTool(prepareImageToolName)) {
+          throw new Error('Completed replacement exposed a write tool');
+        }
+        const {
+          imageReplacement: { verified },
+        } = z
+          .strictObject({
+            result: z.null(),
+            imageReplacement: z.strictObject({ verified: z.boolean() }),
+          })
+          .parse(confirmed.result);
+        return { answer: verified ? imageReplacedAnswer : imageReplacementUnverifiedAnswer };
+      }
+      if (confirmed?.toolName === uploadImageToolName) {
+        if (hasTool(prepareImageToolName))
+          throw new Error('Replacement continuation exposed preparation');
+        if (!hasTool(studentUpdateToolName) || !hasTool(studentViewToolName)) {
+          return { answer: 'Image uploaded; the Student replacement is unavailable.' };
+        }
+        const {
+          result: { id: acknowledgedId },
+        } = chatImageReceiptSchema.parse(confirmed.result);
+        const calls = imageContracts([studentUpdateToolName, studentViewToolName], resultFor);
+        if (calls.length) return { calls };
+        const detail = resultFor('replacement-view');
+        if (detail == null) return view();
+        // Model a full update compiled only from the fresh, pinned detail and the upload receipt.
+        // Parsing strips previews and other read-only fields; it never substitutes user prompt values.
+        const next = writableStudentDetail.safeParse(detail);
+        const review = resultFor('replacement-update');
+        if (review != null) {
+          z.object({ error: z.string() }).parse(review);
+          return { answer: 'Image uploaded; the proposed Student replacement was not accepted.' };
+        }
+        if (!next.success) {
+          if (fault !== 'incomplete-detail') throw new Error('Unexpected Student detail contract');
+          // Exercise the host guard even if the authorized detail was rejected by its own contract.
+          return {
+            calls: [
+              call(
+                studentUpdateToolName,
+                { params: { id: targetId }, body: { imageId: acknowledgedId } },
+                'replacement-update',
+              ),
+            ],
+          };
+        }
+        const replacementId =
+          fault === 'wrong-receipt'
+            ? typeof acknowledgedId === 'number'
+              ? 1
+              : '1'
+            : acknowledgedId;
+        return {
+          calls: [
+            call(
+              studentUpdateToolName,
+              {
+                params: { id: wrongTarget ?? targetId },
+                body: {
+                  ...next.data,
+                  ...(fault === 'wrong-field'
+                    ? { image: replacementId }
+                    : { imageId: replacementId }),
+                },
+              },
+              'replacement-update',
+            ),
+          ],
+        };
+      }
+      if (confirmed) throw new Error('Unexpected replacement source');
+      if (!hasTool(prepareImageToolName)) return { answer: 'Attach an image to continue.' };
+      if (hasTool(studentUpdateToolName))
+        throw new Error('Image preparation exposed the update Action');
+      if (!resultFor('image-skill')) {
+        return { calls: [call(loadSkill, { skill: imageSkillName }, 'image-skill')] };
+      }
+      z.object({
+        skill: z.literal(imageSkillName),
+        guidance: z.string().includes(prepareImageToolName),
+      }).parse(resultFor('image-skill'));
+      const calls = imageContracts(
+        [imagePolicyToolName, uploadImageToolName, studentUpdateToolName, studentViewToolName],
+        resultFor,
+      );
+      if (calls.length) return { calls };
+      if (resultFor('image-policy') == null) {
+        return {
+          calls: [call(imagePolicyToolName, { imageScene: studentImageScene }, 'image-policy')],
+        };
+      }
+      z.object({ imageScene: z.literal(studentImageScene), public: z.boolean() }).parse(
+        resultFor('image-policy'),
+      );
+      const detail = resultFor('replacement-view');
+      if (detail == null) return view();
+      z.object({ id: imageId })
+        .refine(value => String(value.id) === targetId)
+        .parse(detail);
+      const prepared = resultFor('replacement-prepare');
+      if (prepared != null) {
+        z.object({ error: z.string() }).parse(prepared);
+        return { answer: 'The Student photo replacement could not be prepared.' };
+      }
+      return {
+        calls: [
+          call(
+            prepareImageToolName,
+            {
+              imageScene: studentImageScene,
+              replace: fault === 'wrong-field' ? { ...replace, field: 'image' } : replace,
+            },
+            'replacement-prepare',
+          ),
+        ],
+      };
+    }
     if (confirmed?.toolName === uploadImageToolName) {
       if (hasTool(effectToolName) || hasTool(prepareImageToolName)) {
         throw new Error('Image continuation exposed an unrelated write tool');
@@ -176,10 +393,7 @@ export const chatFixture = {
               resourceLinks,
               {
                 sourceTool: confirmed.toolName,
-                links: [
-                  { page: 'view', id: String(id) },
-                  { page: 'edit', id: String(id) },
-                ],
+                links: [{ page: 'view', id: String(id) }],
               },
               'resource-links',
             ),

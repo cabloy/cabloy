@@ -14,7 +14,9 @@ import { createControllerToolCatalog, resourcePageLinksToolName } from 'vona-mod
 import type { EntityProposal } from '../entity/proposal.tsx';
 import type {
   TypeChatImageBinding,
+  TypeChatImageIdentity,
   TypeChatImageReceipt,
+  TypeChatImageReplaceBinding,
   TypeChatImageState,
 } from '../lib/chatImage.ts';
 import type { IChatProposalCandidate, TypeChatToolPayload } from '../lib/chatProposal.ts';
@@ -23,23 +25,29 @@ import type { IAiLimits } from '../types/aiScene.ts';
 import { createAgentTools, normalizeControllerToolDisplayLabel } from '../lib/agentTools.ts';
 import {
   argsWithChatImage,
+  chatImageDetailIdentity,
   chatImageReceiptSchema,
   imagePolicyToolName,
   isChatImageAction,
+  isChatImageReplaceView,
   matchesChatImageBinding,
+  matchesChatImageReplaceBinding,
   prepareImageToolName,
   resolveChatImagePolicy,
   reviewedImageFilename,
   uploadImageToolName,
 } from '../lib/chatImage.ts';
+import { projectChatImageUpdateBody } from '../lib/chatImageProjection.ts';
 import { chatToolPayloadSchema } from '../lib/chatProposal.ts';
 import { loadSkillToolName } from '../lib/chatToolNames.ts';
 
-export interface IChatImageCreateProof {
-  binding: TypeChatImageBinding;
+export type TypeChatImageBindingProof = {
   imageScene: string;
   receipt: TypeChatImageReceipt;
-}
+} & (
+  | { kind: 'create'; binding: TypeChatImageBinding }
+  | { kind: 'replace'; binding: TypeChatImageReplaceBinding }
+);
 
 type TypeAgentToolsActivator = (
   emit: (chunk: UIMessageChunk) => void,
@@ -148,7 +156,7 @@ export class ServiceAgent extends BeanBase {
     signal: AbortSignal;
     confirmedSource?: Pick<EntityProposal, 'authId' | 'toolName' | 'controller' | 'action'>;
     imageDraftId?: string;
-    imageCreate?: IChatImageCreateProof;
+    imageBinding?: TypeChatImageBindingProof;
   }): Promise<TypeAgentToolsActivator | undefined> {
     const {
       siteId,
@@ -160,7 +168,7 @@ export class ServiceAgent extends BeanBase {
       signal,
       confirmedSource,
       imageDraftId,
-      imageCreate,
+      imageBinding,
     } = options;
     if (toolNames?.length === 0) return;
     const fixture = this.testFixture;
@@ -185,12 +193,14 @@ export class ServiceAgent extends BeanBase {
         allowsTool: entry => this.allowsTool(entry),
         prepareProposal: (entry, args) => this.prepareProposal(entry, args),
         validateImageCreate: (entry, binding) => this.validateImageCreate(entry, binding),
+        projectImageReplacement: (entry, view, target, detail, imageId) =>
+          this.projectImageReplacement(entry, view, target, detail, imageId),
         debug: message => this.$logger.debug(message),
         skillRoot,
         skillPaths: selectedSkillPaths,
         confirmedSource,
         imageDraftId,
-        imageCreate,
+        imageBinding,
         sameAuth:
           confirmedSource &&
           (() => TableIdentity.isEqual(this.bean.passport.currentAuth?.id, confirmedSource.authId)),
@@ -239,6 +249,69 @@ export class ServiceAgent extends BeanBase {
     } catch {
       return false;
     }
+  }
+
+  async projectImageReplacement(
+    entry: IControllerToolEntry,
+    view: IControllerToolEntry,
+    target: Pick<TypeChatImageReplaceBinding, 'id' | 'field'>,
+    detail: Record<string, unknown>,
+    imageId?: TypeChatImageIdentity,
+  ) {
+    const { id, field } = target;
+    const previousImageId = chatImageDetailIdentity(view, detail, id, field);
+    if (previousImageId === undefined) return;
+    const body = projectChatImageUpdateBody(entry, view, detail, field);
+    if (!body) return;
+    const sample = this.imageIdIsNumeric() ? 1 : '1';
+    const args = { params: { id }, body: { ...body, [field]: imageId ?? sample } };
+    try {
+      await entry.validate(args);
+    } catch {
+      return;
+    }
+    return { args, previousImageId };
+  }
+
+  private async readImageReplacement(
+    catalog: Awaited<ReturnType<ServiceAgent['catalog']>>,
+    binding: TypeChatImageReplaceBinding,
+    imageScene: string,
+    imageId?: TypeChatImageIdentity,
+    beforeDispatch?: () => void,
+  ) {
+    const entry = await catalog.visibleTool(binding.tool, item => this.allowsTool(item));
+    const view = entry && (await catalog.visibleTool(binding.view, item => this.allowsTool(item)));
+    if (
+      !entry ||
+      !view ||
+      !matchesChatImageReplaceBinding(entry, binding, imageScene) ||
+      !isChatImageReplaceView(entry, view)
+    ) {
+      this.$logger.debug('ai.chat.image.replacement_tools_unavailable');
+      throw new Error('CHAT_IMAGE_REPLACE_UNAVAILABLE');
+    }
+    const result = await view.call({ id: binding.id }, { beforeDispatch });
+    if (!result.ok) {
+      this.$logger.debug('ai.chat.image.replacement_detail_unavailable');
+      throw new Error('CHAT_IMAGE_REPLACE_UNAVAILABLE');
+    }
+    const projected = await this.projectImageReplacement(
+      entry,
+      view,
+      binding,
+      result.data,
+      imageId,
+    );
+    if (!projected || projected.previousImageId !== binding.previousImageId) {
+      this.$logger.debug(
+        projected
+          ? 'ai.chat.image.replacement_previous_image_changed'
+          : 'ai.chat.image.replacement_projection_unavailable',
+      );
+      throw new Error('CHAT_IMAGE_REPLACE_UNAVAILABLE');
+    }
+    return { entry, view, args: projected.args };
   }
 
   private imageIdIsNumeric() {
@@ -297,6 +370,7 @@ export class ServiceAgent extends BeanBase {
         throw new Error('CHAT_IMAGE_CREATE_UNAVAILABLE');
       }
     }
+    if (image.replace) await this.readImageReplacement(catalog, image.replace, imageScene);
     const policy = resolveChatImagePolicy(
       await this.bean.imageUploadPolicy.resolveSceneUploadPolicy({
         imageScene: imageScene as keyof IImageSceneRecord,
@@ -311,15 +385,18 @@ export class ServiceAgent extends BeanBase {
     siteId: string,
     userId: TypeTableIdentity,
     proposal: IChatProposalCandidate,
-    imageCreate?: IChatImageCreateProof,
+    imageBinding?: TypeChatImageBindingProof,
   ) {
-    await this.withActor(siteId, userId, () => this.resolveProposal(siteId, proposal, imageCreate));
+    await this.withActor(siteId, userId, () =>
+      this.resolveProposal(siteId, proposal, imageBinding),
+    );
   }
 
   private async resolveProposal(
     siteId: string,
     proposal: IChatProposalCandidate,
-    imageCreate?: IChatImageCreateProof,
+    imageBinding?: TypeChatImageBindingProof,
+    beforeDispatch?: () => void,
   ) {
     const fixture = this.testFixture;
     if (fixture && fixture.siteId !== siteId) throw new Error('CHAT_TOOL_UNAVAILABLE');
@@ -330,17 +407,34 @@ export class ServiceAgent extends BeanBase {
       isChatImageAction(entry, uploadImageToolName) ||
       entry.identity.controller !== proposal.controller ||
       entry.identity.action !== proposal.action ||
-      (imageCreate &&
-        (!matchesChatImageBinding(entry, imageCreate.binding, imageCreate.imageScene) ||
+      (imageBinding?.kind === 'create' &&
+        (!matchesChatImageBinding(entry, imageBinding.binding, imageBinding.imageScene) ||
           !isDeepStrictEqual(
             proposal.args,
-            argsWithChatImage(imageCreate.binding, imageCreate.receipt.result.id),
+            argsWithChatImage(imageBinding.binding, imageBinding.receipt.result.id),
           ))) ||
       !(await this.prepareProposal(entry, proposal.args))
     ) {
       throw new Error('CHAT_TOOL_UNAVAILABLE');
     }
-    return entry;
+    if (imageBinding?.kind === 'replace') {
+      const { binding, imageScene, receipt } = imageBinding;
+      if (!matchesChatImageReplaceBinding(entry, binding, imageScene))
+        throw new Error('CHAT_IMAGE_REPLACE_UNAVAILABLE');
+      const current = await this.readImageReplacement(
+        catalog,
+        binding,
+        imageScene,
+        receipt.result.id,
+        beforeDispatch,
+      );
+      if (!isDeepStrictEqual(proposal.args, current.args)) {
+        this.$logger.debug('ai.chat.image.replacement_review_changed');
+        throw new Error('CHAT_IMAGE_REPLACE_UNAVAILABLE');
+      }
+      return { entry, view: current.view };
+    }
+    return { entry, view: undefined };
   }
 
   async dispatchProposal(
@@ -349,21 +443,51 @@ export class ServiceAgent extends BeanBase {
     proposal: IChatProposalCandidate,
     deadlineAt: number,
     imageBytes?: Buffer,
-    imageCreate?: IChatImageCreateProof,
+    imageBinding?: TypeChatImageBindingProof,
   ): Promise<TypeChatToolPayload> {
-    return await this.withActor(siteId, userId, async () => {
+    const beforeDispatch = () => {
+      if (Date.now() >= deadlineAt) throw new Error('CHAT_PROPOSAL_EXPIRED');
+    };
+    const { data, view } = await this.withActor(siteId, userId, async () => {
       if (proposal.image) {
-        return await this.dispatchImage(siteId, proposal, proposal.image, imageBytes, deadlineAt);
+        return {
+          data: await this.dispatchImage(siteId, proposal, proposal.image, imageBytes, deadlineAt),
+        };
       }
-      const entry = await this.resolveProposal(siteId, proposal, imageCreate);
-      const result = await entry.call(proposal.args, {
-        beforeDispatch: () => {
-          if (Date.now() >= deadlineAt) throw new Error('CHAT_PROPOSAL_EXPIRED');
-        },
-      });
+      const { entry, view } = await this.resolveProposal(
+        siteId,
+        proposal,
+        imageBinding,
+        beforeDispatch,
+      );
+      const result = await entry.call(proposal.args, { beforeDispatch });
       if (!result.ok) throw new Error('CHAT_PROPOSAL_UNACKNOWLEDGED');
-      return runWithZodQueryCoercion(false, () => chatToolPayloadSchema.parse(result.data));
+      return {
+        data: runWithZodQueryCoercion(false, () => chatToolPayloadSchema.parse(result.data)),
+        view,
+      };
     });
+    if (imageBinding?.kind !== 'replace' || !view) return data;
+
+    // Native acknowledgment is durable even if the fresh, authorized read-back fails.
+    const { binding, receipt } = imageBinding;
+    let verified = false;
+    try {
+      verified = await this.withActor(siteId, userId, async () => {
+        const result = await view.call({ id: binding.id }, { beforeDispatch });
+        return (
+          result.ok &&
+          chatImageDetailIdentity(view, result.data, binding.id, binding.field) ===
+            receipt.result.id
+        );
+      });
+    } catch {
+      // No retry or compensation: the write has already been acknowledged.
+    }
+    this.$logger.debug(
+      verified ? 'ai.chat.image.replacement_verified' : 'ai.chat.image.replacement_unverified',
+    );
+    return { ...data, imageReplacement: { verified } };
   }
 
   private async dispatchImage(

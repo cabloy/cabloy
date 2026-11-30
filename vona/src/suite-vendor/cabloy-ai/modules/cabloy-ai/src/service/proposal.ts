@@ -17,7 +17,7 @@ import type { EntityProposal, TypeChatProposalStatus } from '../entity/proposal.
 import type { EntityRun } from '../entity/run.tsx';
 import type { IChatProposalCandidate, TypeChatToolPayload } from '../lib/chatProposal.ts';
 import type { AiInvocation } from '../lib/invocation.ts';
-import type { IChatImageCreateProof } from './agent.ts';
+import type { TypeChatImageBindingProof } from './agent.ts';
 import type { IChatContinuation } from './run.ts';
 
 import {
@@ -25,9 +25,10 @@ import {
   chatImageReviewSchema,
   chatImageStateSchema,
   reviewedImageFilename,
+  uploadImageToolName,
   validateReviewedImage,
 } from '../lib/chatImage.ts';
-import { chatToolPayloadSchema } from '../lib/chatProposal.ts';
+import { chatToolPayloadSchema, restoreStoredToolPayload } from '../lib/chatProposal.ts';
 import { chatTransactionRetry } from './conversation.ts';
 
 const dispatchMs = 60_000;
@@ -224,7 +225,11 @@ export class ServiceProposal extends BeanBase {
     }
   }
 
-  async imageCreateProof(siteId: string, run: EntityRun, authId: TableIdentity) {
+  async imageBindingProof(
+    siteId: string,
+    run: EntityRun,
+    authId: TableIdentity,
+  ): Promise<TypeChatImageBindingProof | undefined> {
     if (run.sourceProposalId == null) return;
     const source = await this.scope.model.proposal.get(
       {
@@ -241,13 +246,19 @@ export class ServiceProposal extends BeanBase {
     const receipt = runWithZodQueryCoercion(false, () =>
       chatImageReceiptSchema.safeParse(source?.result),
     );
-    if (!image?.create || !image.review || !receipt.success)
-      throw new Error('CHAT_IMAGE_CREATE_UNAVAILABLE');
-    return {
-      binding: image.create,
-      imageScene: image.policy.imageScene,
-      receipt: receipt.data,
-    } satisfies IChatImageCreateProof;
+    if (
+      source?.toolName !== uploadImageToolName ||
+      source.controller !== 'a-image.controller.image' ||
+      source.action !== 'uploadBase64' ||
+      !image?.review ||
+      !receipt.success
+    ) {
+      throw new Error('CHAT_IMAGE_BINDING_UNAVAILABLE');
+    }
+    const proof = { imageScene: image.policy.imageScene, receipt: receipt.data };
+    if (image.replace) return { ...proof, kind: 'replace', binding: image.replace };
+    if (image.create) return { ...proof, kind: 'create', binding: image.create };
+    throw new Error('CHAT_IMAGE_BINDING_UNAVAILABLE');
   }
 
   async decide(
@@ -268,7 +279,7 @@ export class ServiceProposal extends BeanBase {
 
     let authorized: ReturnType<ServiceProposal['snapshot']> | undefined;
     let imageBytes: Buffer | undefined;
-    let imageCreate: IChatImageCreateProof | undefined;
+    let imageBinding: TypeChatImageBindingProof | undefined;
     if (command.decision === 'confirm' && Boolean(proposal.image) !== Boolean(upload))
       this.imageUnavailable();
     if (
@@ -302,12 +313,12 @@ export class ServiceProposal extends BeanBase {
               uncached,
             );
             if (!run) this.notFound();
-            imageCreate = await this.imageCreateProof(proposal.ssrSiteId, run, authId);
+            imageBinding = await this.imageBindingProof(proposal.ssrSiteId, run, authId);
             await this.scope.service.agent.bindProposal(
               proposal.ssrSiteId,
               userId,
               snapshot.candidate,
-              imageCreate,
+              imageBinding,
             );
             authorized = snapshot;
           }
@@ -331,7 +342,7 @@ export class ServiceProposal extends BeanBase {
           claim.candidate,
           Number(claim.run.deadlineAt),
           imageBytes,
-          imageCreate,
+          imageBinding,
         );
         let displayLabel: string | undefined;
         try {
@@ -528,12 +539,12 @@ export class ServiceProposal extends BeanBase {
     const { toolName, controller, action } = proposal;
     // Persisted JSON is not query input: preserve the reviewed types and values.
     const args = runWithZodQueryCoercion(false, () =>
-      chatToolPayloadSchema.safeParse(proposal.args),
+      chatToolPayloadSchema.safeParse(restoreStoredToolPayload(proposal.args)),
     );
     if (!args.success) return;
     if (proposal.image == null) return { toolName, controller, action, args: args.data };
     const image = runWithZodQueryCoercion(false, () =>
-      chatImageStateSchema.safeParse(proposal.image),
+      chatImageStateSchema.safeParse(restoreStoredToolPayload(proposal.image)),
     );
     if (image.success) return { toolName, controller, action, args: args.data, image: image.data };
   }
@@ -551,6 +562,17 @@ export class ServiceProposal extends BeanBase {
     displayLabel?: string,
   ): DtoChatProposal {
     const image = proposal.image;
+    const replacement = image?.replace;
+    const values = replacement
+      ? {
+          tool: replacement.tool,
+          id: replacement.id,
+          imageField: replacement.field,
+          previousImageId: replacement.previousImageId,
+        }
+      : image
+        ? (image.create?.args ?? {})
+        : args;
     return {
       id: proposal.id,
       runId: proposal.runId,
@@ -565,7 +587,7 @@ export class ServiceProposal extends BeanBase {
           ...(image.review && { review: image.review }),
         },
       }),
-      preview: Object.entries(image ? (image.create?.args ?? {}) : args).map(([field, value]) => ({
+      preview: Object.entries(values).map(([field, value]) => ({
         field,
         value: typeof value === 'string' ? value : JSON.stringify(value, null, 2),
       })),

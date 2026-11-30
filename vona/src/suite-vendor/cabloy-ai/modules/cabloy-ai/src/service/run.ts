@@ -35,6 +35,7 @@ import {
   prepareImageToolName,
   uploadImageToolName,
 } from '../lib/chatImage.ts';
+import { chatToolPayloadSchema, restoreStoredToolPayload } from '../lib/chatProposal.ts';
 import { loadSkillToolName } from '../lib/chatToolNames.ts';
 import { maxAiTimerMs } from '../lib/invocation.ts';
 import { chatTransactionRetry } from './conversation.ts';
@@ -397,8 +398,20 @@ export class ServiceRun extends BeanBase {
         if (!parent) throw new Error('CHAT_CONTINUATION_SOURCE_UNAVAILABLE');
         let rootRunId = parent.id;
         if (parent.sourceProposalId != null) {
-          // The only two-write chain is an acknowledged image followed by its pinned create.
-          await this.scope.service.proposal.imageCreateProof(siteId, parent, confirmed.authId);
+          // The only two-write chain is an acknowledged image followed by its pinned binding.
+          const proof = await this.scope.service.proposal.imageBindingProof(
+            siteId,
+            parent,
+            confirmed.authId,
+          );
+          if (
+            !proof ||
+            confirmed.toolName !== proof.binding.tool ||
+            confirmed.controller !== proof.binding.controller ||
+            confirmed.action !== (proof.kind === 'create' ? 'create' : 'update')
+          ) {
+            throw new Error('CHAT_CONTINUATION_SOURCE_UNAVAILABLE');
+          }
           const upload = await this.scope.model.proposal.get(
             {
               id: parent.sourceProposalId,
@@ -417,9 +430,9 @@ export class ServiceRun extends BeanBase {
           confirmed.toolName === uploadImageToolName
             ? chatImageReceiptSchema.parse(confirmed.result)
             : undefined;
-        const imageCreate =
-          imageResult && confirmed.image?.create
-            ? await this.scope.service.proposal.imageCreateProof(siteId, run, confirmed.authId)
+        const imageBinding =
+          imageResult && (confirmed.image?.create || confirmed.image?.replace)
+            ? await this.scope.service.proposal.imageBindingProof(siteId, run, confirmed.authId)
             : undefined;
         const prompt = await this.scope.model.message.get(
           { userId, conversationId, runId: rootRunId, role: 'user' },
@@ -434,11 +447,14 @@ export class ServiceRun extends BeanBase {
           deadlineAt: Number(run.deadlineAt),
           signal,
           confirmedSource: confirmed,
-          imageCreate,
+          imageBinding,
         });
         const agent = await activate?.(() => {});
         if (!agent) throw new Error('CHAT_CONTINUATION_UNAVAILABLE');
         const toolCallId = `confirmed-${sourceProposalId}`;
+        const args = chatToolPayloadSchema.parse(restoreStoredToolPayload(confirmed.args));
+        const receipt =
+          imageResult ?? chatToolPayloadSchema.parse(restoreStoredToolPayload(confirmed.result));
         const messages: ModelMessage[] = [
           { role: 'user', content: prompt.text },
           {
@@ -448,7 +464,7 @@ export class ServiceRun extends BeanBase {
                 type: 'tool-call',
                 toolCallId,
                 toolName: confirmed.toolName,
-                input: confirmed.args,
+                input: args,
               },
             ],
           },
@@ -459,7 +475,7 @@ export class ServiceRun extends BeanBase {
                 type: 'tool-result',
                 toolCallId,
                 toolName: confirmed.toolName,
-                output: { type: 'json', value: imageResult ?? confirmed.result },
+                output: { type: 'json', value: receipt },
               },
             ],
           },
