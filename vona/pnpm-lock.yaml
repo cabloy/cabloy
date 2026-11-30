@@ -579,6 +579,9 @@ importers:
       vona-module-pay-stripe:
         specifier: workspace:^
         version: link:src/suite-vendor/a-pay/modules/pay-stripe
+      vona-module-test-ai:
+        specifier: workspace:^
+        version: link:src/suite-vendor/a-test/modules/test-ai
       vona-module-test-auth:
         specifier: workspace:^
         version: link:src/suite-vendor/a-test/modules/test-auth
@@ -2399,6 +2402,9 @@ importers:
 
   src/suite-vendor/a-test:
     dependencies:
+      vona-module-test-ai:
+        specifier: ^5.0.0
+        version: link:modules/test-ai
       vona-module-test-file:
         specifier: ^5.0.12
         version: link:modules/test-file
@@ -2411,6 +2417,57 @@ importers:
       vona-module-test-pay:
         specifier: ^5.0.13
         version: link:modules/test-pay
+
+  src/suite-vendor/a-test/modules/test-ai:
+    devDependencies:
+      '@ai-sdk/openai':
+        specifier: 4.0.118
+        version: 4.0.118(@cabloy/zod@4.3.8)
+      ai:
+        specifier: 7.0.173
+        version: 7.0.173(@cabloy/zod@4.3.8)
+      clean-package:
+        specifier: ^2.2.0
+        version: 2.2.0
+      rimraf:
+        specifier: ^6.1.3
+        version: 6.1.4
+      sharp:
+        specifier: ^0.35.2
+        version: 0.35.5(@types/node@22.20.5)
+      table-identity:
+        specifier: workspace:^
+        version: link:../../../../../packages-utils/table-identity
+      vona:
+        specifier: workspace:^
+        version: link:../../../../../packages-vona/vona
+      vona-core:
+        specifier: workspace:^
+        version: link:../../../../../packages-vona/vona-core
+      vona-mock:
+        specifier: workspace:^
+        version: link:../../../../../packages-vona/vona-mock
+      vona-module-a-image:
+        specifier: workspace:*
+        version: link:../../../a-image/modules/a-image
+      vona-module-a-ssr:
+        specifier: workspace:*
+        version: link:../../../a-cabloy/modules/a-ssr
+      vona-module-cabloy-ai:
+        specifier: workspace:*
+        version: link:../../../cabloy-ai/modules/cabloy-ai
+      vona-module-cabloy-mcp:
+        specifier: workspace:*
+        version: link:../../../cabloy-mcp/modules/cabloy-mcp
+      vona-module-test-mcp:
+        specifier: workspace:*
+        version: link:../test-mcp
+      vona-module-training-student:
+        specifier: workspace:*
+        version: link:../../../../suite/a-training/modules/training-student
+      zod:
+        specifier: npm:@cabloy/zod@4.3.8
+        version: '@cabloy/zod@4.3.8'
 
   src/suite-vendor/a-test/modules/test-auth:
     devDependencies:

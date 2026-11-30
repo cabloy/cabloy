@@ -1,5 +1,12 @@
 import type { UIMessageChunk } from 'ai';
 import type { TableIdentity } from 'table-identity';
+import type {
+  DtoChatConversation,
+  DtoChatDecision,
+  DtoChatHistory,
+  DtoChatProposal,
+  DtoChatRun,
+} from 'vona-module-cabloy-ai';
 
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -15,42 +22,31 @@ import { assertTestAppIdentity } from 'vona-core';
 import { acquireTestLock, app } from 'vona-mock';
 import { BeanImage, BeanImageUploadPolicy } from 'vona-module-a-image';
 import { resourcePageLinksToolName } from 'vona-module-a-ssr';
-import { mcpTransportSnapshot } from 'vona-module-cabloy-mcp';
-import { ServiceStudent } from 'vona-module-training-student';
-
-import type { DtoChatConversation } from '../src/dto/chatConversation.tsx';
-import type { DtoChatDecision } from '../src/dto/chatDecision.tsx';
-import type { DtoChatHistory } from '../src/dto/chatHistory.tsx';
-import type { DtoChatProposal } from '../src/dto/chatProposal.tsx';
-import type { DtoChatRun } from '../src/dto/chatRun.tsx';
-
 import {
+  chatCatalogTools,
+  chatImageReceiptSchema,
   compatibleTestProvider,
+  effectToolName,
+  imagePolicyToolName,
+  imageReplacePrompt,
+  imageReplacedAnswer,
+  imageReplacementUnverifiedAnswer,
+  imageSkillName,
+  imageStudentArgs,
+  loadSkillToolName,
+  prepareImageToolName,
   registerCompatibleTestFetch,
   registerResponsesTestFetch,
   responsesTestProvider,
-  testApiKey,
-} from '../src/config/config.test.ts';
-import {
-  chatImageReceiptSchema,
-  imagePolicyToolName,
-  imageSkillName,
-  prepareImageToolName,
-  uploadImageToolName,
-} from '../src/lib/chatImage.ts';
-import { loadSkillToolName } from '../src/lib/chatToolNames.ts';
-import {
-  chatCatalogTools,
-  effectToolName,
-  imageReplacedAnswer,
-  imageReplacementUnverifiedAnswer,
-  imageReplacePrompt,
-  imageStudentArgs,
   studentCreateToolName,
   studentImageScene,
   studentUpdateToolName,
   studentViewToolName,
-} from '../src/lib/testing/chatFixture.ts';
+  testApiKey,
+  uploadImageToolName,
+} from 'vona-module-cabloy-ai/testing';
+import { mcpTransportSnapshot } from 'vona-module-cabloy-mcp';
+import { ServiceStudent } from 'vona-module-training-student';
 
 const skillNames = [
   'cabloy-mcp-image',
@@ -827,7 +823,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       try {
         const password = randomUUID();
         const owner = await createActor(actors, password, instanceName);
-        await context(async () => {
+        const seededStudentId = await context(async () => {
           const aiScope = app.scope('cabloy-ai');
           assert.equal(await aiScope.model.aiScene.get({ name: scene }), undefined);
           modelRowId = (
@@ -871,6 +867,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
               terms: [{ dataScope: 'all' as const }],
             };
           });
+          return seedId;
         }, instanceName);
         const chat = await conversation(owner);
         assert.equal((await chat.send('Hello')).stream.answer, 'Ordinary Chat answer.');
@@ -941,7 +938,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           completed(studentViewToolName, resourcePageLinksToolName),
         );
         assert.equal(detail.stream.finish?.status, 'completed');
-        assert.equal(detail.stream.answer, detailAnswer(seedPagePath(seedId)));
+        assert.equal(detail.stream.answer, detailAnswer(seedPagePath(seededStudentId)));
         assert.equal((await chat.history()).messages.at(-1)?.text, detail.stream.answer);
 
         grants.add('select');

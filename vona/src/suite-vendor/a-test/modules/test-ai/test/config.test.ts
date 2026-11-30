@@ -1,5 +1,6 @@
 import type { TableIdentity } from 'table-identity';
 import type { VonaApplication } from 'vona';
+import type { IAiSceneRecord } from 'vona-module-cabloy-ai';
 
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateText, isStepCount, simulateReadableStream, streamText, tool } from 'ai';
@@ -10,19 +11,15 @@ import { describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { deepExtend, runWithZodQueryCoercion } from 'vona';
 import { app } from 'vona-mock';
-import { z } from 'zod';
-
-import type { IAiSceneRecord } from '../src/types/aiScene.ts';
-
+import { AiInvocation, config as createConfig } from 'vona-module-cabloy-ai';
 import {
+  assertAiDatabaseDocument,
+  registerResponsesTestFetch,
   responsesBaseURL,
   responsesTestFetch,
-  registerResponsesTestFetch,
   testApiKey,
-} from '../src/config/config.test.ts';
-import { config as createConfig } from '../src/config/config.ts';
-import { assertAiDatabaseDocument } from '../src/lib/configuration.ts';
-import { AiInvocation } from '../src/lib/invocation.ts';
+} from 'vona-module-cabloy-ai/testing';
+import { z } from 'zod';
 
 // Scene-row mutations are confined to shareTest, never the HTTP/E2E default instance.
 describe('cabloy-ai configuration and facade', { concurrency: false }, () => {

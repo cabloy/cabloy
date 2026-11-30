@@ -5,8 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { app } from 'vona-mock';
-
-import { registerTitleTestGate, testApiKey } from '../src/config/config.test.ts';
+import { registerTitleTestGate, testApiKey } from 'vona-module-cabloy-ai/testing';
 
 function assertNoCredential(value: unknown): void {
   const serialized = typeof value === 'string' ? value : JSON.stringify(value);
