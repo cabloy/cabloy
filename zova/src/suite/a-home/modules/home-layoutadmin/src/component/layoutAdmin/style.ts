@@ -25,16 +25,19 @@ export class StyleLayoutAdmin extends BeanStyleBase {
       paddingBlock: 0,
       $nest: {
         '& .header-title': { minWidth: 0 },
-        '&:has(.tab-items) .header-title': {
+        '&:has(.tab-items, .recent-tab-link) .header-title': {
           flex: '0 1 auto',
           maxWidth: '10rem',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
         },
-        '&:has(.tab-items) .header-navigation': { marginInline: 0, paddingInline: 0 },
+        '&:has(.tab-items, .recent-tab-link) .header-navigation': {
+          marginInline: 0,
+          paddingInline: 0,
+        },
         '@media (width < 600px)': {
-          $nest: { '&:has(.tab-items) .header-title': { display: 'none' } },
+          $nest: { '&:has(.tab-items, .recent-tab-link) .header-title': { display: 'none' } },
         },
       },
     });

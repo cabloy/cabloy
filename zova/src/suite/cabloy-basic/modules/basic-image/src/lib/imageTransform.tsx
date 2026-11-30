@@ -65,7 +65,7 @@ export async function openImageCropDialog(
       let settled = false;
       let cropperResult: CropperResult | undefined;
       let cropperRef: { getResult?: () => CropperResult } | undefined;
-      const dialogState = reactive({ applying: false });
+      const dialogState = reactive({ ready: false, applying: false });
       const dialog = options.appModal.dialog(
         {
           title: options.labels.title,
@@ -89,6 +89,10 @@ export async function openImageCropDialog(
                     imageRestriction="stencil"
                     onReady={() => {
                       cropperResult = cropperRef?.getResult?.();
+                      dialogState.ready = true;
+                    }}
+                    onError={() => {
+                      dialogState.ready = false;
                     }}
                     onChange={(result: CropperResult) => {
                       cropperResult = result;
@@ -115,10 +119,10 @@ export async function openImageCropDialog(
               </button>
               <button
                 type="button"
-                class={dialogState.applying ? 'btn btn-primary btn-disabled' : 'btn btn-primary'}
-                disabled={dialogState.applying}
+                class="btn btn-primary"
+                disabled={!dialogState.ready || dialogState.applying}
                 onClick={() => {
-                  if (settled || dialogState.applying) return;
+                  if (settled || !dialogState.ready || dialogState.applying) return;
                   dialogState.applying = true;
                   void nextTick(async () => {
                     if (settled) return;
