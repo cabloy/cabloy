@@ -23,33 +23,68 @@ export class BeanPayProvider extends BeanBase {
     clientName: TypePayProviderClientNameByName<N>,
   ) {
     const onionSlice = this._getOnionSlice(providerName);
-    const options = onionSlice.beanOptions.options as TypePayProviderOptionsByName<N>;
-    const clientOptions = options.clients?.[clientName as keyof typeof options.clients];
-    if (!clientOptions) {
+    const options = this._readClientOptions(
+      providerName,
+      clientName,
+      onionSlice.beanOptions.options as TypePayProviderOptionsByName<N>,
+    );
+    if (!options) {
       this.app.throw(
         404,
         `payment provider client not found: ${String(providerName)}:${clientName}`,
       );
     }
-    const resolvedOptions = deepExtend(
+    this._assertClientOptions(providerName, clientName, options);
+    return options;
+  }
+
+  resolveConfiguredPayment(providerName: keyof IPayProviderRecord, clientName: string) {
+    const onionSlice = this.bean.onion.payProvider.getOnionSliceEnabled(true, providerName);
+    if (!onionSlice) return;
+    const clientOptions = this._readClientOptions(
+      providerName,
+      clientName,
+      onionSlice.beanOptions.options as TypePayProviderOptionsByName<keyof IPayProviderRecord>,
+    );
+    if (clientOptions?.environment === undefined) return;
+    this._assertClientOptions(providerName, clientName, clientOptions);
+    const provider = this.get(providerName) as IPayProviderExecute;
+    if (provider.isPaymentConfigured?.(clientOptions) === false) return;
+    return clientOptions;
+  }
+
+  private _readClientOptions<N extends keyof IPayProviderRecord>(
+    providerName: N,
+    clientName: string,
+    options: TypePayProviderOptionsByName<N>,
+  ): TypePayProviderClientOptionsByName<N> | undefined {
+    const clientOptions = options.clients?.[clientName as keyof typeof options.clients];
+    if (!clientOptions) return;
+    return deepExtend(
       {},
       options.base,
       clientOptions,
-      this.ctx?.state.payProviderClientOptions?.[`${String(providerName)}/${String(clientName)}`],
+      this.ctx?.state.payProviderClientOptions?.[`${String(providerName)}/${clientName}`],
     ) as TypePayProviderClientOptionsByName<N>;
-    if (resolvedOptions.environment !== 'sandbox' && resolvedOptions.environment !== 'live') {
+  }
+
+  private _assertClientOptions(
+    providerName: keyof IPayProviderRecord,
+    clientName: string,
+    options: IPayProviderClientOptions,
+  ) {
+    if (options.environment !== 'sandbox' && options.environment !== 'live') {
       this.app.throw(
         500,
         `payment provider client has an invalid environment: ${String(providerName)}:${clientName}`,
       );
     }
-    if (!isPayProviderCapabilities(resolvedOptions.capabilities)) {
+    if (!isPayProviderCapabilities(options.capabilities)) {
       this.app.throw(
         500,
         `payment provider client has invalid capabilities: ${String(providerName)}:${clientName}`,
       );
     }
-    return resolvedOptions;
   }
 
   resolve<N extends keyof IPayProviderRecord>(

@@ -98,7 +98,7 @@ export class PayProviderPaypal
       },
     );
     const orderRecord = asRecord(order);
-    const approvalUrl = this._approvalUrl(orderRecord);
+    const approvalUrl = this._approvalUrl(orderRecord, clientOptions.environment);
     const orderId = readString(orderRecord.id);
     if (!orderId || !approvalUrl) this.app.throw(502, 'PayPal did not return an approval order');
     return {
@@ -527,7 +527,7 @@ export class PayProviderPaypal
     if (orderRecord.status === OrderStatus.Voided) {
       return { state: 'cancelled', providerPaymentId: orderId, providerOrderId: orderId };
     }
-    const approvalUrl = this._approvalUrl(orderRecord);
+    const approvalUrl = this._approvalUrl(orderRecord, clientOptions.environment);
     return {
       state: 'requires_action',
       providerPaymentId: orderId,
@@ -536,12 +536,23 @@ export class PayProviderPaypal
     };
   }
 
-  private _approvalUrl(order: Record<string, unknown>) {
-    return readString(
+  private _approvalUrl(
+    order: Record<string, unknown>,
+    environment: IPayProviderPaypalClientOptions['environment'],
+  ) {
+    const href = readString(
       asArray(order.links)
         .map(asRecord)
         .find(item => item.rel === 'approve')?.href,
     );
+    if (!href) return;
+    const url = URL.parse(href);
+    const origin =
+      environment === 'sandbox' ? 'https://www.sandbox.paypal.com' : 'https://www.paypal.com';
+    if (!url || url.origin !== origin || url.username || url.password) {
+      this.app.throw(502, 'PayPal returned an invalid approval URL');
+    }
+    return url.href;
   }
 
   private _mapRefund(
@@ -600,14 +611,18 @@ export class PayProviderPaypal
     throw error;
   }
 
-  private _assertReady(clientOptions: IPayProviderPaypalClientOptions) {
+  isPaymentConfigured(clientOptions: IPayProviderPaypalClientOptions) {
     const { clientId, clientSecret } = clientOptions.secretCredential;
-    if (
-      !clientId ||
-      !clientSecret ||
-      !clientOptions.webhookId ||
-      !clientOptions.merchantReference
-    ) {
+    return !!(
+      clientId &&
+      clientSecret &&
+      clientOptions.webhookId &&
+      clientOptions.merchantReference
+    );
+  }
+
+  private _assertReady(clientOptions: IPayProviderPaypalClientOptions) {
+    if (!this.isPaymentConfigured(clientOptions)) {
       this.app.throw(503, 'PayPal is not fully configured');
     }
   }

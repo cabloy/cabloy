@@ -40,7 +40,11 @@ export type TypePaySceneResolveProvider = (
 
 export type TypePaySceneIsProviderAvailable = (
   ctx: VonaContext,
-  input: IPaySceneResolveProviderInput & { candidate: IPaySceneProviderCandidate },
+  input: Omit<IPaySceneResolveProviderInput, 'businessReference'> & {
+    // A prospective checkout has no persisted business reference yet.
+    businessReference?: string;
+    candidate: IPaySceneProviderCandidate;
+  },
 ) => boolean | Promise<boolean>;
 
 export interface IDecoratorPaySceneOptions {

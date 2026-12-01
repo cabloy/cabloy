@@ -86,9 +86,13 @@ export class ServicePaymentCallback extends BeanBase {
     return continuationPath;
   }
 
-  private _assertTrustedOrigin() {
+  hasTrustedOrigin() {
     const { protocol, host } = this.app.config.server.serve;
-    if (!this.app.meta.isTest && (!protocol || !host)) {
+    return this.app.meta.isTest || Boolean(protocol && host);
+  }
+
+  private _assertTrustedOrigin() {
+    if (!this.hasTrustedOrigin()) {
       this.app.throw(503, 'payment callbacks require configured server serve protocol and host');
     }
   }

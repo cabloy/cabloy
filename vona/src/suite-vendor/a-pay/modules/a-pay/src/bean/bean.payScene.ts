@@ -29,7 +29,7 @@ export class BeanPayScene extends BeanBase {
     paySceneName: N,
     input: {
       userId: TableIdentity;
-      businessReference: string;
+      businessReference?: string;
       amountMinor: number;
       currency: string;
       providerCandidateKey?: string;
@@ -39,7 +39,7 @@ export class BeanPayScene extends BeanBase {
     return await this._getAvailableProviderCandidates(options, {
       payScene: paySceneName,
       ...input,
-      providers: this._getProviderCandidates(options),
+      providers: options.providers?.length ? this._getProviderCandidates(options) : [],
     });
   }
 
@@ -66,6 +66,8 @@ export class BeanPayScene extends BeanBase {
       ...input,
       providers: allProviders,
     });
+    if (!providers.length)
+      this.app.throw(409, 'payment scene has no available provider candidates');
     if (
       input.providerCandidateKey &&
       !providers.some(item => item.key === input.providerCandidateKey)
@@ -85,10 +87,11 @@ export class BeanPayScene extends BeanBase {
         `payment scene selected an unavailable provider candidate: ${candidateKey}`,
       );
     }
-    const { clientOptions: providerOptions } = this.bean.payProvider.resolveByName(
+    const providerOptions = this.bean.payProvider.resolveConfiguredPayment(
       candidate.providerName,
       candidate.clientName,
     );
+    if (!providerOptions) this.app.throw(409, 'payment provider candidate is unavailable');
     return {
       ...candidate,
       environment: providerOptions.environment,
@@ -112,9 +115,7 @@ export class BeanPayScene extends BeanBase {
           : true,
       })),
     );
-    const result = available.filter(item => item.available).map(item => item.candidate);
-    if (!result.length) this.app.throw(409, 'payment scene has no available provider candidates');
-    return result;
+    return available.filter(item => item.available).map(item => item.candidate);
   }
 
   private _getProviderCandidates(options: IDecoratorPaySceneOptions) {

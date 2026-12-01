@@ -120,6 +120,7 @@ export interface IPayProviderVerifiedWebhook {
 export interface IPayProviderExecute<
   TClientOptions extends IPayProviderClientOptions = IPayProviderClientOptions,
 > {
+  isPaymentConfigured?(clientOptions: TClientOptions): boolean;
   startPayment(
     input: IPayProviderPaymentInput,
     clientOptions: TClientOptions,

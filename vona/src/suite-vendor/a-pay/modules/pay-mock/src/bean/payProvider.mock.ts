@@ -83,6 +83,10 @@ export class PayProviderMock
   extends BeanBase
   implements IPayProviderExecute<IPayProviderMockClientOptions>
 {
+  isPaymentConfigured(clientOptions: IPayProviderMockClientOptions) {
+    return typeof clientOptions.secretWebhook === 'string' && !!clientOptions.secretWebhook;
+  }
+
   async startPayment(
     input: IPayProviderPaymentInput,
     _clientOptions: IPayProviderMockClientOptions,

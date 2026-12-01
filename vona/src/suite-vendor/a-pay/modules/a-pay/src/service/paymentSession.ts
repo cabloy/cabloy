@@ -13,7 +13,7 @@ import type {
   TypePaymentNextAction,
   TypePaymentSessionState,
 } from '../types/payment.ts';
-import type { IDecoratorPaySceneOptions } from '../types/payScene.ts';
+import type { IDecoratorPaySceneOptions, IPaySceneRecord } from '../types/payScene.ts';
 
 export interface IPaymentSessionCreateCommand {
   userId: TableIdentity;
@@ -27,15 +27,34 @@ export interface IPaymentSessionCreateCommand {
 
 @Service()
 export class ServicePaymentSession extends BeanBase {
+  async getCheckoutCandidates(
+    payScene: keyof IPaySceneRecord,
+    input: Pick<IPaymentSessionCreateCommand, 'userId' | 'amountMinor' | 'currency'>,
+  ) {
+    const sceneOptions = this.bean.payScene.getOptions(payScene);
+    if (this._createCommandIssue(input, sceneOptions)) return [];
+    this._sessionExpiresIn(sceneOptions);
+    const candidates = await this.bean.payScene.getAvailableProviderCandidates(payScene, input);
+    return candidates.flatMap(candidate => {
+      const options = this.bean.payProvider.resolveConfiguredPayment(
+        candidate.providerName,
+        candidate.clientName,
+      );
+      if (!options || this._providerIssue(options.capabilities, sceneOptions)) return [];
+      return [
+        { ...candidate, environment: options.environment, capabilities: options.capabilities },
+      ];
+    });
+  }
+
   async create(command: IPaymentSessionCreateCommand): Promise<EntityPaymentSession> {
     const sceneOptions = this.bean.payScene.getOptions(command.payScene as never);
-    this._assertCreateCommand(command, sceneOptions);
+    const issue = this._createCommandIssue(command, sceneOptions);
+    if (issue) throw zodCustomError([issue.field], issue.message);
     const provider = await this.bean.payScene.resolveProvider(command.payScene as never, command);
-    this._assertProviderCapabilities(provider.capabilities, sceneOptions);
-    const sessionExpiresIn = sceneOptions.sessionExpiresIn;
-    if (!Number.isSafeInteger(sessionExpiresIn) || !sessionExpiresIn || sessionExpiresIn < 0) {
-      this.app.throw(500, 'payment scene has an invalid session expiration');
-    }
+    const providerIssue = this._providerIssue(provider.capabilities, sceneOptions);
+    if (providerIssue) this.app.throw(409, providerIssue);
+    const sessionExpiresIn = this._sessionExpiresIn(sceneOptions);
     return await this.scope.model.paymentSession.insert({
       ...command,
       providerInvoiceReference: randomUUID(),
@@ -48,19 +67,27 @@ export class ServicePaymentSession extends BeanBase {
     });
   }
 
-  private _assertCreateCommand(
-    command: IPaymentSessionCreateCommand,
+  private _sessionExpiresIn(sceneOptions: IDecoratorPaySceneOptions) {
+    const expiresIn = sceneOptions.sessionExpiresIn;
+    if (!expiresIn || !Number.isSafeInteger(expiresIn) || expiresIn < 0) {
+      this.app.throw(500, 'payment scene has an invalid session expiration');
+    }
+    return expiresIn;
+  }
+
+  private _createCommandIssue(
+    command: Pick<IPaymentSessionCreateCommand, 'amountMinor' | 'currency'>,
     sceneOptions: IDecoratorPaySceneOptions,
   ) {
     if (!Number.isSafeInteger(command.amountMinor) || command.amountMinor < 0) {
-      throw zodCustomError(['amountMinor'], 'payment amount is invalid');
+      return { field: 'amountMinor', message: 'payment amount is invalid' };
     }
     if (sceneOptions.currencies && !sceneOptions.currencies.includes(command.currency)) {
-      throw zodCustomError(['currency'], 'payment currency is not allowed by the payment scene');
+      return { field: 'currency', message: 'payment currency is not allowed by the payment scene' };
     }
   }
 
-  private _assertProviderCapabilities(
+  private _providerIssue(
     capabilities: IPayProviderCapabilities,
     sceneOptions: IDecoratorPaySceneOptions,
   ) {
@@ -68,16 +95,16 @@ export class ServicePaymentSession extends BeanBase {
       (sceneOptions.captureMode === 'automatic' && !capabilities.automaticCapture) ||
       (sceneOptions.captureMode === 'manual' && !capabilities.manualCapture)
     ) {
-      this.app.throw(500, 'payment scene capture mode is not supported by the payment provider');
+      return 'payment scene capture mode is not supported by the payment provider';
     }
     if (sceneOptions.refund?.enabled && !capabilities.refunds) {
-      this.app.throw(500, 'payment scene refunds are not supported by the payment provider');
+      return 'payment scene refunds are not supported by the payment provider';
     }
     if (sceneOptions.refund?.allowPartial && !capabilities.partialRefunds) {
-      this.app.throw(
-        500,
-        'payment scene partial refunds are not supported by the payment provider',
-      );
+      return 'payment scene partial refunds are not supported by the payment provider';
+    }
+    if (capabilities.redirectCheckout && !this.scope.service.paymentCallback.hasTrustedOrigin()) {
+      return 'payment callbacks require configured server serve protocol and host';
     }
   }
 
