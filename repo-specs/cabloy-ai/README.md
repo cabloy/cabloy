@@ -4,7 +4,7 @@
 
 Deliver one connected, provider-neutral AI SDK v7 capability in Cabloy Basic: code-configured scene calls and authenticated private text chat. Vona owns model configuration, execution and durable state; Zova owns the interactive page and query/stream state.
 
-Public usage and configuration belong in the [AI Guide](../../repo-docs/backend/ai-guide.md). This record owns only the bounded delivery and acceptance scope.
+Public usage and configuration belong in the [AI SDK, Agents, and Chat Guide](../../repo-docs/backend/ai-guide.md). This record owns only the bounded delivery and acceptance scope.
 
 ## Accepted boundaries
 

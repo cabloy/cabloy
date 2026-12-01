@@ -1,10 +1,14 @@
-# Cabloy AI Guide
+# Cabloy AI SDK, Agents, and Chat Guide
 
-Cabloy AI integrates AI SDK v7 with Vona's module configuration, bean scenes and instance-scoped persistence. Its first delivery provides reusable text generation and a private Zova chat page, without requiring a provider administration page.
+This guide covers Cabloy's AI SDK integration, bounded Agent execution, and authenticated private Chat. It explains provider and model configuration, business Scenes, tool-enabled Agent runs, Chat history and streaming, confirmed Controller Tool actions, and their verification boundaries.
+
+Cabloy AI integrates AI SDK v7 with Vona's module configuration, bean scenes and instance-scoped persistence. Its first delivery provides reusable text generation, bounded tool loops and a private Zova Chat page, without requiring a provider administration page.
 
 The backend and frontend each have one `cabloy-ai` module inside the `cabloy-ai` suite. The backend owns credentials, effective model configuration and execution records. The browser consumes generated JSON APIs and the SDK UI Message Stream protocol; it never receives provider credentials.
 
-## Configuration ownership
+Agent execution is bounded by the configured Scene limits, current user authorization, available Controller Tools, and explicit confirmation rules. Cabloy AI is not a general-purpose workflow engine or arbitrary MCP runtime.
+
+## AI SDK configuration ownership
 
 ```text
 providerFactories (code)
@@ -204,7 +208,7 @@ Configuration services are trusted backend operations: their mutation results, p
 
 Do not include keys in run snapshots, errors, diagnostics, chat API responses, frontend state or SSR transfer. The invocation exposes only safe identity/limit data; its model and options remain private. This delivery does not introduce a secret vault, encryption-key lifecycle or secret-management UI.
 
-## Scene calls
+## AI SDK and Scene calls
 
 Register a business scene in its owning backend module, then regenerate that module's metadata through the Vona CLI:
 
@@ -258,7 +262,7 @@ Trusted backend calls to an already bound invocation can still pass native SDK t
 
 Generation defaults are overridable only inside the trusted backend boundary. Disabled entries, ownership, admission and hard execution limits are not ordinary browser-overridable generation options. Do not pass posted SDK option objects directly into the facade.
 
-## Private chat
+## Private Chat
 
 The authenticated page is `/cabloy/ai/chat`. It uses session SSR for saved private history and starts generation only from a browser action. Conversation/history queries belong to the Zova model; the current stream is transient state, not a second durable history owner.
 
