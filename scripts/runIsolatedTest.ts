@@ -647,6 +647,7 @@ async function withIsolatedRunInternal<T>(
       META_MODE: 'test',
       VONA_DB_RESET: undefined,
       VONA_TEST_RUN_ID: runId,
+      CABLOY_AI_CHAT_IMAGE_REPLACEMENT_E2E: '0',
       VONA_TEST_REQUIRE_FRESH_RESOURCES: strict ? 'true' : undefined,
       VONA_TEST_READY_KEY: undefined,
       VONA_TEST_SERVER_ORIGIN: undefined,
@@ -737,7 +738,11 @@ export async function runIsolatedTest(kind: 'unit' | 'e2e', args: string[]) {
         }
         return;
       }
-      await withIsolatedVona(port, env, () =>
+      const serverEnv =
+        resolveCabloyEdition() === 'start'
+          ? { ...env, CABLOY_AI_CHAT_IMAGE_REPLACEMENT_E2E: '1' }
+          : env;
+      await withIsolatedVona(port, serverEnv, () =>
         runIsolatedProcess(
           process.execPath,
           ['repo-e2e/scripts/runE2e.ts', ...args],

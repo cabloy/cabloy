@@ -2,10 +2,11 @@ import type { VonaApplication } from 'vona';
 
 import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
+import { assertTestAppIdentity } from 'vona';
 
 import type { IAiConfig } from '../types/config.ts';
 
-import { chatFixture } from '../lib/testing/chatFixture.ts';
+import { chatFixture, chatImageReplacementFixture } from '../lib/testing/chatFixture.ts';
 
 const scriptedModels = new WeakSet<object>();
 export function isScriptedTestModel(model: object): boolean {
@@ -55,11 +56,18 @@ export const responsesTestFetch: typeof globalThis.fetch = async (input, init) =
 
 // Called only by config.ts in managed test mode. Never a fallback for deployment configuration.
 export function testConfig(app: VonaApplication): Partial<IAiConfig> {
+  const { env, modules } = app.meta;
+  const agentFixture = modules?.['training-student']
+    ? modules['test-mcp']
+      ? { ...chatFixture, instanceName: '', siteId: 'admin' }
+      : modules['start-siteadmin'] &&
+          process.env.CABLOY_AI_CHAT_IMAGE_REPLACEMENT_E2E === '1' &&
+          assertTestAppIdentity(env.META_MODE, env.VONA_TEST_RUN_ID, app.name)
+        ? chatImageReplacementFixture
+        : undefined
+    : undefined;
   return {
-    ...(app.meta.modules?.['test-mcp'] &&
-      app.meta.modules['training-student'] && {
-        agentFixture: { ...chatFixture, instanceName: '', siteId: 'admin' },
-      }),
+    ...(agentFixture && { agentFixture }),
     providerFactories: {
       test: options => ({
         languageModel: modelId => {

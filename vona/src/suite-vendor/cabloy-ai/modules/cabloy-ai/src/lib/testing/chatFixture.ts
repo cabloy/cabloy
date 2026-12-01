@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { IAiAgentFixture } from '../../types/config.ts';
+
 import {
   chatImageReceiptSchema,
   imagePolicyToolName,
@@ -91,18 +93,23 @@ const studentImageUpdateInput = z.strictObject({
   }),
 });
 
-function acceptsStudentImageUpdate(args: object) {
+function acceptsStudentImageUpdate(args: object, replacementOnly = false) {
   const parsed = studentImageUpdateInput.safeParse(args);
   if (!parsed.success) return false;
   const { name, mobile, level, content, trainingRecords } = parsed.data.body;
   if (
+    !replacementOnly &&
     name === imageStudentArgs.name &&
     mobile === '111****11111' &&
     level === imageStudentArgs.level
   ) {
     return (content?.descriptionMarkdown ?? '') === '' && trainingRecords.length === 0;
   }
-  const match = /^Synthetic Student Image-([a-f0-9]{24})$/.exec(name);
+  const match = replacementOnly
+    ? /^Synthetic Student Image-([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/.exec(
+        name,
+      )
+    : /^Synthetic Student Image-([a-f0-9]{24})$/.exec(name);
   return (
     !!match &&
     mobile === '000****1234' &&
@@ -601,5 +608,32 @@ export const chatFixture = {
       .object({ title: z.string(), categoryName: z.string() })
       .parse(resultFor('catalog-detail'));
     return { answer: `${item.title} is in ${item.categoryName}.` };
+  },
+};
+
+export const chatImageReplacementFixture: IAiAgentFixture = {
+  instanceName: '',
+  siteId: 'admin',
+  toolPolicy({ controller, action }) {
+    if (controller === 'training-student.controller.student') {
+      if (action === 'view') return { readOnly: true };
+      if (action === 'update') {
+        return { readOnly: false, accepts: args => acceptsStudentImageUpdate(args, true) };
+      }
+    }
+    if (controller === 'a-image.controller.image') {
+      if (action === 'getUploadPolicy') return { readOnly: true };
+      if (action === 'uploadBase64') {
+        return {
+          readOnly: false,
+          accepts: args =>
+            args.imageScene === studentImageScene && imageUploadInput.safeParse(args).success,
+        };
+      }
+    }
+  },
+  script(step) {
+    const match = imageReplacePromptPattern.exec(step.text);
+    if (match && !match[2]) return chatFixture.script(step);
   },
 };

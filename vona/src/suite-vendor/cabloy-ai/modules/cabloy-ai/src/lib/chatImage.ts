@@ -262,7 +262,7 @@ function chatImageSlot(entry: IControllerToolEntry) {
       rest.readonly === true ||
       schema.readOnly === true ||
       rest.fieldSource ||
-      rest.render !== 'basic-image:formFieldImage'
+      (rest.render !== 'basic-image:formFieldImage' && rest.render !== 'start-image:formFieldImage')
     ) {
       continue;
     }
