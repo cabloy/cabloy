@@ -9,6 +9,7 @@ const aiEntries = [
 ] as const;
 
 const sdkGuides = [
+  ['Introduction', '/backend/ai-guide.html'],
   ['Configure Providers & Models', '/ai/ai-providers-and-models.html'],
   ['Generate Text with AI Scenes', '/ai/ai-scenes.html'],
   ['Run a Tool-Enabled Agent', '/ai/ai-agents.html'],
@@ -48,15 +49,24 @@ test('DOCS-AI-01: desktop AI navigation groups the SDK, Agent, and Chat guides',
   await expect(activeItem.getByRole('link', { name: 'MCP Controller Tools' })).toBeVisible();
   await expect(sidebar.getByRole('link', { name: 'Agent Governance', exact: true })).toBeHidden();
 
-  await page.goto('/backend/ai-guide');
-  await expect(aiMenu).toHaveClass(/\bactive\b/);
-  await expect(activeItem.getByRole('link', { name: 'AI SDK, Agents & Chat' })).toBeVisible();
-  const sdkSection = activeItem.locator('..');
-  for (const [name, url] of sdkGuides) {
-    const link = sdkSection.getByRole('link', { name, exact: true });
-    await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute('href', url);
+  const sdkToggle = sidebar.getByRole('button', { name: /^AI SDK, Agents & Chat/ });
+  const sdkSection = sdkToggle.locator('..');
+  const introduction = sdkSection.getByRole('link', { name: 'Introduction', exact: true });
+  await expect(introduction).toBeHidden();
+  await sdkToggle.click();
+  await expect(page).toHaveURL(/\/mcp\/mcp-controller-tools(?:\.html)?$/);
+  const sdkLinks = sdkSection.getByRole('link');
+  await expect(sdkLinks).toHaveText(sdkGuides.map(([name]) => name));
+  for (const [index, [, url]] of sdkGuides.entries()) {
+    await expect(sdkLinks.nth(index)).toHaveAttribute('href', url);
   }
+  await sdkToggle.click();
+  await expect(introduction).toBeHidden();
+  await sdkToggle.click();
+  await introduction.click();
+  await expect(page).toHaveURL('/backend/ai-guide.html');
+  await expect(aiMenu).toHaveClass(/\bactive\b/);
+  await expect(activeItem.getByRole('link', { name: 'Introduction', exact: true })).toBeVisible();
   await sdkSection.getByRole('link', { name: 'Run a Tool-Enabled Agent', exact: true }).click();
   await expect(aiMenu).toHaveClass(/\bactive\b/);
   await expect(activeItem.getByRole('link', { name: 'Run a Tool-Enabled Agent' })).toBeVisible();
@@ -104,7 +114,5 @@ test('DOCS-AI-02: mobile AI navigation opens the shared sidebar on a legacy guid
   await expect(
     activeItem.getByRole('link', { name: 'Introduction', exact: true }),
   ).toBeInViewport();
-  await expect(
-    sidebar.getByRole('link', { name: 'AI SDK, Agents & Chat', exact: true }),
-  ).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: /^AI SDK, Agents & Chat/ })).toBeVisible();
 });

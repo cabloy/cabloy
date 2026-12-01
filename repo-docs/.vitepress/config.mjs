@@ -97,9 +97,10 @@ const aiSidebar = [
         ],
       },
       {
-        ...aiSdkGuide,
+        text: aiSdkGuide.text,
         collapsed: true,
         items: [
+          { text: 'Introduction', link: aiSdkGuide.link },
           { text: 'Configure Providers & Models', link: '/ai/ai-providers-and-models' },
           { text: 'Generate Text with AI Scenes', link: '/ai/ai-scenes' },
           { text: 'Run a Tool-Enabled Agent', link: '/ai/ai-agents' },
