@@ -38,12 +38,8 @@ test('DOCS-AI-01: desktop AI navigation groups the SDK, Agent, and Chat guides',
     has: page.getByRole('button', { name: 'AI Native', exact: true }),
   });
   const sidebar = page.getByRole('navigation', { name: 'Sidebar Navigation' });
-  const chatSidebarLink = sidebar.getByRole('link', { name: 'AI SDK, Agents & Chat', exact: true });
   await expect(aiMenu).not.toHaveClass(/\bactive\b/);
-  await expect(chatSidebarLink).toHaveAttribute('href', '/ai/ai-guide.html');
-  await chatSidebarLink.click();
-  await expect(page).toHaveURL('/ai/ai-guide.html');
-  await expect(aiMenu).toHaveClass(/\bactive\b/);
+  await expect(sidebar.locator('a[href="/ai/ai-guide.html"]')).toHaveCount(0);
 
   await aiMenu.getByRole('button', { name: 'AI Native', exact: true }).press('Enter');
   for (const [name, url] of aiEntries) {

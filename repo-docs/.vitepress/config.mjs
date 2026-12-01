@@ -412,7 +412,6 @@ export default defineConfig({
             { text: 'File Guide', link: '/backend/file-guide' },
             { text: 'Markdown Guide', link: '/backend/markdown-guide' },
             { text: 'Mail Guide', link: '/backend/mail-guide' },
-            aiSdkGuide,
             { text: 'Serialization Guide', link: '/backend/serialization-guide' },
           ],
         },
