@@ -1,16 +1,40 @@
 # Changelog
 
+## 5.1.300
+
+### Features
+
+- Add schema-driven form support.
+- Add order page titles, payment information, order numbers, and order selection.
+- Add customer, cart, order, SKU matrix, and seed-data capabilities.
+- Add web and personal-area layouts.
+- Update core features and workflows.
+
+### Bug Fixes
+
+- Fix payment handling.
+- Fix test coverage and behavior.
+
+### Improvements
+
+- Refactor the AI guide and documentation.
+- Clarify edition modal commands.
+- Update MCP controller tools, README, and introduction documentation.
+
 ## 5.1.299
 
 ### Features
+
 - Add AI agents and chat with conversation history, tool labels, and links to resource pages.
 - Support image uploads and display images in AI chat.
 - Enable tab switching in AI chat and add `keepAliveWithoutTab` to keep views active without an open tab.
 
 ### Bug Fixes
+
 - Correct the annotation on the image replacement projection.
 
 ### Improvements
+
 - Refactor AI tests and update the AI agent test suite.
 - Document app modal primitives and web route configuration, and clarify route aliases and runtime and route locales.
 - Publish articles comparing Cabloy/Zova route shells with Next.js layouts and Zova’s frontend caching with Next.js.
