@@ -808,58 +808,78 @@ export class ServiceOrder extends BeanBase {
   @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
   @Core.retryable(serializationRetryOptions)
   async refundRecovery(orderId: TableIdentity): Promise<DtoRefundRecoveryView> {
-    const linked = await this.refundRecoveryLinkage(orderId);
-    return this._refundRecoveryView(linked);
+    const linked = await this._refundRecoveryLinkage(orderId);
+    return await this._refundRecoveryView(linked);
   }
 
-  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
-  @Core.retryable(serializationRetryOptions)
+  @Core.transaction({ propagation: 'NEVER' })
   async reconcileRefund(
     orderId: TableIdentity,
     command: DtoRefundRecoveryAction,
   ): Promise<DtoRefundRecoveryView> {
-    const linked = await this.refundRecoveryLinkage(orderId);
-    await this.$scope.pay.service.providerOperation.reconcileRefund(linked.providerOperation.id, {
-      ...command,
-      actorId: this.bean.passport.currentUser!.id,
-    });
-    return await this.refundRecovery(orderId);
+    return await this._recoverRefund(orderId, command, 'reconcile');
   }
 
-  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
-  @Core.retryable(serializationRetryOptions)
+  @Core.transaction({ propagation: 'NEVER' })
   async retryRefund(
     orderId: TableIdentity,
     command: DtoRefundRecoveryAction,
   ): Promise<DtoRefundRecoveryView> {
-    const linked = await this.refundRecoveryLinkage(orderId);
-    await this.$scope.pay.service.providerOperation.retryRefund(linked.providerOperation.id, {
-      ...command,
-      actorId: this.bean.passport.currentUser!.id,
-    });
-    return await this.refundRecovery(orderId);
+    return await this._recoverRefund(orderId, command, 'retry');
+  }
+
+  private async _recoverRefund(
+    orderId: TableIdentity,
+    command: DtoRefundRecoveryAction,
+    action: 'reconcile' | 'retry',
+  ) {
+    const { linked, prepared } = await this._prepareRefundRecovery(orderId, command, action);
+    await this.$scope.pay.service.providerOperation.dispatchRefundRecovery(prepared);
+    return await this._refreshRefundRecoveryView(linked);
   }
 
   @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
   @Core.retryable(serializationRetryOptions)
+  private async _prepareRefundRecovery(
+    orderId: TableIdentity,
+    command: DtoRefundRecoveryAction,
+    action: 'reconcile' | 'retry',
+  ) {
+    const linked = await this._refundRecoveryLinkage(orderId);
+    const prepared = await this.$scope.pay.service.providerOperation.prepareRefundRecovery(
+      linked.providerOperation.id,
+      { ...command, actorId: this.bean.passport.currentUser!.id },
+      action,
+    );
+    return { linked, prepared };
+  }
+
+  @Core.transaction({ propagation: 'NEVER' })
   async executeRefund(orderId: TableIdentity): Promise<DtoRefundResult> {
     const prepared = await this._prepareRefundExecution(orderId);
-    await this.$scope.commercePayment.service.commercePayScene.createRefundOperation(prepared.id);
-    const linked = await this.$scope.commercePayment.model.refundAttempt.getById(prepared.id);
-    if (!linked?.refundOperationId) this.app.throw(500, 'commerce refund operation was not linked');
-    await this.$scope.pay.service.refundOperation.submit(linked.refundOperationId);
+    this.$logger.debug('commerce.refund.preparation_committed');
+    await this.$scope.pay.service.refundOperation.submit(prepared.refundOperationId);
+    return await this._readRefundExecution(orderId, prepared);
+  }
+
+  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
+  @Core.retryable(serializationRetryOptions)
+  private async _readRefundExecution(
+    orderId: TableIdentity,
+    prepared: Awaited<ReturnType<typeof this._prepareRefundExecution>>,
+  ) {
     const order = await this.scope.model.order.getById(orderId);
     const request = await this.$scope.commercePayment.model.refundRequest.getById(
       prepared.refundRequestId,
     );
-    const attempt = await this.$scope.commercePayment.model.refundAttempt.getById(prepared.id);
+    const attempt = await this.$scope.commercePayment.model.refundAttempt.getById(
+      prepared.refundAttemptId,
+    );
     if (!order || !request || !attempt) this.app.throw(404, 'commerce refund attempt not found');
     return this._refundResult(order, request, attempt);
   }
 
-  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
-  @Core.retryable(serializationRetryOptions)
-  async refundRecoveryLinkage(orderId: TableIdentity) {
+  private async _refundRecoveryLinkage(orderId: TableIdentity) {
     const order = await this.scope.model.order.getByIdForUpdate(orderId);
     if (!order) this.app.throw(404, 'order not found');
     const refundRequest = await this.$scope.commercePayment.model.refundRequest.getForUpdate({
@@ -889,15 +909,6 @@ export class ServiceOrder extends BeanBase {
       kind: 'refund',
     });
     if (!providerOperation) this.app.throw(404, 'refund provider operation not found');
-    const unresolvedReconciliations =
-      await this.$scope.pay.model.providerOperationRecoveryAudit.select({
-        where: {
-          providerOperationId: providerOperation.id,
-          action: 'reconcile',
-          resolution: 'unresolved',
-        },
-        limit: 1,
-      });
     if (
       order.state !== 'refund_approved' ||
       refundRequest.state !== 'approved' ||
@@ -920,12 +931,26 @@ export class ServiceOrder extends BeanBase {
       order,
       refundRequest,
       refundAttempt,
-      paymentAttempt,
       paymentSession,
       refundOperation,
       providerOperation,
-      hasUnresolvedReconciliation: unresolvedReconciliations.length > 0,
     };
+  }
+
+  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
+  @Core.retryable(serializationRetryOptions)
+  private async _refreshRefundRecoveryView(
+    linked: Awaited<ReturnType<typeof this._refundRecoveryLinkage>>,
+  ) {
+    const providerOperation = await this.$scope.pay.model.providerOperation.getById(
+      linked.providerOperation.id,
+    );
+    const refundOperation = await this.$scope.pay.model.refundOperation.getById(
+      linked.refundOperation.id,
+    );
+    if (!providerOperation || !refundOperation)
+      this.app.throw(404, 'refund recovery is not available');
+    return await this._refundRecoveryView({ ...linked, providerOperation, refundOperation });
   }
 
   private _providerSupportsRefundQuery(providerName: string, clientName: string) {
@@ -933,9 +958,9 @@ export class ServiceOrder extends BeanBase {
     return typeof provider.queryRefund === 'function';
   }
 
-  private _refundRecoveryView(
-    linked: Awaited<ReturnType<typeof this.refundRecoveryLinkage>>,
-  ): DtoRefundRecoveryView {
+  private async _refundRecoveryView(
+    linked: Awaited<ReturnType<typeof this._refundRecoveryLinkage>>,
+  ): Promise<DtoRefundRecoveryView> {
     const {
       order,
       refundRequest,
@@ -943,8 +968,17 @@ export class ServiceOrder extends BeanBase {
       paymentSession,
       refundOperation,
       providerOperation,
-      hasUnresolvedReconciliation,
     } = linked;
+    const unresolvedReconciliations =
+      await this.$scope.pay.model.providerOperationRecoveryAudit.select({
+        where: {
+          providerOperationId: providerOperation.id,
+          action: 'reconcile',
+          resolution: 'unresolved',
+        },
+        limit: 1,
+      });
+    const hasUnresolvedReconciliation = unresolvedReconciliations.length > 0;
     const canQuery = Boolean(
       refundOperation.providerRefundId &&
       providerOperation.state !== 'succeeded' &&
@@ -1009,6 +1043,8 @@ export class ServiceOrder extends BeanBase {
     };
   }
 
+  @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
+  @Core.retryable(serializationRetryOptions)
   private async _prepareRefundExecution(orderId: TableIdentity) {
     const order = await this.scope.model.order.getByIdForUpdate(orderId);
     if (!order) this.app.throw(404, 'order not found');
@@ -1027,7 +1063,14 @@ export class ServiceOrder extends BeanBase {
     if (attempt.refundOperationId) {
       this.app.throw(409, 'refund submission requires recovery inspection');
     }
-    return attempt;
+    const refund = await this.$scope.commercePayment.service.commercePayScene.createRefundOperation(
+      attempt.id,
+    );
+    return {
+      refundRequestId: request.id,
+      refundAttemptId: attempt.id,
+      refundOperationId: refund.id,
+    };
   }
 
   @Core.transaction({ isolationLevel: 'SERIALIZABLE' })

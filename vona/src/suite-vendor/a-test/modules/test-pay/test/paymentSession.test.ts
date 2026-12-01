@@ -387,6 +387,67 @@ describe('paymentSession.test.ts', { concurrency: false }, () => {
     });
   });
 
+  it('reclaims an expired refund lease only before a submission is recorded', async () => {
+    await app.bean.executor.mockCtx(async () => {
+      const fixture = await createFixture(new Date(Date.now() + 60_000));
+      try {
+        const scope = app.scope('a-pay');
+        const service = scope.service.providerOperation;
+        await scope.model.paymentSession.updateById(fixture.paymentSessionId!, {
+          state: 'succeeded',
+          providerCaptureId: `capture-${randomUUID().slice(0, 12)}`,
+          finalizedAt: new Date(),
+        });
+        const refund = await scope.service.refundOperation.create({
+          paymentSessionId: fixture.paymentSessionId!,
+          businessReference: `refund-${randomUUID().slice(0, 12)}`,
+          amountMinor: 1299,
+          currency: 'USD',
+          idempotencyKey: `refund-${randomUUID()}`,
+          correlationId: `refund-${randomUUID()}`,
+        });
+        const operation = await scope.model.providerOperation.get({
+          refundOperationId: refund.id,
+          kind: 'refund',
+        });
+        assert.ok(operation);
+        const first = await service.claim(operation.id);
+        assert.ok(first?.claimToken);
+        await scope.model.providerOperation.updateById(operation.id, {
+          claimExpiresAt: new Date(0),
+        });
+        assert.equal(await service.markSubmitted(operation.id, first.claimToken), undefined);
+        assert.equal((await scope.model.refundOperation.getById(refund.id))?.state, 'created');
+        const second = await app.bean.executor.mockCtx(async () => {
+          return await app.scope('a-pay').service.providerOperation.claim(operation.id);
+        });
+        assert.ok(second?.claimToken);
+        assert.notEqual(second.claimToken, first.claimToken);
+        assert.equal(second.attemptCount, 2);
+        assert.equal(second.idempotencyKey, operation.idempotencyKey);
+        assert.ok(!second.submittedAt);
+        assert.equal(await service.markSubmitted(operation.id, first.claimToken), undefined);
+        assert.ok(await service.markSubmitted(operation.id, second.claimToken));
+
+        await scope.model.providerOperation.updateById(operation.id, {
+          claimExpiresAt: new Date(0),
+        });
+        await app.bean.executor.mockCtx(async () => {
+          await app.scope('a-pay').service.providerOperation.queueDue();
+        });
+        const fenced = await scope.model.providerOperation.getById(operation.id);
+        assert.equal(fenced?.state, 'reconciliation_required');
+        assert.equal(fenced?.attemptCount, 2);
+        assert.equal(fenced?.errorCode, 'refund_submission_outcome_unknown');
+        assert.equal(fenced?.providerRequestId, operation.idempotencyKey);
+        assert.ok(fenced?.submittedAt);
+        assert.ok(!fenced.claimToken && !fenced.nextAttemptAt);
+      } finally {
+        await cleanup(fixture);
+      }
+    });
+  });
+
   it('fences an ambiguous refund submission until audited recovery', async () => {
     await app.bean.executor.mockCtx(async () => {
       const fixture = await createFixture(new Date(Date.now() + 60_000));

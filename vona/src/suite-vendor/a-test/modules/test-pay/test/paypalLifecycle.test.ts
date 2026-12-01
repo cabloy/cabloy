@@ -1035,6 +1035,210 @@ describe('paypalLifecycle.test.ts', { concurrency: false }, () => {
     );
   });
 
+  it('commits refund submission and recovery before PayPal calls, even if settlement rolls back', async t => {
+    const state: IGatewayState = {
+      orderStatus: 'COMPLETED',
+      captureStatus: 'COMPLETED',
+      refundStatus: 'COMPLETED',
+      refundAmount: '12.99',
+      calls: [],
+    };
+    const gateway = createGateway(state);
+    const fixture: IFixture = {};
+    let refundAttemptId: TableIdentity;
+    const observeSubmission = async (actionIdempotencyKey?: string) => {
+      const inTransaction = app.bean.database.current.inTransaction;
+      return await app.bean.executor.mockCtx(async () => {
+        const pay = app.scope('a-pay');
+        const attempt = await app
+          .scope('commerce-payment')
+          .model.refundAttempt.getById(refundAttemptId);
+        const refund = attempt?.refundOperationId
+          ? await pay.model.refundOperation.getById(attempt.refundOperationId)
+          : undefined;
+        const operation =
+          refund &&
+          (await pay.model.providerOperation.get({
+            refundOperationId: refund.id,
+            kind: 'refund',
+          }));
+        const audit =
+          operation && actionIdempotencyKey
+            ? await pay.model.providerOperationRecoveryAudit.get({
+                providerOperationId: operation.id,
+                actionIdempotencyKey,
+              })
+            : undefined;
+        return { inTransaction, refund, operation, audit };
+      });
+    };
+    const submissions: Awaited<ReturnType<typeof observeSubmission>>[] = [];
+    const retryKey = randomUUID();
+    const queryKey = randomUUID();
+    const create = gateway.refundCapturedPayment;
+    gateway.refundCapturedPayment = async (options, input) => {
+      submissions.push(await observeSubmission(submissions.length ? retryKey : undefined));
+      return await create(options, input);
+    };
+    const query = gateway.getRefund;
+    gateway.getRefund = async (options, input) => {
+      const observed = await observeSubmission(queryKey);
+      submissions.push(observed);
+      if (observed.refund) {
+        // Let the webhook/outbox win before the recovery action reads its response.
+        await app.bean.executor.mockCtx(async () => {
+          const pay = app.scope('a-pay');
+          await pay.service.refundOperation.transitionFromWebhook(observed.refund!.id, {
+            eventId: `refund-webhook-${observed.refund!.id}`,
+            state: 'succeeded',
+            providerRefundId: input.refundId,
+          });
+          const event = await pay.model.outboxEvent.get({ refundOperationId: observed.refund!.id });
+          if (event) {
+            await pay.queue.outboxDispatch.pushAsync({ outboxEventId: event.id });
+            await pay.queue.outboxDispatch.pushAsync({ outboxEventId: event.id });
+          }
+        });
+      }
+      return await query(options, input);
+    };
+    await app.bean.executor.mockCtx(
+      async () => {
+        try {
+          Object.assign(fixture, await createCheckout(randomUUID().slice(0, 12)));
+          const pay = app.scope('a-pay');
+          const trade = app.scope('commerce-trade');
+          const order = trade.service.order;
+          const session = await pay.model.paymentSession.getById(fixture.paymentSessionId!);
+          assert.ok(session);
+          await pay.model.paymentSession.updateById(session.id, {
+            state: 'succeeded',
+            providerCaptureId: `paypal-capture-${session.id}`,
+            finalizedAt: new Date(),
+          });
+          await order.settlePaymentFromProvider({
+            eventId: `paypal-paid-${session.id}`,
+            paymentSessionId: session.id,
+            businessReference: String(fixture.paymentAttemptId),
+            providerName: 'pay-paypal:paypal',
+            state: 'succeeded',
+            providerCaptureId: `paypal-capture-${session.id}`,
+            amountMinor: 1299,
+            currency: 'USD',
+          });
+          const orderId = fixture.orderId!;
+          await order.requestRefund(orderId, { reason: 'Refund', idempotencyKey: randomUUID() });
+          await app.bean.passport.signout();
+          await app.bean.passport.signinMock();
+          const actorId = app.bean.passport.currentUser!.id;
+          const approved = await order.approveRefund(orderId, {
+            reason: 'Approved',
+            idempotencyKey: randomUUID(),
+          });
+          refundAttemptId = approved.refundAttemptId!;
+          await assert.rejects(
+            app.bean.database.current.transaction.begin(() => order.executeRefund(orderId)),
+            /EnumTransactionPropagation\.NEVER/,
+          );
+          assert.equal(submissions.length, 0);
+
+          // Fail after the refund snapshot write but before the settlement transaction commits.
+          const settlement = t.mock.method(pay.service.outbox, 'enqueue', async () => {
+            throw Object.assign(new Error('test settlement serialization failure'), {
+              code: '40001',
+            });
+          });
+          let executed: Awaited<ReturnType<typeof order.executeRefund>>;
+          try {
+            executed = await order.executeRefund(orderId);
+          } finally {
+            settlement.mock.restore();
+          }
+          assert.equal(settlement.mock.callCount(), 1);
+          assert.ok(state.refundId, 'the fake provider accepted the refund');
+          const first = submissions[0];
+          assert.equal(first?.inTransaction, false);
+          assert.equal(first?.refund?.id, executed.refundOperationId);
+          assert.equal(first?.refund?.state, 'submitting');
+          assert.equal(first?.operation?.state, 'submitted');
+          assert.ok(first?.operation?.submittedAt);
+          const operationId = first.operation.id;
+          const requestKey = first.operation.idempotencyKey;
+          assert.ok(requestKey);
+          const failed = await pay.model.providerOperation.getById(operationId);
+          assert.ok(failed);
+          assert.equal(failed.state, 'reconciliation_required');
+          assert.equal(failed.idempotencyKey, requestKey);
+          assert.ok(!failed.nextAttemptAt);
+          assert.equal(
+            (await pay.model.refundOperation.getById(first.refund!.id))?.state,
+            'submitting',
+          );
+          assert.deepEqual(
+            await pay.model.outboxEvent.select({ where: { refundOperationId: first.refund!.id } }),
+            [],
+          );
+
+          await pay.service.providerOperation.queueDue();
+          await pay.service.providerOperation.execute(operationId);
+          await assert.rejects(order.executeRefund(orderId), { status: 409 });
+          await order.reconcileRefund(orderId, {
+            reason: 'Provider outcome could not be verified',
+            actionIdempotencyKey: randomUUID(),
+          });
+          assert.equal(submissions.length, 1);
+
+          state.refundStatus = 'PENDING';
+          const retried = await order.retryRefund(orderId, {
+            reason: 'Retry original request',
+            actionIdempotencyKey: retryKey,
+            acknowledgeRetryRisk: true,
+          });
+          assert.equal(retried.providerRefundId, state.refundId);
+          state.refundStatus = 'COMPLETED';
+          const reconciled = await order.reconcileRefund(orderId, {
+            reason: 'Query known refund',
+            actionIdempotencyKey: queryKey,
+          });
+          assert.equal(reconciled.providerOperationId, operationId);
+          assert.equal(reconciled.refundAttemptId, refundAttemptId);
+          assert.equal(reconciled.refundOperationState, 'succeeded');
+          assert.equal((await trade.model.order.getById(orderId))?.state, 'refunded');
+          const audits = await trade.model.orderAudit.select({ where: { orderId } });
+          assert.equal(audits.filter(item => item.operation === 'refunded').length, 1);
+          const balance = await trade.model.stockBalance.getById(fixture.balanceId!);
+          assert.deepEqual([balance?.onHand, balance?.reserved, balance?.available], [1, 0, 1]);
+          assert.equal(submissions.length, 3);
+          for (const [offset, action] of ['retry', 'reconcile'].entries()) {
+            const observed = submissions[offset + 1]!;
+            assert.equal(observed.inTransaction, false);
+            assert.equal(observed.refund?.id, first.refund!.id);
+            assert.equal(observed.operation?.state, 'submitted');
+            assert.equal(observed.operation?.id, operationId);
+            assert.equal(observed.operation?.idempotencyKey, requestKey);
+            assert.deepEqual(observed.operation?.submittedAt, first.operation.submittedAt);
+            assert.equal(observed.audit?.action, action);
+            assert.equal(observed.audit?.actorId, actorId);
+          }
+          assert.deepEqual(
+            state.calls.map(call => call.kind),
+            ['refundCapturedPayment', 'refundCapturedPayment', 'getRefund'],
+          );
+          assert.deepEqual(
+            state.calls
+              .slice(0, 2)
+              .map(call => (call.input as { paypalRequestId: string }).paypalRequestId),
+            [requestKey, requestKey],
+          );
+        } finally {
+          await cleanup(fixture);
+          await app.bean.passport.signout();
+        }
+      },
+      { extraData: providerExtraData(gateway) },
+    );
+  });
+
   it('settles a capture-refunded webhook with an alternate refund resource ID through Commerce', async () => {
     const state: IGatewayState = {
       orderStatus: 'COMPLETED',

@@ -136,20 +136,29 @@ export class ServiceProviderOperation extends BeanBase {
     return await this._insertOperation(session, 'query', new Date());
   }
 
+  @Core.transaction({ propagation: 'NEVER' })
   async reconcileRefund(providerOperationId: TableIdentity, command: IRefundRecoveryCommand) {
-    const prepared = await this._prepareRefundRecovery(providerOperationId, command, 'reconcile');
-    if (prepared.replay || prepared.resolution === 'unresolved') return prepared;
-    await this.execute(providerOperationId);
-    return await this._refundRecoveryResult(providerOperationId, prepared.auditId);
+    const prepared = await this.prepareRefundRecovery(providerOperationId, command, 'reconcile');
+    return await this.dispatchRefundRecovery(prepared);
   }
 
+  @Core.transaction({ propagation: 'NEVER' })
   async retryRefund(providerOperationId: TableIdentity, command: IRefundRecoveryCommand) {
-    const prepared = await this._prepareRefundRecovery(providerOperationId, command, 'retry');
-    if (prepared.replay || prepared.resolution === 'unresolved') return prepared;
-    await this.execute(providerOperationId);
-    return await this._refundRecoveryResult(providerOperationId, prepared.auditId);
+    const prepared = await this.prepareRefundRecovery(providerOperationId, command, 'retry');
+    return await this.dispatchRefundRecovery(prepared);
   }
 
+  @Core.transaction({ propagation: 'NEVER' })
+  async dispatchRefundRecovery(prepared: Awaited<ReturnType<typeof this.prepareRefundRecovery>>) {
+    if (prepared.replay || prepared.resolution === 'unresolved') {
+      const { auditId, resolution, replay } = prepared;
+      return replay ? { auditId, resolution, replay } : { auditId, resolution };
+    }
+    await this.execute(prepared.providerOperationId);
+    return await this._refundRecoveryResult(prepared.providerOperationId, prepared.auditId);
+  }
+
+  @Core.transaction({ propagation: 'NEVER' })
   async execute(providerOperationId: TableIdentity) {
     const operation = await this.claim(providerOperationId);
     if (!operation) return undefined;
@@ -162,8 +171,9 @@ export class ServiceProviderOperation extends BeanBase {
       if (clientOptions.environment !== session.environment) {
         this.app.throw(500, 'payment session provider environment is inconsistent');
       }
-      await this.markSubmitted(operation.id, operation.claimToken!);
+      if (!(await this.markSubmitted(operation.id, operation.claimToken!))) return undefined;
       if (operation.kind === 'refund') {
+        this.$logger.debug('pay.refund.submission_committed');
         return await this._executeRefund(operation, session, provider, clientOptions);
       }
       const snapshot = await this._executePayment(operation, session, provider, clientOptions);
@@ -273,7 +283,7 @@ export class ServiceProviderOperation extends BeanBase {
       ? provider.queryRefund
         ? await provider.queryRefund(input, clientOptions)
         : this.app.throw(409, 'payment provider cannot reconcile a known refund')
-      : operation.attemptCount === 1 || operation.recoveryRetryGrantedAt
+      : !operation.submittedAt || this._hasCurrentRefundRetryGrant(operation, new Date())
         ? await provider.createRefund(input, clientOptions)
         : this.app.throw(409, 'refund submission outcome requires audited recovery');
     await this.scope.service.refundOperation.settleProviderSnapshot(
@@ -328,11 +338,26 @@ export class ServiceProviderOperation extends BeanBase {
     if (
       operation.kind === 'refund' &&
       operation.submittedAt &&
-      operation.errorCode === 'refund_submission_outcome_unknown' &&
-      !operation.recoveryRetryGrantedAt &&
-      !operation.providerResourceId &&
-      !refund?.providerRefundId
+      !refund?.providerRefundId &&
+      !this._hasCurrentRefundRetryGrant(operation, now)
     ) {
+      if (
+        operation.state !== 'reconciliation_required' ||
+        operation.nextAttemptAt ||
+        operation.recoveryRetryGrantedAt ||
+        operation.errorCode !== 'refund_submission_outcome_unknown'
+      ) {
+        const failure = classifyProviderFailure(undefined, 'refund');
+        await this.scope.model.providerOperation.updateById(operation.id, {
+          state: 'reconciliation_required',
+          claimToken: undefined,
+          claimExpiresAt: undefined,
+          nextAttemptAt: undefined,
+          recoveryRetryGrantedAt: undefined,
+          errorCode: failure.code,
+          errorSummary: failure.summary,
+        });
+      }
       return undefined;
     }
     if (operation.attemptCount >= MaxAttempts) {
@@ -367,7 +392,15 @@ export class ServiceProviderOperation extends BeanBase {
     const operation = await this.scope.model.providerOperation.getByIdForUpdate(id);
     if (!operation || operation.state !== 'claimed' || operation.claimToken !== claimToken)
       return undefined;
-    const submittedAt = new Date();
+    const now = new Date();
+    if (
+      operation.kind === 'refund' &&
+      operation.claimExpiresAt &&
+      operation.claimExpiresAt <= now
+    ) {
+      return undefined;
+    }
+    const submittedAt = operation.kind === 'refund' ? (operation.submittedAt ?? now) : now;
     await this.scope.model.providerOperation.updateById(operation.id, {
       state: 'submitted',
       providerRequestId: operation.providerRequestId ?? operation.idempotencyKey,
@@ -506,9 +539,13 @@ export class ServiceProviderOperation extends BeanBase {
       this._logProviderFailure(operation, failure, 'failed', error);
       return undefined;
     }
-    const nextAttemptAt = new Date(
-      Math.ceil((now.getTime() + retryDelayMilliseconds(operation.attemptCount)) / 1_000) * 1_000,
-    );
+    const nextAttemptAt =
+      isAmbiguousRefundSubmission && !operation.providerResourceId
+        ? undefined
+        : new Date(
+            Math.ceil((now.getTime() + retryDelayMilliseconds(operation.attemptCount)) / 1_000) *
+              1_000,
+          );
     await this.scope.model.providerOperation.updateById(operation.id, {
       state: 'reconciliation_required',
       claimToken: undefined,
@@ -550,8 +587,22 @@ export class ServiceProviderOperation extends BeanBase {
     return operations.length;
   }
 
+  private _isWithinRefundRetryWindow(operation: EntityProviderOperation, now: Date) {
+    return Boolean(
+      operation.submittedAt &&
+      now.getTime() - operation.submittedAt.getTime() <=
+        PaypalRefundIdempotencyRetentionMilliseconds,
+    );
+  }
+
+  private _hasCurrentRefundRetryGrant(operation: EntityProviderOperation, now: Date) {
+    return (
+      Boolean(operation.recoveryRetryGrantedAt) && this._isWithinRefundRetryWindow(operation, now)
+    );
+  }
+
   @Core.transaction({ isolationLevel: 'SERIALIZABLE' })
-  private async _prepareRefundRecovery(
+  async prepareRefundRecovery(
     providerOperationId: TableIdentity,
     command: IRefundRecoveryCommand,
     action: 'reconcile' | 'retry',
@@ -573,7 +624,12 @@ export class ServiceProviderOperation extends BeanBase {
       if (existing.action !== action || existing.reason !== reason) {
         this.app.throw(409, 'refund recovery idempotency key conflicts with an existing action');
       }
-      return { auditId: existing.id, resolution: existing.resolution, replay: true };
+      return {
+        providerOperationId: operation.id,
+        auditId: existing.id,
+        resolution: existing.resolution,
+        replay: true,
+      };
     }
     const refund = await this.scope.model.refundOperation.getByIdForUpdate(
       operation.refundOperationId,
@@ -589,11 +645,7 @@ export class ServiceProviderOperation extends BeanBase {
       if (refund.providerRefundId) {
         this.app.throw(409, 'a known provider refund must be reconciled without resubmission');
       }
-      if (
-        !operation.submittedAt ||
-        now.getTime() - operation.submittedAt.getTime() >
-          PaypalRefundIdempotencyRetentionMilliseconds
-      ) {
+      if (!this._isWithinRefundRetryWindow(operation, now)) {
         this.app.throw(409, 'refund retry is outside the provider idempotency window');
       }
       if (
@@ -623,7 +675,10 @@ export class ServiceProviderOperation extends BeanBase {
         nextAttemptAt: new Date(now.getTime() - 1_000),
         recoveryRetryGrantedAt: now,
       });
-    } else if (refund.providerRefundId && operation.state !== 'succeeded') {
+    } else if (refund.providerRefundId && !['succeeded', 'failed'].includes(operation.state)) {
+      if (operation.claimExpiresAt && operation.claimExpiresAt > now) {
+        this.app.throw(409, 'refund provider operation is already in progress');
+      }
       afterState = 'reconciliation_required';
       resolution = 'reconciled';
       await this.scope.model.providerOperation.updateById(operation.id, {
@@ -647,7 +702,7 @@ export class ServiceProviderOperation extends BeanBase {
       providerRefundId: refund.providerRefundId,
       occurredAt: now,
     });
-    return { auditId: audit.id, resolution };
+    return { providerOperationId: operation.id, auditId: audit.id, resolution };
   }
 
   @Core.transaction()
