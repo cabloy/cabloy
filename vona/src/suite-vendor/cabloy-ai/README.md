@@ -6,4 +6,4 @@ Provider-neutral AI SDK v7 integration for Vona, with code-configured provider f
 - [Frontend suite](../../../../zova/src/suite/cabloy-ai/README.md)
 - [MVP scope and acceptance](../../../../repo-specs/cabloy-ai/README.md)
 
-[Local Controller tools in Chat](../../../../repo-docs/backend/ai-guide.md#local-controller-tools-in-cabloy-basic-admin-chat) use the signed-in user's existing authorization, not MCP credentials or transport. The same conversation supports direct replies, business reads, and explicitly confirmed writes.
+[Local Controller tools in Chat](../../../../repo-docs/ai/ai-chat-controller-tools.md#local-controller-tools-in-chat) use the signed-in user's existing authorization, not MCP credentials or transport. The same conversation supports direct replies, business reads, and explicitly confirmed writes.

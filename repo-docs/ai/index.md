@@ -7,4 +7,4 @@ Cabloy supports both **developing with AI** and **adding AI capabilities to an a
 - [MCP Integration](/mcp/mcp-guide): Connect an external agent client to a Cabloy Site or publish a business API as a tool.
 - [AI SDK, Agents & Chat](/backend/ai-guide): Configure a model, run a bounded Agent, or use private Chat in a Cabloy application.
 
-You don't need an MCP connection to use Cabloy's built-in Chat. [Chat can call eligible Controller Actions in-process](/backend/ai-guide#local-controller-tools-in-cabloy-basic-admin-chat); an external client connects through [MCP and its own authorization flow](/mcp/mcp-guide#automate-a-business-task-with-an-agent).
+You don't need an MCP connection to use Cabloy's built-in Chat. [Chat can call eligible Controller Actions in-process](/ai/ai-chat-controller-tools#local-controller-tools-in-chat); an external client connects through [MCP and its own authorization flow](/mcp/mcp-guide#automate-a-business-task-with-an-agent).

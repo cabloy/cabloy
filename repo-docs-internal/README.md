@@ -95,6 +95,7 @@ Those concerns should live elsewhere.
 - [SSR Initialization Owners — 2026-10-29](./architecture/ssr-init-owners-2026-10-29.md)
 - [Anonymous Token Route Pattern](./architecture/anonymous-token-route-pattern.md)
 - [AI Enablement Architecture](./architecture/ai-enablement.md)
+- [Cabloy AI Live-Provider Chat Qualification](./architecture/cabloy-ai-live-provider-chat-qualification.md)
 - [Cabloy AI Responses Tool Continuation Investigation](./architecture/cabloy-ai-responses-tool-continuation-investigation.md)
 - [User Workspace SSR Strategy](./architecture/user-workspace-ssr-strategy.md)
 - [Zova SSR Payment Return and Passport Recovery](./architecture/zova-ssr-payment-return-passport-recovery.md)

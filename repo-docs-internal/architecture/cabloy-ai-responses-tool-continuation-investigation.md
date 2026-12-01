@@ -48,4 +48,4 @@ The first-answer, end, and complete-JSON columns are measured from probe start, 
 - [Instance-scoped scene, model, and provider resolution](../../vona/src/suite-vendor/cabloy-ai/modules/cabloy-ai/src/service/configuration.ts)
 - [Conversation title generation](../../vona/src/suite-vendor/cabloy-ai/modules/cabloy-ai/src/service/conversation.ts)
 - [Authorized Controller tool and Responses continuation regression](../../vona/src/suite-vendor/a-test/modules/test-ai/test/agent.test.ts)
-- [AI SDK, Agents, and Chat Guide](../../repo-docs/backend/ai-guide.md) for public configuration and stream diagnostics
+- [Configure Providers & Models](../../repo-docs/ai/ai-providers-and-models.md) and [Chat streaming diagnostics](../../repo-docs/ai/ai-private-chat.md#diagnosing-text-that-appears-only-at-completion)

@@ -2,7 +2,7 @@
 
 Cabloy Basic and Cabloy Start both let an Agent use existing business APIs through the Model Context Protocol (MCP). **Tools** expose specific operations, **Skills** guide the Agent through a business task, and **authorization** controls what a connected client can use. The same Vona Controller Actions handle the business logic, validation and permissions for both HTTP and MCP.
 
-If you're using Cabloy's built-in Chat rather than connecting an external client, see [Local Controller tools in Chat](/backend/ai-guide#local-controller-tools-in-cabloy-basic-admin-chat). Chat calls eligible Actions in-process, without an MCP connection or credentials.
+If you're using Cabloy's built-in Chat rather than connecting an external client, see [Local Controller tools in Chat](/ai/ai-chat-controller-tools#local-controller-tools-in-chat). Chat calls eligible Actions in-process, without an MCP connection or credentials.
 
 <a id="what-cabloy-basic-provides"></a>
 

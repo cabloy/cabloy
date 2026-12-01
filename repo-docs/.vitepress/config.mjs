@@ -96,7 +96,17 @@ const aiSidebar = [
           { text: 'Local MCP Test Catalog', link: '/mcp/mcp-commerce-local' },
         ],
       },
-      aiSdkGuide,
+      {
+        ...aiSdkGuide,
+        collapsed: true,
+        items: [
+          { text: 'Configure Providers & Models', link: '/ai/ai-providers-and-models' },
+          { text: 'Generate Text with AI Scenes', link: '/ai/ai-scenes' },
+          { text: 'Run a Tool-Enabled Agent', link: '/ai/ai-agents' },
+          { text: 'Use Private Chat', link: '/ai/ai-private-chat' },
+          { text: 'Use Controller Tools in Chat', link: '/ai/ai-chat-controller-tools' },
+        ],
+      },
     ],
   },
 ];

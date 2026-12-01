@@ -8,9 +8,19 @@ const aiEntries = [
   ['AI SDK, Agents & Chat', '/backend/ai-guide.html'],
 ] as const;
 
+const sdkGuides = [
+  ['Configure Providers & Models', '/ai/ai-providers-and-models.html'],
+  ['Generate Text with AI Scenes', '/ai/ai-scenes.html'],
+  ['Run a Tool-Enabled Agent', '/ai/ai-agents.html'],
+  ['Use Private Chat', '/ai/ai-private-chat.html'],
+  ['Use Controller Tools in Chat', '/ai/ai-chat-controller-tools.html'],
+] as const;
+
 const chatToolsAnchor = 'local-controller-tools-in-cabloy-basic-admin-chat';
 
-test('DOCS-AI-01: desktop AI navigation unifies the existing guide URLs', async ({ page }) => {
+test('DOCS-AI-01: desktop AI navigation groups the SDK, Agent, and Chat guides', async ({
+  page,
+}) => {
   await page.goto('/backend/introduction');
 
   const nav = page.getByRole('navigation', { name: 'Main Navigation' });
@@ -38,13 +48,35 @@ test('DOCS-AI-01: desktop AI navigation unifies the existing guide URLs', async 
   await expect(activeItem.getByRole('link', { name: 'MCP Controller Tools' })).toBeVisible();
   await expect(sidebar.getByRole('link', { name: 'Agent Governance', exact: true })).toBeHidden();
 
-  await page.goto(`/backend/ai-guide#${chatToolsAnchor}`);
+  await page.goto('/backend/ai-guide');
   await expect(aiMenu).toHaveClass(/\bactive\b/);
   await expect(activeItem.getByRole('link', { name: 'AI SDK, Agents & Chat' })).toBeVisible();
+  const sdkSection = activeItem.locator('..');
+  for (const [name, url] of sdkGuides) {
+    const link = sdkSection.getByRole('link', { name, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', url);
+  }
+  await sdkSection.getByRole('link', { name: 'Run a Tool-Enabled Agent', exact: true }).click();
+  await expect(aiMenu).toHaveClass(/\bactive\b/);
+  await expect(activeItem.getByRole('link', { name: 'Run a Tool-Enabled Agent' })).toBeVisible();
   await expect(
-    sidebar.getByRole('heading', { name: 'MCP Integration', exact: true }),
+    page.getByRole('heading', { name: /^Run a Tool-Enabled Agent\b/, level: 1 }),
   ).toBeVisible();
-  await expect(page.locator(`#${chatToolsAnchor}`)).toBeInViewport();
+});
+
+test('DOCS-AI-03: legacy Chat deep links lead to their canonical sections', async ({ page }) => {
+  for (const [legacy, name, destination] of [
+    [chatToolsAnchor, 'Use Controller Tools in Chat', 'local-controller-tools-in-chat'],
+    ['upload-an-image-in-chat', 'Upload an image in Chat', 'upload-an-image-in-chat'],
+  ] as const) {
+    await page.goto(`/backend/ai-guide#${legacy}`);
+    const anchor = page.locator(`#${legacy}`);
+    await expect(anchor).toBeInViewport();
+    await anchor.locator('..').getByRole('link', { name, exact: true }).click();
+    await expect(page).toHaveURL(`/ai/ai-chat-controller-tools.html#${destination}`);
+    await expect(page.locator(`h2#${destination}`)).toBeInViewport();
+  }
 });
 
 test('DOCS-AI-02: mobile AI navigation opens the shared sidebar on a legacy guide', async ({
