@@ -102,7 +102,7 @@ function acceptsStudentImageUpdate(args: object) {
   ) {
     return (content?.descriptionMarkdown ?? '') === '' && trainingRecords.length === 0;
   }
-  const match = /^Synthetic Student Image-([a-f0-9-]{36})$/.exec(name);
+  const match = /^Synthetic Student Image-([a-f0-9]{24})$/.exec(name);
   return (
     !!match &&
     mobile === '000****1234' &&

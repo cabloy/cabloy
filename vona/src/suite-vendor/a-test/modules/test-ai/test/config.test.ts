@@ -1,3 +1,4 @@
+import type { TestContext } from 'node:test';
 import type { TableIdentity } from 'table-identity';
 import type { VonaApplication } from 'vona';
 import type { IAiSceneRecord } from 'vona-module-cabloy-ai';
@@ -10,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { deepExtend, runWithZodQueryCoercion } from 'vona';
-import { app } from 'vona-mock';
+import { acquireTestLock, app } from 'vona-mock';
 import { AiInvocation, config as createConfig } from 'vona-module-cabloy-ai';
 import {
   assertAiDatabaseDocument,
@@ -21,7 +22,11 @@ import {
 } from 'vona-module-cabloy-ai/testing';
 import { z } from 'zod';
 
-// Scene-row mutations are confined to shareTest, never the HTTP/E2E default instance.
+// The HTTP agent test also overrides the default scene in shareTest.
+async function lockSharedConfiguration(t: TestContext) {
+  t.after(await acquireTestLock('cabloy-ai:shareTest:configuration'));
+}
+
 describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
   it('keeps unset environment fields sparse so base connection and model values can inherit', () => {
     const makeConfig = (env: Record<string, string | undefined>, isTest = false) =>
@@ -111,7 +116,8 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     });
   });
 
-  it('merges base, named and stored definitions without registering unknown aliases or mutating defaults', async () => {
+  it('merges base, named and stored definitions without registering unknown aliases or mutating defaults', async t => {
+    await lockSharedConfiguration(t);
     await app.bean.executor.mockCtx(
       async () => {
         const name = `base-${randomUUID()}`;
@@ -684,7 +690,8 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     });
   });
 
-  it('requires an explicit compatible baseURL and keeps facade factory errors safe', async () => {
+  it('requires an explicit compatible baseURL and keeps facade factory errors safe', async t => {
+    await lockSharedConfiguration(t);
     await app.bean.executor.mockCtx(
       async () => {
         const scope = app.scope('cabloy-ai');
@@ -721,7 +728,8 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     );
   });
 
-  it('replaces sparse overrides, refreshes snapshots, uses selected model defaults, and isolates instances', async () => {
+  it('replaces sparse overrides, refreshes snapshots, uses selected model defaults, and isolates instances', async t => {
+    await lockSharedConfiguration(t);
     const name = `test-${randomUUID()}`;
     let modelId: TableIdentity | undefined;
     let providerId: TableIdentity | undefined;
@@ -878,7 +886,8 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     );
   });
 
-  it('inherits config credentials, rotates and resets sparse provider overrides without changing bound snapshots', async () => {
+  it('inherits config credentials, rotates and resets sparse provider overrides without changing bound snapshots', async t => {
+    await lockSharedConfiguration(t);
     await app.bean.executor.mockCtx(
       async () => {
         const scope = app.scope('cabloy-ai');
@@ -982,7 +991,8 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     }
   });
 
-  it('rejects unregistered executable configuration, misplaced credentials and disabled admission', async () => {
+  it('rejects unregistered executable configuration, misplaced credentials and disabled admission', async t => {
+    await lockSharedConfiguration(t);
     await app.bean.executor.mockCtx(
       async () => {
         const scope = app.scope('cabloy-ai');

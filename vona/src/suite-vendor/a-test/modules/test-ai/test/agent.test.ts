@@ -58,6 +58,7 @@ const querySkill = 'cabloy-mcp-query';
 const ssrSiteId = 'admin';
 const contract = 'cabloy_tool_contract';
 const mobile = '00000001234';
+const randomStudentSuffix = (length = 32) => randomUUID().replaceAll('-', '').slice(0, length);
 const context = <T>(fn: () => Promise<T>, instanceName: '' | 'shareTest' = '') =>
   app.bean.executor.mockCtx(fn, {
     instanceName: instanceName as NonNullable<typeof app.ctx.instanceName>,
@@ -464,12 +465,18 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
   it(
     'uses ordinary Chat and native Action permissions with an unmarked SDK model',
     { timeout: 180_000 },
-    async () => {
+    async t => {
+      t.after(await acquireTestLock('cabloy-ai:shareTest:configuration'));
       const instanceName = 'shareTest';
       const actors: Actor[] = [];
-      const suffixes = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+      const suffixes = [
+        randomStudentSuffix(),
+        randomStudentSuffix(),
+        randomStudentSuffix(),
+        randomStudentSuffix(),
+      ];
       const names = suffixes.map(suffix => `Synthetic Student ${suffix}`);
-      const seedSuffix = randomUUID();
+      const seedSuffix = randomStudentSuffix();
       const modelId = `ordinary-chat-${randomUUID()}`;
       const alias = modelId;
       const scene = 'cabloy-ai:default';
@@ -1239,7 +1246,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           () => ai().usage.get({ runId: overBudgetRun.id }),
           instanceName,
         );
-        assert.equal(usage?.outputTokens, 110);
+        assert.equal(Number(usage?.outputTokens), 110);
 
         await context(
           () =>
@@ -1956,7 +1963,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
 
   it('parks an exact proposal and commits only one Student across competing and replayed decisions', async () => {
     const actors: Actor[] = [];
-    const suffix = randomUUID();
+    const suffix = randomStudentSuffix();
     try {
       const owner = await createActor(actors);
       const other = await createActor(actors);
@@ -2092,7 +2099,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           uncached,
         );
         assert.equal(usage.length, 1);
-        assert.equal(usage[0]!.outputTokens, 12, 'three fresh model calls');
+        assert.equal(Number(usage[0]!.outputTokens), 12, 'three fresh model calls');
       });
     } finally {
       await cleanup(actors, [suffix]);
@@ -2101,7 +2108,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
 
   it('keeps the Action receipt when the continuation fails or an admitted child expires', async () => {
     const actors: Actor[] = [];
-    const suffix = randomUUID();
+    const suffix = randomStudentSuffix();
     try {
       const owner = await createActor(actors);
       const chat = await conversation(owner);
@@ -2258,7 +2265,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
     const actors: Actor[] = [];
     const studentIds: TableIdentity[] = [];
     const imageIds: TableIdentity[] = [];
-    const suffix = randomUUID();
+    const suffix = randomStudentSuffix(24);
     const subject = {
       name: `Image replacement subject ${suffix}`,
       score: 91,
@@ -2583,7 +2590,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
                   : undefined;
             ackOnly = scenario === 'unverified';
             const changed = scenario === 'changed-detail';
-            const name = `${student.name} edited during review`;
+            const name = `${student.name}!`;
             if (changed) await context(() => training().student.updateById(id, { name }));
             let result: DtoChatRun;
             try {
