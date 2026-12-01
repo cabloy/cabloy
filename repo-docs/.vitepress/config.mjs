@@ -9,7 +9,7 @@ const aiSpecDevelopment = {
 };
 const aiDeveloperResources = { text: 'Developer Resources', link: '/ai/introduction' };
 const aiMcpIntegration = { text: 'MCP Integration', link: '/mcp/mcp-guide' };
-const aiSdkGuide = { text: 'AI SDK, Agents & Chat', link: '/backend/ai-guide' };
+const aiSdkGuide = { text: 'AI SDK, Agents & Chat', link: '/ai/ai-guide' };
 
 const aiSidebar = [
   {
@@ -315,14 +315,14 @@ export default defineConfig({
           {
             text: 'Backend (Vona)',
             link: '/backend/introduction',
-            activeMatch: '^/backend/(?!ai-guide$)',
+            activeMatch: '^/backend/',
           },
           { text: 'Frontend (Zova)', link: '/frontend/introduction', activeMatch: '^/frontend/' },
         ],
       },
       {
         text: 'AI Native',
-        activeMatch: '^/(?:ai/|mcp/|backend/ai-guide$)',
+        activeMatch: '^/(?:ai/|mcp/)',
         items: [aiOverview, aiSpecDevelopment, aiDeveloperResources, aiMcpIntegration, aiSdkGuide],
       },
       { text: 'Demo', link: '/demo' },
@@ -345,8 +345,6 @@ export default defineConfig({
     sidebar: {
       '/ai/': aiSidebar,
       '/mcp/': aiSidebar,
-      // VitePress matches the source path; keep this before the general backend sidebar.
-      [`${aiSdkGuide.link}.md`]: aiSidebar,
       '/fullstack/': fullstackGroups,
       '/backend/': [
         {

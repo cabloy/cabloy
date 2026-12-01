@@ -32,7 +32,7 @@ Cabloy supports both developing with AI and adding AI capabilities to your appli
 - <a id="how-spec-driven-delivery-fits"></a>**[AI Spec-Driven Development](/ai/ai-spec-driven-development):** Turn confirmed product intent into bounded work with acceptance criteria and verification evidence. The contract loop keeps Vona and Zova aligned; it does not replace product approval or acceptance.
 - **[AI Developer Resources](/ai/introduction):** Find repository guidance, Skills, CLI commands, and implementation playbooks for coding agents.
 - <a id="mcp-business-automation"></a>**[MCP Integration](/mcp/mcp-guide):** Let authorized external AI clients call selected Vona Controller Actions as tools that reuse existing contracts and authorization.
-- **[AI SDK, Agents & Chat](/backend/ai-guide):** Configure models, generate text with AI Scenes, run bounded Agents, or use built-in private Chat without an MCP connection.
+- **[AI SDK, Agents & Chat](/ai/ai-guide):** Configure models, generate text with AI Scenes, run bounded Agents, or use built-in private Chat without an MCP connection.
 
 ## Technology layers
 

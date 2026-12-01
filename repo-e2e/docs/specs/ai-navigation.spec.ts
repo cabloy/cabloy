@@ -5,11 +5,11 @@ const aiEntries = [
   ['AI Spec-Driven Development', '/ai/ai-spec-driven-development.html'],
   ['Developer Resources', '/ai/introduction.html'],
   ['MCP Integration', '/mcp/mcp-guide.html'],
-  ['AI SDK, Agents & Chat', '/backend/ai-guide.html'],
+  ['AI SDK, Agents & Chat', '/ai/ai-guide.html'],
 ] as const;
 
 const sdkGuides = [
-  ['Introduction', '/backend/ai-guide.html'],
+  ['Introduction', '/ai/ai-guide.html'],
   ['Configure Providers & Models', '/ai/ai-providers-and-models.html'],
   ['Generate Text with AI Scenes', '/ai/ai-scenes.html'],
   ['Run a Tool-Enabled Agent', '/ai/ai-agents.html'],
@@ -40,7 +40,10 @@ test('DOCS-AI-01: desktop AI navigation groups the SDK, Agent, and Chat guides',
   const sidebar = page.getByRole('navigation', { name: 'Sidebar Navigation' });
   const chatSidebarLink = sidebar.getByRole('link', { name: 'AI SDK, Agents & Chat', exact: true });
   await expect(aiMenu).not.toHaveClass(/\bactive\b/);
-  await expect(chatSidebarLink).toBeVisible();
+  await expect(chatSidebarLink).toHaveAttribute('href', '/ai/ai-guide.html');
+  await chatSidebarLink.click();
+  await expect(page).toHaveURL('/ai/ai-guide.html');
+  await expect(aiMenu).toHaveClass(/\bactive\b/);
 
   await aiMenu.getByRole('button', { name: 'AI Native', exact: true }).press('Enter');
   for (const [name, url] of aiEntries) {
@@ -74,7 +77,7 @@ test('DOCS-AI-01: desktop AI navigation groups the SDK, Agent, and Chat guides',
   await expect(introduction).toBeHidden();
   await sdkToggle.click();
   await introduction.click();
-  await expect(page).toHaveURL('/backend/ai-guide.html');
+  await expect(page).toHaveURL('/ai/ai-guide.html');
   await expect(aiMenu).toHaveClass(/\bactive\b/);
   await expect(activeItem.getByRole('link', { name: 'Introduction', exact: true })).toBeVisible();
   await sdkSection.getByRole('link', { name: 'Run a Tool-Enabled Agent', exact: true }).click();
@@ -86,11 +89,13 @@ test('DOCS-AI-01: desktop AI navigation groups the SDK, Agent, and Chat guides',
 });
 
 test('DOCS-AI-03: legacy Chat deep links lead to their canonical sections', async ({ page }) => {
-  for (const [legacy, name, destination] of [
-    [chatToolsAnchor, 'Use Controller Tools in Chat', 'local-controller-tools-in-chat'],
-    ['upload-an-image-in-chat', 'Upload an image in Chat', 'upload-an-image-in-chat'],
+  for (const [extension, legacy, name, destination] of [
+    ['', chatToolsAnchor, 'Use Controller Tools in Chat', 'local-controller-tools-in-chat'],
+    ['.html', 'upload-an-image-in-chat', 'Upload an image in Chat', 'upload-an-image-in-chat'],
   ] as const) {
-    await page.goto(`/backend/ai-guide#${legacy}`);
+    const queryAndHash = `?source=bookmark#${legacy}`;
+    await page.goto(`/backend/ai-guide${extension}${queryAndHash}`);
+    await expect(page).toHaveURL(`/ai/ai-guide.html${queryAndHash}`);
     const anchor = page.locator(`#${legacy}`);
     await expect(anchor).toBeInViewport();
     await anchor.locator('..').getByRole('link', { name, exact: true }).click();
@@ -99,7 +104,7 @@ test('DOCS-AI-03: legacy Chat deep links lead to their canonical sections', asyn
   }
 });
 
-test('DOCS-AI-02: mobile AI navigation opens the shared sidebar on a legacy guide', async ({
+test('DOCS-AI-02: mobile AI navigation opens the shared sidebar on the SDK guide', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
@@ -113,9 +118,10 @@ test('DOCS-AI-02: mobile AI navigation opens the shared sidebar on a legacy guid
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', url);
   }
-  await menu.getByRole('link', { name: 'Developer Resources', exact: true }).click();
+  await menu.getByRole('link', { name: 'AI SDK, Agents & Chat', exact: true }).click();
+  await expect(page).toHaveURL('/ai/ai-guide.html');
   await expect(
-    page.getByRole('heading', { name: /^AI Developer Resources\b/, level: 1 }),
+    page.getByRole('heading', { name: /^Cabloy AI SDK, Agents, and Chat Guide\b/, level: 1 }),
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();

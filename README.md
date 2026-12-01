@@ -39,7 +39,7 @@ Cabloy supports both developing with AI and adding AI capabilities to your appli
 - **[AI Spec-Driven Development](https://cabloy.com/ai/ai-spec-driven-development):** Turn product requirements into a delivery plan with acceptance criteria and verification evidence.
 - **[AI Developer Resources](https://cabloy.com/ai/introduction):** Find repository guidance, Skills, CLI commands, and implementation playbooks for coding agents.
 - **[MCP Integration](https://cabloy.com/mcp/mcp-guide):** Connect external AI clients to a Cabloy Site and expose selected Vona Controller Actions as tools that reuse existing contracts and authorization.
-- **[AI SDK, Agents & Chat](https://cabloy.com/backend/ai-guide):** Configure models, generate text with AI Scenes, run bounded Agents, or use built-in private Chat without an MCP connection.
+- **[AI SDK, Agents & Chat](https://cabloy.com/ai/ai-guide):** Configure models, generate text with AI Scenes, run bounded Agents, or use built-in private Chat without an MCP connection.
 
 ## Demonstrations(Videos)
 
