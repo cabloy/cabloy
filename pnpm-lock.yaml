@@ -2138,8 +2138,8 @@ packages:
       '@types/node':
         optional: true
 
-  ip-address@10.5.0:
-    resolution: {integrity: sha512-R5SnVLJmgYYvf2F2ZgwSBnelz5G4q5AxIC277GDfUaNbrZKNANcBC7RHqYYePlszf4kBolVkJauG0ZjHHFh55g==}
+  ip-address@10.7.7:
+    resolution: {integrity: sha512-He15rAs4jip5AEAz7XM9L+S6Y8LBMIDj6YewbYuJfmDnOCKWb+3TLOGnHFBTAIW7wpm5ohtZ+Xyo5PEaG+O2vQ==}
     engines: {node: '>= 12'}
 
   is-arrayish@0.2.1:
@@ -5213,7 +5213,7 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.1.2
 
-  ip-address@10.5.0: {}
+  ip-address@10.7.7: {}
 
   is-arrayish@0.2.1: {}
 
@@ -6511,7 +6511,7 @@ snapshots:
 
   socks@2.8.9:
     dependencies:
-      ip-address: 10.5.0
+      ip-address: 10.7.7
       smart-buffer: 4.2.0
 
   source-map@0.6.1: {}
