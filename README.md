@@ -32,22 +32,14 @@ npm create cabloy@latest
 
 For Cabloy Start, clone the [Cabloy Start repository](https://github.com/cabloy/cabloy-start) and run `npm run init` from its root. See the [Fullstack Quickstart](https://cabloy.com/fullstack/quickstart) for prerequisites and development commands.
 
-## AI Spec-Driven Development
+## AI Native
 
-See the [AI Spec-Driven Development](https://cabloy.com/ai/ai-spec-driven-development).
+Cabloy supports both developing with AI and adding AI capabilities to your application:
 
-## MCP Business Automation
-
-Cabloy enables AI agents to use existing business APIs through the Model Context Protocol (MCP). Existing Vona Controller Actions can be exposed as MCP tools with `@Mcp.tool()`, reusing the same contracts, validation, serialization, authorization, and business logic as their HTTP APIs.
-
-MCP Skills guide agents through task-level workflows such as querying data, making business changes, uploading images, and handing off to browser pages. Site-scoped MCP endpoints, OAuth authorization, and personal access tokens keep connected clients within the permissions and business scope of the current account.
-
-- **MCP Tools:** Expose selected business operations to authorized agents.
-- **MCP Skills:** Turn individual tools into reusable, task-oriented business workflows.
-- **Shared business logic:** Serve HTTP and MCP clients through the same Vona Controller Actions.
-- **Scoped authorization:** Control Site, tool, and account access independently.
-
-Read the [MCP Integration Guide](https://cabloy.com/mcp/mcp-guide) and [MCP Controller Tools](https://cabloy.com/mcp/mcp-controller-tools) to connect a client or expose an API as an MCP tool.
+- **[AI Spec-Driven Development](https://cabloy.com/ai/ai-spec-driven-development):** Turn product requirements into a delivery plan with acceptance criteria and verification evidence.
+- **[AI Developer Resources](https://cabloy.com/ai/introduction):** Find repository guidance, Skills, CLI commands, and implementation playbooks for coding agents.
+- **[MCP Integration](https://cabloy.com/mcp/mcp-guide):** Connect external AI clients to a Cabloy Site and expose selected Vona Controller Actions as tools that reuse existing contracts and authorization.
+- **[AI SDK, Agents & Chat](https://cabloy.com/backend/ai-guide):** Configure models, generate text with AI Scenes, run bounded Agents, or use built-in private Chat without an MCP connection.
 
 ## Demonstrations(Videos)
 
