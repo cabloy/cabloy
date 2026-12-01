@@ -75,6 +75,28 @@ describe('passportSession.test.ts', { concurrency: false }, () => {
     });
   });
 
+  it('rejects an expired refresh JWT with HTTP 401 and no replacement token', async () => {
+    await withFixture(async fixture => {
+      const jwt = await login('auth', fixture);
+      const payload = await verify('auth', jwt.refreshToken, 'refresh');
+      await withMode('auth', async () => {
+        const refreshToken = await app.bean.jwt.get('refresh').sign(payload, { expiresIn: -60 });
+        await assert.rejects(
+          () =>
+            app.bean.executor.performAction('post', '/home/user/passport/refreshAuthToken', {
+              body: { refreshToken },
+            }),
+          (error: { status?: number; code?: number; data?: unknown }) => {
+            assert.equal(error.status, 401);
+            assert.equal(error.code, 401);
+            assert.equal(error.data, undefined);
+            return true;
+          },
+        );
+      });
+    });
+  });
+
   it('session logins are independent; refresh, reuse and derived tokens retain their session', async () => {
     await withFixture(async fixture => {
       const a = await login('session', fixture);

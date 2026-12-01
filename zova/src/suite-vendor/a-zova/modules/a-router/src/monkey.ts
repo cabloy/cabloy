@@ -17,6 +17,7 @@ import type {
 import type { ErrorSSR } from 'zova-module-a-ssr';
 
 import * as ModuleInfo from '@cabloy/module-info';
+import { checkErrorJwtExpired } from '@cabloy/utils';
 import { onActivated, onBeforeUnmount, onDeactivated, shallowReactive } from 'vue';
 import { BeanControllerPageBase, BeanSimple, cast, useComputed } from 'zova';
 
@@ -78,7 +79,7 @@ export class Monkey
             route.meta.locale,
           );
           // locale
-          this.ctx.meta.$ssr._setLocale(route);
+          this.ctx.meta.$ssr._setLocale(route, sysRouter.router);
         }
       }
     }
@@ -316,7 +317,11 @@ export class Monkey
     }
     // 401
     if (Number(err.code) === 401 && !this.app.$isCurrentPageLogin()) {
-      this.app.$gotoLogin();
+      if (checkErrorJwtExpired(err)) {
+        this.app.$gotoPage('/home/base/errorExpired', { returnTo: true });
+      } else {
+        this.app.$gotoLogin();
+      }
       return undefined;
     }
     // not handled

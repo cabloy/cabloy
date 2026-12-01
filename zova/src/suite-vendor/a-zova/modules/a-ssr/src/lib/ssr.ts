@@ -1,6 +1,7 @@
 import type {
   RouteLocationNormalizedGeneric,
   RouteLocationResolvedGeneric,
+  Router,
 } from '@cabloy/vue-router';
 import type { ComponentInternalInstance, Ref, VNode } from 'vue';
 import type { Functionable, IControllerLoadEvent, ILocaleRecord, ZovaContext } from 'zova';
@@ -24,7 +25,7 @@ import type {
 } from '../types/ssr.ts';
 
 import { CtxSSRMetaStore } from './ssrMetaStore.ts';
-import { getCanonicalLocaleRoutePath } from './ssrNavigation.ts';
+import { resolveCanonicalLocaleRoute } from './ssrNavigation.ts';
 import {
   resolveSsrProfile,
   resolveSsrProfileOptions,
@@ -227,16 +228,20 @@ export class CtxSSR extends BeanSimple {
     }
   }
 
-  public _setLocale(route: RouteLocationResolvedGeneric | RouteLocationNormalizedGeneric) {
+  public _setLocale(
+    route: RouteLocationResolvedGeneric | RouteLocationNormalizedGeneric,
+    router: Router,
+  ) {
     if (route.meta.locale) {
       this.app.meta.locale.current = route.params?.locale as unknown as keyof ILocaleRecord;
       if (process.env.SERVER) {
-        const canonicalPath = getCanonicalLocaleRoutePath(
+        const canonical = resolveCanonicalLocaleRoute(
+          router,
           route,
           this.app.meta.locale,
           this.sys.config.locale.default,
         );
-        if (canonicalPath) this.app.$redirect(canonicalPath);
+        if (canonical) this.app.$redirect(canonical.fullPath);
       }
     }
   }

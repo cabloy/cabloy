@@ -6,6 +6,7 @@ import type {
   NextInterceptorRequest,
 } from 'zova-module-a-fetch';
 
+import { checkErrorJwtExpired } from '@cabloy/utils';
 import { $protocolKey } from 'zova';
 import { BeanInterceptorBase, Interceptor } from 'zova-module-a-fetch';
 
@@ -108,6 +109,13 @@ export class InterceptorJwt
   private async _refreshAuthTokenInner(refreshToken: string) {
     try {
       return await this._beanJwtAdapter.refreshAuthToken(refreshToken);
+    } catch (error: any) {
+      if (process.env.CLIENT && Number(error?.code) === 401 && checkErrorJwtExpired(error)) {
+        // Report once for the shared automatic refresh, even if callers catch the rejection.
+        this.$logger.debug('auth.jwt.automaticRefresh expired');
+        this.$errorHandler(error);
+      }
+      throw error;
     } finally {
       this._refreshAuthTokenPromise = undefined;
     }

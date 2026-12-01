@@ -7,7 +7,7 @@ import type { TypeSsrNavigationRoute } from '../../src/lib/ssrNavigation.ts';
 import { AppLocale } from '../../../../../../../packages-zova/zova-core/src/core/component/locale.ts';
 import {
   createSsrNavigationSync,
-  getCanonicalLocaleRoutePath,
+  resolveCanonicalLocaleRoute,
 } from '../../src/lib/ssrNavigation.ts';
 
 function createRoute(locale?: string): TypeSsrNavigationRoute {
@@ -102,21 +102,59 @@ test('matched locale routes canonicalize disabled, noncanonical and default inpu
     ],
   });
   const canonical = (path: string) =>
-    getCanonicalLocaleRoutePath(router.resolve(path), locale, 'en-us');
+    resolveCanonicalLocaleRoute(router, router.resolve(path), locale, 'en-us')?.fullPath;
   assert.equal(canonical('/ja-jp?tab=one#section'), '/?tab=one#section');
-  assert.equal(canonical('/home/indexweb/home/ja-jp'), '/home/indexweb/home/');
+  assert.equal(canonical('/home/indexweb/home/ja-jp'), '/home/indexweb/home');
   assert.equal(canonical('/home/indexweb/home/ZH_CN'), '/home/indexweb/home/zh-cn');
   assert.equal(canonical('/en-us'), '/');
   assert.equal(canonical('/zh-cn'), undefined);
   assert.equal(canonical('/'), undefined);
   assert.equal(canonical('/static'), undefined);
   router.beforeEach(to => {
-    const path = getCanonicalLocaleRoutePath(to, locale, 'en-us');
-    if (path) return { path, query: to.query, hash: to.hash, replace: true };
+    const target = resolveCanonicalLocaleRoute(router, to, locale, 'en-us');
+    if (target) return { path: target.path, query: to.query, hash: to.hash, replace: true };
   });
   await router.push('/ja-jp?tab=one#section');
   assert.equal(router.currentRoute.value.fullPath, '/?tab=one#section');
   assert.equal(router.currentRoute.value.name, 'home-indexweb:home');
   assert.equal(router.currentRoute.value.meta.ssrProfile, 'public');
   assert.equal(router.currentRoute.value.meta.requiresAuth, false);
+});
+
+test('nested locale aliases preserve business params, query and hash when canonicalized', () => {
+  const locale = Object.assign(new AppLocale(), {
+    sys: {
+      config: { locale: { default: 'en-us', items: { 'en-us': 'English', 'zh-cn': 'Chinese' } } },
+    },
+  });
+  const alias = '/:locale([a-z]{2}-[a-z]{2}|[a-z]{2})?/catalog/offers';
+  const router = createRouter({
+    history: createMemoryHistory('/spec/'),
+    routes: [
+      {
+        name: 'spec-catalog:offers',
+        path: '/spec/catalog/:locale?/offers',
+        alias,
+        component: {},
+        meta: { locale: true },
+      },
+      {
+        path: '/spec/catalog/:locale?/offers/:code',
+        alias: `${alias}/:code`,
+        component: {},
+        children: [{ name: 'spec-catalog:offer', path: '', component: {}, meta: { locale: true } }],
+      },
+    ],
+  });
+  const canonical = (path: string) =>
+    resolveCanonicalLocaleRoute(router, router.resolve(path), locale, 'en-us');
+  assert.equal(
+    canonical('/en-us/catalog/offers?q=search&offset=20')?.fullPath,
+    '/catalog/offers?q=search&offset=20',
+  );
+  const detail = canonical('/fr-fr/catalog/offers/part%2F%23?q=a+b&tag=one&tag=two#file%20tree');
+  assert.equal(detail?.name, 'spec-catalog:offer');
+  assert.equal(detail?.params.code, 'part/#');
+  assert.equal(detail?.href, '/spec/catalog/offers/part%2F%23?q=a+b&tag=one&tag=two#file%20tree');
+  assert.equal(canonical('/zh-cn/catalog/offers'), undefined);
 });

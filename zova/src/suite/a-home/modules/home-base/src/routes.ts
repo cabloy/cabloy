@@ -26,12 +26,14 @@ export const routes: IModuleRoute[] = [
     },
   },
   {
-    path: 'errorNotFound',
+    path: '/404',
     component: ZPageErrorNotFound,
     meta: {
+      absolute: true,
       layout: 'empty',
       requiresAuth: false,
       ssrProfile: 'public',
+      ssrProfileOptions: { responseCache: { expires: 0 } },
     },
   },
   {

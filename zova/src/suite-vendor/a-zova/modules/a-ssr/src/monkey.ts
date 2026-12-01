@@ -16,7 +16,7 @@ import { BeanSimple, cast } from 'zova';
 
 import type { SSRMetaOptions } from './types/ssr.ts';
 
-import { createSsrNavigationSync, getCanonicalLocaleRoutePath } from './lib/ssrNavigation.ts';
+import { createSsrNavigationSync, resolveCanonicalLocaleRoute } from './lib/ssrNavigation.ts';
 import { useMeta } from './lib/useMeta.ts';
 
 export class Monkey
@@ -57,17 +57,18 @@ export class Monkey
             );
           },
           setRouteLocale: route => {
-            this.ctx.meta.$ssr._setLocale(route);
+            this.ctx.meta.$ssr._setLocale(route, router.router);
           },
         });
         router.beforeEach(to => {
-          const canonicalPath = getCanonicalLocaleRoutePath(
+          const canonical = resolveCanonicalLocaleRoute(
+            router.router,
             to,
             this.app.meta.locale,
             this.sys.config.locale.default,
           );
-          if (canonicalPath)
-            return { path: canonicalPath, query: to.query, hash: to.hash, replace: true };
+          if (canonical)
+            return { path: canonical.path, query: to.query, hash: to.hash, replace: true };
           navigationSync.beforeEach(to);
         });
         router.afterEach((to, from, failure) => {

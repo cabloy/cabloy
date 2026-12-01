@@ -47,21 +47,21 @@ export class ModelMenu extends BeanModelBase {
         const data = await this.$api.homeBaseMenu.retrieveMenus({
           params: { publicPath: this.sys.env.APP_PUBLIC_PATH },
         });
-        const menus = data.menus
-          ?.map(item => {
-            if (item.external || !item.link) return item;
-            if (this.$router.isRouterName(item.link)) {
-              const link = this.$router.resolveName(item.link as never, item.meta as never);
-              return { ...item, link };
-            } else if (item.meta?.params || item.meta?.query) {
-              const link = this.$router.getPagePath(item.link as never, item.meta as never);
-              return { ...item, link };
-            }
-            return item;
-          })
-          ?.filter(item => {
-            return item.external || !item.link || this.$router.checkPathValid(item.link);
-          });
+        const menus = data.menus?.flatMap(item => {
+          if (item.external || !item.link) return [item];
+          let link = item.link;
+          if (this.$router.isRouterName(link)) {
+            const name = link as never;
+            const options = item.meta as never;
+            const alias = this.$router.getAliasPath(name, options);
+            // Configured aliases need not start with the owning module's path.
+            if (alias) return [{ ...item, link: alias }];
+            link = this.$router.resolveName(name, options);
+          } else if (item.meta?.params || item.meta?.query) {
+            link = this.$router.getPagePath(link as never, item.meta as never);
+          }
+          return this.$router.checkPathValid(link) ? [{ ...item, link }] : [];
+        });
         return { ...data, menus };
       },
     });

@@ -252,6 +252,12 @@ export class BeanPassport extends BeanBase {
       ) {
         err.code = 401;
       }
+      if (
+        clientName === 'refresh' &&
+        ['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(err.name)
+      ) {
+        err.status = 401;
+      }
       throw err;
     }
     if (!payloadData) return; // no jwt token

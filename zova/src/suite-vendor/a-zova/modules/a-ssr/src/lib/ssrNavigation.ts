@@ -1,30 +1,25 @@
 import type {
   RouteLocationNormalizedGeneric,
   RouteLocationResolvedGeneric,
+  Router,
 } from '@cabloy/vue-router';
 
-import { combineParamsAndQuery } from '@cabloy/utils';
-
-// Keep the matched route/alias and existing optional-default URL policy. No new identity.
-export function getCanonicalLocaleRoutePath(
+export function resolveCanonicalLocaleRoute(
+  router: Router,
   route: TypeSsrNavigationRoute,
   locale: { normalize(value: unknown): string },
   defaultLocale: string,
-): string | undefined {
-  if (!route.meta.locale) return;
+): RouteLocationResolvedGeneric | undefined {
+  if (!route.meta.locale || !route.matched.some(record => record.path.includes(':locale'))) return;
   const value = locale.normalize(route.params?.locale);
   const canonical = value === defaultLocale ? '' : value;
   if ((route.params?.locale ?? '') === canonical) return;
-  // A synthetic layout parent may retain its original path while its child matches
-  // the public alias. The deepest matching record owns the actual destination URL.
-  const matched = route.matched.findLast(record => record.path.includes(':locale'));
-  if (!matched) return;
-  const path =
-    combineParamsAndQuery(matched.path, {
-      params: { ...route.params, locale: canonical || undefined },
-      query: route.query,
-    }) + (route.hash ?? '');
-  return path !== route.fullPath ? path : undefined;
+  // Resolve relative params against the actual matched alias, not its internal route name.
+  const target = router.resolve(
+    { params: { ...route.params, locale: canonical }, query: route.query, hash: route.hash },
+    { ...route, name: undefined },
+  );
+  return target.fullPath !== route.fullPath ? target : undefined;
 }
 
 export type TypeSsrNavigationRoute = RouteLocationNormalizedGeneric | RouteLocationResolvedGeneric;
