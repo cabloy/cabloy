@@ -35,34 +35,36 @@ export class ControllerFormFieldTextarea extends BeanControllerBase {
   protected async __init__() {}
 
   protected render() {
-    <ZFormField
-      {...this.$props}
-      slotDefault={({ propsBucket, props }, $$formField) => {
-        const className = !propsBucket.needHandleBorder
-          ? classes(props.class, 'textarea textarea-ghost')
-          : classes(
-              props.class,
-              'textarea',
-              !$$formField.field.state.meta.isValid && 'textarea-error',
-            );
-        const propsNew: Omit<IResourceFormFieldTextareaOptions, 'style'> = {
-          placeholder: undefined,
-          onInput: (e: Event) => {
-            $$formField.setValue(
-              (e.target as HTMLInputElement).value,
-              propsBucket.disableNotifyChanged,
-            );
-          },
-          onBlur: () => {
-            $$formField.handleBlur();
-          },
-          value: propsBucket.value,
-          ...propsBucket.options,
-          ...props,
-          class: className,
-        };
-        return <textarea {...propsNew}></textarea>;
-      }}
-    ></ZFormField>;
+    return (
+      <ZFormField
+        {...this.$props}
+        slotDefault={({ propsBucket, props }, $$formField) => {
+          const className = !propsBucket.needHandleBorder
+            ? classes(props.class, 'textarea textarea-ghost')
+            : classes(
+                props.class,
+                'textarea',
+                !$$formField.field.state.meta.isValid && 'textarea-error',
+              );
+          const propsNew: Omit<IResourceFormFieldTextareaOptions, 'style'> = {
+            placeholder: undefined,
+            onInput: (e: Event) => {
+              $$formField.setValue(
+                (e.target as HTMLInputElement).value,
+                propsBucket.disableNotifyChanged,
+              );
+            },
+            onBlur: () => {
+              $$formField.handleBlur();
+            },
+            value: propsBucket.value,
+            ...propsBucket.options,
+            ...props,
+            class: className,
+          };
+          return <textarea {...propsNew}></textarea>;
+        }}
+      ></ZFormField>
+    );
   }
 }
