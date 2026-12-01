@@ -25,24 +25,14 @@ Type information moves in both directions, with a different source of truth on e
 
 The [Contract Loop Playbook](/fullstack/contract-loop-playbook) explains the generation, handoff, and verification steps for each direction, including recovery when generated output or local dependencies are stale.
 
-## How spec-driven delivery fits
+## AI Native
 
-[AI Spec-Driven Development](/ai/ai-spec-driven-development) uses Traceable Spec Delivery to carry confirmed product intent into bounded work and verifiable evidence. The contract loop keeps Vona and Zova consumers aligned when that work changes a fullstack contract. Contract synchronization alone does not establish product approval or complete acceptance.
+Cabloy supports both developing with AI and adding AI capabilities to your application:
 
-For schema-driven UI decisions, the [Semantic Presentation Contract](/fullstack/semantic-presentation-contract) connects the approved audience and task to the appropriate renderer without changing security or ownership authority.
-
-## MCP Business Automation
-
-Cabloy enables AI agents to use existing business APIs through the Model Context Protocol (MCP). Existing Vona Controller Actions can be exposed as MCP tools with `@Mcp.tool()`, reusing the same contracts, validation, serialization, authorization, and business logic as their HTTP APIs.
-
-MCP Skills guide agents through task-level workflows such as querying data, making business changes, uploading images, and handing off to browser pages. Site-scoped MCP endpoints, OAuth authorization, and personal access tokens keep connected clients within the permissions and business scope of the current account.
-
-- **MCP Tools:** Expose selected business operations to authorized agents.
-- **MCP Skills:** Turn individual tools into reusable, task-oriented business workflows.
-- **Shared business logic:** Serve HTTP and MCP clients through the same Vona Controller Actions.
-- **Scoped authorization:** Control Site, tool, and account access independently.
-
-Read the [MCP Integration Guide](/mcp/mcp-guide) and [MCP Controller Tools](/mcp/mcp-controller-tools) to connect a client or expose an API as an MCP tool.
+- <a id="how-spec-driven-delivery-fits"></a>**[AI Spec-Driven Development](/ai/ai-spec-driven-development):** Turn confirmed product intent into bounded work with acceptance criteria and verification evidence. The contract loop keeps Vona and Zova aligned; it does not replace product approval or acceptance.
+- **[AI Developer Resources](/ai/introduction):** Find repository guidance, Skills, CLI commands, and implementation playbooks for coding agents.
+- <a id="mcp-business-automation"></a>**[MCP Integration](/mcp/mcp-guide):** Let authorized external AI clients call selected Vona Controller Actions as tools that reuse existing contracts and authorization.
+- **[AI SDK, Agents & Chat](/backend/ai-guide):** Configure models, generate text with AI Scenes, run bounded Agents, or use built-in private Chat without an MCP connection.
 
 ## Technology layers
 
@@ -57,4 +47,5 @@ For exact versions, inspect `vona/package.json` and `zova/package.json` in the a
 - **Explore the framework's origins:** [CabloyJS Development History](/fullstack/development-history).
 - **Start a project:** [choose an edition](/editions/overview#choosing-an-edition), then follow the [Fullstack Quickstart](/fullstack/quickstart).
 - **Build a feature:** use the [Fullstack Tutorials](/fullstack/tutorials-overview) and [Fullstack CLI](/fullstack/cli).
+- **Design schema-driven UI:** see the [Semantic Presentation Contract](/fullstack/semantic-presentation-contract) for choosing how to present information based on who uses the page and what they need to do.
 - **Work with AI coding agents:** see [AI Developer Resources](/ai/introduction) for repository guidance and Skills.
