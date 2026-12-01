@@ -158,7 +158,7 @@ For more details, see:
 - [Cabloy Editions](https://cabloy.com/editions/overview)
 - [Repo Scripts](https://cabloy.com/reference/repo-scripts)
 - [Package Map](https://cabloy.com/reference/package-map)
-- [AI Development Introduction](https://cabloy.com/ai/introduction)
+- [AI Developer Resources](https://cabloy.com/ai/introduction)
 
 Contribution guidelines:
 

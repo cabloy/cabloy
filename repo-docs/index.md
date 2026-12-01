@@ -59,7 +59,7 @@ Use the contract loop when generated contracts or metadata cross the Vona-Zova b
 Use AI Spec-Driven Development to connect product intent, bounded work, and acceptance evidence.
 
 1. [AI Spec-Driven Development](/ai/ai-spec-driven-development)
-2. [AI Development Introduction](/ai/introduction)
+2. [AI Developer Resources](/ai/introduction)
 
 ### Explore performance
 

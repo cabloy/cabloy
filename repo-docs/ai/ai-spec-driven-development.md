@@ -2,7 +2,7 @@
 
 **AI Spec-Driven Development** is Cabloy's approach to using AI from confirmed product intent through verifiable delivery evidence. It gives people and AI agents a shared, repository-native way to decide what to build, which contract owns a change, and what proof is required before an increment is called verified.
 
-It is a disciplined path within the broader [AI Development](/ai/introduction) area, not a promise of unconstrained prompt-to-code automation.
+It is a disciplined way to develop with AI in Cabloy, not a promise of unconstrained prompt-to-code automation.
 
 ## From intent to evidence
 
@@ -108,7 +108,7 @@ For schema-driven UI, establish the audience, task, scene, meaningful business i
 
 ## Continue reading
 
-- [AI Development Introduction](/ai/introduction)
+- [AI Developer Resources](/ai/introduction)
 - [Generate a Cabloy Suite Specification](/ai/playbook-spec-generation)
 - [Execute an Approved Cabloy Specification Increment](/ai/playbook-spec-execution)
 - [Contract Loop Playbook](/fullstack/contract-loop-playbook)

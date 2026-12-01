@@ -79,4 +79,4 @@ Before recommending an implementation path:
 
 Keep shared Cabloy and contract-loop guidance shared. Do not project Basic-specific examples, flavors, UI assumptions, or `npm create cabloy` onboarding onto a Start checkout, or the reverse.
 
-For the shared architecture and delivery model, see [Fullstack Introduction](/fullstack/introduction) and [AI Development Introduction](/ai/introduction). For front-end command selection, see [Frontend Scripts](/frontend/scripts).
+For the shared architecture and delivery model, see [Fullstack Introduction](/fullstack/introduction) and [AI Spec-Driven Development](/ai/ai-spec-driven-development). For repository guidance and Skills, see [AI Developer Resources](/ai/introduction). For front-end command selection, see [Frontend Scripts](/frontend/scripts).

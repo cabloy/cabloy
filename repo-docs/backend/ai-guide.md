@@ -6,7 +6,9 @@ Cabloy AI integrates AI SDK v7 with Vona's module configuration, bean scenes and
 
 The backend and frontend each have one `cabloy-ai` module inside the `cabloy-ai` suite. The backend owns credentials, effective model configuration and execution records. The browser consumes generated JSON APIs and the SDK UI Message Stream protocol; it never receives provider credentials.
 
-Agent execution is bounded by the configured Scene limits, current user authorization, available Controller Tools, and explicit confirmation rules. Cabloy AI is not a general-purpose workflow engine or arbitrary MCP runtime.
+Agent execution is bounded by the configured Scene limits, current user authorization, available Controller Tools, and explicit confirmation rules. Cabloy AI is not a general-purpose workflow engine or arbitrary MCP runtime. To connect an external agent client instead, see the [MCP Integration Guide](/mcp/mcp-guide).
+
+Jump to [provider and model configuration](#ai-sdk-configuration-ownership), [Scene calls and Agent execution](#ai-sdk-and-scene-calls), or [private Chat](#private-chat).
 
 ## AI SDK configuration ownership
 
