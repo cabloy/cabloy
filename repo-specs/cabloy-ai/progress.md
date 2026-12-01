@@ -77,7 +77,7 @@ The input-token count is much larger than the short prompt; this check does not 
 
 ## Separately authorized full-chat qualification
 
-On 2026-11-18, the user separately requested the complete real-provider chat chain. The opt-in managed backend test starts the existing Vona application and loopback listener, resolves temporary database-backed provider/model/scene configuration from already-loaded deployment defaults, and asynchronously launches the existing managed browser runner. It does not change environment files, start a Zova development server, reset development databases or introduce an executable HTTP setup endpoint. See the [canonical qualification instructions](../../repo-docs/backend/ai-guide.md#explicit-live-provider-chat-qualification).
+On 2026-11-18, the user separately requested the complete real-provider chat chain. The opt-in managed backend test starts the existing Vona application and loopback listener, resolves temporary database-backed provider/model/scene configuration from already-loaded deployment defaults, and asynchronously launches the existing managed browser runner. It does not change environment files, start a Zova development server, reset development databases or introduce an executable HTTP setup endpoint. See the [canonical qualification instructions](../../repo-docs-internal/architecture/cabloy-ai-live-provider-chat-qualification.md).
 
 Qualification observations so far:
 
@@ -108,7 +108,7 @@ The existing mock now splits its prompt contribution into two nonempty deltas in
 
 Fresh managed verification passed: **3 native-HTTP tests, 0 failures**, and **3 browser scenarios, 0 failures, zero retries**. The browser run includes repeated partial-text repaint, completed history/private SSR reload, Stop/recovery and conversation switch/disposal. Backend typecheck, documentation build and scoped lint/format/whitespace checks passed. The mock is the only runtime behavior changed; no production stream/render correction, unconditional diagnostic instrumentation, frontend build, environment change, development reset, real-provider request or commit was made for this follow-up.
 
-**The user's real-path symptom remains unresolved.** These checks establish controlled multi-delta delivery/rendering, not live-provider progression. The previous `OK` qualification remains short-chat evidence only. The [streaming diagnostic guidance](../../repo-docs/backend/ai-guide.md#diagnosing-text-that-appears-only-at-completion) now explains using a longer public prompt and in-flight SSE/DOM timing to distinguish upstream batching, transport buffering and browser rendering, without retaining content or treating an EOF observer as timing evidence.
+**The user's real-path symptom remains unresolved.** These checks establish controlled multi-delta delivery/rendering, not live-provider progression. The previous `OK` qualification remains short-chat evidence only. The [streaming diagnostic guidance](../../repo-docs/ai/ai-private-chat.md#diagnosing-text-that-appears-only-at-completion) now explains using a longer public prompt and in-flight SSE/DOM timing to distinguish upstream batching, transport buffering and browser rendering, without retaining content or treating an EOF observer as timing evidence.
 
 ## Separately authorized real-stream timing observations
 

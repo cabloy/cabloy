@@ -73,15 +73,13 @@ describe('cabloy-ai live browser qualification', { concurrency: false }, () => {
                 provider: alias,
                 modelId,
                 enabled: true,
-                generation: { maxOutputTokens: 64 },
-                request: { maxRetries: 0, timeout: 30_000 },
+                request: { maxRetries: 0 },
               });
               await scope.service.configuration.saveScene(sceneName, {
                 aiModel: alias,
                 enabled: true,
-                generation: { maxOutputTokens: 64 },
-                request: { maxRetries: 0, timeout: 30_000 },
-                limits: { maxInputCharacters: 1024, maxOutputTokens: 64, timeoutMs: 30_000 },
+                request: { maxRetries: 0 },
+                limits: { maxInputCharacters: 1024, maxOutputTokens: 64, stepTimeoutMs: 30_000 },
               });
               // Factory construction proves real selection without spending a request.
               const bound = await scope.service.configuration.create(sceneName);

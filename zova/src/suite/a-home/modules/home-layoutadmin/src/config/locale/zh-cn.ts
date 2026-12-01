@@ -4,6 +4,8 @@ export default {
   'MoreActions': '更多操作',
   'AllTabs': '全部页签',
   'CloseTab': '关闭页签：%s',
+  'ReturnToTab': '返回 · %s',
+  'RecentPage': '最近页面',
   'Language': '语言',
   'ColorMode': '明暗模式',
   'Theme': '主题',

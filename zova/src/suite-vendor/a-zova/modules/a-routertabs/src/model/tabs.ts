@@ -10,7 +10,7 @@ import {
   RouteLocationNormalizedLoadedGeneric,
 } from '@cabloy/vue-router';
 import { mutate } from 'mutate-on-copy';
-import { shallowReactive } from 'vue';
+import { markRaw, shallowReactive, toRaw, unref } from 'vue';
 import { deepEqual, deepExtend, TypeEventOff } from 'zova';
 import { BeanModelBase, Model } from 'zova-module-a-model';
 import {
@@ -39,6 +39,14 @@ interface TabsReadiness {
   work: (() => void)[];
 }
 
+interface TablessPageCache {
+  epoch: number;
+  generation: number;
+  visit?: { componentKey: string; retired: boolean };
+  entry?: { componentKey: string; key: string };
+  tabVisits: WeakMap<RouteLocationNormalizedLoadedGeneric, { epoch: number; rendered?: true }>;
+}
+
 @Model<IModelOptionsTabs>({
   enableSelector: true,
   max: -1,
@@ -51,23 +59,55 @@ export class ModelTabs extends BeanModelBase {
   private _tabsReadiness?: TabsReadiness;
   private _tabsDisposed = false;
   private _offPersistence?: () => void;
+  private _tablessCache?: TablessPageCache;
+  private _recentTabVisit?: { epoch: number; tabKey: string; componentKey: string };
 
   get tabs(): RouteTab[] {
     if (this._tabsDisposed || this.ctx.disposed) return [];
-    if (!this.tabsOptions?.cache) return this._tabsState ?? [];
+    if (!this.tabsOptions?.cache) return unref(this._tabsState) ?? [];
     const readiness = this._getTabsReadiness();
     if (!readiness.ready) {
       this._startTabsRestore(readiness);
       return [];
     }
-    return this._tabsState;
+    // Reactive assignment reads this getter on the raw target before invoking the setter.
+    return unref(this._tabsState);
   }
 
   set tabs(value: RouteTab[]) {
     if (this._tabsDisposed || this.ctx.disposed) return;
     // The pending array is only a projection, never a write/default for storage.
     if (this.tabsOptions.cache && !this._getTabsReadiness().ready) return;
+    const cache = this._tablessCache;
+    if (cache) {
+      // Observe ownership even when admission and pruning land in one render tick.
+      for (const key of [cache.entry?.componentKey, cache.visit?.componentKey]) {
+        if (key && (this._hasTabItem(value, key) || this._hasTabItem(this._tabsState, key))) {
+          this._retireTablessPage(cache, key);
+        }
+      }
+    }
+    const recent = this._recentTabVisit;
+    if (
+      recent &&
+      !value.some(
+        tab =>
+          tab.tabKey === recent.tabKey &&
+          tab.items?.some(item => item.componentKey === recent.componentKey),
+      )
+    ) {
+      this._recentTabVisit = undefined;
+    }
     this._tabsState = value;
+  }
+
+  get recentTabItem() {
+    if (this._tabsDisposed || this.ctx.disposed) return;
+    const recent = this._recentTabVisit;
+    if (!recent || recent.epoch !== this.$modelPersistence.epoch) return;
+    const [, tab] = this.findTab(recent.tabKey);
+    const item = tab?.items?.find(item => item.componentKey === recent.componentKey);
+    if (tab && item) return { tab, item };
   }
 
   componentKeyCurrent?: string;
@@ -84,6 +124,13 @@ export class ModelTabs extends BeanModelBase {
     this.bean._setBean('$$modelTabs', this);
     // options
     this.tabsOptions = deepExtend({}, this.$onionOptions, options);
+    if (process.env.CLIENT) {
+      this._tablessCache = markRaw<TablessPageCache>({
+        epoch: this.$modelPersistence.epoch,
+        generation: 0,
+        tabVisits: new WeakMap(),
+      });
+    }
     // computed
     this.tabCurrentIndex = this.$computed(() => {
       const [index] = this.findTab(this.tabKeyCurrent);
@@ -160,6 +207,8 @@ export class ModelTabs extends BeanModelBase {
   protected __dispose__() {
     this._tabsDisposed = true;
     this._offPersistence?.();
+    this._tablessCache = undefined;
+    this._recentTabVisit = undefined;
     this._tabsReadiness?.work.splice(0);
     if (this._eventSsrHmrReload) {
       this._eventSsrHmrReload();
@@ -674,6 +723,69 @@ export class ModelTabs extends BeanModelBase {
     return include;
   }
 
+  getPageCache(routeMeta: IRouteViewRouteMeta, route?: RouteLocationNormalizedLoadedGeneric) {
+    const key = routeMeta.componentKey;
+    const include = this.keepAliveInclude;
+    const cache = this._tablessCache;
+    if (!cache) return { key, include };
+
+    const epoch = this.$modelPersistence.epoch;
+    if (cache.epoch !== epoch) {
+      cache.epoch = epoch;
+      cache.entry = undefined;
+      if (cache.visit) cache.visit.retired = true;
+    }
+    const tabVisit = route && cache.tabVisits.get(toRaw(route));
+    if (tabVisit && tabVisit.epoch === epoch && !tabVisit.rendered) {
+      // Forwarding and restore can admit routes that never reach this outlet.
+      tabVisit.rendered = true;
+      const [, tab] = this.findTab(routeMeta.tabKey);
+      if (
+        tab?.items?.some(item => item.componentKey === key && item.fullPath === routeMeta.fullPath)
+      ) {
+        this._recentTabVisit = { epoch, tabKey: tab.tabKey, componentKey: key };
+      }
+    }
+    const optedIn = route?.meta.keepAliveWithoutTab === true;
+    if (!optedIn) {
+      // A non-opted-in route can share the same logical key without owning the slot.
+      cache.visit = undefined;
+    } else {
+      const eligible = routeMeta.keepAlive !== false;
+      if (cache.visit?.componentKey !== key) {
+        cache.visit = eligible ? { componentKey: key, retired: false } : undefined;
+      }
+      const ready = !this.tabsOptions.cache || this._getTabsReadiness().ready;
+      if (!eligible || tabVisit || (ready && this._hasTabItem(this.tabs, key))) {
+        this._retireTablessPage(cache, key);
+      } else if (
+        ready &&
+        cache.visit &&
+        !cache.visit.retired &&
+        cache.entry?.componentKey !== key
+      ) {
+        // Never reuse the physical key of an evicted instance before KeepAlive prunes it.
+        cache.entry = { componentKey: key, key: `\0a-routertabs:${++cache.generation}:${key}` };
+      }
+    }
+    const entry = cache.entry;
+    return entry
+      ? {
+          key: optedIn && entry.componentKey === key ? entry.key : key,
+          include: [...include, entry.key],
+        }
+      : { key, include };
+  }
+
+  private _hasTabItem(tabs: RouteTab[] | undefined, key: string) {
+    return tabs?.some(tab => tab.items?.some(item => item.componentKey === key));
+  }
+
+  private _retireTablessPage(cache: TablessPageCache, key: string) {
+    if (cache.entry?.componentKey === key) cache.entry = undefined;
+    if (cache.visit?.componentKey === key) cache.visit.retired = true;
+  }
+
   private _getInitialTabs() {
     const tabs = this.tabsOptions.getInitialTabs?.() ?? [];
     if (!this.tabsOptions.getTabInfo) return tabs;
@@ -695,7 +807,14 @@ export class ModelTabs extends BeanModelBase {
   forwardRoute(route: RouteLocationNormalizedLoadedGeneric) {
     if (this._deferTabsWork(() => this.forwardRoute(route))) return;
     const routeMeta = this.prepareRouteMeta(route);
-    this.addTab(routeMeta);
+    if (this.addTab(routeMeta) && this._tablessCache) {
+      const cache = this._tablessCache;
+      const visit = toRaw(route);
+      if (!cache.tabVisits.has(visit)) {
+        cache.tabVisits.set(visit, { epoch: this.$modelPersistence.epoch });
+      }
+      this._retireTablessPage(cache, routeMeta.componentKey);
+    }
   }
 
   public setPageMeta(route: RouteLocationNormalizedLoadedGeneric, pageMeta: IPageMeta) {

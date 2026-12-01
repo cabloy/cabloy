@@ -1,28 +1,51 @@
 import type { ComponentPublicInstance } from 'vue';
 
-import MarkdownRender from 'markstream-vue';
-import 'markstream-vue/index.css';
-import { BeanRenderBase } from 'zova';
+import { BeanRenderBase, ClientOnly } from 'zova';
 import { Render } from 'zova-module-a-bean';
 import { ZButton } from 'zova-module-basic-button';
 import { ZRowOperations } from 'zova-module-basic-table';
 import { ZPage } from 'zova-module-home-base';
 
+import { ZChatMessages } from '../../.metadata/component/chatMessages.ts';
+import { chatImageAccept } from '../../model/chat.ts';
+
 @Render()
 export class RenderPageChat extends BeanRenderBase {
   render() {
     const model = this.$$modelChat;
+    const account = model.accountGeneration;
+    const suppressLateError = () => !this._chatActive || account !== model.accountGeneration;
     const conversations = model.conversations();
+    if (!conversations) return <ZPage />;
     const history = model.history();
     const conversation = history?.data?.conversation;
-    const messages = model.messages(history?.data?.messages);
+    const proposal = history?.data?.pendingProposal;
+    const composerImage = model.composerImage;
+    const reviewedImage = proposal && model.reviewedImage(proposal);
+    const imageUncertain = !!proposal?.image && model.imageConfirmationUncertain(proposal);
+    // A failed background refresh does not invalidate usable saved data.
+    const loadFailed =
+      (!conversations.data && conversations.error) || (!history?.data && history?.error);
+    const agentStatus = {
+      running: () => this.scope.locale.ChatAgentRunning(),
+      waiting: () => this.scope.locale.ChatAgentWaiting(),
+      completed: () => this.scope.locale.ChatAgentCompleted(),
+      failed: () => this.scope.locale.ChatAgentFailed(),
+    };
+    const progress = model.agentProgress.filter(
+      item => item.status !== 'waiting' || proposal || model.streaming || model.unsettled,
+    );
     const busy =
-      model.creating || model.streaming || model.unsettled || !!conversation?.activeRunId;
+      model.creating ||
+      model.streaming ||
+      model.unsettled ||
+      model.deciding ||
+      !!conversation?.activeRunId;
     const pinnedConversations = conversations.data?.filter(item => item.pinned) ?? [];
     const otherConversations = conversations.data?.filter(item => !item.pinned) ?? [];
     const renderConversations = (items: typeof pinnedConversations) =>
       items.map(item => {
-        const busy = model.mutating || item.activeRunId !== null;
+        const busy = model.mutating || model.deciding || item.activeRunId !== null;
         return (
           <div
             key={item.id}
@@ -37,9 +60,10 @@ export class RenderPageChat extends BeanRenderBase {
                   'btn-active': item.id === model.selectedId,
                 },
               ]}
-              disabled={model.mutating}
+              disabled={model.mutating || model.deciding}
               aria-pressed={item.id === model.selectedId}
               onPerform={() => this.selectConversation(item.id)}
+              onError={suppressLateError}
             >
               <span
                 class="min-w-0 truncate"
@@ -69,6 +93,7 @@ export class RenderPageChat extends BeanRenderBase {
                     }
                     disabled={busy}
                     onPerform={() => model.setPinned(item.id, !item.pinned)}
+                    onError={suppressLateError}
                   >
                     {item.pinned ? '📌' : '☆'}
                     <span>
@@ -85,6 +110,7 @@ export class RenderPageChat extends BeanRenderBase {
                     title={this.scope.locale.RenameConversation()}
                     disabled={busy}
                     onPerform={() => this._rename(item)}
+                    onError={suppressLateError}
                   >
                     ✎<span>{this.scope.locale.RenameConversation()}</span>
                   </ZButton>
@@ -96,6 +122,7 @@ export class RenderPageChat extends BeanRenderBase {
                     title={this.scope.locale.DeleteConversation()}
                     disabled={busy}
                     onPerform={() => this._delete(item)}
+                    onError={suppressLateError}
                   >
                     ×<span>{this.scope.locale.DeleteConversation()}</span>
                   </ZButton>
@@ -112,10 +139,11 @@ export class RenderPageChat extends BeanRenderBase {
             <ZButton
               class="btn btn-outline"
               data-testid="ai-chat-new"
-              disabled={model.creating}
+              disabled={model.creating || model.deciding}
               onPerform={async () => {
                 await model.create();
               }}
+              onError={suppressLateError}
             >
               {this.scope.locale.NewConversation()}
             </ZButton>
@@ -191,42 +219,11 @@ export class RenderPageChat extends BeanRenderBase {
                       this.setMessagesContent?.((element as HTMLDivElement | null) ?? undefined);
                   }}
                 >
-                  {messages.map(message => (
-                    <article
-                      key={message.key}
-                      class={['chat', message.role === 'user' ? 'chat-end' : 'chat-start']}
-                      data-testid={
-                        message.role === 'assistant' && message.pending
-                          ? 'ai-chat-stream'
-                          : undefined
-                      }
-                    >
-                      <div class="chat-header text-xs">
-                        {message.role === 'user'
-                          ? message.pending
-                            ? this.scope.locale.ChatYouPending()
-                            : this.scope.locale.ChatYou()
-                          : message.pending
-                            ? this.scope.locale.ChatAssistantLive()
-                            : this.scope.locale.ChatAssistant()}
-                      </div>
-                      <div class="chat-bubble max-w-full break-words">
-                        {message.role === 'user' ? (
-                          <span class="whitespace-pre-wrap">{message.text}</span>
-                        ) : (
-                          <div class={this.cMarkdown}>
-                            <MarkdownRender
-                              mode="chat"
-                              content={message.text}
-                              final={!message.pending || !model.streaming}
-                              htmlPolicy="safe"
-                              isDark={this.$theme.dark}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </article>
-                  ))}
+                  <ZChatMessages
+                    model={model}
+                    saved={history?.data?.messages}
+                    markdownClass={this.cMarkdown}
+                  />
                   {model.selectedId === undefined && (
                     <p class="text-base-content/60">{this.scope.locale.CreateConversationHint()}</p>
                   )}
@@ -239,14 +236,109 @@ export class RenderPageChat extends BeanRenderBase {
               >
                 {model.streaming
                   ? this.scope.locale.ReceivingResponse()
-                  : model.unsettled || conversation?.activeRunId
-                    ? this.scope.locale.WaitingForSavedRequestState()
-                    : this.scope.locale.ChatReady()}
+                  : model.deciding
+                    ? this.scope.locale.ChatProposalSaving()
+                    : proposal
+                      ? this.scope.locale.ChatAgentWaiting()
+                      : model.unsettled || conversation?.activeRunId
+                        ? this.scope.locale.WaitingForSavedRequestState()
+                        : this.scope.locale.ChatReady()}
               </p>
-              {(model.error || model.mutationError || conversations.error || history?.error) && (
+              {progress.length > 0 && (
+                <ul
+                  class="mt-2 space-y-1 text-sm text-base-content/70"
+                  aria-live="polite"
+                  data-testid="ai-chat-agent-progress"
+                >
+                  {progress.map(item => (
+                    <li key={item.id} data-testid="ai-chat-agent-progress-item">
+                      {this._toolLabel(item.tool, item.label)}
+                      {`: ${agentStatus[item.status]()}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {proposal && conversation && (
+                <section
+                  key={proposal.id}
+                  class="rounded-box my-3 border border-warning bg-base-200 p-4"
+                  aria-labelledby="ai-chat-proposal-title"
+                  data-testid="ai-chat-pending-proposal"
+                >
+                  <h3 id="ai-chat-proposal-title" class="font-semibold">
+                    {proposal.image
+                      ? this.scope.locale.ChatImageTitle()
+                      : this.scope.locale.ChatProposalTitle()}
+                  </h3>
+                  {proposal.image ? (
+                    this._renderImageProposal(proposal, suppressLateError)
+                  ) : (
+                    <>
+                      <p class="mt-1 text-sm">{this.scope.locale.ChatProposalDescription()}</p>
+                      <div class="mt-3 text-sm">
+                        <span class="font-medium">{this.scope.locale.ChatProposalTool()}: </span>
+                        <span class="break-all">
+                          {model.proposalDisplayLabel(proposal) ?? proposal.toolName}
+                        </span>
+                      </div>
+                      {this._renderProposalPreview(proposal.preview)}
+                    </>
+                  )}
+                  <footer class="mt-4 border-t border-base-300 pt-3 text-sm">
+                    <p class="font-medium">{this.scope.locale.ChatProposalDeadline()}</p>
+                    <p class="mt-1 text-base-content/70">
+                      {this.scope.locale.ChatProposalDeadlineDescription()}
+                    </p>
+                    <time class="mt-1 block" datetime={new Date(proposal.expiresAt).toISOString()}>
+                      {new Date(proposal.expiresAt).toLocaleString(this.app.meta.locale.current, {
+                        timeZone: this.app.meta.locale.tz,
+                      })}
+                    </time>
+                  </footer>
+                  <div class="mt-4 flex flex-wrap justify-end gap-2">
+                    <ZButton
+                      class="btn btn-outline"
+                      data-testid="ai-chat-reject"
+                      disabled={model.deciding || model.streaming}
+                      onPerform={() => model.decideProposal(conversation.id, proposal.id, 'reject')}
+                    >
+                      {this.scope.locale.ChatProposalReject()}
+                    </ZButton>
+                    {proposal.image ? (
+                      <ZButton
+                        class="btn btn-primary"
+                        data-testid="ai-chat-confirm-image"
+                        disabled={
+                          model.deciding ||
+                          model.streaming ||
+                          model.imagePreparing ||
+                          imageUncertain ||
+                          !reviewedImage
+                        }
+                        onPerform={() => model.confirmImage(proposal)}
+                      >
+                        {this.scope.locale.ChatImageConfirm()}
+                      </ZButton>
+                    ) : (
+                      <ZButton
+                        class="btn btn-primary"
+                        data-testid="ai-chat-confirm"
+                        disabled={model.deciding || model.streaming}
+                        onPerform={() =>
+                          model.decideProposal(conversation.id, proposal.id, 'confirm')
+                        }
+                      >
+                        {this.scope.locale.ChatProposalConfirm()}
+                      </ZButton>
+                    )}
+                  </div>
+                </section>
+              )}
+              {(model.imageError || model.error || model.mutationError || loadFailed) && (
                 <div role="alert" class="alert alert-warning my-3" data-testid="ai-chat-error">
                   <span>
-                    {model.error ||
+                    {model.imageError ||
+                      model.error ||
                       model.mutationError ||
                       this.scope.locale.ConversationHistoryLoadFailed()}
                   </span>
@@ -261,11 +353,56 @@ export class RenderPageChat extends BeanRenderBase {
                   maxlength={32000}
                   disabled={busy}
                   onKeydown={event => this._handleInputKeydown(event)}
+                  onPaste={event => this._handleImagePaste(event)}
                   v-model={this.draft}
                 />
               </label>
+              {composerImage && (
+                <div class="mt-3 flex items-center gap-3" data-testid="ai-chat-image-attachment">
+                  <img
+                    class="size-16 rounded object-contain"
+                    src={composerImage.url}
+                    alt={this.scope.locale.ChatImageSelected()}
+                  />
+                  <div class="min-w-0">
+                    <div class="truncate" title={composerImage.name}>
+                      {composerImage.name}
+                    </div>
+                    <div class="text-sm">{this.scope.locale.ChatImageNotUploaded()}</div>
+                  </div>
+                  <ZButton
+                    class="btn btn-ghost btn-sm"
+                    disabled={busy}
+                    onPerform={() => model.clearImage()}
+                  >
+                    {this.scope.locale.ChatImageRemove()}
+                  </ZButton>
+                </div>
+              )}
               <div class="mt-3 flex flex-wrap justify-end gap-2">
-                {model.unsettled && !model.streaming && (
+                <ClientOnly>
+                  <input
+                    ref={element => {
+                      this._imageInput = (element as HTMLInputElement | null) ?? undefined;
+                    }}
+                    type="file"
+                    class="hidden"
+                    accept={chatImageAccept}
+                    data-testid="ai-chat-image-input"
+                    disabled={busy}
+                    onChange={event => this._handleImageSelection(event)}
+                  />
+                  <ZButton
+                    class="btn btn-outline"
+                    disabled={busy}
+                    onPerform={() => this._imageInput?.click()}
+                  >
+                    {composerImage
+                      ? this.scope.locale.ChatImageReplace()
+                      : this.scope.locale.ChatImageAttach()}
+                  </ZButton>
+                </ClientOnly>
+                {model.unsettled && !model.streaming && !proposal && (
                   <ZButton class="btn btn-outline" onPerform={() => this.retry()}>
                     {this.scope.locale.RetrySameRequest()}
                   </ZButton>
@@ -287,6 +424,7 @@ export class RenderPageChat extends BeanRenderBase {
                   }}
                   disabled={busy || !this.draft.trim()}
                   onPerform={() => this.send()}
+                  onError={suppressLateError}
                 >
                   {this.scope.locale.ChatSend()}
                 </ZButton>
@@ -296,5 +434,162 @@ export class RenderPageChat extends BeanRenderBase {
         </section>
       </ZPage>
     );
+  }
+
+  private _renderImageProposal(
+    proposal: Parameters<typeof this.$$modelChat.prepareImage>[0],
+    suppressLateError: () => boolean,
+  ) {
+    const model = this.$$modelChat;
+    const locale = this.scope.locale;
+    const image = proposal.image!;
+    const source = model.proposalImage(proposal);
+    const reviewed = model.reviewedImage(proposal);
+    const uncertain = model.imageConfirmationUncertain(proposal);
+    const disabled = model.streaming || model.deciding || model.imagePreparing;
+    return (
+      <div
+        data-testid="ai-chat-image-proposal"
+        onPaste={event => this._handleImagePaste(event, proposal)}
+      >
+        <p class="mt-1 text-sm">{locale.ChatImageDescription()}</p>
+        <dl class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+          <dt class="font-medium">{locale.ChatImageScene()}</dt>
+          <dd class="break-all" data-testid="ai-chat-image-scene">
+            {image.policy.imageScene}
+          </dd>
+          <dt class="font-medium">{locale.ChatImageVisibility()}</dt>
+          <dd>{image.policy.public ? locale.ChatImagePublic() : locale.ChatImagePrivate()}</dd>
+        </dl>
+        {image.create ? (
+          <section
+            class="mt-3 rounded-box border border-base-300 p-3"
+            data-testid="ai-chat-image-create"
+          >
+            <h4 class="text-sm font-medium">{locale.ChatImageCreateTitle()}</h4>
+            <p class="my-1 text-sm">{locale.ChatImageCreateDescription()}</p>
+            <dl class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+              <dt class="font-medium">{locale.ChatProposalTool()}</dt>
+              <dd class="break-all">{image.create.tool}</dd>
+              <dt class="font-medium">{locale.ChatImageCreateField()}</dt>
+              <dd class="break-all">{image.create.field}</dd>
+            </dl>
+            {proposal.preview.length > 0 && this._renderProposalPreview(proposal.preview)}
+          </section>
+        ) : (
+          proposal.preview.length > 0 && (
+            <section
+              class="mt-3 rounded-box border border-base-300 p-3"
+              data-testid="ai-chat-image-replace"
+            >
+              <h4 class="text-sm font-medium">{locale.ChatImageReplaceTitle()}</h4>
+              <p class="my-1 text-sm">{locale.ChatImageReplaceDescription()}</p>
+              {this._renderProposalPreview(proposal.preview)}
+            </section>
+          )
+        )}
+        <ClientOnly>
+          {source ? (
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+              <img
+                class="size-16 rounded object-contain"
+                src={source.url}
+                alt={locale.ChatImageSelected()}
+              />
+              <span class="min-w-0 truncate text-sm" title={source.name}>
+                {source.name}
+              </span>
+            </div>
+          ) : (
+            <p class="mt-3 text-sm">{locale.ChatImageReselect()}</p>
+          )}
+          {reviewed && (
+            <figure class="mt-3 space-y-2" data-testid="ai-chat-image-review">
+              <img
+                class="max-h-64 max-w-full rounded-box object-contain"
+                src={reviewed.url}
+                alt={locale.ChatImagePreview()}
+              />
+              <figcaption class="text-sm">{`${reviewed.width} × ${reviewed.height} · ${reviewed.mimeType} · ${reviewed.size.toLocaleString(this.app.meta.locale.current)} B`}</figcaption>
+            </figure>
+          )}
+          <div class="mt-3 flex flex-wrap gap-2">
+            <input
+              ref={element => {
+                this._proposalImageInput = (element as HTMLInputElement | null) ?? undefined;
+              }}
+              type="file"
+              class="hidden"
+              accept={chatImageAccept}
+              data-testid="ai-chat-proposal-image-input"
+              disabled={disabled || uncertain}
+              onChange={event => this._handleImageSelection(event, proposal)}
+            />
+            <ZButton
+              class="btn btn-outline btn-sm"
+              disabled={disabled || uncertain}
+              onPerform={() => this._proposalImageInput?.click()}
+            >
+              {source ? locale.ChatImageReplace() : locale.ChatImageChoose()}
+            </ZButton>
+            <ZButton
+              class="btn btn-outline btn-sm"
+              data-testid="ai-chat-prepare-image"
+              disabled={disabled || uncertain || !source}
+              onPerform={() => model.prepareImage(proposal)}
+            >
+              {locale.ChatImagePrepare()}
+            </ZButton>
+          </div>
+        </ClientOnly>
+        {uncertain && (
+          <div class="mt-3">
+            <p role="alert" class="text-sm">
+              {locale.ChatImageConfirmUncertain()}
+            </p>
+            <ZButton
+              class="btn btn-outline btn-sm mt-2"
+              onPerform={() => model.refresh()}
+              onError={suppressLateError}
+            >
+              {locale.ChatImageRefresh()}
+            </ZButton>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  private _renderProposalPreview(preview: { field: string; value: string }[]) {
+    return (
+      <dl class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+        {preview.map(({ field, value }) => (
+          <>
+            <dt class="font-medium break-all" key={`${field}:label`}>
+              {field}
+            </dt>
+            <dd class="whitespace-pre-wrap wrap-anywhere" key={`${field}:value`}>
+              {value}
+            </dd>
+          </>
+        ))}
+      </dl>
+    );
+  }
+
+  private _toolLabel(tool: string, label?: string) {
+    const locale = this.scope.locale;
+    switch (tool) {
+      case 'cabloy_tool_contract':
+        return locale.ChatAgentContract();
+      case 'cabloy_load_skill':
+        return locale.ChatAgentSkill();
+      case 'cabloy_prepare_image':
+        return locale.ChatImagePrepare();
+      case 'cabloy_resource_page_links':
+        return locale.ChatAgentResourcePageLinks();
+      default:
+        return label ?? tool;
+    }
   }
 }

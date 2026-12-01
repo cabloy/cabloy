@@ -5,6 +5,7 @@ import { Dto } from 'vona-module-a-web';
 
 import { DtoChatConversation } from './chatConversation.tsx';
 import { DtoChatMessage } from './chatMessage.tsx';
+import { DtoChatProposal } from './chatProposal.tsx';
 
 export interface IDtoOptionsChatHistory extends IDecoratorDtoOptions {}
 
@@ -15,4 +16,7 @@ export class DtoChatHistory {
 
   @Api.field(v.required(), v.array(DtoChatMessage))
   messages: DtoChatMessage[];
+
+  @Api.field(v.required(), v.object(DtoChatProposal), v.nullable())
+  pendingProposal: DtoChatProposal | null;
 }

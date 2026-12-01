@@ -7,6 +7,9 @@ import { z } from 'zod';
 
 import type { TypeChatRunStatus } from '../entity/run.tsx';
 
+import { chatRunStatuses } from '../entity/run.tsx';
+import { DtoChatProposal } from './chatProposal.tsx';
+
 export interface IDtoOptionsChatRun extends IDecoratorDtoOptions {}
 
 @Dto<IDtoOptionsChatRun>()
@@ -20,7 +23,7 @@ export class DtoChatRun {
   @Api.field(v.required(), z.string())
   requestKey: string;
 
-  @Api.field(v.required(), z.enum(['running', 'completed', 'failed', 'aborted', 'interrupted']))
+  @Api.field(v.required(), z.enum(chatRunStatuses))
   status: TypeChatRunStatus;
 
   @Api.field(v.required(), z.number().int())
@@ -31,4 +34,7 @@ export class DtoChatRun {
 
   @Api.field(z.string().nullable())
   errorCode: string | null;
+
+  @Api.field(v.required(), v.object(DtoChatProposal), v.nullable())
+  pendingProposal: DtoChatProposal | null;
 }

@@ -1,6 +1,6 @@
 {
   "name": "vona-module-cabloy-mcp",
-  "version": "5.0.17",
+  "version": "5.0.18",
   "description": "",
   "keywords": [
     "Vona Module"
@@ -39,6 +39,7 @@
     "@modelcontextprotocol/node": "2.1.1",
     "@modelcontextprotocol/server": "2.3.0",
     "vona-module-a-ratelimit": "workspace:*",
+    "vona-module-a-ssr": "workspace:*",
     "vona-module-mcp-auth": "workspace:*"
   },
   "devDependencies": {
@@ -57,6 +58,7 @@
   "vonaModule": {
     "dependencies": {
       "a-vona": "5.0.0",
+      "a-ssr": "5.0.0",
       "mcp-auth": "5.0.0"
     },
     "capabilities": {

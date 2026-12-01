@@ -34,6 +34,9 @@
     },
     {
       "path": "modules/test-mcp/tsconfig.build.json"
+    },
+    {
+      "path": "modules/test-ai/tsconfig.build.json"
     }
   ],
   "exclude": ["modules"]

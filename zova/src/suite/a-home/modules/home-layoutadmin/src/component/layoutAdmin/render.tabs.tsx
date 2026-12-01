@@ -1,5 +1,6 @@
 import type { VNode } from 'vue';
 
+import { RouterLink } from '@cabloy/vue-router';
 import { withModifiers } from 'vue';
 import { BeanRenderBase, ClientOnly } from 'zova';
 import { Render } from 'zova-module-a-bean';
@@ -62,7 +63,11 @@ export class RenderTabs extends BeanRenderBase {
     const $$modelTabs = this.$$modelTabs;
     if (!$$modelTabs) return;
     const tabCurrent = $$modelTabs.tabCurrent;
-    if (!tabCurrent || !tabCurrent.items) return;
+    if (!tabCurrent) {
+      if (this.$currentRoute?.meta.keepAliveWithoutTab !== true) return;
+      return <ClientOnly v-slots={{ default: () => this._renderRecentTabLink() }} />;
+    }
+    if (!tabCurrent.items) return;
     const tabKey = tabCurrent.tabKey;
     const tabItemAnchor = tabCurrent.items.find(item => item.componentKey === tabKey);
     const onCustomRenderIsolate = tabItemAnchor?.pageMeta?.onCustomRenderIsolate;
@@ -205,6 +210,25 @@ export class RenderTabs extends BeanRenderBase {
     );
     if (!this.$$modelTabs.cache) return domWrapper;
     return <ClientOnly>{domWrapper}</ClientOnly>;
+  }
+
+  private _renderRecentTabLink() {
+    const recent = this.$$modelTabs.recentTabItem;
+    if (!recent || recent.item.fullPath === this.$currentRoute?.fullPath) return;
+    const title =
+      recent.item.pageMeta?.pageTitle || recent.tab.info?.title || this.scope.locale.RecentPage();
+    const label = this.scope.locale.ReturnToTab(title);
+    return (
+      <RouterLink
+        to={recent.item.fullPath}
+        class="recent-tab-link btn btn-ghost flex w-fit max-w-full min-w-0 flex-nowrap justify-start"
+        title={label}
+        data-testid="recent-tab-link"
+      >
+        <ZIcon name="::arrow-back" width={18} class="shrink-0" aria-hidden="true" />
+        <span class="min-w-0 truncate">{label}</span>
+      </RouterLink>
+    );
   }
 
   private getTabItemContent(tabItem: IRouteViewRouteItem) {

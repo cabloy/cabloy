@@ -1,8 +1,8 @@
-# AI Development Introduction
+# AI Developer Resources {#ai-development-introduction}
 
-This page is the entrypoint for contributors who are designing, reviewing, or maintaining AI-native vibe coding workflows in the Cabloy repository.
+Use this guide to find the repository rules, Skills, CLI commands, and playbooks that help a coding agent follow Cabloy's conventions.
 
-For work that must move from confirmed product intent to evidence-backed verification, use [AI Spec-Driven Development](/ai/ai-spec-driven-development). It is a disciplined specification-delivery path within AI Development, not a synonym for every AI-native vibe coding workflow.
+For work that must move from confirmed product intent to evidence-backed verification, start with [AI Spec-Driven Development](/ai/ai-spec-driven-development). For external agent integration or AI features inside an application, start with the [AI Overview](/ai/).
 
 The Cabloy monorepo is a good fit for AI-native vibe coding because the source tree already contains most of the framework knowledge an agent needs:
 
@@ -40,7 +40,7 @@ For contributor and automation workflows in this repository, prefer this order:
 
 Use `repo-docs/` for user-facing and agent-facing guidance that should remain durable and source-aligned.
 
-For normal project usage, prefer the user-facing entry docs such as [Fullstack Quickstart](/fullstack/quickstart). This AI section focuses on repository workflows and AI-native vibe coding.
+For normal project usage, prefer the user-facing entry docs such as [Fullstack Quickstart](/fullstack/quickstart). This guide focuses on repository workflows for coding agents.
 
 ### `repo-docs-internal/` engineering docs
 
@@ -56,7 +56,7 @@ Use `repo-agent-governance/` as the authored source for portable repository rule
 
 ## AI reading paths
 
-Use this page as the main AI-development hub, then choose the path that matches your task.
+Choose the repository workflow that matches your task.
 
 ### Repo workflow path
 

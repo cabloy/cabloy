@@ -2,65 +2,113 @@ import { defineConfig } from 'vitepress';
 
 const editionsItems = [{ text: 'Overview', link: '/editions/overview' }];
 
-const aiItems = [
-  { text: 'Introduction', link: '/ai/introduction' },
+const aiOverview = { text: 'Overview', link: '/ai/' };
+const aiSpecDevelopment = {
+  text: 'AI Spec-Driven Development',
+  link: '/ai/ai-spec-driven-development',
+};
+const aiDeveloperResources = { text: 'Developer Resources', link: '/ai/introduction' };
+const aiMcpIntegration = { text: 'MCP Integration', link: '/mcp/mcp-guide' };
+const aiSdkGuide = { text: 'AI SDK, Agents & Chat', link: '/ai/ai-guide' };
+
+const aiSidebar = [
   {
-    text: 'AI Spec-Driven Development',
-    collapsed: false,
+    text: 'AI Native',
     items: [
-      { text: 'Overview', link: '/ai/ai-spec-driven-development' },
-      { text: 'Generate a Cabloy Suite Specification', link: '/ai/playbook-spec-generation' },
+      aiOverview,
       {
-        text: 'Execute an Approved Cabloy Specification Increment',
-        link: '/ai/playbook-spec-execution',
+        text: aiSpecDevelopment.text,
+        collapsed: true,
+        items: [
+          { text: 'Overview', link: aiSpecDevelopment.link },
+          { text: 'Generate a Cabloy Suite Specification', link: '/ai/playbook-spec-generation' },
+          {
+            text: 'Execute an Approved Cabloy Specification Increment',
+            link: '/ai/playbook-spec-execution',
+          },
+        ],
+      },
+      {
+        text: aiDeveloperResources.text,
+        collapsed: true,
+        items: [
+          { text: 'Introduction', link: aiDeveloperResources.link },
+          {
+            text: 'Repository Guidance, Skills & CLI',
+            collapsed: true,
+            items: [
+              { text: 'Repo Guidance', link: '/ai/repo-guidance' },
+              { text: 'Agent Governance', link: '/ai/agent-governance' },
+              { text: 'Skills', link: '/ai/skills' },
+              { text: 'Docs / Skills Mapping', link: '/ai/docs-skills-rules-mapping' },
+              { text: 'CLI to Skill Map', link: '/ai/cli-to-skill-map' },
+              { text: 'Future Skill Roadmap', link: '/ai/future-skill-roadmap' },
+              { text: 'CLI for Agents', link: '/ai/cli-for-agents' },
+              { text: 'Rules and Config', link: '/ai/rules-and-config' },
+            ],
+          },
+          {
+            text: 'Implementation Playbooks',
+            collapsed: true,
+            items: [
+              { text: 'Backend Module', link: '/ai/playbook-backend-module' },
+              { text: 'Frontend Page', link: '/ai/playbook-frontend-page' },
+              { text: 'Contract Regeneration', link: '/ai/playbook-contract-regeneration' },
+              { text: 'Module Removal', link: '/ai/playbook-module-removal' },
+              { text: 'Metadata Refresh', link: '/ai/playbook-metadata-refresh' },
+            ],
+          },
+          {
+            text: 'Architecture Rules',
+            collapsed: true,
+            items: [
+              { text: 'Class Placement Rule', link: '/ai/class-placement-rule' },
+              { text: 'Global Bean Lookup', link: '/ai/global-bean-lookup' },
+              { text: 'Virtual Decorator Guidance', link: '/ai/virtual-decorator-guidance' },
+            ],
+          },
+          {
+            text: 'Editions & Verification',
+            collapsed: true,
+            items: [
+              { text: 'Edition Consistency Checklist', link: '/ai/edition-consistency-checklist' },
+              { text: 'Verification', link: '/ai/verification' },
+            ],
+          },
+          {
+            text: 'Authoring',
+            collapsed: true,
+            items: [
+              { text: 'Technical Blog Authoring', link: '/ai/playbook-technical-blog-authoring' },
+            ],
+          },
+        ],
+      },
+      {
+        text: aiMcpIntegration.text,
+        collapsed: true,
+        items: [
+          { text: 'MCP Integration Guide', link: aiMcpIntegration.link },
+          { text: 'MCP Browser Authorization', link: '/mcp/mcp-browser-authorization' },
+          { text: 'Personal MCP Access Tokens', link: '/mcp/mcp-access-tokens' },
+          { text: 'Connected-client Query Guide', link: '/mcp/mcp-query-guide' },
+          { text: 'MCP Controller Tools', link: '/mcp/mcp-controller-tools' },
+          { text: 'Local MCP Test Catalog', link: '/mcp/mcp-commerce-local' },
+        ],
+      },
+      {
+        text: aiSdkGuide.text,
+        collapsed: true,
+        items: [
+          { text: 'Introduction', link: aiSdkGuide.link },
+          { text: 'Configure Providers & Models', link: '/ai/ai-providers-and-models' },
+          { text: 'Generate Text with AI Scenes', link: '/ai/ai-scenes' },
+          { text: 'Run a Tool-Enabled Agent', link: '/ai/ai-agents' },
+          { text: 'Use Private Chat', link: '/ai/ai-private-chat' },
+          { text: 'Use Controller Tools in Chat', link: '/ai/ai-chat-controller-tools' },
+        ],
       },
     ],
-  },
-  {
-    text: 'Repository Guidance & Skills',
-    collapsed: true,
-    items: [
-      { text: 'Repo Guidance', link: '/ai/repo-guidance' },
-      { text: 'Agent Governance', link: '/ai/agent-governance' },
-      { text: 'Skills', link: '/ai/skills' },
-      { text: 'Docs / Skills Mapping', link: '/ai/docs-skills-rules-mapping' },
-      { text: 'CLI to Skill Map', link: '/ai/cli-to-skill-map' },
-      { text: 'Future Skill Roadmap', link: '/ai/future-skill-roadmap' },
-      { text: 'CLI for Agents', link: '/ai/cli-for-agents' },
-      { text: 'Rules and Config', link: '/ai/rules-and-config' },
-    ],
-  },
-  {
-    text: 'Implementation Playbooks',
-    collapsed: true,
-    items: [
-      { text: 'Backend Module', link: '/ai/playbook-backend-module' },
-      { text: 'Frontend Page', link: '/ai/playbook-frontend-page' },
-      { text: 'Contract Regeneration', link: '/ai/playbook-contract-regeneration' },
-      { text: 'Module Removal', link: '/ai/playbook-module-removal' },
-      { text: 'Metadata Refresh', link: '/ai/playbook-metadata-refresh' },
-    ],
-  },
-  {
-    text: 'Architecture Rules',
-    collapsed: true,
-    items: [
-      { text: 'Class Placement Rule', link: '/ai/class-placement-rule' },
-      { text: 'Global Bean Lookup', link: '/ai/global-bean-lookup' },
-    ],
-  },
-  {
-    text: 'Edition & Verification',
-    collapsed: true,
-    items: [
-      { text: 'Edition Consistency Checklist', link: '/ai/edition-consistency-checklist' },
-      { text: 'Verification', link: '/ai/verification' },
-    ],
-  },
-  {
-    text: 'Authoring',
-    collapsed: true,
-    items: [{ text: 'Technical Blog Authoring', link: '/ai/playbook-technical-blog-authoring' }],
   },
 ];
 
@@ -264,15 +312,22 @@ export default defineConfig({
         text: 'Docs',
         items: [
           { text: 'Fullstack', link: '/fullstack/introduction', activeMatch: '^/fullstack/' },
-          { text: 'Backend (Vona)', link: '/backend/introduction', activeMatch: '^/backend/' },
+          {
+            text: 'Backend (Vona)',
+            link: '/backend/introduction',
+            activeMatch: '^/backend/',
+          },
           { text: 'Frontend (Zova)', link: '/frontend/introduction', activeMatch: '^/frontend/' },
         ],
+      },
+      {
+        text: 'AI Native',
+        activeMatch: '^/(?:ai/|mcp/)',
+        items: [aiOverview, aiSpecDevelopment, aiDeveloperResources, aiMcpIntegration, aiSdkGuide],
       },
       { text: 'Demo', link: '/demo' },
       { text: 'Blogs', link: '/blogs/', activeMatch: '^/blogs/' },
       { text: 'Editions', link: '/editions/overview', activeMatch: '^/editions/' },
-      { text: 'MCP', link: '/mcp/mcp-guide', activeMatch: '^/mcp/' },
-      { text: 'AI Development', link: '/ai/introduction', activeMatch: '^/ai/' },
       { text: 'Reference', link: '/reference/introduction', activeMatch: '^/reference/' },
       {
         component: 'GitHubRepositoriesNav',
@@ -288,19 +343,8 @@ export default defineConfig({
       },
     ],
     sidebar: {
-      '/mcp/': [
-        {
-          text: 'MCP',
-          items: [
-            { text: 'MCP Integration Guide', link: '/mcp/mcp-guide' },
-            { text: 'MCP Controller Tools', link: '/mcp/mcp-controller-tools' },
-            { text: 'MCP Browser Authorization', link: '/mcp/mcp-browser-authorization' },
-            { text: 'Personal MCP Access Tokens', link: '/mcp/mcp-access-tokens' },
-            { text: 'Connected-client Query Guide', link: '/mcp/mcp-query-guide' },
-            { text: 'Local MCP Test Catalog', link: '/mcp/mcp-commerce-local' },
-          ],
-        },
-      ],
+      '/ai/': aiSidebar,
+      '/mcp/': aiSidebar,
       '/fullstack/': fullstackGroups,
       '/backend/': [
         {
@@ -368,7 +412,6 @@ export default defineConfig({
             { text: 'File Guide', link: '/backend/file-guide' },
             { text: 'Markdown Guide', link: '/backend/markdown-guide' },
             { text: 'Mail Guide', link: '/backend/mail-guide' },
-            { text: 'AI Guide', link: '/backend/ai-guide' },
             { text: 'Serialization Guide', link: '/backend/serialization-guide' },
           ],
         },
@@ -561,6 +604,7 @@ export default defineConfig({
           text: 'Components & UI',
           items: [
             { text: 'Component Guide', link: '/frontend/component-guide' },
+            { text: 'App Modal Guide', link: '/frontend/app-modal-guide' },
             {
               text: 'Controller Load Boundary Guide',
               link: '/frontend/controller-boundary-guide',
@@ -730,12 +774,6 @@ export default defineConfig({
         {
           text: 'Editions',
           items: editionsItems,
-        },
-      ],
-      '/ai/': [
-        {
-          text: 'AI Development',
-          items: aiItems,
         },
       ],
       '/reference/': referenceGroups,

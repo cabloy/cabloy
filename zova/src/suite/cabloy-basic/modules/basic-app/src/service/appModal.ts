@@ -57,42 +57,47 @@ export class ServiceAppModal extends BeanBase {
   public confirm(
     options?: IModalConfirmOptions,
     dialogOptions?: IModalMessageOptions,
+    signal?: AbortSignal,
   ): Promise<boolean> {
-    return new Promise(resolve => {
-      const id = this.newModalItemId();
-      const modalItem: IModalItem = {
-        id,
-        type: 'confirm',
-        options: {
-          ...options,
-          onCallback: (yes: boolean) => {
-            return resolve(yes);
-          },
-        },
-        dialogOptions,
-      };
-      this.modalItems.push(modalItem);
-    });
+    return this._openResultModal<boolean>(false, signal, (id, onCallback) => ({
+      id,
+      type: 'confirm',
+      options: { ...options, onCallback },
+      dialogOptions,
+    }));
   }
 
   public prompt(
     options?: IModalPromptOptions,
     dialogOptions?: IModalMessageOptions,
+    signal?: AbortSignal,
   ): Promise<string | undefined> {
+    return this._openResultModal<string | undefined>(undefined, signal, (id, onCallback) => ({
+      id,
+      type: 'prompt',
+      options: { ...options, onCallback },
+      dialogOptions,
+    }));
+  }
+
+  private _openResultModal<T>(
+    canceled: T,
+    signal: AbortSignal | undefined,
+    create: (id: number, resolve: (value: T) => void) => IModalItem,
+  ): Promise<T> {
     return new Promise(resolve => {
+      if (signal?.aborted) return resolve(canceled);
       const id = this.newModalItemId();
-      const modalItem: IModalItem = {
-        id,
-        type: 'prompt',
-        options: {
-          ...options,
-          onCallback: (res: string | undefined) => {
-            return resolve(res);
-          },
-        },
-        dialogOptions,
+      const abort = () => {
+        resolve(canceled);
+        this.close(id);
       };
-      this.modalItems.push(modalItem);
+      const settle = (value: T) => {
+        signal?.removeEventListener('abort', abort);
+        resolve(value);
+      };
+      signal?.addEventListener('abort', abort, { once: true });
+      this.modalItems.push(create(id, settle));
     });
   }
 

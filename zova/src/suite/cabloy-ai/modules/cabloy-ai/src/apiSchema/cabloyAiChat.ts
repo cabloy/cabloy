@@ -8,6 +8,9 @@ import {
   ApiApiCabloyAiChatlistPath,
   ApiApiCabloyAiChathistoryPath,
   ApiApiCabloyAiChatstatusPath,
+  ApiApiCabloyAiChatdecisionPath,
+  ApiApiCabloyAiChatsealImagePath,
+  ApiApiCabloyAiChatconfirmImagePath,
   ApiApiCabloyAiChatremovePath,
   ApiApiCabloyAiChatrenamePath,
   ApiApiCabloyAiChatpinPath,
@@ -29,6 +32,18 @@ export class ApiSchemaCabloyAiChat extends BeanBase {
 
   status(options?: IApiSchemaOptions) {
     return this.$sdk.createApiSchemas(ApiApiCabloyAiChatstatusPath, 'post', options);
+  }
+
+  decision(options?: IApiSchemaOptions) {
+    return this.$sdk.createApiSchemas(ApiApiCabloyAiChatdecisionPath, 'post', options);
+  }
+
+  sealImage(options?: IApiSchemaOptions) {
+    return this.$sdk.createApiSchemas(ApiApiCabloyAiChatsealImagePath, 'post', options);
+  }
+
+  confirmImage(options?: IApiSchemaOptions) {
+    return this.$sdk.createApiSchemas(ApiApiCabloyAiChatconfirmImagePath, 'post', options);
   }
 
   remove(options?: IApiSchemaOptions) {

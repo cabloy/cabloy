@@ -1,6 +1,8 @@
 import { runWithZodQueryCoercion } from 'vona';
 import z from 'zod';
 
+import { maxAiTimerMs } from './invocation.ts';
+
 // Configuration is JSON/code truth, not an HTTP query string. In particular, null
 // must not become an omitted optional value through Vona's query coercion adapter.
 export function parseAiConfiguration<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
@@ -9,7 +11,6 @@ export function parseAiConfiguration<T extends z.ZodType>(schema: T, value: unkn
 
 const generation = z
   .object({
-    maxOutputTokens: z.number().int().positive().optional(),
     temperature: z.number().min(0).max(2).optional(),
     topP: z.number().min(0).max(1).optional(),
     topK: z.number().int().nonnegative().optional(),
@@ -25,7 +26,6 @@ const generation = z
 const request = z
   .object({
     maxRetries: z.number().int().nonnegative().max(10).optional(),
-    timeout: z.number().int().positive().optional(),
     headers: z.record(z.string(), z.string()).optional(),
   })
   .strict();
@@ -53,21 +53,24 @@ export const aiModelSchema = z
     providerOptions: z.record(z.string(), z.record(z.string(), z.json())).optional(),
   })
   .strict();
+const limits = z.strictObject({
+  maxInputCharacters: z.number().int().positive().optional(),
+  maxOutputTokens: z.number().int().positive().optional(),
+  maxSteps: z.number().int().positive().optional(),
+  stepTimeoutMs: z.number().int().positive().max(maxAiTimerMs).optional(),
+  confirmationWindowMs: z.number().int().positive().max(maxAiTimerMs).optional(),
+});
 export const aiSceneSchema = aiModelSchema
   .omit({ provider: true, modelId: true })
   .extend({
     aiModel: z.string().min(1).optional(),
     instructions: z.string().optional(),
-    limits: z
-      .object({
-        maxInputCharacters: z.number().int().positive().optional(),
-        maxOutputTokens: z.number().int().positive().optional(),
-        timeoutMs: z.number().int().positive().optional(),
-      })
-      .strict()
-      .optional(),
+    limits: limits.optional(),
   })
   .strict();
+export const aiTitleSceneSchema = aiSceneSchema
+  .pick({ enabled: true, generation: true, request: true })
+  .extend({ limits: limits.pick({ maxOutputTokens: true, stepTimeoutMs: true }).optional() });
 export const aiCallOverridesSchema = aiSceneSchema.omit({ enabled: true, limits: true });
 export const aiConfigNameSchema = z
   .string()

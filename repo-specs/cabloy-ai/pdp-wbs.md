@@ -1,6 +1,6 @@
 # Cabloy AI MVP Delivery Plan
 
-This bounded increment implements the [approved scope and acceptance](./README.md). Public configuration and usage are canonical in the [AI Guide](../../repo-docs/backend/ai-guide.md). The [progress register](./progress.md) records execution evidence; source completion alone is not acceptance.
+This bounded increment implements the [approved scope and acceptance](./README.md). Public configuration and usage are canonical in the [AI SDK, Agents, and Chat Guide](../../repo-docs/ai/ai-guide.md). The [progress register](./progress.md) records execution evidence; source completion alone is not acceptance.
 
 ## Work breakdown
 

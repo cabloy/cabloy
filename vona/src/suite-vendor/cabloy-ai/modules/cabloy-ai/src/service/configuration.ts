@@ -8,16 +8,20 @@ import type {
 } from '../types/aiScene.ts';
 import type { IAiModelDefinition, IAiProviderDefinition } from '../types/config.ts';
 
+import { isScriptedTestModel } from '../config/config.test.ts';
 import {
   aiCallOverridesSchema,
   aiConfigNameSchema,
   aiModelSchema,
   aiProviderSchema,
   aiSceneSchema,
+  aiTitleSceneSchema,
   assertAiDatabaseDocument,
   parseAiConfiguration,
 } from '../lib/configuration.ts';
 import { AiInvocation } from '../lib/invocation.ts';
+
+const titleSceneName = 'cabloy-ai:generateTitle';
 
 @Service()
 export class ServiceConfiguration extends BeanBase {
@@ -26,7 +30,8 @@ export class ServiceConfiguration extends BeanBase {
     overrides?: TypeAiSceneOverrides,
   ): Promise<AiInvocation> {
     const scene = await this.resolveScene(sceneName, overrides);
-    const modelName = scene.aiModel!;
+    const modelName = scene.aiModel;
+    if (!modelName) throw new Error('AI_SCENE_MODEL_REQUIRED');
     const model = await this.resolveModel(modelName);
     const providerName = model.provider!;
     const provider = await this.resolveProvider(providerName);
@@ -65,9 +70,11 @@ export class ServiceConfiguration extends BeanBase {
         instructions: scene.instructions,
       },
       deepExtend(
-        { maxInputCharacters: 32000, maxOutputTokens: 4096, timeoutMs: 60000 },
+        { maxInputCharacters: 32_000, maxOutputTokens: 4096, stepTimeoutMs: 60_000 },
         scene.limits,
       ),
+      this.app.meta.isTest && isScriptedTestModel(languageModel),
+      provider.factory,
     );
   }
 
@@ -122,13 +129,14 @@ export class ServiceConfiguration extends BeanBase {
     const onionOptions = this.bean.onion.aiScene.getOnionOptionsDynamic(name);
     const row = await this.scope.model.aiScene.get({ name });
     if (row) assertAiDatabaseDocument(row.overrides);
-    const scene = parseAiConfiguration(aiSceneSchema, deepExtend({}, onionOptions, row?.overrides));
+    const schema = name === titleSceneName ? aiTitleSceneSchema : aiSceneSchema;
+    const scene = parseAiConfiguration(schema, deepExtend({}, onionOptions, row?.overrides));
     if (scene.enabled === false) throw new Error('AI_SCENE_DISABLED');
-    const resolved = parseAiConfiguration(
-      aiSceneSchema,
+    const resolved: IDecoratorAiSceneOptions = parseAiConfiguration(
+      schema,
       deepExtend({}, scene, parseAiConfiguration(aiCallOverridesSchema, overrides ?? {})),
     );
-    if (!resolved.aiModel) throw new Error('AI_SCENE_MODEL_REQUIRED');
+    if (name !== titleSceneName && !resolved.aiModel) throw new Error('AI_SCENE_MODEL_REQUIRED');
     return resolved;
   }
 
@@ -184,13 +192,16 @@ export class ServiceConfiguration extends BeanBase {
   async saveScene(name: keyof IAiSceneRecord, overrides: IDecoratorAiSceneOptions) {
     this.assertScene(name);
     assertAiDatabaseDocument(overrides);
-    const document = parseAiConfiguration(aiSceneSchema, overrides);
-    const effective = parseAiConfiguration(
-      aiSceneSchema,
+    const schema = name === titleSceneName ? aiTitleSceneSchema : aiSceneSchema;
+    const document = parseAiConfiguration(schema, overrides);
+    const effective: IDecoratorAiSceneOptions = parseAiConfiguration(
+      schema,
       deepExtend({}, this.bean.onion.aiScene.getOnionOptionsDynamic(name), document),
     );
-    if (!effective.aiModel) throw new Error('AI_SCENE_MODEL_REQUIRED');
-    await this.resolveModel(effective.aiModel);
+    if (name !== titleSceneName) {
+      if (!effective.aiModel) throw new Error('AI_SCENE_MODEL_REQUIRED');
+      await this.resolveModel(effective.aiModel);
+    }
     return await this.$scope.redlock.service.redlock.lock(`cabloy-ai:scene:${name}`, async () => {
       const row = await this.scope.model.aiScene.get({ name }, { cache: { force: true } });
       return row

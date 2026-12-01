@@ -1,4 +1,4 @@
-import { nextTick } from 'vue';
+import { markRaw, nextTick } from 'vue';
 import { BeanControllerPageBase, Use } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 
@@ -12,6 +12,8 @@ export class ControllerPageChat extends BeanControllerPageBase {
   draft = '';
   mobileConversationsOpen = false;
   protected _sendButton?: HTMLButtonElement;
+  protected _imageInput?: HTMLInputElement;
+  protected _proposalImageInput?: HTMLInputElement;
   protected _messagesElement?: HTMLDivElement;
   protected _messagesContent?: HTMLDivElement;
   protected _messagesObserver?: ResizeObserver;
@@ -19,6 +21,11 @@ export class ControllerPageChat extends BeanControllerPageBase {
   protected _messagesDisposed = false;
   protected _followMessagesBottom = true;
   protected _programmaticScrollTop?: number;
+  private _conversationModal?: AbortController;
+
+  protected get _chatActive() {
+    return !this.ctx.disposed && this.$pageHost?.active !== false && this.$$modelChat.canUseChat;
+  }
 
   protected async __init__() {
     this.$controllerMounted(() => {
@@ -28,15 +35,40 @@ export class ControllerPageChat extends BeanControllerPageBase {
         this._observeMessages();
       });
     });
+    if (process.env.CLIENT) {
+      this.$watch(
+        () => this._chatActive,
+        active => {
+          if (!active) {
+            this._disconnectMessages();
+            this._cancelConversationModal();
+            this.$$modelChat.cancelImagePreparation();
+          } else {
+            void nextTick(() => this._observeMessages());
+          }
+        },
+        { flush: 'sync' },
+      );
+      this.$watch(
+        () => this.$$modelChat.accountGeneration,
+        () => {
+          this._cancelConversationModal();
+          this._resetComposer();
+        },
+        { flush: 'sync' },
+      );
+    }
     await this.$$modelChat.prepare();
     this.$watch(
-      () => [this.$$modelChat.selectedId, this.$passport.user?.id, this.sys.env.SITE_ID],
-      () => {
-        this.draft = '';
-        this.mobileConversationsOpen = false;
-        this._resetMessagesFollow();
-      },
+      () => this.$$modelChat.selectedId,
+      () => this._resetComposer(),
     );
+  }
+
+  private _resetComposer() {
+    this.draft = '';
+    this.mobileConversationsOpen = false;
+    this._resetMessagesFollow();
   }
 
   async selectConversation(id: NonNullable<ModelChat['selectedId']>) {
@@ -55,6 +87,28 @@ export class ControllerPageChat extends BeanControllerPageBase {
     await task;
   }
 
+  protected _handleImageSelection(
+    event: Event,
+    proposal?: Parameters<ModelChat['selectImage']>[1],
+  ) {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (this._chatActive) this.$$modelChat.selectImage(files, proposal);
+  }
+
+  protected _handleImagePaste(
+    event: ClipboardEvent,
+    proposal?: Parameters<ModelChat['selectImage']>[1],
+  ) {
+    const files = Array.from(event.clipboardData?.files ?? []).filter(file =>
+      file.type.startsWith('image/'),
+    );
+    if (!files.length) return;
+    event.preventDefault();
+    this.$$modelChat.selectImage(files, proposal);
+  }
+
   protected _handleInputKeydown(event: KeyboardEvent) {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229)
       return;
@@ -69,22 +123,59 @@ export class ControllerPageChat extends BeanControllerPageBase {
   }
 
   protected async _rename(item: { id: number | string; title: string }) {
-    const title = await this.$performCommand('basic-commands:prompt', {
-      title: this.scope.locale.RenameConversationTitle(),
-      text: this.scope.locale.RenameConversationPrompt(),
-      defaultValue: item.title || this.scope.locale.NewConversation(),
-    });
-    if (typeof title !== 'string' || !title.trim()) return;
-    await this.$$modelChat.rename(item.id, title.trim());
+    await this._askConversation(
+      signal =>
+        this.$appModal.prompt(
+          {
+            title: this.scope.locale.RenameConversationTitle(),
+            text: this.scope.locale.RenameConversationPrompt(),
+            defaultValue: item.title || this.scope.locale.NewConversation(),
+          },
+          undefined,
+          signal,
+        ),
+      async title => {
+        if (title?.trim()) await this.$$modelChat.rename(item.id, title.trim());
+      },
+    );
   }
 
-  protected async _delete(item: { id: number | string; title: string }) {
-    const confirmed = await this.$performCommand('basic-commands:confirm', {
-      title: this.scope.locale.DeleteConversation(),
-      text: this.scope.locale.DeleteConversationConfirm(),
-    });
-    if (!confirmed) return;
-    await this.$$modelChat.remove(item.id);
+  protected async _delete(item: { id: number | string }) {
+    await this._askConversation(
+      signal =>
+        this.$appModal.confirm(
+          {
+            title: this.scope.locale.DeleteConversation(),
+            text: this.scope.locale.DeleteConversationConfirm(),
+          },
+          undefined,
+          signal,
+        ),
+      async confirmed => {
+        if (confirmed) await this.$$modelChat.remove(item.id);
+      },
+    );
+  }
+
+  private async _askConversation<T>(
+    open: (signal: AbortSignal) => Promise<T>,
+    perform: (result: T) => Promise<void>,
+  ) {
+    if (!this._chatActive) return;
+    this._cancelConversationModal();
+    const controller = markRaw(new AbortController());
+    this._conversationModal = controller;
+    try {
+      const result = await open(controller.signal);
+      if (this._chatActive && !controller.signal.aborted) await perform(result);
+    } finally {
+      if (this._conversationModal === controller) this._conversationModal = undefined;
+    }
+  }
+
+  private _cancelConversationModal() {
+    this._conversationModal?.abort();
+    this._conversationModal = undefined;
   }
 
   setMessagesElement(element?: HTMLDivElement) {
@@ -104,19 +195,21 @@ export class ControllerPageChat extends BeanControllerPageBase {
   protected _observeMessages() {
     const element = this._messagesElement;
     const content = this._messagesContent;
-    if (!this._messagesMounted || this._messagesDisposed || !element || !content) return;
+    if (
+      !this._messagesMounted ||
+      this._messagesDisposed ||
+      !this._chatActive ||
+      !element ||
+      !content
+    ) {
+      return;
+    }
     this._disconnectMessages();
-    const observer = new ResizeObserver(() => {
-      if (
-        this._messagesDisposed ||
-        this.ctx.disposed ||
-        element !== this._messagesElement ||
-        content !== this._messagesContent
-      ) {
-        return;
-      }
-      if (this._followMessagesBottom) this._scrollMessagesToBottom(element);
-    });
+    const observer = markRaw(
+      new ResizeObserver(() => {
+        if (observer === this._messagesObserver) this._scrollMessagesToBottom(element);
+      }),
+    );
     observer.observe(element);
     observer.observe(content);
     this._messagesObserver = observer;
@@ -131,7 +224,7 @@ export class ControllerPageChat extends BeanControllerPageBase {
 
   protected _handleMessagesScroll() {
     const element = this._messagesElement;
-    if (!this._messagesMounted || !element || this._messagesDisposed || this.ctx.disposed) return;
+    if (!this._messagesObserver || !element || !this._chatActive) return;
     if (
       this._programmaticScrollTop !== undefined &&
       element.scrollTop === this._programmaticScrollTop
@@ -145,7 +238,7 @@ export class ControllerPageChat extends BeanControllerPageBase {
   }
 
   protected _scrollMessagesToBottom(element = this._messagesElement) {
-    if (!element || !this._followMessagesBottom || this._messagesDisposed || this.ctx.disposed)
+    if (!element || !this._followMessagesBottom || !this._chatActive || !element.isConnected)
       return;
     element.scrollTop = Math.max(0, element.scrollHeight - element.clientHeight);
     this._programmaticScrollTop = element.scrollTop;
@@ -162,7 +255,11 @@ export class ControllerPageChat extends BeanControllerPageBase {
 
   protected __dispose__() {
     this._messagesDisposed = true;
+    this._cancelConversationModal();
     this._sendButton = undefined;
+    this._imageInput = undefined;
+    this._proposalImageInput = undefined;
+    this.$$modelChat.clearImage();
     this._messagesMounted = false;
     this._disconnectMessages();
     this._messagesElement = undefined;

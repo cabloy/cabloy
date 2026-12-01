@@ -7,7 +7,9 @@ export interface IAiSceneRecord {}
 export interface IAiLimits {
   maxInputCharacters: number;
   maxOutputTokens: number;
-  timeoutMs: number;
+  maxSteps?: number;
+  stepTimeoutMs: number;
+  confirmationWindowMs?: number;
 }
 export interface IDecoratorAiSceneOptions extends Omit<IAiModelDefinition, 'provider' | 'modelId'> {
   aiModel?: string;

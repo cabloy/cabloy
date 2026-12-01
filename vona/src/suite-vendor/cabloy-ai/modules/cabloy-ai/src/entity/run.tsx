@@ -6,7 +6,16 @@ import { Entity, EntityBase } from 'vona-module-a-orm';
 import { z } from 'zod';
 
 export interface IEntityOptionsRun extends IDecoratorEntityOptions {}
-export type TypeChatRunStatus = 'running' | 'completed' | 'failed' | 'aborted' | 'interrupted';
+export const chatRunStatuses = [
+  'running',
+  'awaiting_confirmation',
+  'confirming',
+  'completed',
+  'failed',
+  'aborted',
+  'interrupted',
+] as const;
+export type TypeChatRunStatus = (typeof chatRunStatuses)[number];
 
 @Entity<IEntityOptionsRun>('cabloyAiRun')
 export class EntityRun extends EntityBase {
@@ -16,13 +25,16 @@ export class EntityRun extends EntityBase {
   @Api.field(v.required(), v.tableIdentity())
   userId: TableIdentity;
 
+  @Api.field(v.tableIdentity(), v.nullable())
+  sourceProposalId: TableIdentity | null;
+
   @Api.field(v.required(), z.string().min(1).max(100))
   requestKey: string;
 
   @Api.field(v.required(), z.string().length(64))
   fingerprint: string;
 
-  @Api.field(v.required(), z.enum(['running', 'completed', 'failed', 'aborted', 'interrupted']))
+  @Api.field(v.required(), z.enum(chatRunStatuses))
   status: TypeChatRunStatus;
 
   @Api.field(v.required(), z.number().int())

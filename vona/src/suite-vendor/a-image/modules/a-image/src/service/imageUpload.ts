@@ -6,6 +6,7 @@ import { Service } from 'vona-module-a-bean';
 import type { DtoImageUploadBase64Request } from '../dto/imageUploadBase64Request.tsx';
 
 import { decodeImageUploadBase64 } from '../lib/imageUploadBase64.ts';
+import { checkReviewedImageUploadPolicy } from '../lib/reviewedImageUpload.ts';
 
 @Service()
 export class ServiceImageUpload extends BeanBase {
@@ -21,6 +22,7 @@ export class ServiceImageUpload extends BeanBase {
       size: decoded.buffer.length,
       mimeType: decoded.mimeType,
     });
+    checkReviewedImageUploadPolicy(policy);
     const directory = await mkdtemp(
       path.join(getRuntimePathPhysicalRoot(this.app), '.image-upload-'),
     );

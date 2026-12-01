@@ -18,8 +18,9 @@ export class EntityMessage extends EntityBase {
   @Api.field(v.required(), v.tableIdentity())
   runId: TableIdentity;
 
-  @Api.field(v.required(), z.enum(['user', 'assistant']))
-  role: 'user' | 'assistant';
+  /** Tool-assisted replies and receipts are saved as transcript text, not tool protocol. */
+  @Api.field(v.required(), z.enum(['user', 'assistant', 'assistant_tool']))
+  role: 'user' | 'assistant' | 'assistant_tool';
 
   @Api.field(v.required(), z.string())
   text: string;

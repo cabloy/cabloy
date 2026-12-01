@@ -25,6 +25,7 @@ interface IArticleGeometry {
 }
 
 const blogArticlePaths = [
+  '/blogs/cabloy-zova-nextjs-layout-components/',
   '/blogs/zova-frontend-cache-vs-nextjs/',
   '/blogs/zova-nextjs-ssr-hydration-differences/',
   '/blogs/nestjs-dynamic-module-vs-vona-module-model/',
@@ -130,14 +131,14 @@ test(
     }
     await expect(
       cards.nth(0).getByRole('link', {
-        name: 'Frontend Caching in Zova vs Next.js',
+        name: 'Cabloy/Zova and Next.js Layouts: From Directory Nesting to Route Shells',
         exact: true,
       }),
     ).toBeVisible();
-    await expect(cards.nth(0).locator('.cabloy-blog-card__date')).toHaveText('November 23, 2026');
+    await expect(cards.nth(0).locator('.cabloy-blog-card__date')).toHaveText('November 27, 2026');
     await expect(cards.nth(0).locator('.cabloy-blog-card__cover')).toHaveAttribute(
       'href',
-      '/blogs/zova-frontend-cache-vs-nextjs/',
+      '/blogs/cabloy-zova-nextjs-layout-components/',
     );
 
     const geometry = await getBlogsGeometry(page);

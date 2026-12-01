@@ -4,6 +4,8 @@ export default {
   'MoreActions': 'More actions',
   'AllTabs': 'All tabs',
   'CloseTab': 'Close tab: %s',
+  'ReturnToTab': 'Return to %s',
+  'RecentPage': 'recent page',
   'Language': 'Language',
   'ColorMode': 'Color mode',
   'Theme': 'Theme',

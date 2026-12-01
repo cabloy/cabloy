@@ -38,6 +38,8 @@ export type TypeSecuritySchemes = Record<string, ((this: VonaApplication) => obj
 export interface IMcpSsrSiteRecord {}
 
 export interface IMcpToolOptions {
+  /** Restrict this action to one Controller Tool consumer; omitted means both. */
+  usage?: 'mcp' | 'agentFunction';
   /** SSR site onion-name membership; omitted means every enabled Site. */
   ssrSites?: (keyof IMcpSsrSiteRecord)[];
   /** A public tool name override for this action. */

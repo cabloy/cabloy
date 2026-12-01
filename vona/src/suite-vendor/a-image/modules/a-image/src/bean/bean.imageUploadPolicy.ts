@@ -148,6 +148,7 @@ export class BeanImageUploadPolicy extends BeanBase {
       multiple: uploadOptions.multiple,
       fileSize: data.size,
       mimeType,
+      processing: sceneOptions.processing,
     };
   }
 

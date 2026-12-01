@@ -6,6 +6,6 @@ export const routes: IModuleRoute[] = [
   {
     path: 'chat',
     component: ZPageChat,
-    meta: { requiresAuth: true, ssrProfile: 'session' },
+    meta: { requiresAuth: true, ssrProfile: 'session', keepAliveWithoutTab: true },
   },
 ];

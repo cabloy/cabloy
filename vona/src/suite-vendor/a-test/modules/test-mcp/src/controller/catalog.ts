@@ -14,7 +14,10 @@ import { DtoProductPublicSelectRes } from '../dto/productPublicSelectRes.tsx';
 
 export interface IControllerOptionsCatalog extends IDecoratorControllerOptions {}
 
-@Controller<IControllerOptionsCatalog>({ path: '/mcp/test/catalog' })
+@Controller<IControllerOptionsCatalog>({
+  path: '/mcp/test/catalog',
+  meta: { mode: 'test' },
+})
 export class ControllerCatalog extends BeanBase {
   @Mcp.tool({
     name: 'commerce_categories_list',

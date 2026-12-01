@@ -1,5 +1,4 @@
-import type { TableIdentity } from 'table-identity';
-
+import { TableIdentity } from 'table-identity';
 import { BeanBase } from 'vona';
 import { Service } from 'vona-module-a-bean';
 import { Core } from 'vona-module-a-core';
@@ -68,10 +67,8 @@ export class ServiceConversation extends BeanBase {
     runId: TableIdentity,
     text: string,
     bound: AiInvocation,
-    signal?: AbortSignal,
   ): Promise<void> {
     try {
-      if (signal?.aborted) return;
       const conversation = await this.requireOwned(userId, ssrSiteId, conversationId);
       if (conversation.title) return;
       const [first] = await this.scope.model.run.select({
@@ -80,7 +77,14 @@ export class ServiceConversation extends BeanBase {
         limit: 1,
       });
       if (!first || String(first.id) !== String(runId)) return;
+      // Reuse the bound Chat model; this Scene only supplies naming options.
+      const { generation, request, limits } =
+        await this.scope.service.configuration.resolveScene('cabloy-ai:generateTitle');
       const result = await bound.generateText({
+        ...generation,
+        ...request,
+        maxOutputTokens: limits?.maxOutputTokens,
+        timeout: { stepMs: limits?.stepTimeoutMs },
         instructions: [
           'Summarize the user content as a short, specific conversation title in the same language.',
           'Use at most 20 Chinese characters or 10 words for other languages.',
@@ -88,10 +92,6 @@ export class ServiceConversation extends BeanBase {
           'Output only the title, without quotes, Markdown, explanations or line breaks.',
         ].join('\n'),
         prompt: text,
-        maxOutputTokens: 96,
-        maxRetries: 0,
-        timeout: 5000,
-        abortSignal: signal,
       });
       const title = result.text
         .replace(/\s+/g, ' ')
@@ -99,17 +99,33 @@ export class ServiceConversation extends BeanBase {
         .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, '')
         .trim()
         .slice(0, 120);
-      if (!title || signal?.aborted) return;
-      // Recheck atomically after provider I/O; never overwrite a title changed in the meantime.
-      await this.scope.model.conversation.update(
-        { id: conversationId, title },
-        { where: { userId, ssrSiteId, title: '' } },
+      if (!title) return;
+      const saved = await this.serializeWrite(() =>
+        this.saveGeneratedTitle(userId, ssrSiteId, conversationId, title),
       );
-      this.$logger.debug('ai.chat.title.generated');
+      if (saved) this.$logger.debug('ai.chat.title.generated');
     } catch {
       // Naming is best-effort and must not change an already committed chat outcome.
       this.$logger.debug('ai.chat.title.failed');
     }
+  }
+
+  @Core.transaction()
+  @Core.retryable(chatTransactionRetry)
+  private async saveGeneratedTitle(
+    userId: TableIdentity,
+    ssrSiteId: string,
+    conversationId: TableIdentity,
+    title: string,
+  ): Promise<boolean> {
+    // Recheck under the same lock used by rename, after the provider has returned.
+    const conversation = await this.lockOwned(userId, ssrSiteId, conversationId);
+    if (conversation.title) return false;
+    await this.scope.model.conversation.update(
+      { id: conversationId, title },
+      { where: { userId, ssrSiteId } },
+    );
+    return true;
   }
 
   async list(userId: TableIdentity, ssrSiteId: string): Promise<DtoChatConversation[]> {
@@ -133,6 +149,40 @@ export class ServiceConversation extends BeanBase {
     return result;
   }
 
+  async savedMessagePage(
+    userId: TableIdentity,
+    conversationId: TableIdentity,
+    beforeRunId?: TableIdentity,
+  ) {
+    const pageSize = 100;
+    // The transcript keeps admitted prompts even when no answer was saved.
+    const runs = await this.scope.model.run.select({
+      where: {
+        conversationId,
+        userId,
+        ...(beforeRunId != null && { id: { _lt_: beforeRunId } }),
+        _or_: {
+          status: 'completed',
+          _and_: { status: ['failed', 'interrupted'], sourceProposalId: null },
+        },
+      },
+      orders: [['id', 'desc']],
+      limit: pageSize,
+    });
+    const completed = new Set(
+      runs.filter(run => run.status === 'completed').map(run => String(run.id)),
+    );
+    const messages = runs.length
+      ? (
+          await this.scope.model.message.select({
+            where: { conversationId, userId, runId: runs.map(run => run.id) },
+            orders: [['id', 'asc']],
+          })
+        ).filter(message => message.role === 'user' || completed.has(String(message.runId)))
+      : [];
+    return { messages, nextBeforeRunId: runs.length === pageSize ? runs.at(-1)!.id : undefined };
+  }
+
   async history(
     userId: TableIdentity,
     ssrSiteId: string,
@@ -140,24 +190,27 @@ export class ServiceConversation extends BeanBase {
   ): Promise<DtoChatHistory> {
     await this.scope.service.run.reconcile(userId, ssrSiteId, conversationId);
     const conversation = await this.requireOwned(userId, ssrSiteId, conversationId);
-    // A failed/partial turn contributes neither its user message nor its assistant text.
-    const runs = await this.scope.model.run.select({
-      where: { conversationId, userId, status: 'completed' },
-      orders: [['id', 'desc']],
-      limit: 100,
-    });
-    const messages = runs.length
-      ? await this.scope.model.message.select({
-          where: { conversationId, userId, runId: runs.map(run => run.id) },
-          orders: [['id', 'asc']],
-        })
-      : [];
+    const pendingProposal = await this.scope.service.proposal.pending(conversation);
+    const { messages } = await this.savedMessagePage(userId, conversationId);
+    if (
+      pendingProposal &&
+      !messages.some(message => TableIdentity.isEqual(message.runId, pendingProposal.runId))
+    ) {
+      const prompt = await this.scope.model.message.get({
+        conversationId,
+        userId,
+        runId: pendingProposal.runId,
+        role: 'user',
+      });
+      if (prompt) messages.push(prompt);
+    }
     return {
       conversation: this.toDto(conversation),
+      pendingProposal,
       messages: messages.map(message => ({
         id: message.id,
         runId: message.runId,
-        role: message.role,
+        role: message.role === 'user' ? 'user' : 'assistant',
         text: message.text,
       })),
     };
@@ -271,6 +324,7 @@ export class ServiceConversation extends BeanBase {
     await this.scope.service.run.reconcileLocked(userId, conversation);
     if (conversation.activeRunId != null)
       this.app.throw(409, this.scope.locale.ConversationHasActiveRun());
+    await this.scope.model.proposal.delete({ conversationId, userId, ssrSiteId });
     await this.scope.model.usage.delete({ conversationId, userId });
     await this.scope.model.message.delete({ conversationId, userId });
     await this.scope.model.run.delete({ conversationId, userId });

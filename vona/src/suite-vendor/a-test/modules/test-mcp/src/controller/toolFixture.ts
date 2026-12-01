@@ -19,6 +19,14 @@ export const toolFixtureState = {
   outputTransforms: 0,
 };
 
+export function getEffectCount() {
+  return toolFixtureState.count;
+}
+
+export function restoreEffectCount(count: number) {
+  toolFixtureState.count = count;
+}
+
 const readonlyRest = {
   'readonly': true,
   'form': { visible: false },

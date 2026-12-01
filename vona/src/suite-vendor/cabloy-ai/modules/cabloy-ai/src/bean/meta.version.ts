@@ -55,6 +55,25 @@ export class MetaVersion extends BeanBase implements IMetaVersionUpdate {
       table.string(run.aiProvider, 100).notNullable();
       table.string(run.aiModel, 100).notNullable();
       table.string(run.modelId, 200).notNullable();
+      table.tableIdentity(run.sourceProposalId).nullable();
+    });
+
+    const proposal = this.scope.entity.proposal;
+    await this.bean.model.createTable(proposal.$table, table => {
+      table.basicFields();
+      table.userId(proposal.userId).notNullable();
+      table.tableIdentity(proposal.authId).notNullable();
+      table.tableIdentity(proposal.conversationId).notNullable();
+      table.tableIdentity(proposal.runId).notNullable();
+      table.string(proposal.ssrSiteId, 255).notNullable();
+      table.string(proposal.controller, 255).notNullable();
+      table.string(proposal.action, 100).notNullable();
+      table.string(proposal.toolName, 128).notNullable();
+      table.json(proposal.args).notNullable();
+      table.bigInteger(proposal.expiresAt).notNullable();
+      table.string(proposal.status, 16).notNullable();
+      table.json(proposal.result).nullable();
+      table.json(proposal.image).nullable();
     });
 
     const usage = this.scope.entity.usage;

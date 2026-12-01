@@ -5,7 +5,8 @@ The `cabloy-ai` module provides the authenticated private chat page at
 history. Stop cancels the browser transport and checks the authoritative saved
 run/history; it does not promise resumable or background generation.
 
-- [AI usage, configuration, and streaming contract](../../../../repo-docs/backend/ai-guide.md)
+- [AI SDK, Agents, and Chat Guide](../../../../repo-docs/ai/ai-guide.md)
+- [Local Controller tools, progress, and confirmed writes](../../../../repo-docs/ai/ai-chat-controller-tools.md#local-controller-tools-in-chat)
 - [Backend suite entry point](../../../../vona/src/suite-vendor/cabloy-ai/README.md)
 
 The page uses session SSR for authorized saved conversation/history data. Live

@@ -211,6 +211,7 @@ export interface IImageUploadOptions<
 export interface IImageUploadPolicyResolved<
   TMeta extends TypeImageMeta = TypeImageMeta,
 > extends IImageUploadContextResolved<TMeta> {
+  processing?: import('./imageScene.ts').IImageSceneOptionsProcessing;
   maxSize?: number;
   mimeTypes?: string[];
   extensions?: string[];

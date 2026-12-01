@@ -112,6 +112,7 @@ declare module 'zova' {
 }
 /** apiSchema: end */
 /** controller: begin */
+export * from '../component/chatMessages/controller.tsx';
 export * from '../page/chat/controller.tsx';
 
 import 'zova';
@@ -121,6 +122,11 @@ declare module 'zova' {
 }
 declare module 'zova-module-cabloy-ai' {
 
+        export interface ControllerChatMessages {
+          /** @internal */
+          get scope(): ScopeModuleCabloyAi;
+        }
+
         export interface ControllerPageChat {
           /** @internal */
           get scope(): ScopeModuleCabloyAi;
@@ -128,11 +134,13 @@ declare module 'zova-module-cabloy-ai' {
 }
 /** controller: end */
 /** controller: begin */
+import type { ControllerChatMessages } from '../component/chatMessages/controller.tsx';
 import type { ControllerPageChat } from '../page/chat/controller.tsx';
 import 'zova';
 declare module 'zova' {
   export interface IBeanRecordLocal {
-    'cabloy-ai.controller.pageChat': ControllerPageChat;
+    'cabloy-ai.controller.chatMessages': ControllerChatMessages;
+'cabloy-ai.controller.pageChat': ControllerPageChat;
   }
 }
 /** controller: end */
@@ -160,6 +168,22 @@ declare module 'zova-module-cabloy-ai' {
 }
 /** pages: end */
 
+/** components: begin */
+export * from './component/chatMessages.ts';
+import { ZChatMessages } from './component/chatMessages.ts';
+export const components = {
+  'chatMessages': ZChatMessages,
+};
+import 'zova';
+declare module 'zova' {
+export interface IComponentRecord {
+  'cabloy-ai:chatMessages': ControllerChatMessages;
+}
+export interface IZovaComponentRecord {
+  'cabloy-ai:chatMessages': typeof ZChatMessages;
+}
+}
+/** components: end */
 /** render: begin */
 export * from '../page/chat/render.tsx';
 

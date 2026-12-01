@@ -33,6 +33,7 @@ Representative route-meta fields for router tabs include:
 - `componentKey`
 - `componentKeyMode`
 - `keepAlive`
+- `keepAliveWithoutTab`
 
 Representative source definition:
 
@@ -320,6 +321,23 @@ The safer rule is:
 
 - use `tabKey` for workspace grouping
 - use `componentKey` for page-instance reuse or separation
+
+## Recipe 11: retain a page without opening a tab
+
+Use `keepAliveWithoutTab: true` for a page reached outside the tab list, such as a tool opened from a header link. On the route declaration:
+
+```typescript
+{
+  path: 'workbench',
+  component: ZPageWorkbench,
+  meta: { keepAliveWithoutTab: true },
+}
+```
+
+- A Tabs host admits the resolved page instance only when it renders that page. The option does not create a tab, count toward tab limits, or change admission. An existing Tab item takes priority, even if that item is not cached. `keepAlive: false` also prevents this fallback.
+- Each Tabs host retains at most one such instance, in memory only. Ordinary navigation leaves it in place; visiting another eligible instance replaces it. The slot works even when Tab persistence is disabled.
+- Returning within the same live host can reactivate the existing controller and model. A refresh, shell or Site change, persistence identity reset, or eviction can destroy it. Do not use this option to persist data or restore a disconnected request.
+- A temporarily hidden page is not disposed. Pause visible-only work and close page-owned overlays when it deactivates; keep long-running work only while its identity and authorization remain valid. This option does not replace server-side admission or authorization.
 
 ## Recommended authoring checklist
 

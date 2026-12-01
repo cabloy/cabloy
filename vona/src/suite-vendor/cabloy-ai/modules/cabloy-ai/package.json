@@ -1,6 +1,6 @@
 {
   "name": "vona-module-cabloy-ai",
-  "version": "5.0.4",
+  "version": "5.0.5",
   "description": "",
   "keywords": [
     "Vona Module"
@@ -22,6 +22,11 @@
       "import": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./testing": {
+      "types": "./src/lib/testing.ts",
+      "import": "./src/lib/testing.ts",
+      "default": "./src/lib/testing.ts"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -35,7 +40,12 @@
     "@ai-sdk/anthropic": "4.0.105",
     "@ai-sdk/openai": "4.0.118",
     "@ai-sdk/openai-compatible": "3.0.92",
-    "ai": "7.0.173"
+    "ai": "7.0.173",
+    "sharp": "^0.35.2",
+    "vona-module-a-image": "workspace:*",
+    "vona-module-a-ssr": "workspace:*",
+    "vona-module-a-upload": "workspace:*",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "clean-package": "^2.2.0",
@@ -64,7 +74,11 @@
       "a-aspect": "5.0.0",
       "a-web": "5.0.0",
       "a-user": "5.0.0",
-      "a-redlock": "5.0.0"
+      "a-upload": "5.0.0",
+      "a-image": "5.0.0",
+      "a-redlock": "5.0.0",
+      "a-ssr": "5.0.0",
+      "home-user": "5.0.0"
     },
     "onions": {
       "aiScene": {

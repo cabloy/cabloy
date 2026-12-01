@@ -40,6 +40,40 @@ export type ApiApiCabloyAiChatstatusRequestBody =
 export type ApiApiCabloyAiChatstatusResponseBody =
   paths[ApiApiCabloyAiChatstatusPath][ApiApiCabloyAiChatstatusMethod]['responses']['200']['content']['application/json']['data'];
 
+/** CabloyAiChat_decision */
+export const ApiApiCabloyAiChatdecisionPath = '/api/cabloy/ai/chat/decision';
+export type ApiApiCabloyAiChatdecisionPath = '/api/cabloy/ai/chat/decision';
+export type ApiApiCabloyAiChatdecisionMethod = 'post';
+export type ApiApiCabloyAiChatdecisionRequestBody =
+  components['schemas']['cabloy-ai.dto.chatDecision'];
+export type ApiApiCabloyAiChatdecisionResponseBody =
+  paths[ApiApiCabloyAiChatdecisionPath][ApiApiCabloyAiChatdecisionMethod]['responses']['200']['content']['application/json']['data'];
+
+/** CabloyAiChat_sealImage */
+export const ApiApiCabloyAiChatsealImagePath = '/api/cabloy/ai/chat/seal-image';
+export type ApiApiCabloyAiChatsealImagePath = '/api/cabloy/ai/chat/seal-image';
+export type ApiApiCabloyAiChatsealImageMethod = 'post';
+export type ApiApiCabloyAiChatsealImageRequestBody =
+  components['schemas']['cabloy-ai.dto.chatSealImage'];
+export type ApiApiCabloyAiChatsealImageResponseBody =
+  paths[ApiApiCabloyAiChatsealImagePath][ApiApiCabloyAiChatsealImageMethod]['responses']['200']['content']['application/json']['data'];
+
+/** CabloyAiChat_confirmImage */
+export const ApiApiCabloyAiChatconfirmImagePath = '/api/cabloy/ai/chat/confirm-image';
+export type ApiApiCabloyAiChatconfirmImagePath = '/api/cabloy/ai/chat/confirm-image';
+export type ApiApiCabloyAiChatconfirmImageMethod = 'post';
+export type ApiApiCabloyAiChatconfirmImageRequestBody = {
+  ssrSiteId: string;
+  conversationId: number | string;
+  proposalId: number | string;
+  /** Format: uuid */
+  reviewToken: string;
+  /** Format: binary */
+  image: Blob;
+};
+export type ApiApiCabloyAiChatconfirmImageResponseBody =
+  paths[ApiApiCabloyAiChatconfirmImagePath][ApiApiCabloyAiChatconfirmImageMethod]['responses']['200']['content']['application/json']['data'];
+
 /** CabloyAiChat_remove */
 export const ApiApiCabloyAiChatremovePath = '/api/cabloy/ai/chat/remove';
 export type ApiApiCabloyAiChatremovePath = '/api/cabloy/ai/chat/remove';
@@ -95,6 +129,30 @@ export class ApiCabloyAiChat extends BeanApiBase {
     return this.$fetch.post<any, ApiApiCabloyAiChatstatusResponseBody>(
       ApiApiCabloyAiChatstatusPath,
       body,
+      this.$configPrepare(OpenApiBaseURL(this.sys), options, true),
+    );
+  }
+
+  decision(body: ApiApiCabloyAiChatdecisionRequestBody, options?: IApiActionOptions) {
+    return this.$fetch.post<any, ApiApiCabloyAiChatdecisionResponseBody>(
+      ApiApiCabloyAiChatdecisionPath,
+      body,
+      this.$configPrepare(OpenApiBaseURL(this.sys), options, true),
+    );
+  }
+
+  sealImage(body: ApiApiCabloyAiChatsealImageRequestBody, options?: IApiActionOptions) {
+    return this.$fetch.post<any, ApiApiCabloyAiChatsealImageResponseBody>(
+      ApiApiCabloyAiChatsealImagePath,
+      body,
+      this.$configPrepare(OpenApiBaseURL(this.sys), options, true),
+    );
+  }
+
+  confirmImage(body: ApiApiCabloyAiChatconfirmImageRequestBody, options?: IApiActionOptions) {
+    return this.$fetch.post<any, ApiApiCabloyAiChatconfirmImageResponseBody>(
+      ApiApiCabloyAiChatconfirmImagePath,
+      this.$formData(body),
       this.$configPrepare(OpenApiBaseURL(this.sys), options, true),
     );
   }

@@ -21,6 +21,7 @@ import { acquireTestLock, app } from 'vona-mock';
 import { getKeyHash } from 'vona-module-a-cache';
 import { $schema, Mcp, SymbolMcpOptions } from 'vona-module-a-openapiutils';
 import * as orm from 'vona-module-a-orm';
+import { ControllerToolAccessError, createControllerToolCatalog } from 'vona-module-a-ssr';
 import { recordResourceNameToRoutePath } from 'vona-module-a-web';
 import {
   beginToolCall,
@@ -4641,6 +4642,78 @@ describe('businessTools.test.ts', { concurrency: false, timeout: 60000 }, () => 
         contracts.mock.restore();
         metadata.mock.restore();
         sites.mock.restore();
+      }
+    });
+  });
+
+  it('filters tool usage before name collisions, contract lookup, and dispatch', async t => {
+    await app.bean.executor.mockCtx(async () => {
+      const name = 'test_tool_by_consumer';
+      const original = appMetadata.getOwnMetadata;
+      const metadata = t.mock.method(
+        appMetadata,
+        'getOwnMetadata',
+        function (...args: Parameters<typeof original>) {
+          const [key, target, action] = args;
+          const value = original.apply(appMetadata, args) as IMcpToolOptions | undefined;
+          if (key !== SymbolMcpOptions || target !== ControllerToolFixture.prototype) return value;
+          if (action === 'scalar') return { ...value, name, usage: 'mcp' };
+          if (action === 'array') return { ...value, name, usage: 'agentFunction' };
+          return value;
+        },
+      );
+      const options = {
+        ssrSiteId: 'web',
+        includeTool: ({ controller, action }: { controller: string; action: string }) =>
+          controller === 'test-mcp.controller.toolFixture' &&
+          ['scalar', 'array', 'status'].includes(action),
+      };
+      try {
+        const client = await connect(await createControllerToolServer(app, 'mcp:read', options));
+        try {
+          const {
+            result: { tools },
+          } = await client.request('tools/list');
+          assert.deepEqual(
+            tools.map(({ name }: { name: string }) => name).sort(),
+            [name, statusToolName, toolContractToolName].sort(),
+          );
+          const exact = await client.request('tools/call', {
+            name: toolContractToolName,
+            arguments: { tool: name, section: 'output' },
+          });
+          assert.equal(exact.result.structuredContent.schema.properties.result.type, 'integer');
+          assert.deepEqual(
+            (await client.request('tools/call', { name })).result.structuredContent,
+            { result: 7 },
+          );
+        } finally {
+          await client.close();
+        }
+        let admitted = true;
+        const chat = await createControllerToolCatalog(app, {
+          ...options,
+          usage: 'agentFunction',
+          isToolVisible: async ({ action }) => action !== 'array' || admitted,
+        });
+        assert.deepEqual(
+          (await chat.visibleTools()).map(entry => entry.declaration.name).sort(),
+          [name, statusToolName].sort(),
+        );
+        const entry = await chat.visibleTool(name);
+        assert.ok(entry);
+        assert.equal(entry.identity.action, 'array');
+        const exact = await chat.describe(name, 'output');
+        assert.ok(exact && 'schema' in exact);
+        assert.ok(exact.schema);
+        assert.equal(exact.schema.properties.result.type, 'array');
+        assert.deepEqual(await entry.call({}), { ok: true, data: { result: ['safe', 'array'] } });
+        admitted = false;
+        assert.equal(await chat.visibleTool(name), undefined);
+        assert.equal(await chat.describe(name, 'output'), undefined);
+        await assert.rejects(entry.call({}), ControllerToolAccessError);
+      } finally {
+        metadata.mock.restore();
       }
     });
   });

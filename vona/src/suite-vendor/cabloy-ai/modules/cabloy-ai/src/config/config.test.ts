@@ -1,13 +1,73 @@
+import type { VonaApplication } from 'vona';
+
 import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
+import { assertTestAppIdentity } from 'vona';
 
 import type { IAiConfig } from '../types/config.ts';
 
+import { chatFixture, chatImageReplacementFixture } from '../lib/testing/chatFixture.ts';
+
+const scriptedModels = new WeakSet<object>();
+export function isScriptedTestModel(model: object): boolean {
+  return scriptedModels.has(model);
+}
 export const testApiKey = 'cabloy-ai-test-only-config-key-74a9';
 
+const titleGates = new Map<string, (signal?: AbortSignal) => Promise<void>>();
+export function registerTitleTestGate(text: string, wait: (signal?: AbortSignal) => Promise<void>) {
+  if (titleGates.has(text)) throw new Error('Duplicate Chat title test gate');
+  titleGates.set(text, wait);
+  return () => titleGates.delete(text);
+}
+
+// An ordinary SDK model using the real compatible factory and an owned, test-only transport.
+export const compatibleTestProvider = 'ordinary-chat-test';
+const compatibleBaseURL = 'https://ordinary-chat.invalid/v1';
+const compatibleFetches = new Map<string, typeof globalThis.fetch>();
+export function registerCompatibleTestFetch(modelId: string, fetch: typeof globalThis.fetch) {
+  if (compatibleFetches.has(modelId)) throw new Error('Duplicate Chat test transport');
+  compatibleFetches.set(modelId, fetch);
+  return () => compatibleFetches.delete(modelId);
+}
+const compatibleFetch: typeof globalThis.fetch = async (input, init) => {
+  const { model } = JSON.parse(String(init?.body));
+  const fetch = compatibleFetches.get(model);
+  if (String(input) !== `${compatibleBaseURL}/chat/completions` || !fetch)
+    throw new Error('Unregistered Chat test request');
+  return await fetch(input, init);
+};
+
+export const responsesTestProvider = 'responses-chat-test';
+export const responsesBaseURL = 'https://responses-chat.invalid/v1';
+const responsesFetches = new Map<string, typeof globalThis.fetch>();
+export function registerResponsesTestFetch(modelId: string, fetch: typeof globalThis.fetch) {
+  if (responsesFetches.has(modelId)) throw new Error('Duplicate Responses test transport');
+  responsesFetches.set(modelId, fetch);
+  return () => responsesFetches.delete(modelId);
+}
+export const responsesTestFetch: typeof globalThis.fetch = async (input, init) => {
+  const { model } = JSON.parse(String(init?.body));
+  const fetch = responsesFetches.get(model);
+  if (String(input) !== `${responsesBaseURL}/responses` || !fetch)
+    throw new Error('Unregistered Responses test request');
+  return await fetch(input, init);
+};
+
 // Called only by config.ts in managed test mode. Never a fallback for deployment configuration.
-export function testConfig(): Partial<IAiConfig> {
+export function testConfig(app: VonaApplication): Partial<IAiConfig> {
+  const { env, modules } = app.meta;
+  const agentFixture = modules?.['training-student']
+    ? modules['test-mcp']
+      ? { ...chatFixture, instanceName: '', siteId: 'admin' }
+      : modules['start-siteadmin'] &&
+          process.env.CABLOY_AI_CHAT_IMAGE_REPLACEMENT_E2E === '1' &&
+          assertTestAppIdentity(env.META_MODE, env.VONA_TEST_RUN_ID, app.name)
+        ? chatImageReplacementFixture
+        : undefined
+    : undefined;
   return {
+    ...(agentFixture && { agentFixture }),
     providerFactories: {
       test: options => ({
         languageModel: modelId => {
@@ -18,10 +78,10 @@ export function testConfig(): Partial<IAiConfig> {
             outputTokens: { total: 4, text: 4, reasoning: 0 },
           };
           const finishReason = { unified: 'stop' as const, raw: 'stop' };
-          return new MockLanguageModelV4({
+          const model = new MockLanguageModelV4({
             provider: 'cabloy-ai-test',
             modelId,
-            doGenerate: async ({ prompt }) => {
+            doGenerate: async ({ prompt, abortSignal }) => {
               const message = prompt.filter(item => item.role === 'user').at(-1);
               const text =
                 message?.content
@@ -30,6 +90,7 @@ export function testConfig(): Partial<IAiConfig> {
                   .join('') ?? '';
               if (text.includes('[error]') || text.includes('[title-error]'))
                 throw new Error('Test provider failure');
+              await titleGates.get(text)?.(abortSignal);
               return {
                 content: [{ type: 'text', text: `AI test response: ${text}` }],
                 usage,
@@ -38,7 +99,7 @@ export function testConfig(): Partial<IAiConfig> {
                 providerMetadata,
               };
             },
-            doStream: async ({ prompt }) => {
+            doStream: async ({ prompt, tools }) => {
               const message = prompt.filter(item => item.role === 'user').at(-1);
               const text =
                 message?.content
@@ -46,17 +107,106 @@ export function testConfig(): Partial<IAiConfig> {
                   .map(item => item.text)
                   .join('') ?? '';
               if (text.includes('[error]')) throw new Error('Test provider failure');
+              const previous = prompt
+                .filter(message => message.role === 'assistant')
+                .flatMap(message => message.content)
+                .filter(item => item.type === 'text')
+                .map(item => item.text);
+              if (
+                text.includes('[chat-revoked-context]') &&
+                (previous.length || prompt.filter(item => item.role === 'user').length !== 1)
+              ) {
+                throw new Error('Revoked model history must be omitted');
+              }
+              const resultFor = (id: string) => {
+                for (const item of prompt) {
+                  if (item.role !== 'tool') continue;
+                  for (const result of item.content) {
+                    if (
+                      result.type === 'tool-result' &&
+                      result.toolCallId === id &&
+                      result.output.type === 'json'
+                    ) {
+                      return result.output.value;
+                    }
+                  }
+                }
+              };
+              const requested = (toolName: string, input: object, toolCallId: string) => ({
+                type: 'tool-call' as const,
+                toolCallId,
+                toolName,
+                input: JSON.stringify(input),
+              });
+              const call = (...calls: ReturnType<typeof requested>[]) => ({
+                stream: simulateReadableStream({
+                  chunks: [
+                    { type: 'stream-start' as const, warnings: [] },
+                    { type: 'text-start' as const, id: 'test-intermediate' },
+                    {
+                      type: 'text-delta' as const,
+                      id: 'test-intermediate',
+                      delta: 'Checking local tools…',
+                    },
+                    { type: 'text-end' as const, id: 'test-intermediate' },
+                    ...calls,
+                    {
+                      type: 'finish' as const,
+                      usage,
+                      finishReason: { unified: 'tool-calls' as const, raw: 'tool-calls' },
+                    },
+                  ],
+                }),
+              });
+              const confirmedCall = prompt
+                .filter(item => item.role === 'assistant')
+                .flatMap(item => item.content)
+                .find(
+                  item => item.type === 'tool-call' && item.toolCallId.startsWith('confirmed-'),
+                );
+              const confirmed =
+                confirmedCall?.type === 'tool-call'
+                  ? {
+                      toolName: confirmedCall.toolName,
+                      result: resultFor(confirmedCall.toolCallId),
+                    }
+                  : undefined;
+              const step = app.config.modules['cabloy-ai']?.agentFixture?.script?.({
+                text,
+                previous,
+                previousPrompts: prompt
+                  .filter(item => item.role === 'user')
+                  .slice(0, -1)
+                  .flatMap(item =>
+                    item.content.map(part => (part.type === 'text' ? part.text : '')),
+                  ),
+                hasTool: name => tools?.some(item => item.name === name) ?? false,
+                resultFor,
+                confirmed,
+              });
+              if (step && 'calls' in step) {
+                return call(...step.calls.map(({ name, args, id }) => requested(name, args, id)));
+              }
+              const answer = step?.answer;
+              const reply = answer ?? `AI test response: ${text}`;
+              const output = answer === undefined ? text : reply;
               return {
                 stream: simulateReadableStream({
                   initialDelayInMs: 0,
-                  chunkDelayInMs: text.includes('[slow]') ? 1500 : 40,
+                  chunkDelayInMs: text.includes('[slow]')
+                    ? 1500
+                    : text.includes('[chat-direct]')
+                      ? 500
+                      : 40,
                   chunks: [
                     { type: 'stream-start' as const, warnings: [] },
                     { type: 'text-start' as const, id: 'text-1' },
-                    { type: 'text-delta' as const, id: 'text-1', delta: 'AI test response: ' },
+                    ...(answer === undefined
+                      ? [{ type: 'text-delta' as const, id: 'text-1', delta: 'AI test response: ' }]
+                      : []),
                     ...[
-                      text.slice(0, Math.ceil(text.length / 2)),
-                      text.slice(Math.ceil(text.length / 2)),
+                      output.slice(0, Math.ceil(output.length / 2)),
+                      output.slice(Math.ceil(output.length / 2)),
                     ]
                       .filter(Boolean)
                       .map(delta => ({ type: 'text-delta' as const, id: 'text-1', delta })),
@@ -67,10 +217,22 @@ export function testConfig(): Partial<IAiConfig> {
               };
             },
           });
+          scriptedModels.add(model);
+          return model;
         },
       }),
     },
-    aiProviders: { default: { factory: 'test', options: { apiKey: testApiKey } } },
+    aiProviders: {
+      default: { factory: 'test', options: { apiKey: testApiKey } },
+      [compatibleTestProvider]: {
+        factory: 'openaiCompatible',
+        options: { baseURL: compatibleBaseURL, fetch: compatibleFetch, includeUsage: true },
+      },
+      [responsesTestProvider]: {
+        factory: 'openai',
+        options: { baseURL: responsesBaseURL, apiKey: testApiKey, fetch: responsesTestFetch },
+      },
+    },
     aiModels: {
       default: {
         provider: 'default',

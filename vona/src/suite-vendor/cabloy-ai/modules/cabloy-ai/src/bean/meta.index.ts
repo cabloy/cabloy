@@ -11,7 +11,8 @@ import { $tableColumns } from 'vona-module-a-ormutils';
     ...$tableColumns('cabloyAiScene', ['iid+name']),
     ...$tableColumns('cabloyAiConversation', ['userId+ssrSiteId']),
     ...$tableColumns('cabloyAiMessage', ['conversationId+runId']),
-    ...$tableColumns('cabloyAiRun', ['conversationId+requestKey']),
+    ...$tableColumns('cabloyAiRun', ['conversationId+requestKey', 'sourceProposalId']),
+    ...$tableColumns('cabloyAiProposal', ['conversationId+runId']),
     ...$tableColumns('cabloyAiUsage', ['runId']),
   },
 })

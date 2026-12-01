@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from '@playwright/test';
+import type { APIRequestContext, Page, Request, Response } from '@playwright/test';
 
 import { randomBytes } from 'node:crypto';
 
@@ -9,7 +9,14 @@ const chatApiPath = '/api/cabloy/ai/chat';
 const chatSiteId = 'web';
 const responsePrefix = 'AI test response: ';
 const streamTimeout = 30_000;
+const sites = [
+  { id: 'admin', prefix: '/admin', admin: true },
+  { id: 'web', prefix: '', admin: false },
+  { id: 'commerce', prefix: '/commerce', admin: false },
+  { id: 'commerceAdmin', prefix: '/commerce-admin', admin: true },
+] as const;
 
+type Site = (typeof sites)[number];
 type Identity = string | number;
 type Account = {
   id: Identity;
@@ -22,7 +29,7 @@ type PassportJwt = {
   jwt: { accessToken: string };
 };
 type Conversation = { id: Identity; title: string; activeRunId: Identity | null };
-type Send = { conversationId: Identity; requestKey: string; text: string };
+type Send = { ssrSiteId: Site['id']; conversationId: Identity; requestKey: string; text: string };
 type Run = {
   id: Identity;
   conversationId: Identity;
@@ -63,21 +70,23 @@ async function createCaptcha(request: APIRequestContext) {
   return { id, token };
 }
 
-async function loginAccount(request: APIRequestContext, account: Account) {
+async function loginAccount(
+  request: APIRequestContext,
+  { username, password }: Pick<Account, 'username' | 'password'>,
+) {
   const response = await request.post('/api/home/user/passport/login', {
-    data: {
-      username: account.username,
-      password: account.password,
-      captcha: await createCaptcha(request),
-    },
+    data: { username, password, captcha: await createCaptcha(request) },
   });
   expect(response.ok()).toBe(true);
-  const login = (await response.json()).data as PassportJwt;
-  expect(String(login.passport.user.id) === String(account.id)).toBe(true);
-  expect(login.passport.roles.map(role => role.name)).toContain('registeredUser');
-  account.headers = {
-    Accept: 'application/json',
-    Authorization: `Bearer ${login.jwt.accessToken}`,
+  const { passport, jwt } = (await response.json()).data as PassportJwt;
+  return {
+    account: {
+      username,
+      password,
+      id: passport.user.id,
+      headers: { Accept: 'application/json', Authorization: `Bearer ${jwt.accessToken}` },
+    },
+    roles: passport.roles.map(role => role.name),
   };
 }
 
@@ -112,8 +121,20 @@ async function registerAccount(
     headers: account.headers,
   });
   expect(activated.ok()).toBe(true);
-  await loginAccount(request, account);
+  const loggedIn = await loginAccount(request, account);
+  expect(String(loggedIn.account.id) === String(account.id)).toBe(true);
+  expect(loggedIn.roles).toContain('registeredUser');
+  account.headers = loggedIn.account.headers;
   return account;
+}
+
+async function submitLogin(page: Page, account: Pick<Account, 'username' | 'password'>) {
+  await page.getByPlaceholder('Your Username').fill(account.username);
+  await page.getByPlaceholder('Your Password').fill(account.password);
+  await expect(page.getByPlaceholder('Please input captcha')).not.toHaveValue('');
+  const login = waitForApiResponse(page, '/api/home/user/passport/login');
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  expect((await login).ok()).toBe(true);
 }
 
 async function loginBrowser(page: Page, account: Account) {
@@ -121,12 +142,7 @@ async function loginBrowser(page: Page, account: Account) {
     waitUntil: 'load',
   });
   await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
-  await page.getByPlaceholder('Your Username').fill(account.username);
-  await page.getByPlaceholder('Your Password').fill(account.password);
-  await expect(page.getByPlaceholder('Please input captcha')).not.toHaveValue('');
-  const login = waitForApiResponse(page, '/api/home/user/passport/login');
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
-  expect((await login).ok()).toBe(true);
+  await submitLogin(page, account);
   await expect(page).toHaveURL(chatPath);
   await expect(page.getByTestId('ai-chat-nav')).toHaveAttribute('href', chatPath);
   await expect(page.getByTestId('ai-chat-input')).toBeVisible();
@@ -137,13 +153,22 @@ async function postChat<T>(
   account: Account,
   action: string,
   data: Record<string, unknown>,
+  ssrSiteId: Site['id'] = chatSiteId,
 ): Promise<T> {
   const response = await request.post(`${chatApiPath}/${action}`, {
     headers: account.headers,
-    data: { ssrSiteId: chatSiteId, ...data },
+    data: { ...data, ssrSiteId },
   });
-  expect(response.ok()).toBe(true);
+  if (!response.ok()) throw new Error(`AI ${action} API returned HTTP ${response.status()}`);
   return (await response.json()).data as T;
+}
+
+function isSendRequest(request: Request) {
+  return (
+    request.method() === 'POST' &&
+    new URL(request.url()).pathname === `${chatApiPath}/send` &&
+    !request.headers()['x-vona-openapi-schema']
+  );
 }
 
 function observeBrowser(page: Page, sends: Send[]) {
@@ -154,13 +179,10 @@ function observeBrowser(page: Page, sends: Send[]) {
     if (/hydrat(?:ion|e).*mismatch|mismatch.*hydrat/i.test(message.text())) errors.hydration++;
   });
   page.on('request', outgoing => {
-    if (
-      outgoing.method() === 'POST' &&
-      new URL(outgoing.url()).pathname === `${chatApiPath}/send` &&
-      !outgoing.headers()['x-vona-openapi-schema']
-    ) {
+    if (isSendRequest(outgoing)) {
       const body = outgoing.postDataJSON() as Send;
       sends.push({
+        ssrSiteId: body.ssrSiteId,
         conversationId: body.conversationId,
         requestKey: body.requestKey,
         text: body.text,
@@ -174,17 +196,25 @@ function conversationRow(page: Page, id: Identity) {
   return page.locator(`[data-testid="ai-chat-conversation"][data-conversation-id="${id}"]`);
 }
 
-async function newConversation(page: Page): Promise<Conversation> {
+async function newConversation(
+  page: Page,
+  onCreated?: (conversation: Conversation) => void,
+): Promise<Conversation> {
   const created = waitForApiResponse(page, `${chatApiPath}/create`);
   await page.getByTestId('ai-chat-new').click();
   const response = await created;
   expect(response.ok()).toBe(true);
   const conversation = (await response.json()).data as Conversation;
+  onCreated?.(conversation);
   await expect(conversationRow(page, conversation.id)).toBeVisible();
   return conversation;
 }
 
 async function sendMessage(page: Page, text: string): Promise<Send> {
+  return (await openStream(page, text)).send;
+}
+
+async function openStream(page: Page, text: string): Promise<{ send: Send; response: Response }> {
   await page.getByTestId('ai-chat-input').fill(text);
   const sent = waitForApiResponse(page, `${chatApiPath}/send`);
   await page.getByTestId('ai-chat-send').click();
@@ -194,7 +224,7 @@ async function sendMessage(page: Page, text: string): Promise<Send> {
   const body = response.request().postDataJSON() as Send;
   expect(body.text).toBe(text);
   expect(typeof body.requestKey === 'string' && body.requestKey.length > 0).toBe(true);
-  return body;
+  return { send: body, response };
 }
 
 async function expectIncrementalText(page: Page, prompt: string, repeatedGrowth = false) {
@@ -235,15 +265,23 @@ async function readMessageScroll(page: Page) {
   }));
 }
 
+function readRun(request: APIRequestContext, account: Account, send: Send) {
+  const { conversationId, requestKey, ssrSiteId } = send;
+  return postChat<Run | null>(
+    request,
+    account,
+    'status',
+    { conversationId, requestKey },
+    ssrSiteId,
+  );
+}
+
 async function waitForTerminal(request: APIRequestContext, account: Account, send: Send) {
   let run: Run | null = null;
   await expect
     .poll(
       async () => {
-        run = await postChat<Run | null>(request, account, 'status', {
-          conversationId: send.conversationId,
-          requestKey: send.requestKey,
-        });
+        run = await readRun(request, account, send);
         return run?.status ?? 'missing';
       },
       { timeout: streamTimeout },
@@ -252,8 +290,13 @@ async function waitForTerminal(request: APIRequestContext, account: Account, sen
   return run! as Run;
 }
 
-async function readHistory(request: APIRequestContext, account: Account, conversationId: Identity) {
-  return await postChat<History>(request, account, 'history', { conversationId });
+async function readHistory(
+  request: APIRequestContext,
+  account: Account,
+  conversationId: Identity,
+  ssrSiteId: Site['id'] = chatSiteId,
+) {
+  return await postChat<History>(request, account, 'history', { conversationId }, ssrSiteId);
 }
 
 function expectCompletedHistory(history: History, prompt: string) {
@@ -265,63 +308,407 @@ function expectCompletedHistory(history: History, prompt: string) {
   expect(history.messages[0].runId).toBe(history.messages[1].runId);
 }
 
-async function cleanupFixtures(request: APIRequestContext, account: Account, sends: Send[]) {
-  // Each test has a fresh private account: its owned list is the precise fixture set,
-  // including a conversation created just before an assertion/navigation failure.
-  const conversations = await postChat<Conversation[]>(request, account, 'list', {});
+class CleanupError extends Error {}
+
+async function cleanupConversations(
+  request: APIRequestContext,
+  account: Account,
+  sends: Send[],
+  conversationIds: Identity[],
+  ssrSiteId: Site['id'],
+) {
   const failures: string[] = [];
-  for (const conversation of conversations) {
+  for (const conversationId of conversationIds) {
+    let lastOperation = 'conversation remove';
+    let lastStatus: number | undefined;
     try {
       await expect
         .poll(
           async () => {
             // Status reconciles an expired claim; transport close normally aborts immediately.
             for (const send of sends.filter(
-              send => String(send.conversationId) === String(conversation.id),
+              send =>
+                send.ssrSiteId === ssrSiteId &&
+                String(send.conversationId) === String(conversationId),
             )) {
-              await postChat<Run | null>(request, account, 'status', {
-                conversationId: conversation.id,
-                requestKey: send.requestKey,
+              lastOperation = 'run status';
+              lastStatus = undefined;
+              const status = await request.post(`${chatApiPath}/status`, {
+                headers: account.headers,
+                data: { ssrSiteId, conversationId, requestKey: send.requestKey },
               });
+              lastStatus = status.status();
+              if (!status.ok()) return lastStatus;
             }
+            lastOperation = 'conversation remove';
+            lastStatus = undefined;
             const removed = await request.post(`${chatApiPath}/remove`, {
               headers: account.headers,
-              data: { ssrSiteId: chatSiteId, conversationId: conversation.id },
+              data: { ssrSiteId, conversationId },
             });
-            return removed.status();
+            lastStatus = removed.status();
+            return lastStatus;
           },
           { timeout: 65_000, intervals: [100, 250, 500, 1_000] },
         )
         .toBe(200);
     } catch {
-      failures.push('conversation');
+      failures.push(
+        `${lastOperation}: ${lastStatus === undefined ? 'no response' : `HTTP ${lastStatus}`}`,
+      );
     }
   }
+  if (failures.length) throw new CleanupError(failures.join(', '));
+}
+
+async function cleanupFixtures(
+  request: APIRequestContext,
+  account: Account,
+  sends: Send[],
+  ssrSiteId: Site['id'] = chatSiteId,
+) {
+  // For a fresh private account, the owned list is the precise fixture set.
+  const list = await request
+    .post(`${chatApiPath}/list`, { headers: account.headers, data: { ssrSiteId } })
+    .catch(() => {
+      throw new CleanupError('conversation list: no response');
+    });
+  if (!list.ok()) throw new CleanupError(`conversation list: HTTP ${list.status()}`);
+  let conversations: Conversation[];
+  try {
+    conversations = (await list.json()).data as Conversation[];
+    if (!Array.isArray(conversations)) throw new TypeError();
+  } catch {
+    throw new CleanupError('conversation list: invalid response');
+  }
+  await cleanupConversations(
+    request,
+    account,
+    sends,
+    conversations.map(({ id }) => id),
+    ssrSiteId,
+  );
   // Do not delete the owner while its persisted dependencies remain.
-  if (failures.length) throw new Error('AI conversation fixture cleanup failed');
-  const removed = await request.delete('/api/home/user/passportTest/removeCurrentFixture', {
-    headers: account.headers,
-  });
-  expect(removed.ok()).toBe(true);
+  const removed = await request
+    .delete('/api/home/user/passportTest/removeCurrentFixture', {
+      headers: account.headers,
+    })
+    .catch(() => {
+      throw new CleanupError('fixture account remove: no response');
+    });
+  if (!removed.ok()) throw new CleanupError(`fixture account remove: HTTP ${removed.status()}`);
 }
 
 async function finishTest(page: Page, completed: boolean, cleanup: () => Promise<void>) {
-  let failed = false;
+  const failures: string[] = [];
   try {
     // Abort any live HTTP stream and clear credentials before automatic failure context collection.
     await page.goto('about:blank');
   } catch {
-    failed = true;
+    failures.push('navigate away: failed');
   }
   try {
     await cleanup();
-  } catch {
-    failed = true;
+  } catch (error) {
+    failures.push(error instanceof CleanupError ? error.message : 'fixture cleanup: failed');
   }
-  if (!failed) return;
-  if (completed) throw new Error('AI browser fixture cleanup failed');
-  console.warn('AI browser fixture cleanup also failed; original test failure preserved');
+  if (!failures.length) return;
+  const detail = failures.join('; ');
+  if (completed) throw new Error(`AI browser fixture cleanup failed (${detail})`);
+  console.warn(
+    `AI browser fixture cleanup also failed (${detail}); original test failure preserved`,
+  );
 }
+
+async function loginAtSiteHome(page: Page, site: Site, account: Account) {
+  const login = `${site.prefix}/login`;
+  // returnTo is router-local; the router adds the Site prefix to the browser URL.
+  await page.goto(`${login}?${new URLSearchParams({ returnTo: '/' })}`, { waitUntil: 'load' });
+  await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', site.id);
+  await submitLogin(page, account);
+  await expect(page).toHaveURL(`${site.prefix}/`);
+}
+
+async function enterChat(page: Page, site: Site) {
+  // Header visibility is configured independently of the route. Use the live Site router
+  // even when the header entry is disabled; do not reload the document or change Site settings.
+  await page.locator('#q-app').evaluate(async (element, path) => {
+    const mount = element as Element & {
+      __vue_app__?: { zova?: { $gotoPage(path: string): Promise<unknown> } };
+    };
+    const app = mount.__vue_app__?.zova;
+    if (!app) throw new Error('Mounted Zova application not found');
+    await app.$gotoPage(path);
+  }, chatPath);
+  await expect(page).toHaveURL(`${site.prefix}${chatPath}`);
+  await expect(page.getByTestId('ai-chat-input')).toBeVisible();
+}
+
+async function goBackFromChat(page: Page, homeUrl: string) {
+  await page.goBack();
+  await expect(page).toHaveURL(homeUrl);
+  await expect(page.getByTestId('ai-chat')).toBeHidden();
+}
+
+for (const site of sites) {
+  test(
+    `AI chat: ${site.id} keeps the original SSE on same-document navigation without a visible tab`,
+    { tag: ['@ai', '@ssr', '@flow', `@${site.id}`] },
+    async ({ page, request, baseURL }) => {
+      test.setTimeout(120_000);
+      if (!baseURL) throw new Error('Managed E2E origin unavailable');
+      let account: Account | undefined;
+      let completed = false;
+      let conversationId: Identity | undefined;
+      const sends: Send[] = [];
+      const errors = observeBrowser(page, sends);
+      const ended = new Map<Request, 'finished' | 'failed'>();
+      page.on('requestfinished', outgoing => {
+        if (isSendRequest(outgoing)) ended.set(outgoing, 'finished');
+      });
+      page.on('requestfailed', outgoing => {
+        if (isSendRequest(outgoing)) ended.set(outgoing, 'failed');
+      });
+      try {
+        if (site.admin) {
+          const loggedIn = await loginAccount(request, { username: 'admin', password: '123456' });
+          expect(loggedIn.roles).toContain('systemAdmin');
+          account = loggedIn.account;
+        } else {
+          account = await registerAccount(
+            request,
+            new URL(baseURL).origin,
+            value => (account = value),
+          );
+        }
+        await loginAtSiteHome(page, site, account);
+        const homeUrl = page.url();
+        // A document marker also detects replacement by a document restored from browser cache.
+        const documentMarker = page.locator('html');
+        await documentMarker.evaluate(element =>
+          element.setAttribute('data-ai-e2e-document', 'original'),
+        );
+        const chatTabs = page.getByRole('tab', { name: /AI Chat|Private AI chat/i });
+        await expect(chatTabs).toHaveCount(0);
+        await enterChat(page, site);
+        await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
+        const input = page.getByTestId('ai-chat-input');
+        await input.evaluate(element => element.setAttribute('data-ai-e2e-composer', 'original'));
+        const conversation = await newConversation(page, value => (conversationId = value.id));
+        const selected = conversationRow(page, conversation.id).locator('button[aria-pressed]');
+        await expect(selected).toHaveAttribute('aria-pressed', 'true');
+        await expect(chatTabs).toHaveCount(0);
+
+        const prompt = `[slow] Return to chat ${randomBytes(8).toString('hex')}`;
+        const { send, response } = await openStream(page, prompt);
+        const originalRequest = response.request();
+        expect(send.ssrSiteId).toBe(site.id);
+        expect(String(send.conversationId)).toBe(String(conversation.id));
+        await expectIncrementalText(page, prompt);
+        await goBackFromChat(page, homeUrl);
+        await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
+        await expect(chatTabs).toHaveCount(0);
+        expect(ended.has(originalRequest)).toBe(false);
+        expect((await readRun(request, account, send))?.status).toBe('running');
+        expect(ended.has(originalRequest)).toBe(false);
+
+        await enterChat(page, site);
+        await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
+        await expect(input).toHaveAttribute('data-ai-e2e-composer', 'original');
+        await expect(selected).toHaveAttribute('aria-pressed', 'true');
+        await expect(chatTabs).toHaveCount(0);
+        const run = await waitForTerminal(request, account, send);
+        expect(run).toMatchObject({ status: 'completed', requestKey: send.requestKey });
+        await expect
+          .poll(() => ended.get(originalRequest), { timeout: streamTimeout })
+          .toBe('finished');
+        await expect(page.getByTestId('ai-chat-messages')).toContainText(
+          `${responsePrefix}${prompt}`,
+        );
+        const history = await readHistory(request, account, conversation.id, site.id);
+        expectCompletedHistory(history, prompt);
+        expect(String(history.messages[0].runId)).toBe(String(run.id));
+        expect(sends).toEqual([send]);
+        expect(errors).toEqual({ page: 0, hydration: 0 });
+        completed = true;
+      } finally {
+        await finishTest(page, completed, async () => {
+          if (!account) return;
+          if (!site.admin) {
+            await cleanupFixtures(request, account, sends, site.id);
+          } else if (conversationId !== undefined) {
+            await cleanupConversations(request, account, sends, [conversationId], site.id);
+          }
+        });
+      }
+    },
+  );
+}
+
+const adminTasks = [
+  {
+    site: sites[0],
+    resource: 'training-student%3Astudent',
+    width: 1440,
+    workspaceTitle: undefined,
+  },
+  {
+    site: sites[3],
+    resource: 'commerce-promotion%3AcouponTemplate',
+    width: 320,
+    workspaceTitle: 'Coupon Template',
+  },
+] as const;
+
+for (const { site, resource, width, workspaceTitle } of adminTasks) {
+  test(
+    `AI chat: ${site.id} returns to the recent business task from the header`,
+    { tag: ['@admin', '@ai', '@flow', '@layout'] },
+    async ({ page }) => {
+      test.setTimeout(60_000);
+      const errors = observeBrowser(page, []);
+      const input = page.getByTestId('ai-chat-input');
+      const returnLink = page.getByTestId('recent-tab-link');
+      const taskTabs = page.getByTestId('tab-items');
+      const documentMarker = page.locator('html');
+      const taskPath = `${site.prefix}/rest/resource/${resource}/create?from=workbench#task`;
+      let completed = false;
+      try {
+        await page.setViewportSize({ width, height: 900 });
+        await loginAtSiteHome(page, site, { username: 'admin', password: '123456' });
+        await page.goto(taskPath);
+        await expect(documentMarker).toHaveAttribute('data-zova-hydrated', site.id);
+        await expect(taskTabs).toHaveAttribute('data-compact', String(width < 600));
+        const activeTask = taskTabs.getByRole('tab', { selected: true });
+        await expect(activeTask).toBeVisible();
+        if (workspaceTitle) {
+          await expect(page.getByRole('group', { name: 'Basic Information' })).toBeVisible();
+        } else {
+          await expect(activeTask).toHaveText(/\S/);
+        }
+        const title = workspaceTitle ?? (await activeTask.textContent())?.trim();
+        await expect(returnLink).toHaveCount(0);
+        await documentMarker.evaluate(element =>
+          element.setAttribute('data-ai-e2e-document', 'original'),
+        );
+
+        await enterChat(page, site);
+        await expect(returnLink).toBeVisible();
+        await expect(returnLink).toHaveAccessibleName(`Return to ${title}`);
+        await expect(returnLink).toHaveAttribute('href', taskPath);
+        await expect(returnLink).not.toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('[role="tab"].tab-active')).toHaveCount(0);
+        await expect(taskTabs).toHaveCount(0);
+        const draft = 'Unsent draft while switching to a business task';
+        await input.fill(draft);
+        await returnLink.focus();
+        await returnLink.press('Enter');
+        await expect(page).toHaveURL(taskPath);
+        await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
+        await expect(activeTask).toBeVisible();
+        await expect(returnLink).toHaveCount(0);
+
+        await enterChat(page, site);
+        await expect(input).toHaveValue(draft);
+        await expect(returnLink).toHaveAttribute('href', taskPath);
+        // The ordinary tabs may be restored; the return target never is.
+        await page.reload();
+        await expect(documentMarker).toHaveAttribute('data-zova-hydrated', site.id);
+        await expect(input).toBeVisible();
+        await expect(returnLink).toHaveCount(0);
+        expect(errors).toEqual({ page: 0, hydration: 0 });
+        completed = true;
+      } finally {
+        await finishTest(page, completed, async () => {});
+      }
+    },
+  );
+}
+
+test(
+  'AI chat: Web draft and dialogs respect same-document hiding and logout',
+  { tag: ['@web', '@ai', '@flow'] },
+  async ({ page, request, baseURL }) => {
+    test.setTimeout(120_000);
+    if (!baseURL) throw new Error('Managed E2E origin unavailable');
+    let account: Account | undefined;
+    let completed = false;
+    let attemptedLogout = false;
+    const sends: Send[] = [];
+    const errors = observeBrowser(page, sends);
+    const site = sites[1];
+    try {
+      account = await registerAccount(request, new URL(baseURL).origin, value => (account = value));
+      await loginAtSiteHome(page, site, account);
+      const homeUrl = page.url();
+      await enterChat(page, site);
+      const conversation = await newConversation(page);
+      const row = conversationRow(page, conversation.id);
+      const input = page.getByTestId('ai-chat-input');
+      const draft = 'An unsent draft\nwith two lines';
+      const documentMarker = page.locator('html');
+      await documentMarker.evaluate(element =>
+        element.setAttribute('data-ai-e2e-document', 'original'),
+      );
+      await input.evaluate(element => element.setAttribute('data-ai-e2e-composer', 'original'));
+      await input.fill(draft);
+
+      for (const action of ['rename', 'delete']) {
+        await row.getByRole('button', { name: 'More actions', exact: true }).click();
+        await row.getByTestId(`ai-chat-${action}`).click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog).toBeVisible();
+        if (action === 'rename') await dialog.getByRole('textbox').fill('Unsubmitted title');
+        await goBackFromChat(page, homeUrl);
+        await expect(dialog).toHaveCount(0);
+        await enterChat(page, site);
+        await expect(dialog).toHaveCount(0);
+        await expect(input).toHaveValue(draft);
+        await expect(row.locator('button[aria-pressed]')).toHaveAttribute('aria-pressed', 'true');
+      }
+      const history = await readHistory(request, account, conversation.id);
+      expect(history.conversation.title).toBe(conversation.title);
+      expect(history.messages).toEqual([]);
+
+      // Logout while Chat is hidden. Re-enter as the same user in the same document:
+      // the persisted conversation may return, but its previous composer cannot.
+      await goBackFromChat(page, homeUrl);
+      const logout = page.getByText('Logout', { exact: true });
+      const userMenu = page.locator('details').filter({ has: logout });
+      await userMenu.locator('summary').click();
+      const loggedOut = waitForApiResponse(page, '/api/home/user/passport/logout');
+      attemptedLogout = true;
+      await logout.click();
+      expect((await loggedOut).ok()).toBe(true);
+      await expect(page).toHaveURL(url => url.pathname === '/login');
+      await expect(page.getByTestId('ai-chat-nav')).toHaveCount(0);
+      await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
+      await submitLogin(page, account);
+      await expect(page.getByTestId('ai-chat-nav')).toBeVisible();
+      await enterChat(page, site);
+      await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
+      await expect(input).not.toHaveAttribute('data-ai-e2e-composer', 'original');
+      await expect(input).toHaveValue('');
+      await expect(row).toBeVisible();
+      expect(sends).toEqual([]);
+      expect(errors).toEqual({ page: 0, hydration: 0 });
+      completed = true;
+    } finally {
+      await finishTest(page, completed, async () => {
+        if (!account) return;
+        // Auth-mode logout may revoke the API credential issued for this same login identity.
+        if (attemptedLogout) {
+          try {
+            account.headers = (await loginAccount(request, account)).account.headers;
+          } catch {
+            throw new CleanupError('fixture account reauthenticate: failed');
+          }
+        }
+        await cleanupFixtures(request, account, sends);
+      });
+    }
+  },
+);
 
 test(
   'AI chat: first send creates a conversation, incremental text persists and session SSR reload hydrates saved history',
@@ -334,6 +721,8 @@ test(
     const sends: Send[] = [];
     const errors = observeBrowser(page, sends);
     const prompt = `[slow] Saved chat ${randomBytes(8).toString('hex')}\n${'Scrollable response line. '.repeat(80).trimEnd()}`;
+    const { promise: savedHistoryGate, resolve: releaseSavedHistory } =
+      Promise.withResolvers<void>();
     try {
       account = await registerAccount(
         request,
@@ -375,6 +764,33 @@ test(
       await expect(input).toHaveValue(prompt);
       expect(await postChat<Conversation[]>(request, account, 'list', {})).toEqual([]);
       expect(sends).toHaveLength(0);
+
+      // Keep the first browser reads untitled without delaying the actual SSE response.
+      let showTitle = false;
+      let savedHistoryBlocked = false;
+      const titleReads = /\/api\/cabloy\/ai\/chat\/(history|list)$/;
+      await page.route(titleReads, async route => {
+        if (showTitle || route.request().headers()['x-vona-openapi-schema']) {
+          await route.continue();
+          return;
+        }
+        const response = await route.fetch();
+        if (!response.ok()) {
+          await route.fulfill({ response });
+          return;
+        }
+        const json = (await response.json()) as { data: History | Conversation[] };
+        const conversations = Array.isArray(json.data) ? json.data : [json.data.conversation];
+        for (const conversation of conversations) conversation.title = '';
+        if (
+          !Array.isArray(json.data) &&
+          json.data.messages.some(item => item.role === 'assistant')
+        ) {
+          savedHistoryBlocked = true;
+          await savedHistoryGate;
+        }
+        await route.fulfill({ response, json });
+      });
 
       let releaseCreation!: () => void;
       const creationGate = new Promise<void>(resolve => {
@@ -418,6 +834,10 @@ test(
         'content-visibility',
         'visible',
       );
+      await expect(page.getByTestId('ai-chat-status')).toHaveText('Receiving response…');
+      await expect(
+        page.getByTestId('ai-chat-messages').locator('article.chat-end .chat-header'),
+      ).toHaveText('You');
       // Mark the live article to verify the save handoff updates it in place.
       await stream.evaluate(article => article.setAttribute('data-observed-live-reply', ''));
       await expect
@@ -455,17 +875,17 @@ test(
           timeout: streamTimeout,
         })
         .toBeLessThanOrEqual(64);
-      await expect(streamBubble).toHaveText(`${responsePrefix}${prompt}`, {
-        timeout: streamTimeout,
-        useInnerText: false,
-      });
       expect((await waitForTerminal(request, account, send)).status).toBe('completed');
-      await expect(page.getByTestId('ai-chat-messages')).toContainText(
-        `${responsePrefix}${prompt}`,
-        {
-          timeout: streamTimeout,
-        },
-      );
+      // Hold back only the saved history response so the handoff gap is observable.
+      try {
+        await expect.poll(() => savedHistoryBlocked, { timeout: streamTimeout }).toBe(true);
+        await expect(page.getByTestId('ai-chat-stop')).toHaveCount(0);
+        await expect(streamBubble).toHaveText(`${responsePrefix}${prompt}`, {
+          useInnerText: false,
+        });
+      } finally {
+        releaseSavedHistory();
+      }
       const history = await readHistory(request, account, conversation.id);
       expectCompletedHistory(history, prompt);
       await expect(page.getByTestId('ai-chat-status')).toHaveText('Ready');
@@ -475,6 +895,21 @@ test(
       ).toContainText(`${responsePrefix}${prompt}`);
       await expect(page.getByTestId('ai-chat-messages').locator('article.chat')).toHaveCount(2);
       await expect(page.getByTestId('ai-chat-error')).toHaveCount(0);
+      const heading = page.getByTestId('ai-chat').getByRole('heading', { level: 2 });
+      const row = conversationRow(page, conversation.id);
+      await expect(input).toBeEnabled();
+      await expect(heading).toHaveText('New conversation');
+      await expect(
+        row.getByRole('button', { name: 'New conversation', exact: true }),
+      ).toBeVisible();
+      // Keep the title hidden beyond the old 6.5s refresh window.
+      await page.waitForTimeout(8_000);
+      showTitle = true;
+      const title = `${responsePrefix}${prompt.replace(/\s+/g, ' ')}`.slice(0, 120);
+      await expect(heading).toHaveText(title, { timeout: 10_000 });
+      await expect(row.getByRole('button', { name: title, exact: true })).toBeVisible();
+      await expect(page.getByTestId('ai-chat-status')).toHaveText('Ready');
+      await page.unroute(titleReads);
 
       const document = await page.reload({ waitUntil: 'load' });
       expect(document?.ok()).toBe(true);
@@ -501,6 +936,7 @@ test(
       expect(errors).toEqual({ page: 0, hydration: 0 });
       completed = true;
     } finally {
+      releaseSavedHistory();
       await finishTest(page, completed, async () => {
         if (account) await cleanupFixtures(request, account, sends);
       });
