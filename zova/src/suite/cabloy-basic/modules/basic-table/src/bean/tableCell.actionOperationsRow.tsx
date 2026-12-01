@@ -106,6 +106,7 @@ export class TableCellActionOperationsRow extends BeanBase implements ITableCell
     if (!isVNode(value)) return true;
     if (value.type === Comment) return false;
     if (value.type === Text || value.type === Fragment) return this._hasContent(value.children);
+    if (typeof value.type === 'string') return this._hasContent(value.children);
     // Component renderers stay opaque: preserve their VNode and runtime ownership.
     return true;
   }
