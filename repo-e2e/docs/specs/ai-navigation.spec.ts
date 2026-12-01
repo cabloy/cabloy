@@ -25,15 +25,24 @@ test('DOCS-AI-01: desktop AI navigation groups the SDK, Agent, and Chat guides',
   await page.goto('/backend/introduction');
 
   const nav = page.getByRole('navigation', { name: 'Main Navigation' });
+  await expect(nav.locator(':scope > a, :scope > .VPNavBarMenuGroup > button')).toHaveText([
+    'Home',
+    'Docs',
+    'AI Native',
+    'Demo',
+    'Blogs',
+    'Editions',
+    'Reference',
+  ]);
   const aiMenu = nav.locator('.VPNavBarMenuGroup').filter({
-    has: page.getByRole('button', { name: 'AI', exact: true }),
+    has: page.getByRole('button', { name: 'AI Native', exact: true }),
   });
   const sidebar = page.getByRole('navigation', { name: 'Sidebar Navigation' });
   const chatSidebarLink = sidebar.getByRole('link', { name: 'AI SDK, Agents & Chat', exact: true });
   await expect(aiMenu).not.toHaveClass(/\bactive\b/);
   await expect(chatSidebarLink).toBeVisible();
 
-  await aiMenu.getByRole('button', { name: 'AI', exact: true }).press('Enter');
+  await aiMenu.getByRole('button', { name: 'AI Native', exact: true }).press('Enter');
   for (const [name, url] of aiEntries) {
     const link = aiMenu.getByRole('link', { name, exact: true });
     await expect(link).toBeVisible();
@@ -41,6 +50,7 @@ test('DOCS-AI-01: desktop AI navigation groups the SDK, Agent, and Chat guides',
   }
   await aiMenu.getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^AI Overview\b/, level: 1 })).toBeVisible();
+  await expect(sidebar.getByRole('heading', { name: 'AI Native', exact: true })).toBeVisible();
   await expect(sidebar.getByRole('link', { name: 'Overview', exact: true })).toBeVisible();
 
   await page.goto('/mcp/mcp-controller-tools');
@@ -97,7 +107,7 @@ test('DOCS-AI-02: mobile AI navigation opens the shared sidebar on a legacy guid
 
   await page.getByRole('button', { name: 'mobile navigation' }).click();
   const menu = page.locator('.VPNavScreen');
-  await menu.getByRole('button', { name: 'AI', exact: true }).click();
+  await menu.getByRole('button', { name: 'AI Native', exact: true }).click();
   for (const [name, url] of aiEntries) {
     const link = menu.getByRole('link', { name, exact: true });
     await expect(link).toBeVisible();

@@ -13,7 +13,7 @@ const aiSdkGuide = { text: 'AI SDK, Agents & Chat', link: '/backend/ai-guide' };
 
 const aiSidebar = [
   {
-    text: 'AI',
+    text: 'AI Native',
     items: [
       aiOverview,
       {
@@ -320,14 +320,14 @@ export default defineConfig({
           { text: 'Frontend (Zova)', link: '/frontend/introduction', activeMatch: '^/frontend/' },
         ],
       },
-      { text: 'Demo', link: '/demo' },
-      { text: 'Blogs', link: '/blogs/', activeMatch: '^/blogs/' },
-      { text: 'Editions', link: '/editions/overview', activeMatch: '^/editions/' },
       {
-        text: 'AI',
+        text: 'AI Native',
         activeMatch: '^/(?:ai/|mcp/|backend/ai-guide$)',
         items: [aiOverview, aiSpecDevelopment, aiDeveloperResources, aiMcpIntegration, aiSdkGuide],
       },
+      { text: 'Demo', link: '/demo' },
+      { text: 'Blogs', link: '/blogs/', activeMatch: '^/blogs/' },
+      { text: 'Editions', link: '/editions/overview', activeMatch: '^/editions/' },
       { text: 'Reference', link: '/reference/introduction', activeMatch: '^/reference/' },
       {
         component: 'GitHubRepositoriesNav',
