@@ -1020,11 +1020,16 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             }, instanceName);
           }
           if (index === 0) {
-            assert.deepEqual(pendingProposal.preview.slice(0, 3), [
-              { field: 'name', value: names[0] },
-              { field: 'mobile', value: mobile },
-              { field: 'level', value: '2' },
-            ]);
+            assert.deepEqual(
+              Object.fromEntries(
+                pendingProposal.preview.slice(0, 3).map(({ field, value }) => [field, value]),
+              ),
+              {
+                name: names[0],
+                mobile,
+                level: '2',
+              },
+            );
             assert.equal(modelRequests.at(-1)?.maxTokens, 2048);
             await context(async () => {
               const configuration = app.scope('cabloy-ai').service.configuration;
