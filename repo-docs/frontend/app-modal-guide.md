@@ -195,7 +195,12 @@ The handle also exposes `push(to)`, `replace(to)`, and `close()`. A hosted page 
 
 A page or component with local interaction ownership can call `this.$appModal` directly. When the action is a stable, reusable, scene-aware command, the command layer can own the call instead.
 
-Cabloy Basic currently exposes command bridges such as:
+Each edition provides the same modal command roles through its own command module and prefix:
+
+- Cabloy Basic: `basic-commands:alert`, `basic-commands:confirm`, and `basic-commands:prompt`;
+- Cabloy Start: `start-commands:alert`, `start-commands:confirm`, and `start-commands:prompt`.
+
+For example, the Basic command form is:
 
 ```typescript
 const confirmed = await this.$performCommand('basic-commands:confirm', {
@@ -204,7 +209,7 @@ const confirmed = await this.$performCommand('basic-commands:confirm', {
 if (!confirmed) return;
 ```
 
-Basic also provides `basic-commands:alert` and `basic-commands:prompt`. These names are Basic command-surface examples, not a promise that the same command names are available in Cabloy Start. The shared cross-edition contract is the `$appModal` service; inspect the active edition's command metadata before depending on a command name.
+The corresponding Start code uses `start-commands:confirm`. The command names are edition-specific even though the modal roles are parallel. The shared cross-edition service contract is `$appModal`; when writing edition-portable guidance or code, resolve the active edition's command metadata and use its command prefix rather than assuming that one edition's name works in the other.
 
 Use [Command Scene Authoring](/frontend/command-scene-authoring) to decide when a command bean is the right owner. Use [TableCell Authoring Cookbook](/frontend/table-cell-cookbook) for row-action examples that combine commands, dialogs, forms, and mutations.
 
