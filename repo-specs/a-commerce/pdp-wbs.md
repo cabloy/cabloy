@@ -23,6 +23,10 @@ Dependencies: none.
 
 #### WBS-10-01: Freeze the product and technical baseline
 
+Traceability mode: planning-baseline-review
+
+Review authority: [ADR 0001](./decisions/0001-mvp-boundaries.md).
+
 Primary documents:
 
 - `repo-specs/a-commerce/prd.md`
@@ -48,6 +52,8 @@ Dependencies: `WBS-10-01`.
 Status: `verified`; the [test plan](./test-plan.md) retains `ATP-SSR-01`, `ATP-SSR-02`, and `ATP-CTR-01` observed CI evidence, including a successful independent Commerce browser baseline.
 
 #### WBS-20-01: Create the A-Commerce suite and first capability modules
+
+Traceability: `SRS-TOP-01`, `ATP-SCAFFOLD-01`.
 
 Primary areas:
 
@@ -286,6 +292,13 @@ Acceptance checks:
 - failed/cancelled payment releases pending reservations exactly once;
 - the mock adapter is behind a Commerce-owned interface that can later support real providers without rewriting order ownership.
 
+Current A-Pay integration follow-up (not part of the original mock-MVP acceptance):
+
+Traceability: `SRS-PAY-04`, `SRS-PAY-05`, `ATP-PROV-01`.
+
+- Keep checkout and fulfillment independent of browser-reported outcomes. Only verified server facts from A-Pay may settle Commerce; duplicate delivery must not repeat Commerce effects.
+- Keep provider dispatch and verification with A-Pay and outside retryable Commerce transactions. Require revision-scoped proof for this integration rather than inheriting the mock-MVP result.
+
 #### WBS-50-02: Deliver customer checkout and personal-centre order surfaces
 
 Traceability: `SRS-AUT-01`, `SRS-AUT-02`, `SRS-UI-01`, `SRS-UI-03`, `ATP-SSR-01`, `ATP-SNAP-01` (customer read and snapshot branches only).
@@ -357,13 +370,22 @@ Acceptance checks:
 - repeated refund success does not duplicate stock restoration or transition history;
 - refund does not restore a redeemed coupon.
 
+Current A-Pay refund integration follow-up (not part of the original mock-MVP acceptance):
+
+Traceability: `SRS-PAY-04`, `SRS-PAY-05`, `ATP-PROV-01`.
+
+- Commit the refund linkage, provider submission state, and any authorized recovery audit before external I/O. Keep dispatch, provider queries, and explicit retries outside retryable Commerce transactions.
+- Apply only verified outcomes, through the durable outbox. Require revision-scoped proof that a settlement rollback or replay cannot repeat the external refund or the Commerce effects.
+
 ### Phase 70: Migrations, integration hardening, and release acceptance
 
 Dependencies: `WBS-20-*` through `WBS-60-*`.
 
 #### WBS-70-01: Complete migrations and contract synchronization
 
-Traceability: `SRS-NFR-04`, `SRS-API-01`, `SRS-API-02`, `ATP-CTR-01` (contract synchronization only; migration checks remain separately owned in this task).
+Traceability: `SRS-API-01`, `SRS-API-02`, `ATP-CTR-01`.
+
+Traceability: `SRS-DAT-03`, `SRS-DAT-04`, `SRS-NFR-04`, `ATP-SCHEMA-01`.
 
 Tasks:
 
@@ -374,6 +396,7 @@ Tasks:
 Acceptance checks:
 
 - every `meta.version.ts` change is followed by `npm run test`;
+- tenant-scoped business keys are enforced by services rather than shared-database uniqueness constraints, and the initialized database has the expected ordinary lookup indexes;
 - generated consumers match the current backend contract;
 - no stale `.zova-rest` package masks a contract mismatch.
 
@@ -455,6 +478,10 @@ Dependencies: verified retained CI evidence for `WBS-70-03` and `WBS-70-04`. Eac
 This phase applies the reusable contract from ADR 0003 serially. It does not reopen Coupon Template scope or authorize presentation metadata to change API membership, persistence, validation, authorization, Model/page ownership, customer flow, or SSR privacy. The [semantic-presentation rollout runbook](./semantic-presentation-rollout.md) owns session handoff detail only; this WBS remains the delivery authority.
 
 #### WBS-80-00: Establish resumable rollout controls
+
+Traceability: `SRS-UI-05`.
+
+Traceability exception: authority-only — The [rollout runbook](./semantic-presentation-rollout.md) retains the documentary handoff, serial review gates, and local-versus-CI closure rules; the individual rollout tasks own their runtime acceptance scenarios.
 
 Dependencies: `WBS-70-04`.
 
@@ -576,7 +603,7 @@ Acceptance checks:
 
 #### WBS-80-07: Deliver the Product SKU matrix
 
-Traceability: `SRS-CAT-03`, `SRS-CAT-04`, `ATP-MATRIX-01`.
+Traceability: `SRS-CAT-03`, `SRS-CAT-04`, `SRS-DAT-03`, `ATP-MATRIX-01`.
 
 Dependencies: `WBS-80-01`, `WBS-80-03`.
 
@@ -584,7 +611,7 @@ Implement the matrix in the Catalog Product Resource with the existing Trade adj
 
 ## Deferred Work Guardrail
 
-The following are intentionally excluded from this WBS: marketplace/multi-merchant behavior, multiple warehouses, external payment providers, real provider callbacks/reconciliation, external sales channels, percentage or stacked promotions, partial shipment, partial refund, post-shipment returns/RMA, tax and shipping-rate engines, and multi-currency selling. A later plan must introduce each as an explicit domain contract rather than silently extending an MVP workflow.
+The following are intentionally excluded from the original MVP delivery: marketplace/multi-merchant behavior, multiple warehouses, live payment provider rollout, external sales channels, percentage or stacked promotions, partial shipment, partial refund, post-shipment returns/RMA, tax and shipping-rate engines, and multi-currency selling. The A-Pay follow-up checks cover Commerce's integration with verified outcomes, not live-provider rollout or acceptance of a production payment environment. A later plan must introduce deferred capabilities as explicit domain contracts rather than silently extending an MVP workflow.
 
 ## Verification Commands for Future Implementation
 

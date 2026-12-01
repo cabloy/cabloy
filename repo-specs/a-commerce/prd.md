@@ -101,7 +101,7 @@ A tenant operator who assigns commerce roles. Framework-wide administrative auth
 - **PRD-CAT-02**: Customers see the price and current sellable availability for a selected SKU, but the display is not the final checkout authority. Traceability: `SRS-CAT-02`, `SRS-INV-01`, `SRS-MNY-01`.
 - **PRD-CAT-03**: Catalogue operators can create, edit, publish, unpublish, inspect, list, filter, and delete Categories, Products, and SKUs within their tenant through their approved Admin Resource contracts. Traceability: `SRS-AUT-03`, `SRS-TEN-02`, `SRS-UI-05`.
 
-- **PRD-CAT-04**: Operators manage a product’s variants on its Admin edit page. Entering specifications such as color and size generates the SKU combinations; operators edit codes, prices, lifecycle, and on-hand stock and save them with the Product. Removing a combination does not rewrite order history. The Product editor replaces the standalone SKU menu. Traceability: `SRS-CAT-03`, `SRS-CAT-04`, `WBS-80-07`.
+- **PRD-CAT-04**: Operators manage a product’s variants on its Admin edit page. Entering specifications such as color and size generates the SKU combinations; operators edit codes, prices, lifecycle, and on-hand stock and save them with the Product. Removing a combination does not rewrite order history. The Product editor replaces the standalone SKU menu. Traceability: `SRS-CAT-03`, `SRS-CAT-04`, `SRS-DAT-03`, `WBS-80-07`.
 
 ### Inventory
 
@@ -138,7 +138,7 @@ A tenant operator who assigns commerce roles. Framework-wide administrative auth
 
 - **PRD-PAY-01**: The MVP provides a mock payment experience that can finish successfully, fail, or be cancelled. Traceability: `SRS-TXN-04`, `SRS-PAY-03`.
 - **PRD-PAY-02**: Payment completion is idempotent: repeated confirmation cannot charge, consume stock, or advance an order twice. Traceability: `SRS-PAY-01`, `SRS-PAY-02`, `SRS-PAY-03`.
-- **PRD-PAY-03**: A paid order becomes available for shipment only after the server accepts payment completion. Traceability: `SRS-PAY-03`, `SRS-ORD-01`, `SRS-SHP-02`.
+- **PRD-PAY-03**: A paid order becomes available for shipment only after the server accepts payment completion. Traceability: `SRS-PAY-03`, `SRS-PAY-04`, `SRS-ORD-01`, `SRS-SHP-02`.
 
 ### Shipment
 
@@ -150,7 +150,7 @@ A tenant operator who assigns commerce roles. Framework-wide administrative auth
 
 - **PRD-RFD-01**: A customer can request a whole-order refund on their own order in `paid` or `shipped` state, with no active request. Traceability: `SRS-ORD-03`, `SRS-RFD-01`.
 - **PRD-RFD-02**: An authorized operator approves or rejects each refund request and records an auditable reason. Traceability: `SRS-AUT-05`, `SRS-DAT-02`, `SRS-RFD-01`, `SRS-RFD-02`, `SRS-NFR-01`.
-- **PRD-RFD-03**: An approved refund runs once through mock payment, restores stock on success only for unshipped orders, and does not restore the coupon. Traceability: `SRS-INV-03`, `SRS-CPN-03`, `SRS-RFD-03`, `SRS-PAY-02`, `SRS-TXN-04`.
+- **PRD-RFD-03**: An approved refund runs once through mock payment, restores stock on success only for unshipped orders, and does not restore the coupon. Traceability: `SRS-INV-03`, `SRS-CPN-03`, `SRS-RFD-03`, `SRS-PAY-02`, `SRS-PAY-04`, `SRS-TXN-04`.
 
 ## Business Rules
 

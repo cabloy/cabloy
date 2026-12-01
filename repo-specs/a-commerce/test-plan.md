@@ -386,7 +386,7 @@ Documentation checks: `npm run docs:build`, `npm run spec:charts -- a-commerce`,
 
 ## Acceptance Scenario Catalogue
 
-The following rows are the sole formal `ATP-*` definitions. Their final three columns record a conservative, exact PRD → SRS → WBS spine for each scenario; the coverage-summary column retains broader branches and historical references but wildcards and ranges there are not exact-link evidence. A mapped scenario describes the intended proof, not a new pass for the current source revision.
+The following table rows and named scenarios are the formal `ATP-*` definitions. The table's final three columns record an exact PRD → SRS → WBS spine; the coverage-summary column retains broader branches and historical references, but wildcards and ranges are not exact-link evidence. Named scenarios declare their exact links in `Traceability`. Scenario definitions describe intended proof, not new passes for the current source revision.
 
 | ATP ID          | Scenario                                                                                                                                                                                                                                                                                  | Expected invariant                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Level                                    | Coverage summary (not exact links)                                                                                                                | PRD requirements | SRS contracts              | WBS tasks   |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | -------------------------- | ----------- |
@@ -412,6 +412,69 @@ The following rows are the sole formal `ATP-*` definitions. Their final three co
 | `ATP-SSR-02`    | Exercise `/commerce-admin`, its menu/routes, and direct APIs with `systemAdmin` and non-`systemAdmin` callers, including the read-only Address Resource surface.                                                                                                                          | The customer and operator sites are independent; the raw Admin login HTML has no marker, and hydrated browser reaches `html[data-zova-hydrated="commerceAdmin"]`; only `systemAdmin` can access tenant-local Admin Address list/view data, while route/menu knowledge never grants its APIs or mutations.                                                                                                                                                                                                  | SSR, API, browser                        | `PRD-ADR-*`, `PRD-ORD-04`; `SRS-ADR-02`, `SRS-ADR-07`, `SRS-AUT-03`, `SRS-AUT-04`, `SRS-TEN-*`; `WBS-20-02`, `WBS-40-04`, `WBS-60-*`, `WBS-70-02` | `PRD-ADR-02`     | `SRS-AUT-04`               | `WBS-20-02` |
 | `ATP-CTR-01`    | Change backend contract truth and then change frontend metadata/routes after Commerce wrappers exist, including the paired Admin/Web Address contract families.                                                                                                                           | Matching flavor artifacts are regenerated through the correct forward/reverse contract loop; generated output contains the intended separate Admin and Web Address operations and DTOs, with no hand-patched REST package.                                                                                                                                                                                                                                                                                 | Build, contract                          | `SRS-API-01`, `SRS-API-02`, `SRS-ADR-03`, `SRS-ADR-05`; `WBS-20-03`, `WBS-40-04`, `WBS-70-01`                                                     | `PRD-ADR-03`     | `SRS-ADR-05`               | `WBS-40-04` |
 | `ATP-MATRIX-01` | Verify fresh v1 initialization. In Commerce Admin generate, save and reload a two-by-two Product matrix, adjust on-hand stock, then remove a specification value.                                                                                                                         | Seed matrices retain SKU codes, prices and inventory. The audited stock delta and stable IDs are correct; the SKU menu is absent. Focused API/transaction tests cover scope, lifecycle, code uniqueness, stale edits, contention, rollback, immutable order snapshots, and refund to the original balance after removal.                                                                                                                                                                                   | Metadata, API, transaction, SSR, browser | `PRD-CAT-04`; `SRS-CAT-03`, `SRS-CAT-04`; `WBS-80-07`                                                                                             | `PRD-CAT-04`     | `SRS-CAT-03`, `SRS-CAT-04` | `WBS-80-07` |
+
+### ATP-SCAFFOLD-01: Verify Commerce suite containment and discovery
+
+Setup:
+
+- Use a prepared Cabloy Basic checkout containing the Vona and Zova `a-commerce` suites.
+
+Procedure:
+
+- Inspect the tracked suite and module manifests in both workspaces against the first seven owners in the [SRS capability table](./srs.md#capability-ownership). Account separately for the later Vona-only `commerce-seed` module.
+- Run `npm run deps:vona` and `npm run deps:zova` in a checkout reserved for dependency preparation. Inspect the resulting workspace discovery and module metadata.
+
+Expected result:
+
+- Each initial package belongs to its workspace's Commerce suite, with no loose standalone Commerce package. Both refreshes recognize the suite packages and their declared dependencies. These checks do not establish historical generator provenance or SSR site behavior.
+
+Minimum proof:
+
+- Retain the source revision, suite and module inventory, refresh commands and exit results, and normalized package/metadata evidence. If claiming generator provenance, retain the applicable generator output separately.
+
+Traceability: `SRS-TOP-01`, `WBS-20-01`.
+
+### ATP-SCHEMA-01: Verify Commerce schema and lookup indexes
+
+Setup:
+
+- Record the tested revision, database client, and approved `vonaModule.fileVersion` disposition. For the current Commerce fields, keep v1 and verify fresh initialization only; do not assume that an existing v1 database is upgraded.
+
+Procedure:
+
+- For changed schema paths, run the applicable managed `npm run test` checks against a disposable database. Use `tradeIndexes.test.ts`, `promotionIndexes.test.ts`, and `commerce-payment/test/paymentIndexes.test.ts` for their covered registrations and physical indexes. Compare changed lookup definitions with the owning index metadata and actual database indexes. The payment audit query-plan assertion is SQLite-only.
+- Inspect affected schema and service paths for tenant-scoped business keys: enforce them through tenant-aware services and transactional checks, not shared-database business-unique constraints. Use the owning service collision regressions for changed keys; SKU matrix behavior remains covered by `ATP-MATRIX-01`.
+
+Expected result:
+
+- The selected schema initialization or approved migration path yields the intended fields and ordinary lookup indexes. The database does not enforce tenant-scoped business uniqueness through `table.unique(...)`, and the applicable service checks reject competing same-tenant duplicates. Fresh-v1 checks do not establish replay against already-initialized databases.
+
+Minimum proof:
+
+- Retain the version decision, revision, database client, schema and index observations, managed test results and any skips, and applicable service collision assertions. Contract artifact synchronization is not schema evidence.
+
+Traceability: `SRS-DAT-03`, `SRS-DAT-04`, `SRS-NFR-04`, `WBS-70-01`.
+
+### ATP-PROV-01: Verify the Commerce and A-Pay settlement boundary
+
+Setup:
+
+- Use managed tests with synthetic Commerce orders and the existing mock or stubbed A-Pay gateways. No live provider is required.
+
+Procedure:
+
+- Exercise advisory return/cancel and pending or invalid provider outcomes using the A-Pay lifecycle tests. Verify that the browser input alone does not settle Commerce; exercise verified webhook, query, or reconciliation outcomes and repeat delivery through the durable outbox. Use the Commerce `paymentOutcome.test.ts` and `refundLifecycle.test.ts` assertions for the order, stock, coupon, and audit effects.
+- Exercise initial refund submission, recovery query, and authorized retry using `test-pay/test/paypalLifecycle.test.ts` and `test-pay/test/paymentSession.test.ts`. Observe already-committed refund linkage and submission state at the dispatch boundary, along with the applicable committed recovery audit. Inject a local settlement rollback after the stub accepts the request and check that unknown submission outcomes are not blindly resubmitted.
+
+Expected result:
+
+- Only verified provider outcomes produce authorized Commerce transitions, and replay does not repeat their effects. Provider I/O runs outside the retryable Commerce database transaction. An unknown refund submission preserves its original provider request key; recovery queries a known refund or uses the explicitly authorized same-key retry path, rather than creating a new refund request.
+
+Minimum proof:
+
+- Retain exact managed test commands, the tested revision, and assertions for advisory versus verified input, outbox delivery, transaction boundaries, and rollback/recovery. Historical mock-MVP CI and manual Sandbox observations are not proof of this scenario at a later revision or live-provider readiness.
+
+Traceability: `SRS-PAY-04`, `SRS-PAY-05`, `WBS-50-01`, `WBS-60-02`.
 
 ## SSR and Browser Acceptance
 
