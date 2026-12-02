@@ -89,6 +89,19 @@ export class ControllerFormFieldSkuMatrix extends BeanControllerBase {
   static $propsDefault = {};
   static $componentOptions: IComponentOptions = { inheritAttrs: false };
 
+  private _validators: NonNullable<ControllerFormFieldSkuMatrixProps['sys']>['validators'];
+
+  protected async __init__() {
+    // A new validator identity would make ZFormField reset the draft on render.
+    this._validators = {
+      onSubmit: ({ value, fieldApi }) =>
+        this._validate(
+          (fieldApi.form.state.values as { skuMatrix?: MatrixView }).skuMatrix,
+          value as MatrixUpdate | undefined,
+        ),
+    };
+  }
+
   protected render() {
     const props = this.$props as ControllerFormFieldSkuMatrixProps;
     return (
@@ -98,11 +111,7 @@ export class ControllerFormFieldSkuMatrix extends BeanControllerBase {
           ...props.sys,
           validators: {
             ...props.sys?.validators,
-            onSubmit: ({ value, fieldApi }) =>
-              this._validate(
-                (fieldApi.form.state.values as { skuMatrix?: MatrixView }).skuMatrix,
-                value as MatrixUpdate | undefined,
-              ),
+            ...this._validators,
           },
         }}
         slotDefault={({ propsBucket }, field) => {

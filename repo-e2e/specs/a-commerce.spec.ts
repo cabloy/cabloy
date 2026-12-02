@@ -1355,11 +1355,18 @@ test(
       await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
       await expect(page.getByRole('heading', { name: catalogue.title })).toBeVisible();
       const addToCartButton = page.getByRole('button', { name: 'Add to cart', exact: true });
-      await expect(addToCartButton.locator('..')).toContainText(catalogue.code);
+      await expect(
+        addToCartButton.locator('..').getByText('Standard', { exact: true }),
+      ).toBeVisible();
       await expect(addToCartButton).toBeEnabled();
       const addResponse = waitForApiResponse(page, 'POST', '/api/commerce/trade/cart/items');
       await addToCartButton.click();
-      expect((await addResponse).ok()).toBeTruthy();
+      const added = await addResponse;
+      expect(added.ok()).toBeTruthy();
+      expect(added.request().postDataJSON()).toEqual({
+        skuId: String(catalogue.skuId),
+        quantity: 1,
+      });
       await page.getByText('Cart', { exact: true }).click();
       await page.getByRole('link', { name: 'Checkout', exact: true }).click();
       const addressChoice = page.getByRole('radio', { name: new RegExp(fixture.recipientName) });
@@ -1469,11 +1476,18 @@ test(
       await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'commerce');
       await expect(page.getByRole('heading', { name: catalogue.title })).toBeVisible();
       const addToCartButton = page.getByRole('button', { name: 'Add to cart', exact: true });
-      await expect(addToCartButton.locator('..')).toContainText(catalogue.code);
+      await expect(
+        addToCartButton.locator('..').getByText('Standard', { exact: true }),
+      ).toBeVisible();
       await expect(addToCartButton).toBeEnabled();
       const addResponse = waitForApiResponse(page, 'POST', '/api/commerce/trade/cart/items');
       await addToCartButton.click();
-      expect((await addResponse).ok()).toBeTruthy();
+      const added = await addResponse;
+      expect(added.ok()).toBeTruthy();
+      expect(added.request().postDataJSON()).toEqual({
+        skuId: String(catalogue.skuId),
+        quantity: 1,
+      });
       await page.getByText('Cart', { exact: true }).click();
       await page.getByRole('link', { name: 'Checkout', exact: true }).click();
       const addressChoice = page.getByRole('radio', { name: new RegExp(fixture.recipientName) });
@@ -2664,11 +2678,13 @@ test(
     await expect(sidebar.locator('a').filter({ hasText: /^Product$/ })).toHaveCount(1);
     await expect(sidebar.locator('a').filter({ hasText: /^SKU$/i })).toHaveCount(0);
     await matrix.getByTestId('matrix-configure').click();
+    const addDimension = matrix.getByTestId('matrix-add-dimension');
+    await expect(addDimension).toBeVisible();
     for (const [index, [name, first, second]] of [
       ['Color', 'Red', 'Blue'],
       ['Size', 'Small', 'Large'],
     ].entries()) {
-      await matrix.getByTestId('matrix-add-dimension').click();
+      await addDimension.click();
       const dimension = dimensions.nth(index);
       await dimension.getByTestId('matrix-dimension-label').fill(name);
       const labels = dimension.getByTestId('matrix-value-label');
