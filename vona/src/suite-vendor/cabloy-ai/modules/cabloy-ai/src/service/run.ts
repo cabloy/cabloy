@@ -451,33 +451,17 @@ export class ServiceRun extends BeanBase {
         });
         const agent = await activate?.(() => {});
         if (!agent) throw new Error('CHAT_CONTINUATION_UNAVAILABLE');
-        const toolCallId = `confirmed-${sourceProposalId}`;
         const args = chatToolPayloadSchema.parse(restoreStoredToolPayload(confirmed.args));
         const receipt =
           imageResult ?? chatToolPayloadSchema.parse(restoreStoredToolPayload(confirmed.result));
+        // This Action ran in Vona, not in this model turn. Send its receipt as data, not tool history.
         const messages: ModelMessage[] = [
-          { role: 'user', content: prompt.text },
           {
-            role: 'assistant',
-            content: [
-              {
-                type: 'tool-call',
-                toolCallId,
-                toolName: confirmed.toolName,
-                input: args,
-              },
-            ],
-          },
-          {
-            role: 'tool',
-            content: [
-              {
-                type: 'tool-result',
-                toolCallId,
-                toolName: confirmed.toolName,
-                output: { type: 'json', value: receipt },
-              },
-            ],
+            role: 'user',
+            content: JSON.stringify({
+              request: prompt.text,
+              confirmedAction: { toolName: confirmed.toolName, args, result: receipt },
+            }),
           },
         ];
         await this.prependHistory(
@@ -491,7 +475,9 @@ export class ServiceRun extends BeanBase {
         // check in invokeAgent prevents persistence if disclosure has since been revoked.
         const result = await this.invokeAgent(bound, messages, signal, agent, {
           failure: failure =>
-            this.$logger.debug(`ai.chat.continuation.failure family=${failure.family}`),
+            this.$logger.debug(
+              `ai.chat.continuation.failure family=${failure.family} httpStatus=${failure.httpStatus ?? 'unknown'}`,
+            ),
           outcome: () => this.$logger.debug('ai.chat.continuation.incomplete'),
         });
         return { ...result, usedTools: true };

@@ -535,7 +535,9 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         content?: string | null;
         tool_calls?: ReturnType<typeof call>[];
         tool_call_id?: string;
+        reasoning_content?: string;
       };
+      const reasoning = 'Synthetic upstream reasoning.';
       const modelRequests: { names: string[]; messages: ModelMessage[]; maxTokens: number }[] = [];
       const dialogue = (messages: ModelMessage[]) =>
         messages.filter(({ role }) => role !== 'system');
@@ -564,7 +566,25 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         const declared = body.tools?.map(tool => tool.function.name) ?? [];
         const messages = body.messages;
         modelRequests.push({ names: declared, messages, maxTokens: body.max_tokens });
-        const text = messages.findLast(message => message.role === 'user')?.content;
+        // Thinking-mode gateways require model reasoning when replaying an assistant tool call.
+        for (const message of messages) {
+          if (message.role !== 'assistant' || !message.tool_calls?.length) continue;
+          if (!message.reasoning_content) {
+            return Response.json(
+              { error: { message: 'Missing reasoning_content' } },
+              { status: 400 },
+            );
+          }
+          assert.equal(message.reasoning_content, reasoning);
+        }
+        const lastUser = messages.findLast(message => message.role === 'user')?.content;
+        const confirmation = messages.some(
+          message =>
+            message.role === 'system' && message.content?.includes('the confirmedAction receipt'),
+        );
+        const text = confirmation
+          ? (JSON.parse(lastUser!) as { request: string }).request
+          : lastUser;
         const result = (id: string) =>
           messages.find(message => message.tool_call_id === id)?.content;
         let answer = 'Ordinary Chat answer.';
@@ -735,10 +755,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           text?.startsWith('Create synthetic record ')
         ) {
           const index = text?.startsWith('Create synthetic record ') ? Number(text.at(-1)) : 0;
-          if (
-            messages.at(-1)?.role === 'tool' &&
-            messages.at(-2)?.tool_calls?.some(item => item.function.name === studentCreateToolName)
-          ) {
+          if (confirmation) {
             answer = index >= 2 ? partialAnswer : confirmedAnswer;
             if (index === 2) finishReason = 'length';
             if (index === 3) stall = true;
@@ -776,7 +793,10 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
                 delta: {
                   role: 'assistant',
                   ...(calls.length
-                    ? { tool_calls: calls.map((item, index) => ({ ...item, index })) }
+                    ? {
+                        reasoning_content: reasoning,
+                        tool_calls: calls.map((item, index) => ({ ...item, index })),
+                      }
                     : { content: answer }),
                 },
               },
@@ -1106,27 +1126,25 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             assert.ok(declared.includes(summary));
             assert.ok(!declared.includes(studentCreateToolName));
             assert.deepEqual(
-              dialogue(messages).slice(0, -3),
+              dialogue(messages).slice(0, -1),
               savedDialogue(savedBeforeProposal.messages),
             );
-            const [userPrompt, assistantCall, toolResult] = messages.slice(-3);
-            assert.deepEqual(userPrompt, { role: 'user', content: staged.command.text });
-            assert.equal(assistantCall?.role, 'assistant');
-            assert.equal(assistantCall.content, null);
-            assert.equal(assistantCall.tool_calls?.length, 1);
-            const [confirmedCall] = assistantCall.tool_calls!;
-            assert.ok(confirmedCall?.id);
-            assert.equal(confirmedCall.type, 'function');
-            assert.equal(confirmedCall.function.name, studentCreateToolName);
-            assert.deepEqual(JSON.parse(confirmedCall.function.arguments), createArgs(index));
-            assert.equal(toolResult?.role, 'tool');
-            assert.equal(toolResult?.tool_call_id, confirmedCall.id);
+            const userPrompt = messages.at(-1)!;
+            assert.equal(userPrompt.role, 'user');
+            assert.ok(messages.every(message => !message.reasoning_content && !message.tool_calls));
             const proposal = await context(
               () => ai().proposal.get({ id: pendingProposal.id, status: 'succeeded' }, uncached),
               instanceName,
             );
             assert.equal(String(proposal?.result?.result), String(rows[0]!.id));
-            assert.deepEqual(JSON.parse(toolResult?.content ?? ''), proposal?.result);
+            assert.deepEqual(JSON.parse(userPrompt.content!), {
+              request: staged.command.text,
+              confirmedAction: {
+                toolName: studentCreateToolName,
+                args: createArgs(index),
+                result: proposal?.result,
+              },
+            });
             const saved = await chat.history();
             assert.equal(saved.conversation.activeRunId, null);
             assert.equal(saved.pendingProposal, null);
