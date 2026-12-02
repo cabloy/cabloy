@@ -372,6 +372,10 @@ When the optional training suite is active, all eight Student tools target the o
 
 Student tool descriptions live in their Action-level `@Mcp.tool()` options, alongside read classification and output projection. `$locale('Student<Action>Description')` resolves through the backend `training-student` module's locale resources in the current request locale. The `@Web.xxx()` options retain HTTP OpenAPI summaries without duplicating MCP-specific descriptions; the mapper's OpenAPI description/summary fallback remains available when an Action omits its MCP description.
 
+**Describe opaque enum values on the field.** The Action description explains what the Action does. When a public field uses codes whose meanings are not obvious, put those meanings in its OpenAPI field description instead of repeating them in every Action description or relying on UI options. For example, `EntityStudent.level` uses `v.description(studentLevelDescription)`. It derives the description from the same `studentLevelItems` used by the form and composes the `$locale(...)` labels with Vona's `text` tagged template so they resolve in the current locale at serialization. The English description is `1=Foundation Track; 2=Progress Track; 3=Advanced Workshop`.
+
+To verify what the tool publishes, call `cabloy_tool_contract` for `training-student_student_create` with `section: "input"` and inspect `schema.properties.level.description`. The description is explanatory text: the Zod schema still accepts only the numeric values `1`, `2`, and `3`, and `ZovaRender` still controls how the form displays them. Chat does not use this text to translate values on confirmation cards.
+
 ### Example: student create
 
 `training-student_student_create` opts in the existing guarded `POST /training/student` Action:
