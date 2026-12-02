@@ -35,6 +35,7 @@ import {
   prepareImageToolName,
   resolveChatImagePolicy,
   reviewedImageFilename,
+  stageImageReplacementToolName,
   uploadImageToolName,
 } from '../lib/chatImage.ts';
 import { projectChatImageUpdateBody } from '../lib/chatImageProjection.ts';
@@ -141,7 +142,12 @@ export class ServiceAgent extends BeanBase {
     return createControllerToolCatalog(this.app, {
       ssrSiteId: siteId,
       usage: 'agentFunction',
-      reservedNames: [loadSkillToolName, resourcePageLinksToolName, prepareImageToolName],
+      reservedNames: [
+        loadSkillToolName,
+        resourcePageLinksToolName,
+        prepareImageToolName,
+        stageImageReplacementToolName,
+      ],
       ...(fixture && { includeTool: identity => !!fixture.toolPolicy(identity) }),
     });
   }

@@ -6,7 +6,12 @@ import { assertTestAppIdentity } from 'vona';
 
 import type { IAiConfig } from '../types/config.ts';
 
-import { chatFixture, chatImageReplacementFixture } from '../lib/testing/chatFixture.ts';
+import {
+  chatFixture,
+  chatImageReplacementFixture,
+  imageReplacementMobile,
+  imageReplacePromptPattern,
+} from '../lib/testing/chatFixture.ts';
 
 const scriptedModels = new WeakSet<object>();
 export function isScriptedTestModel(model: object): boolean {
@@ -117,6 +122,12 @@ export function testConfig(app: VonaApplication): Partial<IAiConfig> {
                   })
                 : undefined;
               const text = continuation?.request ?? content;
+              if (
+                imageReplacePromptPattern.test(text) &&
+                JSON.stringify(prompt).includes(imageReplacementMobile)
+              ) {
+                throw new Error('Student photo replacement disclosed the stored mobile');
+              }
               if (text.includes('[error]')) throw new Error('Test provider failure');
               const previous = prompt
                 .filter(message => message.role === 'assistant')

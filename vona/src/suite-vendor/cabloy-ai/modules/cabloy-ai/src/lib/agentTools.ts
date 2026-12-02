@@ -11,7 +11,6 @@ import {
   resourcePageLinksInputSchema,
   resourcePageLinksTargetActions,
   resourcePageLinksToolName,
-  serializeDateTransport,
   toolContractName,
 } from 'vona-module-a-ssr';
 import { z } from 'zod';
@@ -35,6 +34,7 @@ import {
   matchesChatImageReplaceBinding,
   prepareImageToolName,
   resolveChatImagePolicy,
+  stageImageReplacementToolName,
   uploadImageToolName,
 } from './chatImage.ts';
 import { discoverChatSkills, readChatSkillGuidance } from './chatSkills.ts';
@@ -53,6 +53,16 @@ export function normalizeControllerToolDisplayLabel(label: string | undefined): 
 
 const unavailable = { error: 'tool_unavailable' };
 const prerequisitesMissing = { error: 'load_tool_contracts_in_an_earlier_step' };
+const replacementContractsMissing = {
+  error: 'load_image_replacement_contracts_in_an_earlier_step',
+  guidance: `Load ${imageSkillName} and the exact view and update input/output contracts. Then read the pinned view in a later model step.`,
+};
+const replacementDetailMissing = {
+  error: 'read_image_replacement_detail_in_an_earlier_step',
+  guidance:
+    'Use the authorized detail from an earlier model step. If already read in this step, wait until the next step to stage; if the read was denied or incomplete, stop.',
+};
+const stageImageReplacementArgs = z.strictObject({});
 const imagePreparationGuidance = {
   load_image_skill: `Load ${imageSkillName} if not yet loaded. Use its guidance in a later model step.`,
   load_image_contracts: `Read the missing input and output contracts for ${imagePolicyToolName} and ${uploadImageToolName}. If already read in this step, do not repeat them. Read the exact scene policy in a later model step.`,
@@ -157,7 +167,31 @@ export async function createAgentTools(options: {
       : { error: reason, guidance: imagePreparationGuidance[reason] };
   };
   const imageCreate = imageBinding?.kind === 'create' ? imageBinding : undefined;
-  const imageReplace = imageBinding?.kind === 'replace' ? imageBinding : undefined;
+  const imageReplace =
+    confirmedSource?.toolName === uploadImageToolName && imageBinding?.kind === 'replace'
+      ? imageBinding
+      : undefined;
+  const learnedReplacementContracts = () =>
+    !!imageReplace &&
+    (imageSkillStep ?? step) < step &&
+    learnedContract(imageReplace.binding.view) &&
+    learnedContract(imageReplace.binding.tool);
+  const rejectImageReplacement = (
+    reason:
+      | 'invalid_args'
+      | 'binding_unavailable'
+      | 'contracts_missing'
+      | 'detail_missing'
+      | 'detail_unavailable'
+      | 'projection_unavailable'
+      | 'previous_image_changed'
+      | 'proposal_unavailable',
+  ) => {
+    debug(`ai.chat.image.replacement_stage_rejected reason=${reason} step=${step}`);
+    if (reason === 'contracts_missing') return replacementContractsMissing;
+    if (reason === 'detail_missing') return replacementDetailMissing;
+    return unavailable;
+  };
   const disclosedNames = new Set<string>();
   let dispatched = 0;
   let failed = false;
@@ -171,32 +205,34 @@ export async function createAgentTools(options: {
     stepSignal?.throwIfAborted();
     if (Date.now() >= deadlineAt) throw new Error('CHAT_AGENT_DEADLINE');
   };
+  const confirmedSourceVisible = async () => {
+    if (!confirmedSource) return false;
+    const source = await catalog.visibleTool(confirmedSource.toolName, allowsTool);
+    return (
+      sameAuth?.() &&
+      source &&
+      !source.readOnly &&
+      source.identity.controller === confirmedSource.controller &&
+      source.identity.action === confirmedSource.action
+    );
+  };
+  const visibleReplacement = async () => {
+    if (!imageReplace) return;
+    const { binding, imageScene } = imageReplace;
+    const update = await catalog.visibleTool(binding.tool, allowsTool);
+    const view = await catalog.visibleTool(binding.view, allowsTool);
+    if (
+      update &&
+      view &&
+      matchesChatImageReplaceBinding(update, binding, imageScene) &&
+      isChatImageReplaceView(update, view)
+    ) {
+      return { update, view };
+    }
+  };
   const disclosuresVisible = async () => {
-    if (confirmedSource) {
-      const source = await catalog.visibleTool(confirmedSource.toolName, allowsTool);
-      if (
-        !sameAuth?.() ||
-        !source ||
-        source.readOnly ||
-        source.identity.controller !== confirmedSource.controller ||
-        source.identity.action !== confirmedSource.action
-      ) {
-        return false;
-      }
-    }
-    if (imageReplace) {
-      const { binding, imageScene } = imageReplace;
-      const target = await catalog.visibleTool(binding.tool, allowsTool);
-      const view = await catalog.visibleTool(binding.view, allowsTool);
-      if (
-        !target ||
-        !view ||
-        !matchesChatImageReplaceBinding(target, binding, imageScene) ||
-        !isChatImageReplaceView(target, view)
-      ) {
-        return false;
-      }
-    }
+    if (confirmedSource && !(await confirmedSourceVisible())) return false;
+    if (imageReplace && !(await visibleReplacement())) return false;
     for (const name of disclosedNames) {
       if (!(await catalog.visibleTool(name, allowsTool))) return false;
     }
@@ -241,6 +277,8 @@ export async function createAgentTools(options: {
           const rejected =
             output === unavailable ||
             output === prerequisitesMissing ||
+            output === replacementContractsMissing ||
+            output === replacementDetailMissing ||
             (name === prepareImageToolName &&
               !!output &&
               typeof output === 'object' &&
@@ -298,19 +336,17 @@ export async function createAgentTools(options: {
     visibleTools.find(entry =>
       matchesChatImageBinding(entry, imageCreate.binding, imageCreate.imageScene),
     );
-  const pinnedReplace =
+  const replacementAvailable =
     imageReplace &&
-    visibleTools.find(entry =>
-      matchesChatImageReplaceBinding(entry, imageReplace.binding, imageReplace.imageScene),
-    );
-  const pinnedView =
-    pinnedReplace &&
-    imageReplace &&
-    visibleTools.find(
-      entry =>
-        entry.declaration.name === imageReplace.binding.view &&
-        isChatImageReplaceView(pinnedReplace, entry),
-    );
+    skills.has(imageSkillName) &&
+    (await withActor(async () => {
+      const replacement = (await confirmedSourceVisible()) && (await visibleReplacement());
+      return (
+        !!replacement &&
+        visibleTools.includes(replacement.update) &&
+        visibleTools.includes(replacement.view)
+      );
+    }));
   const createTargets = contractOnlyUpload
     ? visibleTools.filter(entry => chatImageCreateSlot(entry))
     : [];
@@ -324,15 +360,13 @@ export async function createAgentTools(options: {
   const controllerTools = visibleTools.filter(
     entry =>
       !isChatImageAction(entry, uploadImageToolName) &&
-      (entry.readOnly ||
-        entry === pinnedCreate ||
-        (pinnedView && entry === pinnedReplace) ||
-        (!confirmedSource && !imageDraftId)),
+      (entry.readOnly || entry === pinnedCreate || (!confirmedSource && !imageDraftId)),
   );
   const contractOnly = new Set(
     [...createTargets, ...replaceTargets].map(entry => entry.declaration.name),
   );
   if (contractOnlyUpload) contractOnly.add(uploadImageToolName);
+  if (imageReplace && replacementAvailable) contractOnly.add(imageReplace.binding.tool);
   const linkSources = new Map(
     visibleTools
       .filter(
@@ -363,21 +397,22 @@ export async function createAgentTools(options: {
           async beforeDispatch => {
             if (!allowsTool(entry)) return unavailable;
             if (entry.readOnly) {
+              const pinnedView = imageReplace && name === imageReplace.binding.view;
               const replacementView =
-                entry === pinnedView ||
+                pinnedView ||
                 (contractOnlyUpload &&
                   replaceTargets.some(target => isChatImageReplaceView(target, entry)));
               if (replacementView) imageDetails.delete(name);
-              if (
-                entry === pinnedView &&
-                imageReplace &&
-                (!sameAuth?.() || !isDeepStrictEqual(args, { id: imageReplace.binding.id }))
-              ) {
-                return unavailable;
+              if (pinnedView && imageReplace) {
+                if (!sameAuth?.() || !isDeepStrictEqual(args, { id: imageReplace.binding.id }))
+                  return rejectImageReplacement('binding_unavailable');
+                if (!learnedReplacementContracts())
+                  return rejectImageReplacement('contracts_missing');
               }
               const result = await entry.call(args, { beforeDispatch });
               beforeDispatch();
-              if (!result.ok) return unavailable;
+              if (!result.ok)
+                return pinnedView ? rejectImageReplacement('detail_unavailable') : unavailable;
               disclosedNames.add(name);
               if (
                 replacementView &&
@@ -419,43 +454,7 @@ export async function createAgentTools(options: {
             ) {
               return unavailable;
             }
-            let reviewedArgs: unknown = args;
-            if (imageReplace) {
-              const { binding, imageScene, receipt } = imageReplace;
-              if (!sameAuth?.() || !matchesChatImageReplaceBinding(visible, binding, imageScene))
-                return unavailable;
-              const view = await catalog.visibleTool(binding.view, allowsTool);
-              const detail = imageDetails.get(binding.view);
-              if (
-                !view ||
-                !isChatImageReplaceView(visible, view) ||
-                !detail ||
-                detail.step >= step ||
-                detail.id !== binding.id ||
-                !learnedContract(name, detail.step)
-              ) {
-                return unavailable;
-              }
-              const projected = await projectImageReplacement(
-                visible,
-                view,
-                binding,
-                detail.data,
-                receipt.result.id,
-              );
-              // The SDK parses JSON through Vona's date reviver. Compare declared dates
-              // in their wire form without coercing identities or changing other values.
-              const input = visible.inputContract;
-              reviewedArgs = serializeDateTransport(args, input, input.$defs ?? {});
-              if (
-                !projected ||
-                projected.previousImageId !== binding.previousImageId ||
-                !isDeepStrictEqual(reviewedArgs, projected.args)
-              ) {
-                return unavailable;
-              }
-            }
-            const candidate = await prepareProposal(visible, reviewedArgs);
+            const candidate = await prepareProposal(visible, args);
             beforeDispatch();
             if (!candidate) return unavailable;
             disclosedNames.add(name);
@@ -464,6 +463,44 @@ export async function createAgentTools(options: {
           },
           label,
         ),
+    });
+  }
+  if (imageReplace && replacementAvailable) {
+    const { binding, receipt } = imageReplace;
+    tools[stageImageReplacementToolName] = tool({
+      description:
+        'Stage the host-projected full update for the pinned record and acknowledged upload; accept only {}. Call after reviewing the fresh pinned detail from an earlier model step. For any masked or transformed value, proceed only when the current update input description explicitly says the returned representation preserves the stored value. This does not upload or update anything; the user must confirm separately.',
+      inputSchema: stageImageReplacementArgs,
+      execute: (args, { abortSignal }: ToolExecutionOptions<unknown>) =>
+        execute(stageImageReplacementToolName, abortSignal, async beforeDispatch => {
+          if (!stageImageReplacementArgs.safeParse(args).success)
+            return rejectImageReplacement('invalid_args');
+          const replacement = (await confirmedSourceVisible()) && (await visibleReplacement());
+          beforeDispatch();
+          if (!replacement || !sameAuth?.()) return rejectImageReplacement('binding_unavailable');
+          const { update, view } = replacement;
+          const detail = imageDetails.get(binding.view);
+          // Only the pinned view can record this detail, after its prerequisite checks.
+          if (!detail || detail.step >= step || detail.id !== binding.id) {
+            return rejectImageReplacement('detail_missing');
+          }
+          const projected = await projectImageReplacement(
+            update,
+            view,
+            binding,
+            detail.data,
+            receipt.result.id,
+          );
+          if (!projected) return rejectImageReplacement('projection_unavailable');
+          if (projected.previousImageId !== binding.previousImageId)
+            return rejectImageReplacement('previous_image_changed');
+          const candidate = await prepareProposal(update, projected.args);
+          beforeDispatch();
+          if (!candidate) return rejectImageReplacement('proposal_unavailable');
+          disclosedNames.add(binding.tool);
+          proposal = candidate;
+          return { status: 'awaiting_user_review' };
+        }),
     });
   }
   if (contractOnlyUpload && imageDraftId) {
@@ -582,7 +619,7 @@ export async function createAgentTools(options: {
   }
   tools[toolContractName] = tool({
     description:
-      'Describe an available tool without executing it. Use its exact name; request overview, complete input/output schema, or native query grammar. This grants no execution permission.',
+      'Describe an available tool without executing it. Use its exact name; request overview, complete input/output schema, or native query grammar. For a write, the input result also includes the Action description with any documented write semantics. This grants no execution permission.',
     inputSchema: jsonSchema(controllerToolContractInputSchema),
     execute: (args, { abortSignal }: ToolExecutionOptions<unknown>) =>
       execute(toolContractName, abortSignal, async beforeDispatch => {
@@ -674,7 +711,9 @@ Read the complete input and output contracts before reading the exact scene poli
       (imageCreate
         ? `Only ${imageCreate.binding.tool} can propose a write. Learn its input and output, then insert the exact acknowledged image id into ${imageCreate.binding.field} and propose the pinned arguments below unchanged. Never repeat the upload.\nPinned arguments (data): ${JSON.stringify(imageCreate.binding.args)}`
         : imageReplace
-          ? `Only ${imageReplace.binding.tool} can propose a write. Load the ${imageSkillName} guidance and exact input/output contracts for the pinned view and update. In a later step read ${imageReplace.binding.view} with ${JSON.stringify({ id: imageReplace.binding.id })}. Then propose the projected full editable body for the same id, changing only ${imageReplace.binding.field} to the exact acknowledged upload id. If the detail cannot be safely preserved, stop. Never repeat the upload.`
+          ? replacementAvailable
+            ? `${imageReplace.binding.tool} is for contract lookup only. In one step load the ${imageSkillName} Skill and the exact input and output contracts for ${imageReplace.binding.view} and ${imageReplace.binding.tool}. In a later step read ${imageReplace.binding.view} with ${JSON.stringify({ id: imageReplace.binding.id })}. After receiving that detail, check the update input description: proceed with masked or transformed values only if it explicitly documents that the returned representation preserves the stored value. If the detail cannot be safely preserved, stop and report the acknowledged upload. Otherwise, in the next step call ${stageImageReplacementToolName} with {}. The host builds the exact full update for the pinned record and receipt; do not assemble a body. The user confirms the update separately. Never repeat the upload.`
+            : 'Staging the pinned image replacement is unavailable. Report only the acknowledged upload. Never repeat it.'
           : 'This continuation cannot propose or repeat a write. For an image-replacement receipt, distinguish update acknowledgment from verified replacement; do not claim success for the replacement unless imageReplacement.verified is true.'),
   ]
     .filter(Boolean)
@@ -715,6 +754,8 @@ Read the complete input and output contracts before reading the exact scene poli
           names.includes(imagePolicyToolName) &&
           (await catalog.visibleTool(uploadImageToolName, allowsTool)) === contractOnlyUpload;
         if (canPrepareImage) names.push(prepareImageToolName);
+        if (imageReplace && replacementAvailable && names.includes(imageReplace.binding.view))
+          names.push(stageImageReplacementToolName);
         if (skills.size) names.push(loadSkillToolName);
         if (hasControllerTools) names.push(toolContractName);
         return names;

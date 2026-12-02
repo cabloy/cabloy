@@ -16,6 +16,7 @@ import { chatToolPayloadSchema } from './chatProposal.ts';
 
 export const prepareImageToolName = 'cabloy_prepare_image';
 export const imageSkillName = 'cabloy-mcp-image';
+export const stageImageReplacementToolName = 'cabloy_stage_image_replacement';
 export const uploadImageToolName = 'a-image_image_uploadBase64';
 export const imagePolicyToolName = 'a-image_image_getUploadPolicy';
 export const chatImageMaxPixels = 16_000_000;

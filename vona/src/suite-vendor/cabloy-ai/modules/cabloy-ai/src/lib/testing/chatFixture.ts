@@ -7,6 +7,7 @@ import {
   imagePolicyToolName,
   imageSkillName,
   prepareImageToolName,
+  stageImageReplacementToolName,
   uploadImageToolName,
 } from '../chatImage.ts';
 
@@ -29,8 +30,10 @@ const studentImageNamePrompt = '请新建学生，姓名叫Kevin';
 const studentImageFieldsPrompt = '手机号111111111111，培训级别是基础班，请使用这张照片。';
 const uploadOnlyPrompt = '[chat-image-upload] Upload this photo to training-record:sceneImage.';
 export const studentImageScene = 'training-student:studentImage';
-const imageReplacePromptPattern =
-  /^\[chat-image-replace\] Replace the Student photo for id ([1-9]\d{0,19})\.(?: \[(wrong-target ([1-9]\d{0,19})|wrong-field|wrong-receipt|incomplete-detail)\])?$/;
+export const imageReplacementMobile = '00000121234';
+export const imageReplacePromptPattern =
+  /^\[chat-image-replace\] Replace the Student photo for id ([1-9]\d{0,19})\.(?: \[(wrong-target ([1-9]\d{0,19})|wrong-field|invalid-stage-args|early-view|early-stage|incomplete-detail)\])?$/;
+const maskedMobile = z.string().regex(/^\d{3}\*{4}\d+$/);
 export const imageReplacePrompt = (id: string | number | bigint) =>
   `[chat-image-replace] Replace the Student photo for id ${id}.`;
 export const imageReplacedAnswer = 'Student photo replaced.';
@@ -73,7 +76,7 @@ const detailRecord = z.object({
 });
 const writableStudentDetail = z.object({
   name: z.string(),
-  mobile: z.string(),
+  mobile: maskedMobile,
   level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   content: z.object({ descriptionMarkdown: z.string().optional() }).optional(),
   trainingRecords: z.array(detailRecord),
@@ -104,6 +107,16 @@ function acceptsStudentImageUpdate(args: object, replacementOnly = false) {
     level === imageStudentArgs.level
   ) {
     return (content?.descriptionMarkdown ?? '') === '' && trainingRecords.length === 0;
+  }
+  if (!replacementOnly && /^Synthetic Student Empty Image-[a-f0-9]{24}$/.test(name)) {
+    // The view omits optional empty strings but still returns the existing content object.
+    return (
+      mobile === '000****1234' &&
+      level === 1 &&
+      content !== undefined &&
+      Object.keys(content).length === 0 &&
+      trainingRecords.length === 0
+    );
   }
   const match = replacementOnly
     ? /^Synthetic Student Image-([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/.exec(
@@ -144,6 +157,14 @@ function imageContracts(tools: readonly string[], resultFor: (id: string) => unk
         section: z.literal(section),
         contractVersion: z.literal(1),
         schema: z.object({}),
+        ...(tool === studentUpdateToolName &&
+          section === 'input' && {
+            description: z
+              .string()
+              .regex(
+                /A mobile matching the masked format .* preserves the stored mobile|手机号符合脱敏格式.*时保留数据库原值/,
+              ),
+          }),
       }).parse(result);
       return [];
     }),
@@ -208,6 +229,12 @@ export const chatFixture = {
     const replacement = imageReplacePromptPattern.exec(text);
     if (hasTool(uploadImageToolName))
       throw new Error('Chat exposed the upload Action to the model');
+    if (
+      hasTool(stageImageReplacementToolName) &&
+      (!replacement || confirmed?.toolName !== uploadImageToolName)
+    ) {
+      throw new Error('Chat exposed replacement staging outside the pinned continuation');
+    }
     if (replacement) {
       const [, id, fault, wrongTarget] = replacement;
       const targetId = id!;
@@ -241,62 +268,67 @@ export const chatFixture = {
         return { answer: verified ? imageReplacedAnswer : imageReplacementUnverifiedAnswer };
       }
       if (confirmed?.toolName === uploadImageToolName) {
-        if (hasTool(prepareImageToolName))
-          throw new Error('Replacement continuation exposed preparation');
-        if (!hasTool(studentUpdateToolName) || !hasTool(studentViewToolName)) {
+        if (hasTool(prepareImageToolName) || hasTool(studentUpdateToolName)) {
+          throw new Error(
+            'Replacement continuation exposed a callable native write or preparation',
+          );
+        }
+        if (!hasTool(stageImageReplacementToolName) || !hasTool(studentViewToolName)) {
           return { answer: 'Image uploaded; the Student replacement is unavailable.' };
         }
-        const {
-          result: { id: acknowledgedId },
-        } = chatImageReceiptSchema.parse(confirmed.result);
-        const calls = imageContracts([studentUpdateToolName, studentViewToolName], resultFor);
-        if (calls.length) return { calls };
+        chatImageReceiptSchema.parse(confirmed.result);
+        const calls: ReturnType<typeof call>[] = imageContracts(
+          [studentUpdateToolName, studentViewToolName],
+          resultFor,
+        );
+        const skill = resultFor('image-skill');
+        if (skill == null) calls.unshift(call(loadSkill, { skill: imageSkillName }, 'image-skill'));
+        if (calls.length) {
+          if (fault === 'early-view')
+            calls.push(call(studentViewToolName, { id: targetId }, 'early-view'));
+          return { calls };
+        }
+        z.object({
+          skill: z.literal(imageSkillName),
+          guidance: z.string().includes(stageImageReplacementToolName),
+        }).parse(skill);
+        if (fault === 'early-view') {
+          z.strictObject({
+            error: z.literal('load_image_replacement_contracts_in_an_earlier_step'),
+            guidance: z.string(),
+          }).parse(resultFor('early-view'));
+        }
+        const stage = (args = {}) => call(stageImageReplacementToolName, args, 'replacement-stage');
         const detail = resultFor('replacement-view');
-        if (detail == null) return view();
-        // Model a full update compiled only from the fresh, pinned detail and the upload receipt.
-        // Parsing strips previews and other read-only fields; it never substitutes user prompt values.
-        const next = writableStudentDetail.safeParse(detail);
-        const review = resultFor('replacement-update');
+        if (detail == null) {
+          const next = view();
+          if (fault === 'early-stage') next.calls.push(stage());
+          return next;
+        }
+        const review = resultFor('replacement-stage');
         if (review != null) {
-          z.object({ error: z.string() }).parse(review);
+          if (fault === 'early-stage' || fault === 'incomplete-detail' || wrongTarget) {
+            z.strictObject({
+              error: z.literal('read_image_replacement_detail_in_an_earlier_step'),
+              guidance: z.string(),
+            }).parse(review);
+          } else {
+            z.strictObject({ error: z.literal('tool_unavailable') }).parse(review);
+          }
           return { answer: 'Image uploaded; the proposed Student replacement was not accepted.' };
         }
-        if (!next.success) {
-          if (fault !== 'incomplete-detail') throw new Error('Unexpected Student detail contract');
-          // Exercise the host guard even if the authorized detail was rejected by its own contract.
-          return {
-            calls: [
-              call(
-                studentUpdateToolName,
-                { params: { id: targetId }, body: { imageId: acknowledgedId } },
-                'replacement-update',
-              ),
-            ],
-          };
+        // Verify the authorized detail and its documented mask, but never reconstruct the update.
+        if (fault !== 'incomplete-detail') {
+          z.object({ id: z.literal(targetId), mobile: maskedMobile }).parse(detail);
         }
-        const replacementId =
-          fault === 'wrong-receipt'
-            ? typeof acknowledgedId === 'number'
-              ? 1
-              : '1'
-            : acknowledgedId;
-        return {
-          calls: [
-            call(
-              studentUpdateToolName,
-              {
-                params: { id: wrongTarget ?? targetId },
-                body: {
-                  ...next.data,
-                  ...(fault === 'wrong-field'
-                    ? { image: replacementId }
-                    : { imageId: replacementId }),
-                },
-              },
-              'replacement-update',
-            ),
-          ],
-        };
+        if (wrongTarget) {
+          const denied = resultFor('unpinned-view');
+          if (denied == null) {
+            return { calls: [call(studentViewToolName, { id: wrongTarget }, 'unpinned-view')] };
+          }
+          z.strictObject({ error: z.literal('tool_unavailable') }).parse(denied);
+        }
+        return { calls: [stage(fault === 'invalid-stage-args' ? { imageId: '1' } : {})] };
       }
       if (confirmed) throw new Error('Unexpected replacement source');
       if (!hasTool(prepareImageToolName)) return { answer: 'Attach an image to continue.' };
@@ -324,7 +356,7 @@ export const chatFixture = {
       );
       const detail = resultFor('replacement-view');
       if (detail == null) return view();
-      z.object({ id: imageId })
+      z.object({ id: imageId, mobile: maskedMobile })
         .refine(value => String(value.id) === targetId)
         .parse(detail);
       const prepared = resultFor('replacement-prepare');

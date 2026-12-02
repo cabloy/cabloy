@@ -30,6 +30,7 @@ import {
   imagePolicyToolName,
   imageReplacePrompt,
   imageReplacedAnswer,
+  imageReplacementMobile,
   imageReplacementUnverifiedAnswer,
   imageSkillName,
   imageStudentArgs,
@@ -2304,9 +2305,16 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
     };
     const student = {
       name: `Synthetic Student Image-${suffix}`,
-      mobile,
+      mobile: imageReplacementMobile,
       level: 2,
       content: { descriptionMarkdown: `# Kept Student notes\n\n${suffix}` },
+    };
+    const emptyStudent = {
+      name: `Synthetic Student Empty Image-${suffix}`,
+      mobile: imageReplacementMobile,
+      level: 1,
+      content: { descriptionMarkdown: '' },
+      trainingRecords: [],
     };
     const dimensions = { width: 512, height: 512 };
     const photo = (background: string) =>
@@ -2335,19 +2343,13 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           trainingRecords: [{ ...record, trainingRecordSubjects: [subject] }],
         });
         studentIds.push(id);
-        const { id: otherId } = await service.create({
-          name: suffix,
-          mobile,
-          level: 1,
-          content: { descriptionMarkdown: '' },
-          trainingRecords: [],
-        });
+        const { id: otherId } = await service.create(emptyStudent);
         studentIds.push(otherId);
         return { id, otherId, originalImageId: image.id };
       });
-      const stored = () =>
+      const stored = (targetId = id) =>
         context(async () => {
-          const row = await training().student.getById(id, {
+          const row = await training().student.getById(targetId, {
             ...uncached,
             include: {
               content: true,
@@ -2369,8 +2371,14 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           };
         });
       const original = await stored();
+      const emptyOriginal = await stored(otherId);
+      assert.equal(emptyOriginal.imageId ?? null, null);
+      assert.equal(emptyOriginal.mobile, imageReplacementMobile);
+      assert.ok(emptyOriginal.content?.id);
+      assert.equal(emptyOriginal.content.descriptionMarkdown, '');
+      assert.deepEqual(emptyOriginal.trainingRecords, []);
       assert.equal(original.imageId, originalImageId);
-      assert.equal(original.mobile, mobile);
+      assert.equal(original.mobile, imageReplacementMobile);
       assert.equal(original.content?.descriptionMarkdown, student.content.descriptionMarkdown);
       assert.ok(original.content?.id);
       assert.equal(original.trainingRecords?.length, 1);
@@ -2388,6 +2396,8 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       let omitNestedIdAfterUpload = false;
       let uploadedThisTurn = false;
       let incompleteReads = 0;
+      let continuationReads: TableIdentity[] = [];
+      let expectedTarget = id;
       let dispatches = 0;
       const removePolicy = app.scope('a-rbac').event.resolvePolicy.on((request, next) => {
         if (
@@ -2424,7 +2434,11 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         async function (this: ServiceStudent, ...args: Parameters<typeof nativeUpdate>) {
           if (isActor()) {
             ++dispatches;
-            assert.equal(String(args[0]), String(id), 'never dispatch an unbound Student target');
+            assert.equal(
+              String(args[0]),
+              String(expectedTarget),
+              'dispatch only the pinned Student',
+            );
             // The native controller still acknowledges null, but the stored link does not change.
             if (ackOnly) return undefined as unknown as Awaited<ReturnType<typeof nativeUpdate>>;
           }
@@ -2436,6 +2450,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         ServiceStudent.prototype,
         'view',
         async function (this: ServiceStudent, targetId: TableIdentity) {
+          if (uploadedThisTurn && isActor()) continuationReads.push(targetId);
           const detail = await nativeView.call(this, targetId);
           const row = detail?.trainingRecords?.[0];
           if (
@@ -2458,16 +2473,24 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         for (const scenario of [
           'wrong-field',
           'wrong-target',
-          'wrong-receipt',
+          'invalid-stage-args',
+          'early-view',
+          'early-stage',
           'revoked-read',
           'revoked-write',
           'changed-detail',
           'incomplete-detail',
           'unverified',
           'verified',
+          'empty-detail',
         ] as const) {
           await t.test(scenario, async () => {
             uploadedThisTurn = false;
+            continuationReads = [];
+            const empty = scenario === 'empty-detail';
+            const targetId = empty ? otherId : id;
+            expectedTarget = targetId;
+            const before = empty ? emptyOriginal : original;
             const uploadsBefore = imageIds.length;
             const writesBefore = dispatches;
             const chat = await conversation(owner);
@@ -2475,7 +2498,9 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
               scenario === 'wrong-target'
                 ? ` [wrong-target ${otherId}]`
                 : scenario === 'wrong-field' ||
-                    scenario === 'wrong-receipt' ||
+                    scenario === 'invalid-stage-args' ||
+                    scenario === 'early-view' ||
+                    scenario === 'early-stage' ||
                     scenario === 'incomplete-detail'
                   ? ` [${scenario}]`
                   : '';
@@ -2483,7 +2508,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
               ...chat.target,
               requestKey: randomUUID(),
               imageDraftId: randomUUID(),
-              text: imageReplacePrompt(id) + fault,
+              text: imageReplacePrompt(targetId) + fault,
             });
             assert.deepEqual(sent.outcomes, [
               ...completed(
@@ -2512,9 +2537,9 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
               Object.fromEntries(pending.preview.map(({ field, value }) => [field, value])),
               {
                 tool: studentUpdateToolName,
-                id: String(id),
+                id: String(targetId),
                 imageField: 'imageId',
-                previousImageId: String(originalImageId),
+                previousImageId: empty ? 'null' : String(originalImageId),
               },
             );
             const confirmUpload = await reviewChatImage(
@@ -2545,21 +2570,27 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             );
             assert.equal(uploadReplay.status, uploaded.status);
             assert.equal(imageIds.length, uploadsBefore + 1);
-            assert.deepEqual(
-              await stored(),
-              original,
-              'first approval leaves the Student untouched',
-            );
+            assert.deepEqual(await stored(targetId), before, 'upload leaves the Student untouched');
             assert.equal(dispatches, writesBefore);
+            assert.deepEqual(
+              continuationReads.map(String),
+              [String(targetId)],
+              'only the eligible pinned detail read reached the native Action',
+            );
 
             const review = uploaded.pendingProposal;
             if (
               scenario === 'wrong-target' ||
-              scenario === 'wrong-receipt' ||
+              scenario === 'invalid-stage-args' ||
+              scenario === 'early-stage' ||
               scenario === 'incomplete-detail'
             ) {
-              assert.equal(uploaded.status, 'completed');
-              assert.equal(review, null, 'unsafe update arguments never reach review');
+              assert.equal(
+                uploaded.status,
+                scenario === 'invalid-stage-args' ? 'failed' : 'completed',
+              );
+              assert.equal(review, null, 'unsafe staging calls never reach review');
+              if (scenario === 'invalid-stage-args') return;
               const answer = (await chat.history()).messages.at(-1)?.text ?? '';
               if (scenario === 'incomplete-detail') {
                 assert.equal(
@@ -2585,25 +2616,33 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
               ]),
             );
             assert.deepEqual(values, {
-              params: { id: String(id) },
+              params: { id: String(targetId) },
               body: {
-                ...student,
+                ...(empty ? { ...emptyStudent, content: {} } : student),
                 mobile: '000****1234',
                 imageId,
-                trainingRecords: [
-                  {
-                    ...record,
-                    id: String(initialRecord.id),
-                    deleted: false,
-                    trainingTime: record.trainingTime.toISOString(),
-                    trainingRecordSubjects: [
-                      { ...subject, id: String(initialSubject.id), deleted: false },
+                trainingRecords: empty
+                  ? []
+                  : [
+                      {
+                        ...record,
+                        id: String(initialRecord.id),
+                        deleted: false,
+                        trainingTime: record.trainingTime.toISOString(),
+                        trainingRecordSubjects: [
+                          { ...subject, id: String(initialSubject.id), deleted: false },
+                        ],
+                      },
                     ],
-                  },
-                ],
               },
             });
             const decision = { ...chat.target, proposalId: review.id, decision: 'confirm' };
+            if (scenario === 'early-view') {
+              await json<DtoChatRun>(owner, 'decision', { ...decision, decision: 'reject' });
+              assert.equal((await proposal(review.id))?.status, 'rejected');
+              assert.equal(dispatches, writesBefore);
+              return;
+            }
             const confirmUpdate = () => json<DtoChatRun>(owner, 'decision', decision);
             denied =
               scenario === 'revoked-read'
@@ -2639,8 +2678,8 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             );
             assert.deepEqual(await confirmUpdate(), result);
             assert.equal(imageIds.length, uploadsBefore + 1);
-            if (scenario === 'verified' || scenario === 'unverified') {
-              const verified = scenario === 'verified';
+            if (scenario === 'verified' || scenario === 'unverified' || empty) {
+              const verified = scenario !== 'unverified';
               assert.equal(result.errorCode, null);
               assert.equal(
                 dispatches,
@@ -2654,11 +2693,11 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
                 (await chat.history()).messages.at(-1)?.text,
                 verified ? imageReplacedAnswer : imageReplacementUnverifiedAnswer,
               );
-              const { imageId: storedImageId, ...storedDetail } = await stored();
-              const { imageId: oldImageId, ...originalDetail } = original;
-              assert.equal(String(storedImageId), String(verified ? imageId : oldImageId));
+              const { imageId: storedImageId, ...storedDetail } = await stored(targetId);
+              const { imageId: oldImageId, ...originalDetail } = before;
+              assert.equal(storedImageId, verified ? imageIds.at(-1) : oldImageId);
               assert.deepEqual(storedDetail, originalDetail);
-              if (verified) {
+              if (verified && !empty) {
                 const [oldPhoto, newPhoto] = await context(() =>
                   Promise.all([
                     app.bean.image.downloadForDelivery(originalImageId, 'original'),

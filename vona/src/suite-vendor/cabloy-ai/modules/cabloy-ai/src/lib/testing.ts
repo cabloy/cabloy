@@ -22,6 +22,7 @@ export {
   effectToolName,
   imageReplacePrompt,
   imageReplacedAnswer,
+  imageReplacementMobile,
   imageReplacementUnverifiedAnswer,
   imageStudentArgs,
   studentCreateToolName,

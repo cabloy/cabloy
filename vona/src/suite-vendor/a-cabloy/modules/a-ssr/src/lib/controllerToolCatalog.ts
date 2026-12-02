@@ -656,6 +656,9 @@ export async function createControllerToolCatalog(
               tool: target.declaration.name,
               section,
               schema: section === 'input' ? target.inputContract : target.outputContract,
+              ...(usage === 'agentFunction' &&
+                section === 'input' &&
+                !target.readOnly && { description: target.declaration.description }),
             }
           : {
               contractVersion: 1,
