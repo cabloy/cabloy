@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.301
+
+### Features
+
+- Add basic SSR support.
+- Add basic payment support.
+
 ## 5.1.300
 
 ### Features
