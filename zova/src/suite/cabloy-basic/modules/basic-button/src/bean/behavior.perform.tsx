@@ -2,7 +2,7 @@ import type { VNode } from 'vue';
 import type { IDecoratorBehaviorOptions, NextBehavior } from 'zova-module-a-behavior';
 
 import { isNavigationFailure } from '@cabloy/vue-router';
-import { createVNode } from 'vue';
+import { createVNode, Fragment, isVNode, Text } from 'vue';
 import { BeanBehaviorBase, Behavior } from 'zova-module-a-behavior';
 
 export interface IBehaviorPropsInputPerform {
@@ -36,6 +36,31 @@ export class BehaviorPerform extends BeanBehaviorBase<
   IBehaviorPropsOutputPerform
 > {
   private _isLoading = false;
+  private _cLoading: string;
+
+  protected async __init__() {
+    this._cLoading = this.$style({
+      position: 'relative',
+      $nest: {
+        // Keep the enabled join geometry when loading disables the button.
+        '&.join-item': {
+          borderInlineEndWidth: 'var(--border, 1px)',
+          borderBlockEndWidth: 'var(--border, 1px)',
+          marginInlineStart: 'var(--join-ml, 0)',
+          marginBlockStart: 'var(--join-mt, 0)',
+        },
+        '& > :where(.basic-button__spinner)': {
+          position: 'absolute',
+          insetInlineStart: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
+        },
+        '& > :where(.basic-button__spinner:dir(rtl))': {
+          transform: 'translate(50%, -50%)',
+        },
+      },
+    });
+  }
 
   protected render(
     props: IBehaviorPropsInputPerform,
@@ -53,9 +78,13 @@ export class BehaviorPerform extends BeanBehaviorBase<
     const vnode = next(propsPatch);
     if (!isLoading) return vnode;
     const children = vnode.children;
-    return createVNode(vnode.type as any, vnode.props as any, [
+    const centerSpinner = this._hasTextLabel(children);
+    const buttonProps = centerSpinner
+      ? { ...vnode.props, class: [vnode.props?.class, this._cLoading] }
+      : vnode.props;
+    return createVNode(vnode.type as any, buttonProps, [
       createVNode('span', {
-        'class': 'loading loading-spinner loading-xs',
+        'class': ['loading loading-spinner loading-xs', centerSpinner && 'basic-button__spinner'],
         'aria-hidden': 'true',
       }),
       ...(Array.isArray(children)
@@ -64,6 +93,14 @@ export class BehaviorPerform extends BeanBehaviorBase<
           ? []
           : [children]),
     ]);
+  }
+
+  private _hasTextLabel(value: unknown): boolean {
+    if (typeof value === 'string') return value.trim().length > 0;
+    if (Array.isArray(value)) return value.some(item => this._hasTextLabel(item));
+    return isVNode(value) && (value.type === Text || value.type === Fragment)
+      ? this._hasTextLabel(value.children)
+      : false;
   }
 
   private _handleClick(e: MouseEvent, onClick?: (e: MouseEvent) => unknown) {

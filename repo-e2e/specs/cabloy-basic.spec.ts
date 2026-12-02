@@ -2784,7 +2784,13 @@ test(
         await openActions();
         await expect(deleteButton).toBeDisabled();
         await expect(deleteButton).toHaveAttribute('aria-busy', 'true');
-        await expect(deleteButton.locator('.loading.loading-spinner')).toHaveCount(1);
+        const spinner = deleteButton.locator(':scope > .loading.loading-spinner');
+        await expect(spinner).toBeVisible();
+        const deleteBounds = (await deleteButton.boundingBox())!;
+        const spinnerBounds = (await spinner.boundingBox())!;
+        expect(spinnerBounds.x + spinnerBounds.width).toBeLessThan(
+          deleteBounds.x + deleteBounds.width / 2,
+        );
         const pendingDelete = await deleteButton.elementHandle();
         expect(pendingDelete).not.toBeNull();
         try {
@@ -3116,20 +3122,45 @@ test(
       }
 
       let failureRequestCount = 0;
+      const { promise: failureHeld, resolve: releaseFailure } = Promise.withResolvers<void>();
       const bulkDeleteRoute = (url: URL) => url.pathname === '/api/training/student/bulk/delete';
-      const bulkDeleteFailureHandler = async (route: Route) => {
+      let pendingFailure: Promise<void> | undefined;
+      const bulkDeleteFailureHandler = (route: Route) => {
         failureRequestCount++;
-        await route.fulfill({
-          status: 500,
-          contentType: 'application/json',
-          body: JSON.stringify({ code: 500, message: 'Bulk deletion temporarily unavailable' }),
-        });
+        pendingFailure = failureHeld.then(() =>
+          route.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({ code: 500, message: 'Bulk deletion temporarily unavailable' }),
+          }),
+        );
+        return pendingFailure.catch(() => {});
       };
       await page.route(bulkDeleteRoute, bulkDeleteFailureHandler);
       try {
+        const idleBounds = (await deleteBulk.boundingBox())!;
         await deleteBulk.click();
         await page.getByRole('button', { name: 'Yes', exact: true }).click();
         await expect.poll(() => failureRequestCount).toBe(1);
+        await expect(deleteBulk).toBeDisabled();
+        await expect(deleteBulk).toHaveAttribute('aria-busy', 'true');
+        await expect(deleteBulk).toHaveText('Bulk Delete');
+        await expect(deleteBulk).toHaveCSS('opacity', '1');
+        const spinner = deleteBulk.locator(':scope > .loading.loading-spinner');
+        await expect(spinner).toBeVisible();
+        const busyBounds = (await deleteBulk.boundingBox())!;
+        const spinnerBounds = (await spinner.boundingBox())!;
+        expect(busyBounds.width).toBe(idleBounds.width);
+        expect(spinnerBounds.x + spinnerBounds.width / 2).toBeCloseTo(
+          busyBounds.x + busyBounds.width / 2,
+          0,
+        );
+        expect(spinnerBounds.y + spinnerBounds.height / 2).toBeCloseTo(
+          busyBounds.y + busyBounds.height / 2,
+          0,
+        );
+        releaseFailure();
+        await pendingFailure;
         await expect(selectionStatus).toHaveText('Selected 2 items');
         await expect(rowFor(selectedNames[0])).toHaveAttribute('aria-selected', 'true');
         await expect(rowFor(selectedNames[1])).toHaveAttribute('aria-selected', 'true');
@@ -3145,6 +3176,8 @@ test(
         await expect(deleteBulk).not.toHaveAttribute('aria-busy', 'true');
         await expect(deleteBulk.locator('.loading.loading-spinner')).toHaveCount(0);
       } finally {
+        releaseFailure();
+        await pendingFailure?.catch(() => {});
         await page.unroute(bulkDeleteRoute, bulkDeleteFailureHandler);
       }
 
