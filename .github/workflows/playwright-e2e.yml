@@ -25,6 +25,32 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v6
+      - &prepare_ntfs_checkout
+        name: Prepare NTFS checkout for Windows E2E
+        id: checkout_root
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # GitHub-hosted Windows workspaces can be on ReFS; Vona test claims require local NTFS.
+          $root = $env:GITHUB_WORKSPACE
+          $workspaceDrive = [System.IO.DriveInfo]::new([System.IO.Path]::GetPathRoot($root))
+          Write-Host "Workspace drive $($workspaceDrive.Name): $($workspaceDrive.DriveFormat) ($($workspaceDrive.DriveType))"
+          if ($workspaceDrive.DriveType -ne 'Fixed' -or $workspaceDrive.DriveFormat -ne 'NTFS') {
+            $systemDrive = [System.IO.DriveInfo]::new($env:SystemDrive)
+            Write-Host "System drive $($systemDrive.Name): $($systemDrive.DriveFormat) ($($systemDrive.DriveType))"
+            if ($systemDrive.DriveType -ne 'Fixed' -or $systemDrive.DriveFormat -ne 'NTFS') {
+              throw 'Windows E2E requires a local fixed NTFS volume for Vona test claims'
+            }
+            $staging = Join-Path $systemDrive.RootDirectory.FullName "e2e-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+            New-Item -ItemType Directory -Path $staging | Out-Null
+            $root = Join-Path $staging 'cabloy'
+            git clone --no-local --depth=1 --no-tags "--revision=$env:GITHUB_SHA" -- $env:GITHUB_WORKSPACE $root
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to stage the checkout on NTFS' }
+            $head = git -C $root rev-parse HEAD
+            if ($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA) { throw 'Staged checkout does not match GITHUB_SHA' }
+            Write-Host "Using NTFS checkout: $root"
+          }
+          "root=$root" >> $env:GITHUB_OUTPUT
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -90,17 +116,22 @@ jobs:
           if (Test-Path $log) { Get-Content $log }
           throw 'Redis did not become ready'
       - name: init
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npm run init
       - name: install Chromium with Linux dependencies
         if: runner.os == 'Linux'
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npx playwright install --with-deps chromium
       - name: install Chromium on Windows and macOS
         if: runner.os != 'Linux'
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npx playwright install chromium
       - name: run focused managed E2E regression gate
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         # Bound concurrent PowerShell/Add-Type cold starts on Windows runners.
         run: node --test ${{ runner.os == 'Windows' && '--test-concurrency=2' || '' }} zova/packages-utils/zova-vite/test/configUtils.test.ts scripts/testClaimProcesses.test.ts scripts/runIsolatedTest.test.ts scripts/generateOpenapiIsolated.test.ts scripts/testClaimCleanup.test.ts scripts/testProcessGuardianWindows.test.ts scripts/testBrowserGuardianWindows.test.ts vona/packages-vona/vona-core/src/lib/core/testClaim.test.ts vona/packages-vona/vona-core/src/lib/core/testClaimFilesystem.test.ts vona/packages-vona/vona-core/src/lib/framework/processWorker.test.ts vona/src/suite-vendor/a-vona/modules/a-static/test/middlewareSystem.static.test.ts vona/src/suite-vendor/a-vona/modules/a-metrics/test/middlewareSystem.health.test.ts vona/src/suite-vendor/a-vona/modules/a-logger/test/middlewareSystem.httpLog.test.ts vona/src/suite-vendor/a-vona/modules/a-logger/src/lib/redactIsolatedReadyHeader.test.ts repo-e2e/scripts/managedTest.test.ts repo-e2e/scripts/managedTestImports.test.ts repo-e2e/scripts/e2e.test.ts repo-e2e/scripts/runE2eArgs.test.ts repo-e2e/scripts/runE2e.test.ts
       - name: run Basic E2E baseline
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npm run test:e2e -- cabloy-basic home-user-account
       - name: upload Playwright artifacts
         if: failure()
@@ -108,8 +139,8 @@ jobs:
         with:
           name: playwright-artifacts-basic-${{ matrix.os }}
           path: |
-            vona/.app-test-*/playwright-report/
-            vona/.app-test-*/test-results/
+            ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.app-test-*/playwright-report/
+            ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.app-test-*/test-results/
           include-hidden-files: true
           if-no-files-found: ignore
 
@@ -134,6 +165,7 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v6
+      - *prepare_ntfs_checkout
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -199,23 +231,31 @@ jobs:
           if (Test-Path $log) { Get-Content $log }
           throw 'Redis did not become ready'
       - name: init
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npm run init
       - name: install Chromium with Linux dependencies
         if: runner.os == 'Linux'
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npx playwright install --with-deps chromium
       - name: install Chromium on Windows and macOS
         if: runner.os != 'Linux'
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npx playwright install chromium
       - name: run focused managed E2E regression gate
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         # Bound concurrent PowerShell/Add-Type cold starts on Windows runners.
         run: node --test ${{ runner.os == 'Windows' && '--test-concurrency=2' || '' }} zova/packages-utils/zova-vite/test/configUtils.test.ts scripts/testClaimProcesses.test.ts scripts/runIsolatedTest.test.ts scripts/generateOpenapiIsolated.test.ts scripts/testClaimCleanup.test.ts scripts/testProcessGuardianWindows.test.ts scripts/testBrowserGuardianWindows.test.ts vona/packages-vona/vona-core/src/lib/core/testClaim.test.ts vona/packages-vona/vona-core/src/lib/core/testClaimFilesystem.test.ts vona/packages-vona/vona-core/src/lib/framework/processWorker.test.ts vona/src/suite-vendor/a-vona/modules/a-static/test/middlewareSystem.static.test.ts vona/src/suite-vendor/a-vona/modules/a-metrics/test/middlewareSystem.health.test.ts vona/src/suite-vendor/a-vona/modules/a-logger/test/middlewareSystem.httpLog.test.ts vona/src/suite-vendor/a-vona/modules/a-logger/src/lib/redactIsolatedReadyHeader.test.ts repo-e2e/scripts/managedTest.test.ts repo-e2e/scripts/managedTestImports.test.ts repo-e2e/scripts/e2e.test.ts repo-e2e/scripts/runE2eArgs.test.ts repo-e2e/scripts/runE2e.test.ts
       - name: run Commerce cart model regression
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: node --test zova/src/suite/a-commerce/modules/commerce-trade/test/lib/cartModel.test.ts
       - name: build Commerce Zova artifacts
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npm run build:zova:commerce
       - name: synchronize Vona dependencies
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npm run deps:vona
       - name: run Commerce E2E baseline
+        working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         run: npm run test:e2e -- a-commerce markdown
       - name: upload Playwright artifacts
         if: failure()
@@ -223,7 +263,7 @@ jobs:
         with:
           name: playwright-artifacts-commerce-${{ matrix.os }}
           path: |
-            vona/.app-test-*/playwright-report/
-            vona/.app-test-*/test-results/
+            ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.app-test-*/playwright-report/
+            ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.app-test-*/test-results/
           include-hidden-files: true
           if-no-files-found: ignore
