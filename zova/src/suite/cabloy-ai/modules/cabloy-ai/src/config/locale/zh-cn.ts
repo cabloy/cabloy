@@ -49,7 +49,7 @@ export default {
   ChatImageReplace: '更换图片',
   ChatImagePrepare: '处理图片以供检查',
   ChatImageConfirm: '确认上传',
-  ChatImageRefresh: '刷新已保存的状态',
+  ChatRefreshSavedState: '刷新已保存的状态',
   ChatImageCropTitle: '裁剪图片',
   ChatImageCropAdjust: '请调整要上传的图片的裁剪区域。',
   ChatImageCropCancel: '取消裁剪',

@@ -54,7 +54,7 @@ export default {
   ChatImageReplace: 'Replace image',
   ChatImagePrepare: 'Prepare image for review',
   ChatImageConfirm: 'Confirm upload',
-  ChatImageRefresh: 'Refresh saved state',
+  ChatRefreshSavedState: 'Refresh saved state',
   ChatImageCropTitle: 'Crop image',
   ChatImageCropAdjust: 'Adjust the crop area for the image to upload.',
   ChatImageCropCancel: 'Cancel crop',

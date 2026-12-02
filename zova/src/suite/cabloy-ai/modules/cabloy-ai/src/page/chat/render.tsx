@@ -402,6 +402,19 @@ export class RenderPageChat extends BeanRenderBase {
                       : this.scope.locale.ChatImageAttach()}
                   </ZButton>
                 </ClientOnly>
+                {conversation?.activeRunId != null &&
+                  !proposal &&
+                  !model.streaming &&
+                  !model.unsettled &&
+                  !model.deciding && (
+                    <ZButton
+                      class="btn btn-outline"
+                      onPerform={() => model.refreshSavedHistory()}
+                      onError={suppressLateError}
+                    >
+                      {this.scope.locale.ChatRefreshSavedState()}
+                    </ZButton>
+                  )}
                 {model.unsettled && !model.streaming && !proposal && (
                   <ZButton class="btn btn-outline" onPerform={() => this.retry()}>
                     {this.scope.locale.RetrySameRequest()}
@@ -552,7 +565,7 @@ export class RenderPageChat extends BeanRenderBase {
               onPerform={() => model.refresh()}
               onError={suppressLateError}
             >
-              {locale.ChatImageRefresh()}
+              {locale.ChatRefreshSavedState()}
             </ZButton>
           </div>
         )}

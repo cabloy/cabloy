@@ -626,6 +626,102 @@ for (const { site, resource, width, workspaceTitle } of adminTasks) {
 }
 
 test(
+  'AI chat: Admin bounds history polling for a recovered run and can refresh saved state',
+  { tag: ['@admin', '@ai', '@flow'] },
+  async ({ page, request }) => {
+    const site = sites[0];
+    let account: Account | undefined;
+    let conversation: Conversation | undefined;
+    let completed = false;
+    const sends: Send[] = [];
+    const errors = observeBrowser(page, sends);
+    try {
+      account = (await loginAccount(request, { username: 'admin', password: '123456' })).account;
+      conversation = await postChat<Conversation>(request, account, 'create', {}, site.id);
+      const id = conversation.id;
+      let activeRunId: Identity | null = 8;
+      let historyReads = 0;
+      await page.route(`**${chatApiPath}/history`, async route => {
+        const req = route.request();
+        if (
+          req.method() !== 'POST' ||
+          req.headers()['x-vona-openapi-schema'] ||
+          String(req.postDataJSON().conversationId) !== String(id)
+        ) {
+          await route.continue();
+          return;
+        }
+        historyReads++;
+        await route.fulfill({
+          json: {
+            code: 0,
+            data: {
+              conversation: { ...conversation, activeRunId },
+              pendingProposal: null,
+              messages: [],
+            },
+          },
+        });
+      });
+      await page.clock.install();
+      await loginAtSiteHome(page, site, account);
+      const homeUrl = page.url();
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
+      await enterChat(page, site);
+      const row = conversationRow(page, id).locator('button[aria-pressed]');
+      if ((await row.getAttribute('aria-pressed')) !== 'true') await row.click();
+      const status = page.getByTestId('ai-chat-status');
+      const input = page.getByTestId('ai-chat-input');
+      await expect(status).toHaveText('Waiting for saved request state.');
+      await expect(input).toBeDisabled();
+
+      let before = historyReads;
+      await page.clock.runFor(1500);
+      await expect.poll(() => historyReads).toBe(before + 1);
+      await page.goBack();
+      await expect(page).toHaveURL(homeUrl);
+      // Advance the route's leave transition without reaching the next poll.
+      await page.clock.runFor(100);
+      await expect(page.getByTestId('ai-chat')).toBeHidden();
+      before = historyReads;
+      await page.clock.runFor(4400);
+      expect(historyReads).toBe(before);
+      await enterChat(page, site);
+
+      before = historyReads;
+      await page.clock.runFor(10_000);
+      expect(historyReads).toBe(before);
+      await page.clock.runFor(5000);
+      await expect.poll(() => historyReads).toBe(before + 1);
+      before = historyReads;
+      await page.clock.fastForward(40_000);
+      await expect.poll(() => historyReads).toBe(before + 1);
+      before = historyReads;
+      await page.clock.runFor(20_000);
+      expect(historyReads).toBe(before);
+      await expect(input).toBeDisabled();
+
+      activeRunId = null;
+      const refreshed = waitForApiResponse(page, `${chatApiPath}/history`);
+      await page.getByRole('button', { name: 'Refresh saved state' }).click();
+      expect((await refreshed).ok()).toBe(true);
+      await expect(status).toHaveText('Ready');
+      await expect(input).toBeEnabled();
+      expect(historyReads).toBe(before + 1);
+      expect(sends).toEqual([]);
+      expect(errors).toEqual({ page: 0, hydration: 0 });
+      completed = true;
+    } finally {
+      await finishTest(page, completed, async () => {
+        if (account && conversation) {
+          await cleanupConversations(request, account, sends, [conversation.id], site.id);
+        }
+      });
+    }
+  },
+);
+
+test(
   'AI chat: Web draft and dialogs respect same-document hiding and logout',
   { tag: ['@web', '@ai', '@flow'] },
   async ({ page, request, baseURL }) => {

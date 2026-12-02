@@ -1,7 +1,7 @@
 import type { ServiceComposer } from 'zova-module-a-fetch';
 import type { IDecoratorModelOptions } from 'zova-module-a-model';
 
-import { markRaw } from 'vue';
+import { computed, markRaw } from 'vue';
 import { $QueryEnsureLoaded, BeanModelBase, Model } from 'zova-module-a-model';
 import { loadImage, prepareImageFile, resolveImageProcessing } from 'zova-module-basic-image';
 
@@ -45,6 +45,10 @@ interface ReviewedImage {
 export const chatImageAccept = 'image/jpeg,image/png,image/webp';
 const imageTypes: readonly string[] = chatImageAccept.split(',');
 const imageExtensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const historyFastIntervalMs = 1500;
+const historyFastWindowMs = 6000;
+const historySlowIntervalMs = 15_000;
+const historyPollingWindowMs = 60_000;
 
 type ChatMessageView = Pick<ApiSchemaCabloyAiDtoChatMessage, 'role' | 'text'> & {
   key: string;
@@ -181,6 +185,34 @@ export class ModelChat extends BeanModelBase {
     );
     if (process.env.CLIENT) {
       this.$watch(
+        [
+          () => this.accountGeneration,
+          () => this.selectedId,
+          () => this.history()?.data?.conversation.activeRunId,
+        ],
+        ([account, id, runId], [previousAccount, previousId, previousRunId]) => {
+          if (
+            account !== previousAccount ||
+            id === undefined ||
+            id !== previousId ||
+            runId !== null ||
+            previousRunId == null
+          ) {
+            return;
+          }
+          const list = this.conversations();
+          if (
+            list?.data?.some(
+              item =>
+                String(item.id) === String(id) &&
+                String(item.activeRunId) === String(previousRunId),
+            )
+          ) {
+            void list.refetch({ cancelRefetch: false }).catch(() => {});
+          }
+        },
+      );
+      this.$watch(
         () => this.history()?.data?.pendingProposal,
         (proposal, previous) => {
           if (this._imageReview && !this._reviewedImage(proposal?.image)) {
@@ -254,6 +286,48 @@ export class ModelChat extends BeanModelBase {
     return ['history', ...this._accountKey(), String(conversationId)];
   }
 
+  private _historyRefetchInterval(conversationId: ConversationId) {
+    let observation: { account: number; runId: string; startedAt: number; exhausted: boolean };
+    const interval = ({
+      state: { data, fetchStatus },
+    }: {
+      state: { data: ChatHistoryData | undefined; fetchStatus: string };
+    }): number | false => {
+      const runId = data?.conversation.activeRunId;
+      if (runId == null) return false;
+      const now = performance.now();
+      const account = this.accountGeneration;
+      if (observation?.account !== account || observation.runId !== String(runId)) {
+        observation = { account, runId: String(runId), startedAt: now, exhausted: false };
+      }
+      if (data?.pendingProposal) {
+        return Math.max(historyFastIntervalMs, data.pendingProposal.expiresAt - Date.now());
+      }
+      const elapsed = now - observation.startedAt;
+      const remaining = historyPollingWindowMs - elapsed;
+      if (remaining <= 0) {
+        if (!observation.exhausted) {
+          observation.exhausted = true;
+          this.$logger.debug('ai.chat.history polling paused');
+        }
+        return false;
+      }
+      if (fetchStatus !== 'idle') return false;
+      return elapsed < historyFastWindowMs
+        ? Math.min(historyFastIntervalMs, historyFastWindowMs - elapsed)
+        : Math.min(historySlowIntervalMs, remaining);
+    };
+    // QueryObserver does not re-evaluate callback conditions at each timer tick.
+    return computed(() =>
+      process.env.CLIENT &&
+      this.selectedId === conversationId &&
+      !this.streaming &&
+      this.$pageHost?.active !== false
+        ? interval
+        : (false as const),
+    );
+  }
+
   history(conversationId = this.selectedId) {
     if (!this._available || conversationId === undefined) return;
     const account = this._accountKey();
@@ -274,18 +348,7 @@ export class ModelChat extends BeanModelBase {
       },
       enabled: () => this._canLoad(account),
       refetchOnWindowFocus: true,
-      refetchInterval: query => {
-        if (
-          this.selectedId !== conversationId ||
-          this.streaming ||
-          query.state.data?.conversation.activeRunId == null
-        ) {
-          return false;
-        }
-        const proposal = query.state.data.pendingProposal;
-        // Reconcile an expired card, or a run still finalizing when the page was reloaded.
-        return proposal ? Math.max(1500, proposal.expiresAt - Date.now()) : 1500;
-      },
+      refetchInterval: this._historyRefetchInterval(conversationId),
       retry: false,
       meta: { persister: false },
     });
@@ -927,6 +990,10 @@ export class ModelChat extends BeanModelBase {
   async stop() {
     this._abort?.abort();
     await this._task;
+  }
+
+  async refreshSavedHistory() {
+    await this.history()?.refetch({ cancelRefetch: false, throwOnError: true });
   }
 
   async refresh(revision = this._revision, answeredRunId?: string) {
