@@ -48,7 +48,12 @@ function createGateway(state: IGatewayState) {
       state.orderId = `paypal-order-${String(unit.customId)}`;
       return {
         id: state.orderId,
-        links: [{ rel: 'approve', href: `https://sandbox.paypal.test/${state.orderId}` }],
+        links: [
+          {
+            rel: 'approve',
+            href: `https://www.sandbox.paypal.com/checkoutnow?token=${state.orderId}`,
+          },
+        ],
       };
     },
     async captureOrder(_options: unknown, input: any) {
@@ -93,7 +98,9 @@ function orderRecord(state: IGatewayState) {
   return {
     id: state.orderId,
     status: state.orderStatus,
-    links: [{ rel: 'approve', href: `https://sandbox.paypal.test/${state.orderId}` }],
+    links: [
+      { rel: 'approve', href: `https://www.sandbox.paypal.com/checkoutnow?token=${state.orderId}` },
+    ],
     purchaseUnits: [
       {
         customId: state.providerCorrelationReference,
@@ -721,7 +728,7 @@ describe('paypalLifecycle.test.ts', { concurrency: false }, () => {
           assert.equal(reconciled?.state, 'requires_action');
           assert.deepEqual(reconciled?.nextAction, {
             kind: 'redirect',
-            url: `https://sandbox.paypal.test/${state.orderId}`,
+            url: `https://www.sandbox.paypal.com/checkoutnow?token=${state.orderId}`,
           });
           assert.equal(
             (await app.scope('commerce-trade').model.order.getById(fixture.orderId!))?.state,
