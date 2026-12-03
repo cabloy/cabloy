@@ -33,6 +33,7 @@ export class Controller<%=argv.resourceNameCapitalize%> extends BeanBase {
     ssrSites: ['<%=argv.ssrSiteOnionName%>'],
     description: $locale('<%=argv.resourceNameCapitalize%>CreateDescription'),
     readOnly: false,
+    resourceMutationOperation: 'create',
   })
   @Web.post('', { summary: $locale('<%=argv.resourceNameCapitalize%>Create') })
   @Api.body(v.tableIdentity())
@@ -97,6 +98,7 @@ export class Controller<%=argv.resourceNameCapitalize%> extends BeanBase {
     ssrSites: ['<%=argv.ssrSiteOnionName%>'],
     description: $locale('<%=argv.resourceNameCapitalize%>UpdateDescription'),
     readOnly: false,
+    resourceMutationOperation: 'update',
   })
   @Web.patch(':id', { summary: $locale('<%=argv.resourceNameCapitalize%>Update') })
   @Api.body(z.null())
@@ -109,6 +111,7 @@ export class Controller<%=argv.resourceNameCapitalize%> extends BeanBase {
     ssrSites: ['<%=argv.ssrSiteOnionName%>'],
     description: $locale('<%=argv.resourceNameCapitalize%>DeleteDescription'),
     readOnly: false,
+    resourceMutationOperation: 'delete',
   })
   @Web.delete(':id', { summary: $locale('<%=argv.resourceNameCapitalize%>Delete') })
   @Api.body(z.null())
@@ -121,6 +124,7 @@ export class Controller<%=argv.resourceNameCapitalize%> extends BeanBase {
     ssrSites: ['<%=argv.ssrSiteOnionName%>'],
     description: $locale('<%=argv.resourceNameCapitalize%>DeleteBulkDescription'),
     readOnly: false,
+    resourceMutationOperation: 'delete',
   })
   @Web.post('bulk/delete', { summary: $locale('<%=argv.resourceNameCapitalize%>DeleteBulk') })
   @Api.body(z.null())

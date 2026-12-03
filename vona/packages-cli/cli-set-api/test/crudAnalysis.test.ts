@@ -470,9 +470,17 @@ describe('default CRUD analysis generation', { concurrency: false }, () => {
         for (const [action, readOnly] of Object.entries(actions)) {
           const discovery =
             action === 'Select' ? "    discovery: { output: [['list', 'items']] },\n" : '';
+          const resourceMutationOperation =
+            action === 'Create'
+              ? "    resourceMutationOperation: 'create',\n"
+              : ['Update', 'Delete', 'DeleteBulk'].includes(action)
+                ? "    resourceMutationOperation: '" +
+                  (action === 'Update' ? 'update' : 'delete') +
+                  "',\n"
+                : '';
           assert.ok(
             controller.includes(
-              `@Mcp.tool({\n    ssrSites: ['${edition === 'basic' ? 'basic' : 'start'}-siteadmin:admin'],\n    description: $locale('Record${action}Description'),\n    readOnly: ${readOnly},\n${discovery}  })\n  @Web.`,
+              `@Mcp.tool({\n    ssrSites: ['${edition === 'basic' ? 'basic' : 'start'}-siteadmin:admin'],\n    description: $locale('Record${action}Description'),\n    readOnly: ${readOnly},\n${resourceMutationOperation}${discovery}  })\n  @Web.`,
             ),
             action,
           );
