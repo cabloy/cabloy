@@ -842,8 +842,8 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5
       zova-module-rest-resource:
-        specifier: ^5.1.63
-        version: 5.1.63
+        specifier: ^5.1.64
+        version: 5.1.64
 
   .zova-rest/cabloy-basic-web:
     dependencies:
@@ -977,8 +977,8 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5
       zova-module-rest-resource:
-        specifier: ^5.1.63
-        version: 5.1.63
+        specifier: ^5.1.64
+        version: 5.1.64
 
   .zova-rest/cabloy-commerce:
     dependencies:
@@ -1112,8 +1112,8 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5
       zova-module-rest-resource:
-        specifier: ^5.1.63
-        version: 5.1.63
+        specifier: ^5.1.64
+        version: 5.1.64
 
   .zova-rest/cabloy-commerce-admin:
     dependencies:
@@ -1247,8 +1247,8 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5
       zova-module-rest-resource:
-        specifier: ^5.1.63
-        version: 5.1.63
+        specifier: ^5.1.64
+        version: 5.1.64
 
   packages-cli/cabloy-cli:
     dependencies:
@@ -9467,8 +9467,8 @@ packages:
   zova-module-pay-stripe@5.0.5:
     resolution: {integrity: sha512-ShoG8zh4Harsjak2qzVPMEjEtBqGA+JCKw/qyWidnYAPf6iKWBZq0gpSammqco9vi2jmYDe5FbWNI17UAxfMWA==}
 
-  zova-module-rest-resource@5.1.63:
-    resolution: {integrity: sha512-GiWRhrNSiZBgTX4IDzoU9SajeMOrdKHABu6aKwPn7D4HVxTI2Wv246TkNdSHdJwKVLolGFxG8/T9nrwNC2O4Dg==}
+  zova-module-rest-resource@5.1.64:
+    resolution: {integrity: sha512-0ofPXx9fhAsEPVw5M9x+QZFFuoPotcuy58D45u5MjPnU2GUu29yQK4NLsWPxOVKMtOYmFycM//guwA672bYD8g==}
 
   zova-suite-a-zova@5.1.201:
     resolution: {integrity: sha512-2jV6NsCeUPawGWRqNC2ard2A762mnsvOmOMP6Mcx40Szb5B0+8nQCe5eiEMHIB77yT1ALSOMGBrpSi7V49TPtw==}
@@ -15444,7 +15444,7 @@ snapshots:
 
   zova-module-pay-stripe@5.0.5: {}
 
-  zova-module-rest-resource@5.1.63: {}
+  zova-module-rest-resource@5.1.64: {}
 
   zova-suite-a-zova@5.1.201(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)(vue@3.5.45(typescript@5.9.3)):
     dependencies:

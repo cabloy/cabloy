@@ -25,6 +25,9 @@ export class DtoChatMessage {
   @Api.field(v.required(), z.string())
   text: string;
 
+  @Api.field(v.required())
+  createdAt: Date;
+
   @Api.field(v.required(), v.nullable(), chatResourceMutationSchema)
   resourceMutation: TypeChatResourceMutation | null;
 }

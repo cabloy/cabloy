@@ -19,6 +19,10 @@ export default {
   ChatYou: 'You',
   ChatAssistant: 'Assistant',
   ChatAssistantLive: 'Assistant · live response',
+  ChatMessageToday: 'Today %s',
+  ChatMessageYesterday: 'Yesterday %s',
+  ChatMessageCopy: 'Copy message',
+  ChatMessageCopied: 'Copied',
   CreateConversationHint:
     'Type a message to start a conversation. It will be created when you send.',
   ReceivingResponse: 'Receiving response…',

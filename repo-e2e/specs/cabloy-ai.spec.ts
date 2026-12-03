@@ -38,7 +38,13 @@ type Run = {
 };
 type History = {
   conversation: Conversation;
-  messages: Array<{ id: Identity; runId: Identity; role: 'user' | 'assistant'; text: string }>;
+  messages: Array<{
+    id: Identity;
+    runId: Identity;
+    role: 'user' | 'assistant';
+    text: string;
+    createdAt: string;
+  }>;
 };
 
 // Registration/login credentials must never enter retained browser artifacts.
@@ -545,6 +551,113 @@ for (const site of sites) {
   );
 }
 
+test(
+  'AI chat: Admin copies exact bubble text and Markdown with feedback only on success',
+  { tag: ['@admin', '@ai', '@flow'] },
+  async ({ page, request, baseURL }) => {
+    test.setTimeout(120_000);
+    if (!baseURL) throw new Error('Managed E2E origin unavailable');
+    const site = sites[0];
+    const { account } = await loginAccount(request, { username: 'admin', password: '123456' });
+    const sends: Send[] = [];
+    const errors = observeBrowser(page, sends);
+    let conversationId: Identity | undefined;
+    let completed = false;
+    try {
+      await loginAtSiteHome(page, site, account);
+      await enterChat(page, site);
+      const conversation = await newConversation(page, value => (conversationId = value.id));
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: new URL(baseURL).origin,
+      });
+      const prompt = `[slow] Copy ${randomBytes(8).toString('hex')}\n\n\`\`\`js\nconst value = 1;\n\`\`\`\n\n[Example](https://example.com)`;
+      const messages = page.getByTestId('ai-chat-messages');
+      const user = messages.locator('article.chat-end');
+      const assistant = messages.locator('article.chat-start');
+      const userCopy = user.getByRole('button', { name: 'Copy message' });
+      const assistantCopy = assistant.getByRole('button', { name: 'Copy message' });
+      const readClipboard = () => page.evaluate(() => navigator.clipboard.readText());
+      try {
+        const { promise: sendGate, resolve: releaseSend } = Promise.withResolvers<void>();
+        const userTime = user.locator('time');
+        await page.route(`**${chatApiPath}/send`, async route => {
+          if (isSendRequest(route.request())) await sendGate;
+          await route.continue();
+        });
+        const beforeSend = Date.now();
+        const [send] = await Promise.all([
+          sendMessage(page, prompt),
+          (async () => {
+            try {
+              // The real request is still held, so the timestamp cannot come from history.
+              await expect(userTime).toBeVisible();
+              const sentAt = Date.parse((await userTime.getAttribute('datetime')) ?? '');
+              expect(sentAt).toBeGreaterThanOrEqual(beforeSend);
+              expect(sentAt).toBeLessThanOrEqual(Date.now());
+              await expect(assistant).toHaveCount(0);
+              await expect(userCopy.locator('use')).toHaveAttribute('xlink:href', /copy-outline$/);
+              await userCopy.focus();
+              await userCopy.press('Enter');
+              await expect.poll(readClipboard).toBe(prompt);
+              await expect(user.locator('footer').getByRole('status')).toHaveText('Copied');
+            } finally {
+              releaseSend();
+            }
+          })(),
+        ]);
+        expect((await waitForTerminal(request, account, send)).status).toBe('completed');
+        const history = await readHistory(request, account, conversation.id, site.id);
+        expectCompletedHistory(history, prompt);
+        for (const [bubble, message] of [user, assistant].map(
+          (bubble, i) => [bubble, history.messages[i]] as const,
+        )) {
+          await expect(bubble.locator('time')).toHaveAttribute(
+            'datetime',
+            new Date(message.createdAt).toISOString(),
+          );
+          await expect(bubble.locator('time')).toHaveText(/^Today \d|^Yesterday \d/);
+        }
+        await expect(assistant.locator('.chat-bubble pre')).toContainText('const value = 1;');
+        const footer = assistant.locator('footer');
+        const feedback = footer.getByRole('status');
+        const originalWidth = (await footer.boundingBox())?.width;
+        await assistantCopy.click();
+        await expect.poll(readClipboard).toBe(history.messages[1].text);
+        await expect(feedback).toBeVisible();
+        await expect(feedback).toHaveText('Copied');
+        await expect(assistantCopy.locator('use')).toHaveAttribute('xlink:href', /-done$/);
+        expect((await footer.boundingBox())?.width).toBe(originalWidth);
+        await expect(feedback).toBeEmpty();
+
+        // Force browser rejection at the actual clipboard boundary; ZButton owns the error UI.
+        await page.evaluate(() => {
+          Object.defineProperty(navigator.clipboard, 'writeText', {
+            configurable: true,
+            value: () => Promise.reject(new DOMException('Clipboard denied', 'NotAllowedError')),
+          });
+        });
+        await assistantCopy.click();
+        await expect(page.getByRole('dialog').getByText('Clipboard denied')).toBeVisible();
+        await expect(feedback).toBeEmpty();
+        await expect.poll(readClipboard).toBe(history.messages[1].text);
+      } finally {
+        await page.evaluate(() => {
+          Reflect.deleteProperty(navigator.clipboard, 'writeText');
+          return navigator.clipboard.writeText('');
+        });
+      }
+      expect(errors).toEqual({ page: 0, hydration: 0 });
+      completed = true;
+    } finally {
+      await finishTest(page, completed, async () => {
+        if (conversationId !== undefined) {
+          await cleanupConversations(request, account, sends, [conversationId], site.id);
+        }
+      });
+    }
+  },
+);
+
 const adminTasks = [
   {
     site: sites[0],
@@ -1023,6 +1136,8 @@ test(
         await expect(streamBubble).toHaveText(`${responsePrefix}${prompt}`, {
           useInnerText: false,
         });
+        await expect(stream.locator('time')).toHaveCount(0);
+        await expect(stream.getByRole('button', { name: 'Copy message' })).toHaveCount(0);
       } finally {
         releaseSavedHistory();
       }
@@ -1056,17 +1171,26 @@ test(
       expect(document!.headers()['cache-control']).toBe('private, no-store');
       const serverMessages = await page.evaluate(
         html => {
-          return new DOMParser()
+          const transcript = new DOMParser()
             .parseFromString(html, 'text/html')
-            .querySelector('[data-testid="ai-chat-messages"]')?.textContent;
+            .querySelector('[data-testid="ai-chat-messages"]');
+          return {
+            text: transcript?.textContent,
+            times: Array.from(transcript?.querySelectorAll('time') ?? [], time => time.dateTime),
+          };
         },
         await document!.text(),
       );
-      expect(serverMessages).toContain(`${responsePrefix}${prompt}`);
+      const timestamps = history.messages.map(message => new Date(message.createdAt).toISOString());
+      expect(serverMessages.text).toContain(`${responsePrefix}${prompt}`);
+      expect(serverMessages.times).toEqual(timestamps);
       await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
-      await expect(page.getByTestId('ai-chat-messages')).toContainText(
-        `${responsePrefix}${prompt}`,
-      );
+      const transcript = page.getByTestId('ai-chat-messages');
+      await expect(transcript).toContainText(`${responsePrefix}${prompt}`);
+      await expect(transcript.getByRole('button', { name: 'Copy message' })).toHaveCount(2);
+      for (const [i, timestamp] of timestamps.entries()) {
+        await expect(transcript.locator('time').nth(i)).toHaveAttribute('datetime', timestamp);
+      }
       const reloaded = await readHistory(request, account, conversation.id);
       expectCompletedHistory(reloaded, prompt);
       expect(reloaded.messages.map(message => message.id)).toEqual(

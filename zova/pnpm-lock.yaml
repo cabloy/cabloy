@@ -1141,7 +1141,7 @@ importers:
         specifier: ^5.0.4
         version: link:modules/a-rbac
       zova-module-rest-resource:
-        specifier: ^5.1.63
+        specifier: ^5.1.64
         version: link:modules/rest-resource
 
   src/suite-vendor/a-cabloy/modules/a-layoutprofile:
@@ -2076,6 +2076,9 @@ importers:
       zova-module-a-fetch:
         specifier: ^5.0.0
         version: link:../../../../suite-vendor/a-zova/modules/a-fetch
+      zova-module-a-icon:
+        specifier: ^5.0.0
+        version: link:../../../../suite-vendor/a-zova/modules/a-icon
       zova-module-a-interceptor:
         specifier: ^5.0.0
         version: link:../../../../suite-vendor/a-zova/modules/a-interceptor

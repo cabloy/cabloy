@@ -51,10 +51,13 @@ const historyFastWindowMs = 6000;
 const historySlowIntervalMs = 15_000;
 const historyPollingWindowMs = 60_000;
 
-type ChatMessageView = Pick<ApiSchemaCabloyAiDtoChatMessage, 'role' | 'text'> & {
+export type ChatMessageView = Pick<ApiSchemaCabloyAiDtoChatMessage, 'role' | 'text'> & {
   key: string;
+  createdAt?: ApiSchemaCabloyAiDtoChatMessage['createdAt'];
   pending?: boolean;
 };
+
+type LocalChatSendCommand = ChatSendCommand & { sentAt: Date };
 
 type ChatHistoryData = ApiSchemaCabloyAiDtoChatHistory & {
   __locale: string;
@@ -108,7 +111,7 @@ export class ModelChat extends BeanModelBase {
     | 'RequestInterrupted'
     | 'RequestPending';
 
-  private _command?: ChatSendCommand;
+  private _command?: LocalChatSendCommand;
   private _abort?: AbortController;
   private _task?: Promise<void>;
   private _adapter?: ReturnType<typeof createAiStreamAdapter>;
@@ -456,11 +459,16 @@ export class ModelChat extends BeanModelBase {
       });
   }
 
+  get pendingUserSentAt() {
+    return this._command?.sentAt;
+  }
+
   messages(saved: ApiSchemaCabloyAiDtoChatMessage[] = []): ChatMessageView[] {
-    const messages: ChatMessageView[] = saved.map(({ runId, role, text }) => ({
+    const messages: ChatMessageView[] = saved.map(({ runId, role, text, createdAt }) => ({
       key: `${runId}:${role}`,
       role,
       text,
+      createdAt,
     }));
     const command = this._command;
     if (!command) return messages;
@@ -470,7 +478,13 @@ export class ModelChat extends BeanModelBase {
       return messages;
     }
     const turnKey = runId ?? command.requestKey;
-    messages.push({ key: `${turnKey}:user`, role: 'user', text: command.text, pending: true });
+    messages.push({
+      key: `${turnKey}:user`,
+      role: 'user',
+      text: command.text,
+      createdAt: command.sentAt,
+      pending: true,
+    });
     const text = this._streamMessage?.parts
       .filter(part => part.type === 'text')
       .map(part => part.text)
@@ -930,17 +944,18 @@ export class ModelChat extends BeanModelBase {
     }
     const imageDraftId = this._imageSource?.draftId;
     this._submittedImageDraftId = imageDraftId;
-    const draft: Omit<ChatSendCommand, 'conversationId'> = {
+    const draft: Omit<LocalChatSendCommand, 'conversationId'> = {
       ssrSiteId: this.sys.env.SITE_ID,
       requestKey: globalThis.crypto.randomUUID(),
       text,
       imageDraftId,
+      sentAt: new Date(),
     };
     if (this.selectedId === undefined) return this._createAndSend(draft);
     return this._start({ ...draft, conversationId: this.selectedId });
   }
 
-  private async _createAndSend(draft: Omit<ChatSendCommand, 'conversationId'>): Promise<void> {
+  private async _createAndSend(draft: Omit<LocalChatSendCommand, 'conversationId'>): Promise<void> {
     const creation = this.create(true);
     const revision = this._revision;
     let conversationId: ConversationId | undefined;
@@ -969,7 +984,7 @@ export class ModelChat extends BeanModelBase {
     return this._start(this._command);
   }
 
-  private _start(command: ChatSendCommand) {
+  private _start(command: LocalChatSendCommand) {
     const revision = ++this._revision;
     this._command = command;
     this._error = undefined;
