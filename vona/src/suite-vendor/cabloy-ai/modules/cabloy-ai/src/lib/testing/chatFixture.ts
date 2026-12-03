@@ -32,7 +32,7 @@ const uploadOnlyPrompt = '[chat-image-upload] Upload this photo to training-reco
 export const studentImageScene = 'training-student:studentImage';
 export const imageReplacementMobile = '00000121234';
 export const imageReplacePromptPattern =
-  /^\[chat-image-replace\] Replace the Student photo for id ([1-9]\d{0,19})\.(?: \[(wrong-target ([1-9]\d{0,19})|wrong-field|invalid-stage-args|early-view|early-stage|incomplete-detail)\])?$/;
+  /^\[chat-image-replace\] Replace the Student photo for id ([1-9]\d{0,19})\.(?: \[(wrong-target ([1-9]\d{0,19})|wrong-field|invalid-stage-args|early-view|early-stage|incomplete-detail|prepare-ordering)\])?$/;
 const maskedMobile = z.string().regex(/^\d{3}\*{4}\d+$/);
 export const imageReplacePrompt = (id: string | number | bigint) =>
   `[chat-image-replace] Replace the Student photo for id ${id}.`;
@@ -147,28 +147,31 @@ const imageUploadInput = z.strictObject({
 });
 
 function imageContracts(tools: readonly string[], resultFor: (id: string) => unknown) {
-  return tools.flatMap(tool =>
-    (['input', 'output'] as const).flatMap(section => {
-      const id = `image-contract-${tool}-${section}`;
-      const result = resultFor(id);
-      if (result == null) return [{ name: contract, args: { tool, section }, id }];
-      z.object({
-        tool: z.literal(tool),
-        section: z.literal(section),
-        contractVersion: z.literal(1),
-        schema: z.object({}),
-        ...(tool === studentUpdateToolName &&
-          section === 'input' && {
-            description: z
-              .string()
-              .regex(
-                /A mobile matching the masked format .* preserves the stored mobile|手机号符合脱敏格式.*时保留数据库原值/,
-              ),
-          }),
-      }).parse(result);
-      return [];
-    }),
-  );
+  return tools.flatMap(tool => {
+    const id = `image-contract-${tool}`;
+    const result = resultFor(id);
+    if (result == null) return [{ name: contract, args: { tool, section: 'input-output' }, id }];
+    const envelope = {
+      tool: z.literal(tool),
+      contractVersion: z.literal(1),
+      schema: z.object({}),
+    };
+    z.strictObject({
+      input: z.object({
+        ...envelope,
+        section: z.literal('input'),
+        ...(tool === studentUpdateToolName && {
+          description: z
+            .string()
+            .regex(
+              /A mobile matching the masked format .* preserves the stored mobile|手机号符合脱敏格式.*时保留数据库原值/,
+            ),
+        }),
+      }),
+      output: z.object({ ...envelope, section: z.literal('output') }),
+    }).parse(result);
+    return [];
+  });
 }
 
 export const chatFixture = {
@@ -334,28 +337,39 @@ export const chatFixture = {
       if (!hasTool(prepareImageToolName)) return { answer: 'Attach an image to continue.' };
       if (hasTool(studentUpdateToolName))
         throw new Error('Image preparation exposed the update Action');
-      if (!resultFor('image-skill')) {
-        return { calls: [call(loadSkill, { skill: imageSkillName }, 'image-skill')] };
-      }
-      z.object({
-        skill: z.literal(imageSkillName),
-        guidance: z.string().includes(prepareImageToolName),
-      }).parse(resultFor('image-skill'));
-      const calls = imageContracts(
+      const calls: ReturnType<typeof call>[] = imageContracts(
         [imagePolicyToolName, uploadImageToolName, studentUpdateToolName, studentViewToolName],
         resultFor,
       );
+      const skill = resultFor('image-skill');
+      if (skill == null) calls.unshift(call(loadSkill, { skill: imageSkillName }, 'image-skill'));
       if (calls.length) return { calls };
+      z.object({
+        skill: z.literal(imageSkillName),
+        guidance: z.string().includes(prepareImageToolName),
+      }).parse(skill);
+      const prepare = (id: string) =>
+        call(
+          prepareImageToolName,
+          {
+            imageScene: studentImageScene,
+            replace: fault === 'wrong-field' ? { ...replace, field: 'image' } : replace,
+          },
+          id,
+        );
+      const ordering = fault === 'prepare-ordering';
       if (resultFor('image-policy') == null) {
-        return {
-          calls: [call(imagePolicyToolName, { imageScene: studentImageScene }, 'image-policy')],
-        };
+        const policy = call(imagePolicyToolName, { imageScene: studentImageScene }, 'image-policy');
+        return { calls: ordering ? [policy] : [policy, ...view().calls] };
       }
       z.object({ imageScene: z.literal(studentImageScene), public: z.boolean() }).parse(
         resultFor('image-policy'),
       );
       const detail = resultFor('replacement-view');
-      if (detail == null) return view();
+      if (detail == null) {
+        if (!ordering) throw new Error('Missing Student detail from the policy read step');
+        return { calls: [...view().calls, prepare('replacement-prepare-early')] };
+      }
       z.object({ id: imageId, mobile: maskedMobile })
         .refine(value => String(value.id) === targetId)
         .parse(detail);
@@ -364,18 +378,24 @@ export const chatFixture = {
         z.object({ error: z.string() }).parse(prepared);
         return { answer: 'The Student photo replacement could not be prepared.' };
       }
-      return {
-        calls: [
-          call(
-            prepareImageToolName,
-            {
-              imageScene: studentImageScene,
-              replace: fault === 'wrong-field' ? { ...replace, field: 'image' } : replace,
-            },
-            'replacement-prepare',
-          ),
-        ],
-      };
+      if (ordering) {
+        z.strictObject({
+          error: z.literal('wait_for_image_replace_detail'),
+          guidance: z.string(),
+        }).parse(resultFor('replacement-prepare-early'));
+        // Repeat an exact contract after the valid view; the first lookup still qualifies it.
+        return {
+          calls: [
+            call(
+              contract,
+              { tool: studentUpdateToolName, section: 'input' },
+              'repeat-update-input',
+            ),
+            prepare('replacement-prepare'),
+          ],
+        };
+      }
+      return { calls: [prepare('replacement-prepare')] };
     }
     if (confirmed?.toolName === uploadImageToolName) {
       if (hasTool(effectToolName) || hasTool(prepareImageToolName)) {
@@ -666,6 +686,6 @@ export const chatImageReplacementFixture: IAiAgentFixture = {
   },
   script(step) {
     const match = imageReplacePromptPattern.exec(step.text);
-    if (match && !match[2]) return chatFixture.script(step);
+    if (match && (!match[2] || match[2] === 'prepare-ordering')) return chatFixture.script(step);
   },
 };

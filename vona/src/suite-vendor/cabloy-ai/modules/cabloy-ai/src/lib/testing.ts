@@ -9,6 +9,8 @@ export {
   testApiKey,
 } from '../config/config.test.ts';
 export {
+  chatImagePrepareInputSchema,
+  chatImagePrepareSchema,
   chatImageReceiptSchema,
   imagePolicyToolName,
   imageSkillName,

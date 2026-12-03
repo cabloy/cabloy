@@ -1,5 +1,7 @@
+import type { JSONSchema7 } from 'ai';
 import type { IControllerToolEntry, ToolSchema } from 'vona-module-a-ssr';
 
+import { asSchema, jsonSchema } from 'ai';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import sharp from 'sharp';
@@ -43,6 +45,21 @@ export const chatImagePrepareSchema = z
     replace: replaceTargetSchema.optional(),
   })
   .refine(value => !(value.create && value.replace));
+
+export const chatImagePrepareInputSchema = jsonSchema<z.infer<typeof chatImagePrepareSchema>>(
+  () =>
+    z.toJSONSchema(chatImagePrepareSchema, {
+      target: 'draft-07',
+      io: 'input',
+      override: ({ jsonSchema }) => {
+        // JSON object keys are already strings. Keep the recursive value constraints.
+        if (isDeepStrictEqual(jsonSchema.propertyNames, { type: 'string' })) {
+          delete jsonSchema.propertyNames;
+        }
+      },
+    }) as JSONSchema7,
+  { validate: asSchema(chatImagePrepareSchema).validate },
+);
 
 // Expose only the browser preparation surface, not provider/client options or scene metadata.
 const processingSchema = z.object({

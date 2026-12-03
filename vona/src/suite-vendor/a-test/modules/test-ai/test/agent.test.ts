@@ -1863,7 +1863,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         assert.equal(loaded.skill, imageSkillName);
         assert.match(
           loaded.guidance,
-          /Batch (?:the )?separate `input` and `output` lookups[\s\S]*In a model step after loading the Skill and retrieving the contracts, call `a-image_image_getUploadPolicy`[\s\S]*In a later model step, after those reads, call the Chat-only `cabloy_prepare_image`/,
+          /section `input-output` per selected tool in the same model step[\s\S]*In a model step after loading the Skill and retrieving the contracts, call `a-image_image_getUploadPolicy`[\s\S]*In the next model step, after receiving those reads, call the Chat-only `cabloy_prepare_image` on its own/,
         );
 
         const imageScene = 'training-student:studentImage';
@@ -1886,7 +1886,14 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         await step(1);
         expectRejection(await prepare(), 'load_image_contracts');
         for (const tool of [imagePolicyToolName, uploadImageToolName, studentCreateToolName]) {
-          for (const section of ['input', 'output']) await call(contract, { tool, section });
+          const input = await call(contract, { tool, section: 'input' });
+          const output = await call(contract, { tool, section: 'output' });
+          assert.ok(input && typeof input === 'object' && 'schema' in input);
+          assert.ok(output && typeof output === 'object' && 'schema' in output);
+          assert.deepEqual(await call(contract, { tool, section: 'input-output' }), {
+            input: { ...input, tool, section: 'input', contractVersion: 1 },
+            output: { ...output, tool, section: 'output', contractVersion: 1 },
+          });
         }
         await readPolicy();
         await step(2);
@@ -2472,6 +2479,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       try {
         for (const scenario of [
           'wrong-field',
+          'prepare-ordering',
           'wrong-target',
           'invalid-stage-args',
           'early-view',
@@ -2498,30 +2506,53 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
               scenario === 'wrong-target'
                 ? ` [wrong-target ${otherId}]`
                 : scenario === 'wrong-field' ||
+                    scenario === 'prepare-ordering' ||
                     scenario === 'invalid-stage-args' ||
                     scenario === 'early-view' ||
                     scenario === 'early-stage' ||
                     scenario === 'incomplete-detail'
                   ? ` [${scenario}]`
                   : '';
+            const imageDraftId = randomUUID();
             const sent = await readStream(owner, {
               ...chat.target,
               requestKey: randomUUID(),
-              imageDraftId: randomUUID(),
+              imageDraftId,
               text: imageReplacePrompt(targetId) + fault,
             });
-            assert.deepEqual(sent.outcomes, [
-              ...completed(
-                loadSkillToolName,
-                ...Array.from<string>({ length: 8 }).fill(contract),
-                imagePolicyToolName,
-                studentViewToolName,
-              ),
-              {
-                tool: prepareImageToolName,
-                status: scenario === 'wrong-field' ? 'failed' : 'waiting',
-              },
-            ]);
+            const byTool = (a: { tool: string }, b: { tool: string }) =>
+              a.tool.localeCompare(b.tool);
+            assert.deepEqual(
+              sent.outcomes.slice(0, 5).sort(byTool),
+              completed(loadSkillToolName, contract, contract, contract, contract).sort(byTool),
+            );
+            if (scenario === 'prepare-ordering') {
+              assert.deepEqual(sent.outcomes.slice(5, 6), completed(imagePolicyToolName));
+              assert.deepEqual(
+                sent.outcomes.slice(6, 8).sort(byTool),
+                [
+                  ...completed(studentViewToolName),
+                  { tool: prepareImageToolName, status: 'failed' },
+                ].sort(byTool),
+              );
+              assert.deepEqual(
+                sent.outcomes.slice(8).sort(byTool),
+                [...completed(contract), { tool: prepareImageToolName, status: 'waiting' }].sort(
+                  byTool,
+                ),
+              );
+            } else {
+              assert.deepEqual(
+                sent.outcomes.slice(5, 7).sort(byTool),
+                completed(imagePolicyToolName, studentViewToolName).sort(byTool),
+              );
+              assert.deepEqual(sent.outcomes.slice(7), [
+                {
+                  tool: prepareImageToolName,
+                  status: scenario === 'wrong-field' ? 'failed' : 'waiting',
+                },
+              ]);
+            }
             assert.equal(imageIds.length, uploadsBefore, 'preparation never uploads');
             const pending = (await chat.history()).pendingProposal;
             if (scenario === 'wrong-field') {
@@ -2542,6 +2573,12 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
                 previousImageId: empty ? 'null' : String(originalImageId),
               },
             );
+            if (scenario === 'prepare-ordering') {
+              assert.equal(pending.image.draftId, imageDraftId);
+              assert.equal(dispatches, writesBefore, 'preparation never updates the Student');
+              assert.deepEqual(await stored(targetId), before);
+              return;
+            }
             const confirmUpload = await reviewChatImage(
               owner,
               chat.target,
