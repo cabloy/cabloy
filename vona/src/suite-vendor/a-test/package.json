@@ -1,15 +1,15 @@
 {
   "name": "vona-suite-a-test",
-  "version": "5.0.90",
+  "version": "5.0.91",
   "description": "",
   "author": "",
   "files": [],
   "type": "module",
   "dependencies": {
-    "vona-module-test-ai": "^5.0.4",
+    "vona-module-test-ai": "^5.0.5",
     "vona-module-test-file": "^5.0.12",
     "vona-module-test-markdown": "^5.0.7",
-    "vona-module-test-mcp": "^5.0.20",
+    "vona-module-test-mcp": "^5.0.21",
     "vona-module-test-pay": "^5.0.16"
   },
   "title": "a-test"
