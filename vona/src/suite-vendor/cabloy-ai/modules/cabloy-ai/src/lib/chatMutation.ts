@@ -89,6 +89,7 @@ export function deriveChatResourceMutation(
     }
   }
 
+  // These IDs are already normalized, not URL query values.
   return runWithZodQueryCoercion(false, () =>
     chatResourceMutationSchema.parse({ resource, operation, ...(ids && { ids }) }),
   );
