@@ -949,9 +949,7 @@ test(
             return { arcColor, trackColor, contrast };
           });
           expect(arcColor).not.toBe(trackColor);
-          expect(contrast, `${mode} loading arc contrast`).toBeGreaterThanOrEqual(
-            mode === 'Light' ? 4.5 : 3,
-          );
+          expect(contrast, `${mode} loading arc contrast`).toBeGreaterThanOrEqual(4.5);
         }
       } finally {
         releaseCreation();

@@ -63,8 +63,8 @@ export class BehaviorPerform extends BeanBehaviorBase<
           transform: 'translate(50%, -50%)',
         },
         '&.btn-primary > :where(.basic-button__spinner) > svg > path': {
-          // Keep the primary hue readable against the disabled background in both modes.
-          stroke: 'color-mix(in oklab, var(--color-primary) 65%, var(--color-base-content))',
+          // Lift the primary hue against the dark disabled background.
+          stroke: 'color-mix(in oklab, var(--color-primary) 45%, var(--color-base-content))',
         },
         ':where([data-theme="light"]) &.btn-primary > :where(.basic-button__spinner) > svg > path':
           {
