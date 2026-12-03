@@ -96,6 +96,7 @@ const studentToolNames = [
   'training-student_student_aggregate',
   'training-student_student_create',
   'training-student_student_delete',
+  'training-student_student_deleteBulk',
   'training-student_student_group',
   'training-student_student_select',
   'training-student_student_summary',
@@ -250,23 +251,28 @@ async function withStudentToolPermissions(fn: () => Promise<void>) {
     // A context-local policy grants the real guards, not the discovery checker.
     // Synthetic Passport state needs no persisted user, role membership or token.
     const off = app.scope('a-rbac').event.resolvePolicy.on((request, next) => {
+      const policyActions: Record<string, string> = {
+        select: 'select',
+        group: 'select',
+        aggregate: 'select',
+        view: 'view',
+        summary: 'view',
+        create: 'create',
+        update: 'update',
+        delete: 'delete',
+        deleteBulk: 'delete',
+      };
+      const inherited = policyActions[request.action.action];
       if (
         app.ctx !== context ||
         app.bean.passport.currentUser?.id !== passport.user!.id ||
         request.action.controllerBeanFullName !== controller ||
-        !['select', 'group', 'aggregate', 'view', 'summary', 'create', 'update', 'delete'].includes(
-          request.action.action,
-        )
+        !Object.hasOwn(policyActions, request.action.action)
       ) {
         return next();
       }
       assert.equal(app.bean.passport.currentAuth?.id, passport.auth!.id);
       assert.deepEqual(app.bean.passport.currentRoles, []);
-      const inherited = ['create', 'update', 'delete'].includes(request.action.action)
-        ? request.action.action
-        : ['view', 'summary'].includes(request.action.action)
-          ? 'view'
-          : 'select';
       assert.equal(request.policyActionKey, `${controller}#${inherited}`);
       return {
         allowed: true,
@@ -1351,7 +1357,7 @@ describe('businessTools.test.ts', { concurrency: false, timeout: 60000 }, () => 
     });
   });
 
-  it('keeps all eight student tools out of default/anonymous discovery and validates their authorized shared contracts', async t => {
+  it('keeps Student tools out of default/anonymous discovery and validates their authorized shared contracts', async t => {
     await app.bean.executor.mockCtx(async () => {
       assert.equal(app.bean.passport.isAuthenticated, false);
       const anonymous = await connect(
@@ -1467,6 +1473,7 @@ describe('businessTools.test.ts', { concurrency: false, timeout: 60000 }, () => 
           create: 'post',
           update: 'patch',
           delete: 'delete',
+          deleteBulk: 'post',
         };
         for (const tool of studentTools(listed.result.tools)) {
           assert.ok(!tool.description.includes('Level values:'), tool.name);
@@ -2234,6 +2241,11 @@ describe('businessTools.test.ts', { concurrency: false, timeout: 60000 }, () => 
       update: { key: 'StudentUpdateDescription', summary: 'StudentUpdate', method: 'patch' },
       summary: { key: 'StudentSummaryDescription', summary: 'StudentSummary', method: 'get' },
       delete: { key: 'StudentDeleteDescription', summary: 'StudentDelete', method: 'delete' },
+      deleteBulk: {
+        key: 'StudentDeleteBulkDescription',
+        summary: 'StudentDeleteBulk',
+        method: 'post',
+      },
     } as const;
     await withStudentToolPermissions(async () => {
       const previousLocale = app.meta.locale.current;
@@ -2450,6 +2462,7 @@ describe('businessTools.test.ts', { concurrency: false, timeout: 60000 }, () => 
                   'training-student_student_create',
                   'training-student_student_update',
                   'training-student_student_delete',
+                  'training-student_student_deleteBulk',
                 ].includes(name),
             )
             .toSorted(),
@@ -2558,6 +2571,7 @@ describe('businessTools.test.ts', { concurrency: false, timeout: 60000 }, () => 
                   'training-student_student_create',
                   'training-student_student_update',
                   'training-student_student_delete',
+                  'training-student_student_deleteBulk',
                 ].includes(name),
             )
             .toSorted(),
@@ -2739,6 +2753,7 @@ describe('businessTools.test.ts', { concurrency: false, timeout: 60000 }, () => 
                   'training-student_student_create',
                   'training-student_student_update',
                   'training-student_student_delete',
+                  'training-student_student_deleteBulk',
                 ].includes(name),
             )
             .toSorted(),
@@ -2753,11 +2768,15 @@ describe('businessTools.test.ts', { concurrency: false, timeout: 60000 }, () => 
         for (const name of [
           'training-student_student_delete_unknown',
           'training-student_student_deleteForce',
-          'training-student_student_deleteBulk',
         ]) {
           const rejected = await all.request('tools/call', { name, arguments: params });
           assert.deepEqual(rejected.error, { code: -32602, message: 'Tool unavailable' });
         }
+        const invalidBulk = await all.request('tools/call', {
+          name: 'training-student_student_deleteBulk',
+          arguments: params,
+        });
+        assertJsonArgumentIssues(invalidBulk.error);
         for (const invalidArgs of [
           undefined,
           {},

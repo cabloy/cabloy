@@ -17,6 +17,7 @@ export {
   prepareImageToolName,
   uploadImageToolName,
 } from './chatImage.ts';
+export { deriveChatResourceMutation } from './chatMutation.ts';
 export { loadSkillToolName } from './chatToolNames.ts';
 export { assertAiDatabaseDocument } from './configuration.ts';
 export {

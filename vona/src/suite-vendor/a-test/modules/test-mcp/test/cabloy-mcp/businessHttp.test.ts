@@ -43,6 +43,7 @@ const detailName = 'commerce_product_detail';
 const studentCreateName = 'training-student_student_create';
 const studentUpdateName = 'training-student_student_update';
 const studentDeleteName = 'training-student_student_delete';
+const studentDeleteBulkName = 'training-student_student_deleteBulk';
 const studentSummaryName = 'training-student_student_summary';
 const studentSelectName = 'training-student_student_select';
 const studentViewName = 'training-student_student_view';
@@ -71,7 +72,6 @@ const excludedNames = [
   'test-mcp_toolFixture_closed',
   'training_student_select',
   'training-student_student_deleteForce',
-  'training-student_student_deleteBulk',
 ];
 const trainingDisabled = (process.env.PROJECT_DISABLED_SUITES ?? '')
   .split(',')
@@ -1611,7 +1611,9 @@ describe('businessHttp.test.ts', { concurrency: false, timeout: 180000 }, () => 
       t.mock.method(ServiceStudent.prototype, 'update'),
       t.mock.method(ModelStudent.prototype, 'update'),
       t.mock.method(ControllerStudent.prototype, 'delete'),
+      t.mock.method(ControllerStudent.prototype, 'deleteBulk'),
       t.mock.method(ServiceStudent.prototype, 'delete'),
+      t.mock.method(ServiceStudent.prototype, 'deleteBulk'),
       t.mock.method(ModelStudent.prototype, 'delete'),
       t.mock.method(ControllerStudent.prototype, 'select'),
       t.mock.method(ControllerStudent.prototype, 'group'),
@@ -1727,7 +1729,7 @@ describe('businessHttp.test.ts', { concurrency: false, timeout: 180000 }, () => 
                 ? [studentUpdateName]
                 : []),
               ...(token === allToken && state.permissions.includes('delete')
-                ? [studentDeleteName]
+                ? [studentDeleteName, studentDeleteBulkName]
                 : []),
             ].toSorted(),
             'scope and independent create/update/delete/select/view authority admit only exact approved Actions',
@@ -1742,7 +1744,7 @@ describe('businessHttp.test.ts', { concurrency: false, timeout: 180000 }, () => 
               `${controller}#view`,
               ...(token === allToken ? [`${controller}#update`] : []),
               `${controller}#summary`,
-              ...(token === allToken ? [`${controller}#delete`] : []),
+              ...(token === allToken ? [`${controller}#deleteBulk`, `${controller}#delete`] : []),
             ],
             'each list freshly checks registered Actions in order, skipping mutations only on read scope',
           );

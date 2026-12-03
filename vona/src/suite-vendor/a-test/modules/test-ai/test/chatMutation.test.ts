@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-
-import { deriveChatResourceMutation } from '../src/lib/chatMutation.ts';
+import { deriveChatResourceMutation } from 'vona-module-cabloy-ai/testing';
 
 const entry = (operation: 'create' | 'update' | 'delete' = 'update') => ({
   resource: 'training-student:student',
@@ -59,7 +58,7 @@ test('normalizes explicit bulk IDs without guessing from arbitrary output', () =
   assert.deepEqual(
     deriveChatResourceMutation(
       entry('delete'),
-      { body: { ids: [1, '2', 1] } },
+      { body: { ids: [1, '1', '2', 2] } },
       { result: { id: 'not-an-authoritative-route-id' } },
     ),
     {
