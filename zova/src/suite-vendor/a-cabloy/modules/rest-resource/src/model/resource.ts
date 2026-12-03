@@ -1,4 +1,3 @@
-import type { TableIdentity } from 'table-identity';
 import type { DataMutation, IDecoratorModelOptions, QueryMetaPersister } from 'zova-module-a-model';
 import type {
   IFormMeta,
@@ -11,6 +10,7 @@ import type {
 
 import { hashkey, isNil } from '@cabloy/utils';
 import { SchemaObject } from 'openapi3-ts/oas31';
+import { TableIdentity } from 'table-identity';
 import { UseScope } from 'zova';
 import { formSceneFromFormMeta } from 'zova-module-a-form';
 import { $QueryEnsureLoaded, BeanModelBase, Model } from 'zova-module-a-model';
@@ -22,6 +22,7 @@ import {
 
 import { prepareDeleteRequestConfig } from '../lib/deleteRequest.ts';
 import { runMutationSuccess } from '../lib/mutationSuccess.ts';
+import { invalidateResourceMutationQueries } from '../lib/resourceMutation.ts';
 import { validateSelectedIds } from '../lib/selectedIds.ts';
 
 export interface IModelOptionsResource extends IDecoratorModelOptions {}
@@ -196,6 +197,18 @@ export class ModelResource<
           onSuccess: () => onSuccess?.(data, variables, context),
         });
       },
+    });
+  }
+
+  async invalidateResourceMutation(
+    operation: 'create' | 'update' | 'delete',
+    ids?: readonly TableIdentity[],
+  ): Promise<void> {
+    await invalidateResourceMutationQueries({
+      operation,
+      ids,
+      invalidateQueries: options => this.$invalidateQueries(options),
+      keyItemRoot: id => this.keyItemRoot(id),
     });
   }
 

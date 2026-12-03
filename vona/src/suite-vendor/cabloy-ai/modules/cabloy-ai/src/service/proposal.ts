@@ -15,6 +15,7 @@ import type { DtoChatSealImage } from '../dto/chatSealImage.tsx';
 import type { EntityConversation } from '../entity/conversation.tsx';
 import type { EntityProposal, TypeChatProposalStatus } from '../entity/proposal.tsx';
 import type { EntityRun } from '../entity/run.tsx';
+import type { TypeChatResourceMutation } from '../lib/chatMutation.ts';
 import type { IChatProposalCandidate, TypeChatToolPayload } from '../lib/chatProposal.ts';
 import type { AiInvocation } from '../lib/invocation.ts';
 import type { TypeChatImageBindingProof } from './agent.ts';
@@ -35,7 +36,12 @@ const dispatchMs = 60_000;
 const uncached = { disableCacheEntity: true, disableCacheQuery: true };
 
 type ProposalOutcome =
-  | { status: 'succeeded'; result: TypeChatToolPayload; displayLabel?: string }
+  | {
+      status: 'succeeded';
+      result: TypeChatToolPayload;
+      resourceMutation?: TypeChatResourceMutation;
+      displayLabel?: string;
+    }
   | { status: Exclude<TypeChatProposalStatus, 'pending' | 'claimed' | 'succeeded'> };
 
 type Claim = { run: EntityRun; candidate?: IChatProposalCandidate };
@@ -354,7 +360,12 @@ export class ServiceProposal extends BeanBase {
         } catch {
           this.$logger.debug('ai.chat.proposal.receipt_label_unavailable');
         }
-        outcome = { status: 'succeeded', result, displayLabel };
+        outcome = {
+          status: 'succeeded',
+          result: result.data,
+          ...(result.resourceMutation && { resourceMutation: result.resourceMutation }),
+          displayLabel,
+        };
       } catch {
         outcome = { status: 'unknown' };
       }
@@ -522,6 +533,7 @@ export class ServiceProposal extends BeanBase {
       runId: run.id,
       role: 'assistant_tool',
       text,
+      resourceMutation: outcome.status === 'succeeded' ? (outcome.resourceMutation ?? null) : null,
     });
     const changes = {
       status: 'completed' as const,

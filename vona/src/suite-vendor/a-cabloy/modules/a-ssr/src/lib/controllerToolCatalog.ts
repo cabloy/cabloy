@@ -103,6 +103,7 @@ export interface IControllerToolEntry {
   compactPaths: { input: string[][]; output: string[][] };
   resource?: string;
   standardCrudUpdate: boolean;
+  resourceMutationOperation?: 'create' | 'update' | 'delete';
   /** Native JSON body location in the tool input: root when flat, otherwise `body`. */
   bodyArgumentPath?: [] | ['body'];
   /** Check native query limits and exact input schema without calling the Action. */
@@ -402,6 +403,7 @@ export async function createControllerToolCatalog(
           const standardCrudUpdate =
             declaration.standardCrudUpdate ??
             (resource !== undefined && route.action === 'update' && readOnly === false);
+          const resourceMutationOperation = declaration.resourceMutationOperation;
           const businessDescription = declaration.description
             ? app.meta.text(declaration.description)
             : operation.description ||
@@ -480,6 +482,7 @@ export async function createControllerToolCatalog(
             identity,
             controller: route.controller,
             resource,
+            ...(resourceMutationOperation && { resourceMutationOperation }),
             ...(locations.body && { bodyArgumentPath: flat ? [] : ['body'] }),
             controllerSummary: controller.beanOptions.options?.summary
               ? app.meta.text(controller.beanOptions.options.summary)

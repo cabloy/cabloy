@@ -38,6 +38,7 @@ export class MetaVersion extends BeanBase implements IMetaVersionUpdate {
       table.tableIdentity(message.runId).notNullable();
       table.string(message.role, 16).notNullable();
       table.text(message.text).notNullable();
+      table.json(message.resourceMutation).nullable();
     });
 
     const run = this.scope.entity.run;

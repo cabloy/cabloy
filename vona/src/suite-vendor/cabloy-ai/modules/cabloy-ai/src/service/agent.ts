@@ -19,6 +19,7 @@ import type {
   TypeChatImageReplaceBinding,
   TypeChatImageState,
 } from '../lib/chatImage.ts';
+import type { TypeChatResourceMutation } from '../lib/chatMutation.ts';
 import type { IChatProposalCandidate, TypeChatToolPayload } from '../lib/chatProposal.ts';
 import type { IAiLimits } from '../types/aiScene.ts';
 
@@ -39,6 +40,7 @@ import {
   uploadImageToolName,
 } from '../lib/chatImage.ts';
 import { projectChatImageUpdateBody } from '../lib/chatImageProjection.ts';
+import { deriveChatResourceMutation } from '../lib/chatMutation.ts';
 import { chatToolPayloadSchema } from '../lib/chatProposal.ts';
 import { loadSkillToolName } from '../lib/chatToolNames.ts';
 
@@ -452,11 +454,14 @@ export class ServiceAgent extends BeanBase {
     deadlineAt: number,
     imageBytes?: Buffer,
     imageBinding?: TypeChatImageBindingProof,
-  ): Promise<TypeChatToolPayload> {
+  ): Promise<{
+    data: TypeChatToolPayload;
+    resourceMutation?: TypeChatResourceMutation;
+  }> {
     const beforeDispatch = () => {
       if (Date.now() >= deadlineAt) throw new Error('CHAT_PROPOSAL_EXPIRED');
     };
-    const { data, view } = await this.withActor(siteId, userId, async () => {
+    const dispatched = await this.withActor(siteId, userId, async () => {
       if (proposal.image) {
         return {
           data: await this.dispatchImage(siteId, proposal, proposal.image, imageBytes, deadlineAt),
@@ -470,12 +475,21 @@ export class ServiceAgent extends BeanBase {
       );
       const result = await entry.call(proposal.args, { beforeDispatch });
       if (!result.ok) throw new Error('CHAT_PROPOSAL_UNACKNOWLEDGED');
+      const data = runWithZodQueryCoercion(false, () => chatToolPayloadSchema.parse(result.data));
       return {
-        data: runWithZodQueryCoercion(false, () => chatToolPayloadSchema.parse(result.data)),
+        data,
         view,
+        ...(entry.resourceMutationOperation && {
+          resourceMutation: deriveChatResourceMutation(entry, proposal.args, data),
+        }),
       };
     });
-    if (imageBinding?.kind !== 'replace' || !view) return data;
+    const { data } = dispatched;
+    const view = 'view' in dispatched ? dispatched.view : undefined;
+    const resourceMutation =
+      'resourceMutation' in dispatched ? dispatched.resourceMutation : undefined;
+    if (imageBinding?.kind !== 'replace' || !view)
+      return { data, ...(resourceMutation && { resourceMutation }) };
 
     // Native acknowledgment is durable even if the fresh, authorized read-back fails.
     const { binding, receipt } = imageBinding;
@@ -495,7 +509,10 @@ export class ServiceAgent extends BeanBase {
     this.$logger.debug(
       verified ? 'ai.chat.image.replacement_verified' : 'ai.chat.image.replacement_unverified',
     );
-    return { ...data, imageReplacement: { verified } };
+    return {
+      data: { ...data, imageReplacement: { verified } },
+      ...(resourceMutation && { resourceMutation }),
+    };
   }
 
   private async dispatchImage(

@@ -5,6 +5,10 @@ import { Api, v } from 'vona-module-a-openapiutils';
 import { Dto } from 'vona-module-a-web';
 import { z } from 'zod';
 
+import type { TypeChatResourceMutation } from '../lib/chatMutation.ts';
+
+import { chatResourceMutationSchema } from '../lib/chatMutation.ts';
+
 export interface IDtoOptionsChatMessage extends IDecoratorDtoOptions {}
 
 @Dto<IDtoOptionsChatMessage>()
@@ -20,4 +24,7 @@ export class DtoChatMessage {
 
   @Api.field(v.required(), z.string())
   text: string;
+
+  @Api.field(v.required(), v.nullable(), chatResourceMutationSchema)
+  resourceMutation: TypeChatResourceMutation | null;
 }

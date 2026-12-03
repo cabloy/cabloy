@@ -46,7 +46,7 @@ async function verifyImageChat(
   const replies = page.getByTestId('ai-chat-messages').locator('article.chat-start .chat-bubble');
   const card = page.getByTestId('ai-chat-pending-proposal');
   const imageCard = page.getByTestId('ai-chat-image-proposal');
-  const prepareImage = imageCard.getByTestId('ai-chat-prepare-image');
+  const prepareImage = imageCard.getByRole('button', { name: 'Preview image', exact: true });
   const reviewedImage = imageCard.getByTestId('ai-chat-image-review');
   const uploadConfirm = card.getByTestId('ai-chat-confirm-image');
   const crop = page.getByRole('dialog').filter({ hasText: 'Crop image' });
@@ -230,9 +230,13 @@ async function verifyImageChat(
       'training-record:sceneImage',
     );
     await expect(imageCard.getByTestId('ai-chat-image-create')).toHaveCount(0);
+    await expect(prepareImage).toHaveAccessibleDescription(
+      'Preview the image first. It won’t be uploaded until you confirm.',
+    );
     await expect(uploadConfirm).toBeDisabled();
     await prepareImage.click();
     await expect(reviewedImage.getByRole('img')).toBeVisible();
+    await expect(prepareImage).toHaveAccessibleDescription('');
     await expect(uploadConfirm).toBeEnabled();
     const uploaded = responseFor(page, `${chatApi}/confirm-image`);
     await uploadConfirm.click();

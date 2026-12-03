@@ -5,6 +5,10 @@ import { Api, v } from 'vona-module-a-openapiutils';
 import { Entity, EntityBase } from 'vona-module-a-orm';
 import { z } from 'zod';
 
+import type { TypeChatResourceMutation } from '../lib/chatMutation.ts';
+
+import { chatResourceMutationSchema } from '../lib/chatMutation.ts';
+
 export interface IEntityOptionsMessage extends IDecoratorEntityOptions {}
 
 @Entity<IEntityOptionsMessage>('cabloyAiMessage')
@@ -24,4 +28,7 @@ export class EntityMessage extends EntityBase {
 
   @Api.field(v.required(), z.string())
   text: string;
+
+  @Api.field(v.required(), v.nullable(), chatResourceMutationSchema)
+  resourceMutation: TypeChatResourceMutation | null;
 }

@@ -212,6 +212,7 @@ export class ServiceConversation extends BeanBase {
         runId: message.runId,
         role: message.role === 'user' ? 'user' : 'assistant',
         text: message.text,
+        resourceMutation: message.resourceMutation ?? null,
       })),
     };
   }
