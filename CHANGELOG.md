@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.1.303
+
+### Features
+- Add support for MCP headers.
+- Add image support and date display to chats.
+
+### Bug Fixes
+- Fix chat behavior and chat deletion.
+- Fix a test.
+
+### Improvements
+- Update the button color while loading.
+
 ## 5.1.302
 
 ### Features
