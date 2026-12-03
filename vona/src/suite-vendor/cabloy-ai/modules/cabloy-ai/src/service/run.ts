@@ -474,11 +474,23 @@ export class ServiceRun extends BeanBase {
         // prepareStep checks the confirmed source before every provider call. The same
         // check in invokeAgent prevents persistence if disclosure has since been revoked.
         const result = await this.invokeAgent(bound, messages, signal, agent, {
-          failure: failure =>
+          failure: ({ phase, family, httpStatus }) =>
             this.$logger.debug(
-              `ai.chat.continuation.failure family=${failure.family} httpStatus=${failure.httpStatus ?? 'unknown'}`,
+              `ai.chat.continuation.failure phase=${phase} family=${family} httpStatus=${httpStatus ?? 'unknown'}`,
             ),
-          outcome: () => this.$logger.debug('ai.chat.continuation.incomplete'),
+          outcome: ({
+            finishReason,
+            steps,
+            toolCalls,
+            invalidToolCalls,
+            finalStepToolCalls,
+            providerExecutedToolCalls,
+            text,
+          }) =>
+            this.$logger.debug(
+              `ai.chat.continuation.incomplete finishReason=${finishReason} steps=${steps} toolCalls=${toolCalls} invalidToolCalls=${invalidToolCalls} finalStepToolCalls=${finalStepToolCalls} providerExecutedToolCalls=${providerExecutedToolCalls} finalTextCharacters=${text.trim().length}`,
+            ),
+          disclosureDenied: () => this.$logger.debug('ai.chat.continuation.disclosure_denied'),
         });
         return { ...result, usedTools: true };
       });
@@ -558,6 +570,7 @@ export class ServiceRun extends BeanBase {
     diagnose: {
       failure: (failure: IAiAgentFailure) => void;
       outcome: (summary: IAiAgentSummary) => void;
+      disclosureDenied?: () => void;
     },
     onText?: (event: TypeAiAgentTextEvent) => void,
     onBoundary?: (event: TypeAiAgentBoundaryEvent) => void,
@@ -624,6 +637,8 @@ export class ServiceRun extends BeanBase {
           return { status: 'awaiting_confirmation', proposal, confirmationWindowMs, usage };
         }
         return { status: 'completed', text, usage, usedTools: agent?.usedTools() };
+      } else {
+        diagnose.disclosureDenied?.();
       }
     }
     return { status: 'failed', errorCode: 'chat_failed', usage };

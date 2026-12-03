@@ -222,16 +222,16 @@ export async function createAgentTools(options: {
     stepSignal?.throwIfAborted();
     if (Date.now() >= deadlineAt) throw new Error('CHAT_AGENT_DEADLINE');
   };
+  const matchesConfirmedSource = (entry: IControllerToolEntry) =>
+    !!confirmedSource &&
+    !entry.readOnly &&
+    entry.declaration.name === confirmedSource.toolName &&
+    entry.identity.controller === confirmedSource.controller &&
+    entry.identity.action === confirmedSource.action;
   const confirmedSourceVisible = async () => {
     if (!confirmedSource) return false;
     const source = await catalog.visibleTool(confirmedSource.toolName, allowsTool);
-    return (
-      sameAuth?.() &&
-      source &&
-      !source.readOnly &&
-      source.identity.controller === confirmedSource.controller &&
-      source.identity.action === confirmedSource.action
-    );
+    return sameAuth?.() && source && matchesConfirmedSource(source);
   };
   const visibleReplacement = async () => {
     if (!imageReplace) return;
@@ -753,6 +753,11 @@ When the target tools are known, load the Skill and call ${toolContractName} onc
             ? `${imageReplace.binding.tool} is for contract lookup only. In one step load the ${imageSkillName} Skill and use section "input-output" for ${imageReplace.binding.view} and ${imageReplace.binding.tool}. In a later step read ${imageReplace.binding.view} with ${JSON.stringify({ id: imageReplace.binding.id })}. After receiving that detail, check the update input description: proceed with masked or transformed values only if it explicitly documents that the returned representation preserves the stored value. If the detail cannot be safely preserved, stop and report the acknowledged upload. Otherwise, in the next step call ${stageImageReplacementToolName} with {}. The host builds the exact full update for the pinned record and receipt; do not assemble a body. The user confirms the update separately. Never repeat the upload.`
             : 'Staging the pinned image replacement is unavailable. Report only the acknowledged upload. Never repeat it.'
           : 'This continuation cannot propose or repeat a write. For an image-replacement receipt, distinguish update acknowledgment from verified replacement; do not claim success for the replacement unless imageReplacement.verified is true.'),
+    confirmedSource &&
+      visibleTools.some(
+        entry => matchesConfirmedSource(entry) && entry.resourceMutationOperation === 'delete',
+      ) &&
+      'For the confirmed delete, a receipt of {"result":null} acknowledges completion; it is not proof of record existence, an affected-row count, or independent verification. If the request only asks for deletion, reply with a brief visible acknowledgment in the language of the request. Do not call tools, load Skills, look up the completed Action contract, or generate a record link just to acknowledge it. If verification or another read was requested, use only the separately authorized read tools and report what they establish separately from the acknowledgment.',
   ]
     .filter(Boolean)
     .join('\n');

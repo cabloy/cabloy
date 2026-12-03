@@ -528,6 +528,10 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
         content: { descriptionMarkdown: 'Synthetic content outside the fixture allowlist' },
       });
       const confirmedAnswer = 'The confirmed Student record was created.';
+      const deleteTool = 'training-student_student_delete';
+      const deletePrompts = ['请删除此学生', '请删除另一名测试学生'];
+      const deleteAnswer = '已完成这次学生删除操作。';
+      const deleteIds: TableIdentity[] = [];
       const studentPrompt = `Create a student named ${names[0]}`;
       const studentFollowup = `Use mobile ${mobile} and stage 2.`;
       const clarification = 'What is the mobile number and training stage?';
@@ -772,6 +776,34 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             calls = [
               call(contract, { tool: studentCreateToolName, section: 'input' }, 'input'),
               call(contract, { tool: studentCreateToolName, section: 'output' }, 'output'),
+            ];
+          }
+        } else if (text && deletePrompts.includes(text)) {
+          const index = deletePrompts.indexOf(text);
+          const args = { id: deleteIds[index]! };
+          if (confirmation) {
+            const instructions = messages
+              .filter(message => message.role === 'system')
+              .map(message => message.content)
+              .join('\n');
+            assert.match(instructions, /For the confirmed delete.*acknowledges completion/);
+            assert.match(
+              instructions,
+              /brief visible acknowledgment in the language of the request/,
+            );
+            assert.ok(!declared.includes(deleteTool));
+            assert.ok(declared.includes(summary));
+            assert.deepEqual(JSON.parse(lastUser!), {
+              request: text,
+              confirmedAction: { toolName: deleteTool, args, result: { result: null } },
+            });
+            answer = index === 0 ? deleteAnswer : '';
+          } else if (result('delete-contract')) {
+            calls = [call(deleteTool, args, 'delete')];
+          } else {
+            assert.ok(declared.includes(deleteTool));
+            calls = [
+              call(contract, { tool: deleteTool, section: 'input-output' }, 'delete-contract'),
             ];
           }
         } else if (text === 'Describe the unavailable create Action') {
@@ -1200,6 +1232,83 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           assert.match(reason.message, /Step/);
         }
 
+        grants.add('delete');
+        const nativeDelete = ServiceStudent.prototype.delete;
+        const deleteDispatches: string[] = [];
+        const deleteSpy = t.mock.method(
+          ServiceStudent.prototype,
+          'delete',
+          async function (this: ServiceStudent, id: TableIdentity) {
+            if (
+              app.ctx?.instanceName === instanceName &&
+              String(app.bean.passport.currentUser?.id) === String(owner.userId) &&
+              deleteIds.some(ownedId => String(ownedId) === String(id))
+            ) {
+              deleteDispatches.push(String(id));
+            }
+            return await nativeDelete.call(this, id);
+          },
+        );
+        try {
+          for (const [index, text] of deletePrompts.entries()) {
+            const id = await context(async () => {
+              const student = await training().student.insert({
+                name: `Synthetic Student ${randomStudentSuffix()}`,
+                mobile,
+                level: 1,
+              });
+              return student.id;
+            }, instanceName);
+            deleteIds.push(id);
+            const deleteChat = await conversation(owner);
+            const { stream } = await deleteChat.send(text, 'zh-cn');
+            assert.equal(stream.finish?.status, 'awaiting_confirmation');
+            const { pendingProposal } = await deleteChat.history('zh-cn');
+            assert.equal(pendingProposal?.toolName, deleteTool);
+            assert.ok(pendingProposal);
+            const student = () => training().student.get({ id }, uncached);
+            assert.ok(await context(student, instanceName));
+            const decision = {
+              ...deleteChat.target,
+              proposalId: pendingProposal.id,
+              decision: 'confirm',
+            };
+            const before = modelRequests.length;
+            const run = await json<DtoChatRun>(owner, 'decision', decision, 'zh-cn');
+            assert.equal(run.status, index === 0 ? 'completed' : 'failed');
+            assert.equal(run.errorCode, index === 0 ? null : 'chat_failed');
+            assert.equal(await context(student, instanceName), undefined);
+            await context(async () => {
+              const stored = await training().student.get(
+                { id },
+                { ...uncached, disableDeleted: true },
+              );
+              assert.ok(stored?.deleted, 'The deleted Student still exists as a soft-deleted row');
+              const proposal = await ai().proposal.get({ id: pendingProposal.id }, uncached);
+              assert.equal(proposal?.status, 'succeeded');
+              assert.deepEqual(proposal.result, { result: null });
+              const usage = await ai().usage.get({ runId: run.id }, uncached);
+              assert.equal(Number(usage?.outputTokens), 4);
+            }, instanceName);
+            const saved = await deleteChat.history('zh-cn');
+            assert.equal(saved.conversation.activeRunId, null);
+            assert.equal(saved.pendingProposal, null);
+            assert.ok(saved.messages.some(message => message.text.includes('"result": null')));
+            assert.deepEqual(
+              saved.messages
+                .filter(message => String(message.runId) === String(run.id))
+                .map(message => message.text),
+              index === 0 ? [deleteAnswer] : [],
+            );
+            assert.deepEqual(await json<DtoChatRun>(owner, 'decision', decision, 'zh-cn'), run);
+            assert.equal(modelRequests.length, before + 1);
+            assert.deepEqual(deleteDispatches, deleteIds.map(String));
+          }
+        } finally {
+          deleteSpy.mock.restore();
+          grants.delete('delete');
+        }
+
         grants.delete('create');
         const savedBeforeDenied = await chat.history();
         assert.ok(
@@ -1551,6 +1660,9 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           if (sceneId != null) await ai().aiScene.deleteById(sceneId);
           if (responsesModelRowId != null) await ai().aiModel.deleteById(responsesModelRowId);
           if (modelRowId != null) await ai().aiModel.deleteById(modelRowId);
+          for (const id of deleteIds) {
+            await training().student.deleteById(id, { disableDeleted: true });
+          }
         }, instanceName);
         await cleanup(actors, [...suffixes, seedSuffix], instanceName);
       }
