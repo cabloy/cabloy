@@ -905,8 +905,54 @@ test(
       try {
         await input.press('Enter');
         await expect(input).toBeDisabled();
-        await expect(page.getByTestId('ai-chat-send')).toBeDisabled();
+        const sendButton = page.getByTestId('ai-chat-send');
+        await expect(sendButton).toBeDisabled();
+        await expect(sendButton).toHaveAccessibleName('Send');
         await expect(page.getByTestId('ai-chat-new')).toBeDisabled();
+        const arc = sendButton.locator('.basic-button__spinner svg > path');
+        await expect(arc).toBeVisible();
+        const body = page.locator('body');
+        const colorMode = page
+          .getByTestId('header-actions')
+          .locator('summary[aria-label="Color mode"]');
+        for (const mode of ['Dark', 'Light']) {
+          const theme = mode.toLowerCase();
+          if ((await body.getAttribute('data-theme')) !== theme) {
+            await colorMode.click();
+            await page.getByRole('button', { name: mode, exact: true }).click();
+          }
+          await expect(body).toHaveAttribute('data-theme', theme);
+          await expect(arc).toHaveCSS('stroke-width', mode === 'Light' ? '3.5px' : '2.5px');
+          const { arcColor, trackColor, contrast } = await arc.evaluate(path => {
+            const button = path.closest('button')!;
+            const arcColor = getComputedStyle(path).stroke;
+            const trackColor = getComputedStyle(path.parentElement!).stroke;
+            // Resolve CSS colors and composite the translucent disabled button over the chat panel.
+            const ctx = path.ownerDocument.createElement('canvas').getContext('2d')!;
+            const luminance = () => {
+              const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, value => {
+                const channel = value / 255;
+                return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            for (const element of [button.closest('main')!, button]) {
+              ctx.fillStyle = getComputedStyle(element).backgroundColor;
+              ctx.fillRect(0, 0, 1, 1);
+            }
+            const background = luminance();
+            ctx.fillStyle = arcColor;
+            ctx.fillRect(0, 0, 1, 1);
+            const foreground = luminance();
+            const contrast =
+              (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+            return { arcColor, trackColor, contrast };
+          });
+          expect(arcColor).not.toBe(trackColor);
+          expect(contrast, `${mode} loading arc contrast`).toBeGreaterThanOrEqual(
+            mode === 'Light' ? 4.5 : 3,
+          );
+        }
       } finally {
         releaseCreation();
       }
