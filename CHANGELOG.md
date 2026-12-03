@@ -1,5 +1,21 @@
 # Changelog
 
+## 5.1.302
+
+### Features
+
+- Add basic resource mutation operations.
+- Add CLI support for resource mutation operations.
+- Add resource mutation operation support.
+- Add image support to chat.
+- Add chat functionality.
+- Add loading state support.
+- Add update functionality.
+
+### Bug Fixes
+
+- Fix chat follow-up handling.
+
 ## 5.1.301
 
 ### Features
