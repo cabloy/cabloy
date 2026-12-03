@@ -45,18 +45,58 @@ See [CRUD Workflow](/backend/crud-workflow#generated-mcp-metadata-and-required-d
 
 ## Options and defaults
 
-| Option               | Meaning                                                                                                                                                                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`               | Action-only public tool name override. The default is `module_controller_action`. Names must be unique and contain 1–128 letters, digits, `_` or `-`. Unsupported characters in the Controller identity are replaced by `_`; module-name hyphens are preserved. |
-| `description`        | Action-scoped text or locale metadata. Falls back to that Action's OpenAPI description, summary, then Controller/Action identity. A class-level description is not inherited.                                                                                   |
-| `standardCrudUpdate` | Optional `boolean` classification for the generic full-CRUD reminder. Defaults to a registered Resource Controller's exact server Action `update` with effective `readOnly: false`; explicit `true`/`false` overrides inference.                                |
-| `readOnly`           | Action-local read classification. If absent, infers `true` for GET and `false` for other methods; no Controller default applies.                                                                                                                                |
-| `usage`              | `'mcp'` admits only external MCP; `'agentFunction'` admits only in-process agent function calls, such as local AI Chat; omission admits both. Site, scope (where applicable), guards, and runtime policy are still enforced.                                    |
-| `ssrSites`           | Optional nonempty list of SSR Site bean onion names (see the Admin examples above). Omission admits every Site; `[]` is invalid. Simple Site IDs are not accepted. Filters construction before names, contracts and diagnostics, not business authorization.    |
-| `output.pick`        | Top-level object response field allowlist, applied to runtime validation/projection and the advertised schema closure. It does not alter the HTTP DTO.                                                                                                          |
-| `discovery`          | Optional `{ input?: string[][]; output?: string[][] }` paths that compact selected object/array schemas in tool declarations only. Full contracts remain available through `cabloy_tool_contract`.                                                              |
+| Option                      | Meaning                                                                                                                                                                                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                      | Action-only public tool name override. The default is `module_controller_action`. Names must be unique and contain 1–128 letters, digits, `_` or `-`. Unsupported characters in the Controller identity are replaced by `_`; module-name hyphens are preserved. |
+| `description`               | Action-scoped text or locale metadata. Falls back to that Action's OpenAPI description, summary, then Controller/Action identity. A class-level description is not inherited.                                                                                   |
+| `standardCrudUpdate`        | Optional `boolean` classification for the generic full-CRUD reminder. Defaults to a registered Resource Controller's exact server Action `update` with effective `readOnly: false`; explicit `true`/`false` overrides inference.                                |
+| `resourceMutationOperation` | Optional explicit `create`, `update` or `delete` classification for built-in Chat's structured Resource synchronization event. It does not infer semantics from the Action name, HTTP method or tool name, and it does not change external MCP execution.       |
+| `readOnly`                  | Action-local read classification. If absent, infers `true` for GET and `false` for other methods; no Controller default applies.                                                                                                                                |
+| `usage`                     | `'mcp'` admits only external MCP; `'agentFunction'` admits only in-process agent function calls, such as local AI Chat; omission admits both. Site, scope (where applicable), guards, and runtime policy are still enforced.                                    |
+| `ssrSites`                  | Optional nonempty list of SSR Site bean onion names (see the Admin examples above). Omission admits every Site; `[]` is invalid. Simple Site IDs are not accepted. Filters construction before names, contracts and diagnostics, not business authorization.    |
+| `output.pick`               | Top-level object response field allowlist, applied to runtime validation/projection and the advertised schema closure. It does not alter the HTTP DTO.                                                                                                          |
+| `discovery`                 | Optional `{ input?: string[][]; output?: string[][] }` paths that compact selected object/array schemas in tool declarations only. Full contracts remain available through `cabloy_tool_contract`.                                                              |
 
 All options are Action-local; no option is inherited from the Controller. `output.pick` is only the decorated Action's allowlist, not a merge with class defaults. Invalid names, duplicate names and unknown projection fields are configuration errors, not reasons to publish unvalidated output.
+
+### Resource mutation synchronization for Chat {#resource-mutation-synchronization}
+
+`resourceMutationOperation` is an explicit classification for the built-in local Chat consumer. Set it only when the Action successfully changes a standard Resource and the operation is unambiguously one of `create`, `update` or `delete`:
+
+```ts
+@Mcp.tool({
+  ssrSites: ['basic-siteadmin:admin'],
+  description: $locale('StudentDeleteBulkDescription'),
+  readOnly: false,
+  resourceMutationOperation: 'delete',
+})
+@Web.post('bulk/delete', { summary: $locale('StudentDeleteBulk') })
+```
+
+This metadata is not inferred from the Controller method name, HTTP method or public tool name. It does not grant authorization, change the external MCP response, or replace the Action's ordinary validation, RBAC and instance scope. External MCP clients should treat it as server metadata rather than as an additional execution command.
+
+After a Chat write is confirmed and the guarded Action returns an acknowledged successful result, Chat may persist the following safe synchronization event in the assistant history:
+
+```ts
+type ResourceMutation = {
+  resource: string;
+  operation: 'create' | 'update' | 'delete';
+  ids?: Array<string | number>;
+};
+```
+
+The `resource` value comes from trusted Resource catalog metadata. The event is not produced for rejected, expired, unavailable, failed, read-only or image-only Actions. Chat does not parse assistant prose, Markdown receipts, links or URLs to discover mutations.
+
+Identity extraction is deliberately narrow:
+
+- `create`: use only the acknowledged top-level result identity (`{ result: id }`).
+- `update` or single-record `delete`: use the validated route identity, preferring `params.id` and then the flat `id` argument.
+- Bulk `update` or `delete`: when the Action contract explicitly accepts an ID list, use validated `body.ids` (or the equivalent explicit `ids` argument).
+- Invalid identities are ignored, and valid duplicate IDs are emitted once. The event may omit `ids` when no reliable identity is available; it never searches arbitrary nested output for an ID.
+
+The built-in Chat consumer resolves the event's Resource selector to its selector-scoped `ModelResource`. It invalidates that Resource's list query state and, for update/delete events with valid IDs, the corresponding item query state. It does not reload or remount a route, globally clear the query cache, or invalidate unrelated Resources. This synchronization event is cache-refresh evidence for the acknowledged Action, not proof that every affected row was independently read back or that a bulk operation was fully atomic.
+
+The Student `deleteBulk` example therefore declares `resourceMutationOperation: 'delete'`; its validated `body.ids` are carried as the event IDs after successful execution. Keep the DTO's ID validation and the Action's authorization in place.
 
 The Student examples use default names such as `training-student_student_summary`, derived from `training-student.controller.student`. Clients must refresh discovery after a name change. A personal scope bound to the old exact name does not automatically admit the renamed tool; update the preset and authorize again.
 
@@ -352,7 +392,7 @@ The shared service supplies the optional factory callback `isToolVisible(identit
 
 Ordinary denial omits the tool. An unexpected visibility error fails the entire list with a nondiagnostic protocol error, not partial tools or an unfiltered fallback. Calls independently execute their Action guards; listing is not a reusable grant, so revocation after discovery still denies a known-name call.
 
-When the optional training suite is active, its eight Student tools illustrate independent business permissions:
+When the optional training suite is active, its nine Student tools illustrate independent business permissions:
 
 | Actions                        | Required Student permission | Built-in scope ceiling  |
 | ------------------------------ | --------------------------- | ----------------------- |
@@ -360,15 +400,15 @@ When the optional training suite is active, its eight Student tools illustrate i
 | `view`, `summary`              | View                        | `mcp:read` or `mcp:all` |
 | `create`                       | Create                      | `mcp:all`               |
 | `update`                       | Update                      | `mcp:all`               |
-| `delete`                       | Delete                      | `mcp:all`               |
+| `delete`, `deleteBulk`         | Delete                      | `mcp:all`               |
 
-These permissions do not imply one another. Select-only authority lists three reads; view-only authority lists two. All corresponding permissions permit eight Student tools under `mcp:all`, or five reads under `mcp:read`. A personal scope may narrow those selections further. Visibility establishes Action admission, not that a matching Student exists.
+These permissions do not imply one another. Select-only authority lists three reads; view-only authority lists two. All corresponding permissions permit nine Student tools under `mcp:all`, or five reads under `mcp:read`. A personal scope may narrow those selections further. Visibility establishes Action admission, not that a matching Student exists.
 
 Student tools are examples, not a catalog ceiling. Other eligible Controllers may contribute tools; without training, Student tools disappear without enabling fixture fallback. In checkouts with `a-test/test-mcp`, the [independent anonymous launcher](/mcp/mcp-commerce-local) is a separate entrypoint with exactly three synthetic fixtures. Its relocation from `mcp-test` changes module-derived default names from `mcp-test_*` to `test-mcp_*`, not explicit overrides such as `mcp_test_action_*`, the three `commerce_*` tools or protocol strings such as `x-mcp-test-owner`. Its fixed catalog is not the expected `/mcp/:ssrSiteId` list: opted-in `test-mcp` Controller Actions may also qualify for the shared map when their module is active, under the same authentication, contract and permission rules.
 
 ## Student examples
 
-When the optional training suite is active, all eight Student tools target the ordinary Admin resource (`/mcp/admin`), not Web. The snippets use Cabloy Basic's `basic-siteadmin:admin`; use `start-siteadmin:admin` in Cabloy Start. This Site selection grants no authorization and leaves scope and Action guards independent.
+When the optional training suite is active, all nine Student tools target the ordinary Admin resource (`/mcp/admin`), not Web. The snippets use Cabloy Basic's `basic-siteadmin:admin`; use `start-siteadmin:admin` in Cabloy Start. This Site selection grants no authorization and leaves scope and Action guards independent.
 
 Student tool descriptions live in their Action-level `@Mcp.tool()` options, alongside read classification and output projection. `$locale('Student<Action>Description')` resolves through the backend `training-student` module's locale resources in the current request locale. The `@Web.xxx()` options retain HTTP OpenAPI summaries without duplicating MCP-specific descriptions; the mapper's OpenAPI description/summary fallback remains available when an Action omits its MCP description.
 
@@ -430,7 +470,17 @@ Dispatch retains `{ params: { id }, innerAccess: false }` and ordinary string/nu
 
 The void/null response becomes **`{ "result": null }`**. It acknowledges completion only, not root existence, affected rows, complete cascade or independently authorized read-back.
 
-This is **destructive aggregate soft deletion** of Student, content, training records and nested subjects, not root-only deletion. Soft deletion promises neither recoverability nor indefinite retention; pruning may later remove rows. No attachment/blob deletion or restore capability is promised. Sequential cascades can partially complete. Student `deleteForce` and bulk Actions are not opted in; this does not exclude other eligible Resource mutations.
+This is **destructive aggregate soft deletion** of Student, content, training records and nested subjects, not root-only deletion. Soft deletion promises neither recoverability nor indefinite retention; pruning may later remove rows. No attachment/blob deletion or restore capability is promised. Sequential cascades can partially complete. Student `deleteForce` is not opted in; `deleteBulk` is a separate explicitly opted-in bulk mutation described below. This does not exclude other eligible Resource mutations.
+
+### Example: student bulk delete
+
+`training-student_student_deleteBulk` targets the guarded `POST /training/student/bulk/delete` Action and requires Student-delete authority plus a write-permitting scope. It accepts the validated bulk input:
+
+```json
+{ "body": { "ids": ["<student ID 1>", "<student ID 2>"] } }
+```
+
+The DTO requires between 1 and 100 valid Student identities. The Action is classified with `resourceMutationOperation: 'delete'` for built-in Chat synchronization. After an acknowledged successful Chat execution, the explicit `body.ids` values may be carried as the structured mutation event's `ids`; Chat does not discover IDs by searching the result or receipt text. The response remains **`{ "result": null }`**, which acknowledges the Action but does not prove that every selected Student was deleted or that the aggregate operation was atomic. Partial completion and uncertain-response rules remain unchanged.
 
 ### Example: complete student select
 
