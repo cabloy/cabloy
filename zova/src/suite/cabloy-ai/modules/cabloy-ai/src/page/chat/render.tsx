@@ -459,7 +459,9 @@ export class RenderPageChat extends BeanRenderBase {
     const source = model.proposalImage(proposal);
     const reviewed = model.reviewedImage(proposal);
     const uncertain = model.imageConfirmationUncertain(proposal);
+    const needsPreview = !!source && !reviewed && !uncertain;
     const disabled = model.streaming || model.deciding || model.imagePreparing;
+    const primaryClass = 'btn-primary enabled:text-white';
     return (
       <div
         data-testid="ai-chat-image-proposal"
@@ -526,6 +528,11 @@ export class RenderPageChat extends BeanRenderBase {
               <figcaption class="text-sm">{`${reviewed.width} × ${reviewed.height} · ${reviewed.mimeType} · ${reviewed.size.toLocaleString(this.app.meta.locale.current)} B`}</figcaption>
             </figure>
           )}
+          {needsPreview && (
+            <p class="mt-3 text-sm" id="ai-chat-image-preview-hint">
+              {locale.ChatImagePreviewHint()}
+            </p>
+          )}
           <div class="mt-3 flex flex-wrap gap-2">
             <input
               ref={element => {
@@ -538,20 +545,23 @@ export class RenderPageChat extends BeanRenderBase {
               disabled={disabled || uncertain}
               onChange={event => this._handleImageSelection(event, proposal)}
             />
+            {source && (
+              <ZButton
+                class={['btn btn-sm', needsPreview ? primaryClass : 'btn-outline']}
+                data-testid="ai-chat-prepare-image"
+                aria-describedby={needsPreview ? 'ai-chat-image-preview-hint' : undefined}
+                disabled={disabled || uncertain}
+                onPerform={() => model.prepareImage(proposal)}
+              >
+                {locale.ChatImagePreviewAction()}
+              </ZButton>
+            )}
             <ZButton
-              class="btn btn-outline btn-sm"
+              class={['btn btn-sm', source || uncertain ? 'btn-outline' : primaryClass]}
               disabled={disabled || uncertain}
               onPerform={() => this._proposalImageInput?.click()}
             >
               {source ? locale.ChatImageReplace() : locale.ChatImageChoose()}
-            </ZButton>
-            <ZButton
-              class="btn btn-outline btn-sm"
-              data-testid="ai-chat-prepare-image"
-              disabled={disabled || uncertain || !source}
-              onPerform={() => model.prepareImage(proposal)}
-            >
-              {locale.ChatImagePrepare()}
             </ZButton>
           </div>
         </ClientOnly>

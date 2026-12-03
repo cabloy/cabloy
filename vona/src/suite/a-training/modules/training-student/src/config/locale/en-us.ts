@@ -44,6 +44,8 @@ export default {
   StudentDelete: 'Delete Student',
   StudentDeleteDescription:
     'Soft-delete a student by ID using your independent current student-delete permission and instance. Destructively includes content, training records and nested subjects. Returns null completion, not existence or read-back proof. Partial deletion is possible; do not automatically replay after errors or uncertain responses.',
+  StudentDeleteBulkDescription:
+    'Soft-delete multiple students using your current student-delete permission and instance. Provide the student IDs to delete. This destructive operation includes content, training records and nested subjects; partial deletion is possible, so do not automatically replay after errors or uncertain responses.',
   StudentDeleteForce: 'Permanently Delete Student',
   StudentDeleteBulk: 'Bulk Delete Students',
   LevelTitle: 'Level Title',

@@ -44,6 +44,8 @@ export default {
   StudentDelete: '删除学生',
   StudentDeleteDescription:
     '使用独立的当前学生删除权限，在当前实例中按 ID 软删除学生。此破坏性操作同时删除内容、培训记录及其嵌套明细。返回 null 仅表示操作完成，不证明记录存在或已读回验证。可能发生部分删除；遇到错误或响应不确定时，不得自动重放。',
+  StudentDeleteBulkDescription:
+    '使用当前学生删除权限，在当前实例中批量软删除学生。请提供要删除的学生 ID。此破坏性操作同时删除内容、培训记录及其嵌套明细；可能发生部分删除，遇到错误或响应不确定时不得自动重放。',
   StudentDeleteForce: '永久删除学生',
   StudentDeleteBulk: '批量删除学生',
   LevelTitle: '阶段名称',

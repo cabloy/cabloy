@@ -44,6 +44,7 @@ export class ControllerStudent extends BeanBase {
     ssrSites: ['basic-siteadmin:admin'],
     description: $locale('StudentCreateDescription'),
     readOnly: false,
+    resourceMutationOperation: 'create',
   })
   @Web.post('', { summary: $locale('StudentCreate') })
   @Api.body(v.tableIdentity())
@@ -142,6 +143,7 @@ export class ControllerStudent extends BeanBase {
     ssrSites: ['basic-siteadmin:admin'],
     description: $locale('StudentUpdateDescription'),
     readOnly: false,
+    resourceMutationOperation: 'update',
   })
   @Web.patch(':id', { summary: $locale('StudentUpdate') })
   @Api.body(z.null())
@@ -170,6 +172,12 @@ export class ControllerStudent extends BeanBase {
     return await this.scope.service.student.summary(id);
   }
 
+  @Mcp.tool({
+    ssrSites: ['basic-siteadmin:admin'],
+    description: $locale('StudentDeleteBulkDescription'),
+    readOnly: false,
+    resourceMutationOperation: 'delete',
+  })
   @Web.post('bulk/delete', { summary: $locale('StudentDeleteBulk') })
   @Api.body(z.null())
   @Passport.rbac({ actionInherit: 'delete' })
@@ -181,6 +189,7 @@ export class ControllerStudent extends BeanBase {
     ssrSites: ['basic-siteadmin:admin'],
     description: $locale('StudentDeleteDescription'),
     readOnly: false,
+    resourceMutationOperation: 'delete',
   })
   @Web.delete(':id', { summary: $locale('StudentDelete') })
   @Api.body(z.null())

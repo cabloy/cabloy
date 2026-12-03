@@ -73,7 +73,8 @@
       "a-model": "5.0.0",
       "basic-image": "5.0.0",
       "basic-table": "5.0.6",
-      "home-passport": "5.0.0"
+      "home-passport": "5.0.0",
+      "rest-resource": "5.0.0"
     }
   }
 }

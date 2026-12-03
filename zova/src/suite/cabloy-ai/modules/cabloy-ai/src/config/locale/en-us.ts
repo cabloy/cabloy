@@ -35,8 +35,7 @@ export default {
   ChatImageSelected: 'Selected image',
   ChatImageNotUploaded: 'Selected on this device. Not uploaded.',
   ChatImageTitle: 'Review image upload',
-  ChatImageDescription:
-    'Prepare and review the image before uploading. The attachment is not sent to the AI model.',
+  ChatImageDescription: 'The attachment is not sent to the AI model.',
   ChatImageScene: 'Upload scene',
   ChatImageVisibility: 'Visibility',
   ChatImagePublic: 'Public',
@@ -52,6 +51,8 @@ export default {
   ChatImagePreview: 'Image to be uploaded',
   ChatImageChoose: 'Choose image',
   ChatImageReplace: 'Replace image',
+  ChatImagePreviewAction: 'Preview image',
+  ChatImagePreviewHint: 'Preview the image first. It won’t be uploaded until you confirm.',
   ChatImagePrepare: 'Prepare image for review',
   ChatImageConfirm: 'Confirm upload',
   ChatRefreshSavedState: 'Refresh saved state',

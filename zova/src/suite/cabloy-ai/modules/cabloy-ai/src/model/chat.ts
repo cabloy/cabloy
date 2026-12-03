@@ -1,5 +1,6 @@
 import type { ServiceComposer } from 'zova-module-a-fetch';
 import type { IDecoratorModelOptions } from 'zova-module-a-model';
+import type { ModelResource } from 'zova-module-rest-resource';
 
 import { computed, markRaw } from 'vue';
 import { $QueryEnsureLoaded, BeanModelBase, Model } from 'zova-module-a-model';
@@ -59,6 +60,16 @@ type ChatHistoryData = ApiSchemaCabloyAiDtoChatHistory & {
   __locale: string;
 };
 
+type ChatResourceMutation = {
+  resource: string;
+  operation: 'create' | 'update' | 'delete';
+  ids?: readonly (string | number)[];
+};
+
+type ChatMutationMessage = ApiSchemaCabloyAiDtoChatMessage & {
+  resourceMutation?: ChatResourceMutation | null;
+};
+
 @Model<IModelOptionsChat>()
 export class ModelChat extends BeanModelBase {
   selectedId?: ConversationId;
@@ -106,6 +117,9 @@ export class ModelChat extends BeanModelBase {
   private _accountGeneration = 0;
   private _disposed = false;
   private _titleRefreshTimers = markRaw(new Map<string, ReturnType<typeof setTimeout>>());
+  private _historyMutationSeen = new Map<string, Set<string>>();
+  private _historyMutationHydrated = new Set<string>();
+  private _historyMutationQueues = new Map<string, Promise<void>>();
   private _pendingLocaleRefresh?: string;
   private _localeRefreshFailed?: string;
 
@@ -184,6 +198,15 @@ export class ModelChat extends BeanModelBase {
       { flush: 'sync' },
     );
     if (process.env.CLIENT) {
+      this.$watch(
+        [() => this.selectedId, () => this.history()?.data],
+        ([conversationId, data]) => {
+          if (conversationId !== undefined && data) {
+            void this._observeHistoryMutations(conversationId, data);
+          }
+        },
+        { flush: 'post', immediate: true },
+      );
       this.$watch(
         [
           () => this.accountGeneration,
@@ -267,6 +290,9 @@ export class ModelChat extends BeanModelBase {
     this._abort?.abort();
     this.clearImage();
     this._clearTitleRefreshes();
+    this._historyMutationSeen.clear();
+    this._historyMutationHydrated.clear();
+    this._historyMutationQueues.clear();
   }
 
   conversations() {
@@ -357,6 +383,47 @@ export class ModelChat extends BeanModelBase {
   proposalDisplayLabel(proposal: NonNullable<ApiSchemaCabloyAiDtoChatHistory['pendingProposal']>) {
     const data = this.history()?.data;
     return data?.__locale === this.app.meta.locale.current ? proposal.displayLabel : undefined;
+  }
+
+  private _observeHistoryMutations(conversationId: ConversationId, data: ChatHistoryData) {
+    const key = String(conversationId);
+    const previous = this._historyMutationQueues.get(key) ?? Promise.resolve();
+    const current = previous.then(() => this._consumeHistoryMutations(key, data));
+    const tracked = current.finally(() => {
+      if (this._historyMutationQueues.get(key) === tracked) {
+        this._historyMutationQueues.delete(key);
+      }
+    });
+    this._historyMutationQueues.set(key, tracked);
+    return tracked;
+  }
+
+  private async _consumeHistoryMutations(key: string, data: ChatHistoryData) {
+    const seen = this._historyMutationSeen.get(key) ?? new Set<string>();
+    this._historyMutationSeen.set(key, seen);
+    const messages = data.messages as ChatMutationMessage[];
+    if (!this._historyMutationHydrated.has(key)) {
+      for (const message of messages) seen.add(String(message.id));
+      this._historyMutationHydrated.add(key);
+      return;
+    }
+    for (const message of messages) {
+      const mutation = message.resourceMutation;
+      const messageKey = String(message.id);
+      if (!mutation || seen.has(messageKey)) continue;
+      try {
+        const modelResource = (await this.bean._getBeanSelector(
+          'rest-resource.model.resource',
+          true,
+          mutation.resource,
+        )) as ModelResource;
+        await modelResource.invalidateResourceMutation(mutation.operation, mutation.ids);
+        seen.add(messageKey);
+        this.$logger.debug('ai.chat.resource mutation invalidated');
+      } catch {
+        this.$logger.debug('ai.chat.resource mutation invalidation failed');
+      }
+    }
   }
 
   private _refreshPendingProposalLocale() {
@@ -1157,6 +1224,9 @@ export class ModelChat extends BeanModelBase {
     this._clearTitleRefreshes();
     this.clearImage();
     this._ambiguousImageProposals.clear();
+    this._historyMutationSeen.clear();
+    this._historyMutationHydrated.clear();
+    this._historyMutationQueues.clear();
     this.agentProgress = [];
     this._abort?.abort();
     this._abort = undefined;
