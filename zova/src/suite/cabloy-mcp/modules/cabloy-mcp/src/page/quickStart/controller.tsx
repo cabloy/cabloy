@@ -36,7 +36,13 @@ export class ControllerPageQuickStart extends BeanControllerPageBase {
   protected render() {
     const connectionName = getConnectionName(this.sys.env);
     const resource = getMcpResource(this.sys.env);
-    const firstPrompt = this.scope.locale.McpQuickStartPrompt1(skillsUrl, connectionName, resource);
+    const ready = this.$ssr.isRuntimeSsrHydrated;
+    let firstPrompt = this.scope.locale.McpQuickStartPrompt1(skillsUrl, connectionName, resource);
+    if (ready) {
+      // The fallback timezone comes from the browser, not the SSR server.
+      const { current, tz } = this.app.meta.locale;
+      firstPrompt += `\n   - Headers: { "x-vona-locale" = ${JSON.stringify(current)}, "x-vona-tz" = ${JSON.stringify(tz)} }`;
+    }
     const thirdPrompt = this.scope.locale.McpQuickStartPrompt3(connectionName);
     return (
       <ZPage>
@@ -68,6 +74,7 @@ export class ControllerPageQuickStart extends BeanControllerPageBase {
                   <ZButton
                     data-testid="mcp-quick-start-copy-prompt-1"
                     class="btn btn-outline btn-sm"
+                    disabled={!ready}
                     onPerform={() => this._copy(firstPrompt)}
                   >
                     {this.scope.locale.McpQuickStartCopy()}
