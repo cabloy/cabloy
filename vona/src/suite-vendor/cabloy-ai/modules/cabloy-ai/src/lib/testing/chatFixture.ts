@@ -108,7 +108,7 @@ function acceptsStudentImageUpdate(args: object, replacementOnly = false) {
   ) {
     return (content?.descriptionMarkdown ?? '') === '' && trainingRecords.length === 0;
   }
-  if (!replacementOnly && /^Synthetic Student Empty Image-[a-f0-9]{24}$/.test(name)) {
+  if (!replacementOnly && /^Synthetic Student Empty-[a-f0-9]{24}$/.test(name)) {
     // The view omits optional empty strings but still returns the existing content object.
     return (
       mobile === '000****1234' &&

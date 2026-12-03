@@ -1232,24 +1232,26 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           assert.match(reason.message, /Step/);
         }
 
-        grants.add('delete');
-        const nativeDelete = ServiceStudent.prototype.delete;
-        const deleteDispatches: string[] = [];
-        const deleteSpy = t.mock.method(
-          ServiceStudent.prototype,
-          'delete',
-          async function (this: ServiceStudent, id: TableIdentity) {
-            if (
-              app.ctx?.instanceName === instanceName &&
-              String(app.bean.passport.currentUser?.id) === String(owner.userId) &&
-              deleteIds.some(ownedId => String(ownedId) === String(id))
-            ) {
-              deleteDispatches.push(String(id));
-            }
-            return await nativeDelete.call(this, id);
-          },
-        );
+        // The MCP suites also patch the Student service prototype.
+        const releaseStudentMocks = await acquireTestLock('test-mcp');
         try {
+          grants.add('delete');
+          const nativeDelete = ServiceStudent.prototype.delete;
+          const deleteDispatches: string[] = [];
+          t.mock.method(
+            ServiceStudent.prototype,
+            'delete',
+            async function (this: ServiceStudent, id: TableIdentity) {
+              if (
+                app.ctx?.instanceName === instanceName &&
+                String(app.bean.passport.currentUser?.id) === String(owner.userId) &&
+                deleteIds.some(ownedId => String(ownedId) === String(id))
+              ) {
+                deleteDispatches.push(String(id));
+              }
+              return await nativeDelete.call(this, id);
+            },
+          );
           for (const [index, text] of deletePrompts.entries()) {
             const id = await context(async () => {
               const student = await training().student.insert({
@@ -1305,8 +1307,10 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             assert.deepEqual(deleteDispatches, deleteIds.map(String));
           }
         } finally {
-          deleteSpy.mock.restore();
+          // Clear the tracker before unlocking so node:test cannot restore these mocks again.
+          t.mock.reset();
           grants.delete('delete');
+          releaseStudentMocks();
         }
 
         grants.delete('create');
@@ -2429,7 +2433,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       content: { descriptionMarkdown: `# Kept Student notes\n\n${suffix}` },
     };
     const emptyStudent = {
-      name: `Synthetic Student Empty Image-${suffix}`,
+      name: `Synthetic Student Empty-${suffix}`,
       mobile: imageReplacementMobile,
       level: 1,
       content: { descriptionMarkdown: '' },
@@ -2518,77 +2522,80 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       let continuationReads: TableIdentity[] = [];
       let expectedTarget = id;
       let dispatches = 0;
-      const removePolicy = app.scope('a-rbac').event.resolvePolicy.on((request, next) => {
-        if (
-          !isActor() ||
-          request.action.controllerBeanFullName !== 'training-student.controller.student'
-        ) {
-          return next();
-        }
-        const { action, actionKey } = request.action;
-        return {
-          allowed: (action === 'view' || action === 'update') && action !== denied,
-          actionKey,
-          action: request.action,
-          terms: [{ dataScope: 'all' as const }],
-        };
-      });
-      const nativeUpload = BeanImage.prototype.upload;
-      const upload = t.mock.method(
-        BeanImage.prototype,
-        'upload',
-        async function (this: BeanImage, ...args: Parameters<typeof nativeUpload>) {
-          const image = await nativeUpload.apply(this, args);
-          if (isActor() && args[2]?.imageScene === studentImageScene) {
-            imageIds.push(image.id);
-            uploadedThisTurn = true;
-          }
-          return image;
-        },
-      );
-      const nativeUpdate = ServiceStudent.prototype.update;
-      const update = t.mock.method(
-        ServiceStudent.prototype,
-        'update',
-        async function (this: ServiceStudent, ...args: Parameters<typeof nativeUpdate>) {
-          if (isActor()) {
-            ++dispatches;
-            assert.equal(
-              String(args[0]),
-              String(expectedTarget),
-              'dispatch only the pinned Student',
-            );
-            // The native controller still acknowledges null, but the stored link does not change.
-            if (ackOnly) return undefined as unknown as Awaited<ReturnType<typeof nativeUpdate>>;
-          }
-          return await nativeUpdate.apply(this, args);
-        },
-      );
-      const nativeView = ServiceStudent.prototype.view;
-      const view = t.mock.method(
-        ServiceStudent.prototype,
-        'view',
-        async function (this: ServiceStudent, targetId: TableIdentity) {
-          if (uploadedThisTurn && isActor()) continuationReads.push(targetId);
-          const detail = await nativeView.call(this, targetId);
-          const row = detail?.trainingRecords?.[0];
-          if (
-            !omitNestedIdAfterUpload ||
-            !uploadedThisTurn ||
-            !isActor() ||
-            String(targetId) !== String(id) ||
-            !row
-          ) {
-            return detail;
-          }
-          ++incompleteReads;
-          const { id: _missing, ...incomplete } = row;
-          return { ...detail, trainingRecords: [incomplete] } as typeof detail;
-        },
-      );
-      const proposal = (proposalId: TableIdentity) =>
-        context(() => ai().proposal.get({ id: proposalId, userId: owner.userId }, uncached));
+      // Keep the Student prototype patches from overlapping the MCP suites' mocks.
+      const releaseStudentMocks = await acquireTestLock('test-mcp');
+      let removePolicy: (() => void) | undefined;
       try {
+        removePolicy = app.scope('a-rbac').event.resolvePolicy.on((request, next) => {
+          if (
+            !isActor() ||
+            request.action.controllerBeanFullName !== 'training-student.controller.student'
+          ) {
+            return next();
+          }
+          const { action, actionKey } = request.action;
+          return {
+            allowed: (action === 'view' || action === 'update') && action !== denied,
+            actionKey,
+            action: request.action,
+            terms: [{ dataScope: 'all' as const }],
+          };
+        });
+        const nativeUpload = BeanImage.prototype.upload;
+        t.mock.method(
+          BeanImage.prototype,
+          'upload',
+          async function (this: BeanImage, ...args: Parameters<typeof nativeUpload>) {
+            const image = await nativeUpload.apply(this, args);
+            if (isActor() && args[2]?.imageScene === studentImageScene) {
+              imageIds.push(image.id);
+              uploadedThisTurn = true;
+            }
+            return image;
+          },
+        );
+        const nativeUpdate = ServiceStudent.prototype.update;
+        t.mock.method(
+          ServiceStudent.prototype,
+          'update',
+          async function (this: ServiceStudent, ...args: Parameters<typeof nativeUpdate>) {
+            if (isActor()) {
+              ++dispatches;
+              assert.equal(
+                String(args[0]),
+                String(expectedTarget),
+                'dispatch only the pinned Student',
+              );
+              // The native controller still acknowledges null, but the stored link does not change.
+              if (ackOnly) return undefined as unknown as Awaited<ReturnType<typeof nativeUpdate>>;
+            }
+            return await nativeUpdate.apply(this, args);
+          },
+        );
+        const nativeView = ServiceStudent.prototype.view;
+        t.mock.method(
+          ServiceStudent.prototype,
+          'view',
+          async function (this: ServiceStudent, targetId: TableIdentity) {
+            if (uploadedThisTurn && isActor()) continuationReads.push(targetId);
+            const detail = await nativeView.call(this, targetId);
+            const row = detail?.trainingRecords?.[0];
+            if (
+              !omitNestedIdAfterUpload ||
+              !uploadedThisTurn ||
+              !isActor() ||
+              String(targetId) !== String(id) ||
+              !row
+            ) {
+              return detail;
+            }
+            ++incompleteReads;
+            const { id: _missing, ...incomplete } = row;
+            return { ...detail, trainingRecords: [incomplete] } as typeof detail;
+          },
+        );
+        const proposal = (proposalId: TableIdentity) =>
+          context(() => ai().proposal.get({ id: proposalId, userId: owner.userId }, uncached));
         for (const scenario of [
           'wrong-field',
           'prepare-ordering',
@@ -2871,10 +2878,9 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           });
         }
       } finally {
-        view.mock.restore();
-        update.mock.restore();
-        upload.mock.restore();
-        removePolicy();
+        t.mock.reset();
+        removePolicy?.();
+        releaseStudentMocks();
       }
     } finally {
       try {

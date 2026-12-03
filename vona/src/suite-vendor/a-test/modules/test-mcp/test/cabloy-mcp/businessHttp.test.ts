@@ -139,6 +139,28 @@ function mockOwnedPerformAction(
   };
 }
 
+function spyOwnedMethod<K extends string>(
+  t: TestContext,
+  prototype: Record<K, (...args: any[]) => unknown>,
+  method: K,
+) {
+  const original = prototype[method];
+  const owned = t.mock.fn(original);
+  const installed = t.mock.method(prototype, method, function (this: unknown, ...args: unknown[]) {
+    // Native Action dispatch can create a child context of the tagged HTTP request.
+    for (let ctx = app.ctx; ctx; ctx = ctx.ctxCaller) {
+      if (ctx.get('x-mcp-test-owner') === requestOwner) return owned.apply(this, args);
+    }
+    return original.apply(this, args);
+  });
+  return {
+    mock: {
+      callCount: () => owned.mock.callCount(),
+      restore: () => installed.mock.restore(),
+    },
+  };
+}
+
 async function redeemTokens(
   scope: 'mcp:all' | 'mcp:read' = 'mcp:read',
   oauthClientId = clientId,
@@ -1603,31 +1625,27 @@ describe('businessHttp.test.ts', { concurrency: false, timeout: 180000 }, () => 
       );
       assert.equal(Object.hasOwn(level, 'errorMessage'), false, `${name} omits error templates`);
     };
+    const actions = [
+      'create',
+      'update',
+      'delete',
+      'deleteBulk',
+      'select',
+      'group',
+      'aggregate',
+      'view',
+      'summary',
+    ] as const;
+    const select = spyOwnedMethod(t, ServiceStudent.prototype, 'select');
     const business = [
-      t.mock.method(ControllerStudent.prototype, 'create'),
-      t.mock.method(ServiceStudent.prototype, 'create'),
-      t.mock.method(ModelStudent.prototype, 'insert'),
-      t.mock.method(ControllerStudent.prototype, 'update'),
-      t.mock.method(ServiceStudent.prototype, 'update'),
-      t.mock.method(ModelStudent.prototype, 'update'),
-      t.mock.method(ControllerStudent.prototype, 'delete'),
-      t.mock.method(ControllerStudent.prototype, 'deleteBulk'),
-      t.mock.method(ServiceStudent.prototype, 'delete'),
-      t.mock.method(ServiceStudent.prototype, 'deleteBulk'),
-      t.mock.method(ModelStudent.prototype, 'delete'),
-      t.mock.method(ControllerStudent.prototype, 'select'),
-      t.mock.method(ControllerStudent.prototype, 'group'),
-      t.mock.method(ControllerStudent.prototype, 'aggregate'),
-      t.mock.method(ControllerStudent.prototype, 'view'),
-      t.mock.method(ControllerStudent.prototype, 'summary'),
-      t.mock.method(ServiceStudent.prototype, 'select'),
-      t.mock.method(ServiceStudent.prototype, 'group'),
-      t.mock.method(ServiceStudent.prototype, 'aggregate'),
-      t.mock.method(ServiceStudent.prototype, 'view'),
-      t.mock.method(ServiceStudent.prototype, 'summary'),
-      t.mock.method(ModelStudent.prototype, 'select'),
-      t.mock.method(ModelStudent.prototype, 'count'),
-      t.mock.method(ModelStudent.prototype, 'get'),
+      ...actions.map(action => spyOwnedMethod(t, ControllerStudent.prototype, action)),
+      ...actions
+        .filter(action => action !== 'select')
+        .map(action => spyOwnedMethod(t, ServiceStudent.prototype, action)),
+      ...(['insert', 'update', 'delete', 'select', 'count', 'get'] as const).map(method =>
+        spyOwnedMethod(t, ModelStudent.prototype, method),
+      ),
+      select,
     ];
     const controller = 'training-student.controller.student';
     let granted: string[] = [];
@@ -1955,6 +1973,18 @@ describe('businessHttp.test.ts', { concurrency: false, timeout: 180000 }, () => 
         ]);
         for (const spy of business) assert.equal(spy.mock.callCount(), 0);
       }
+      granted = [`${controller}#select`];
+      const query = { where: { name: randomUUID() } };
+      await app.bean.executor.mockCtx(() =>
+        app.scope('training-student').service.student.select(query),
+      );
+      assert.equal(select.mock.callCount(), 0, 'unrelated Student work is not counted');
+      const selected = await sendStudent('tools/call', {
+        name: studentSelectName,
+        arguments: { name: randomUUID(), pageNo: 1, pageSize: 1 },
+      });
+      assert.deepEqual(output(selected).list, []);
+      assert.equal(select.mock.callCount(), 1, 'the owned request reaches the native service');
     } finally {
       off();
       for (const spy of business) spy.mock.restore();
