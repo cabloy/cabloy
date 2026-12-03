@@ -474,9 +474,7 @@ describe('default CRUD analysis generation', { concurrency: false }, () => {
             action === 'Create'
               ? "    resourceMutationOperation: 'create',\n"
               : ['Update', 'Delete', 'DeleteBulk'].includes(action)
-                ? "    resourceMutationOperation: '" +
-                  (action === 'Update' ? 'update' : 'delete') +
-                  "',\n"
+                ? `    resourceMutationOperation: '${action === 'Update' ? 'update' : 'delete'}',\n`
                 : '';
           assert.ok(
             controller.includes(
