@@ -81,6 +81,7 @@ Before implementation, present a concise dossier containing:
 - linked `PRD-*`, `SRS-*`, `ATP-*`, ADR, and evidence records;
 - dependencies and their actual status/proof;
 - source-of-truth paths, proposed paths, ownership boundaries, and specialist skill route;
+  - For a persisted object that needs its own Admin management entry, check for an existing Resource in the owning module or suite before splitting Vona and Zova work. Default to Vona `@Resource()` and the generic Zova Admin Resource pages (`presetResource`), exposing only actions authorized by the approved spec. Keep business rules in the owning service and distinct workflows and public projections separate. If a custom contract or page is needed, name the concrete requirement that the standard Resource and its extension points cannot satisfy. Route any conflict with the approved spec back to planning rather than changing it during execution.
 - applicable tenant, identity, authorization, ownership, lifecycle, transaction, concurrency, idempotency, audit, privacy, SSR, migration, and contract-loop constraints;
 - exact scoped verification procedures and expected evidence;
 - records permitted to change (`progress.md`, evidence/phase index, derived implementation charts, and only other records whose established convention requires it);
