@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.305
+
+### Features
+
+- Update the project with the latest feature changes.
+
 ## 5.1.304
 
 ### Features
