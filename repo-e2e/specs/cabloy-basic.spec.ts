@@ -3186,11 +3186,13 @@ test(
         await expect(deleteBulk).toHaveText('Bulk Delete');
         await expect(deleteBulk).toHaveCSS('opacity', '1');
         const spinner = deleteBulk.locator(':scope > .loading.loading-spinner');
-        await expect(spinner.locator('svg')).toBeVisible();
+        await expect(spinner).toBeVisible();
+        await expect(spinner).toHaveCSS('mask-image', /^url\(/);
         const labelColor = await deleteBulk.evaluate(button => getComputedStyle(button).color);
         await expect(spinner).not.toHaveCSS('color', labelColor);
         const busyBounds = (await deleteBulk.boundingBox())!;
         const spinnerBounds = (await spinner.boundingBox())!;
+        expect(spinnerBounds).toMatchObject({ width: 24, height: 24 });
         expect(busyBounds.width).toBe(idleBounds.width);
         expect(spinnerBounds.x + spinnerBounds.width / 2).toBeCloseTo(
           busyBounds.x + busyBounds.width / 2,

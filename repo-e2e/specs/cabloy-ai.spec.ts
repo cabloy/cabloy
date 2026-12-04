@@ -1043,8 +1043,9 @@ test(
         await expect(sendButton).toBeDisabled();
         await expect(sendButton).toHaveAccessibleName('Send');
         await expect(page.getByTestId('ai-chat-new')).toBeDisabled();
-        const arc = sendButton.locator('.basic-button__spinner svg > path');
-        await expect(arc).toBeVisible();
+        const spinner = sendButton.locator('.basic-button__spinner');
+        await expect(spinner).toBeVisible();
+        await expect(spinner).toHaveCSS('mask-image', /^url\(/);
         const body = page.locator('body');
         const colorMode = page
           .getByTestId('header-actions')
@@ -1056,13 +1057,10 @@ test(
             await page.getByRole('button', { name: mode, exact: true }).click();
           }
           await expect(body).toHaveAttribute('data-theme', theme);
-          await expect(arc).toHaveCSS('stroke-width', mode === 'Light' ? '3.5px' : '2.5px');
-          const { arcColor, trackColor, contrast } = await arc.evaluate(path => {
-            const button = path.closest('button')!;
-            const arcColor = getComputedStyle(path).stroke;
-            const trackColor = getComputedStyle(path.parentElement!).stroke;
+          const contrast = await spinner.evaluate(element => {
+            const button = element.closest('button')!;
             // Resolve CSS colors and composite the translucent disabled button over the chat panel.
-            const ctx = path.ownerDocument.createElement('canvas').getContext('2d')!;
+            const ctx = element.ownerDocument.createElement('canvas').getContext('2d')!;
             const luminance = () => {
               const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, value => {
                 const channel = value / 255;
@@ -1075,15 +1073,14 @@ test(
               ctx.fillRect(0, 0, 1, 1);
             }
             const background = luminance();
-            ctx.fillStyle = arcColor;
+            ctx.fillStyle = getComputedStyle(element).backgroundColor;
             ctx.fillRect(0, 0, 1, 1);
             const foreground = luminance();
-            const contrast =
-              (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
-            return { arcColor, trackColor, contrast };
+            return (
+              (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
+            );
           });
-          expect(arcColor).not.toBe(trackColor);
-          expect(contrast, `${mode} loading arc contrast`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast, `${mode} spinner contrast`).toBeGreaterThanOrEqual(4.5);
         }
       } finally {
         releaseCreation();

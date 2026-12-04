@@ -61,24 +61,13 @@ export class BehaviorPerform extends BeanBehaviorBase<
           insetInlineStart: '50%',
           top: '50%',
           transform: 'translate(-50%, -50%)',
-          width: '1.25rem',
+          width: '1.5rem',
+          // Keep the overlay legible over the dimmed label and disabled background.
           color: 'var(--color-base-content)',
-          backgroundColor: 'transparent',
-          maskImage: 'none',
         },
         '& > :where(.basic-button__spinner:dir(rtl))': {
           transform: 'translate(50%, -50%)',
         },
-        '&.btn-primary > :where(.basic-button__spinner) > svg > path': {
-          // Lift the primary hue against the dark disabled background.
-          stroke: 'color-mix(in oklab, var(--color-primary) 45%, var(--color-base-content))',
-        },
-        ':where([data-theme="light"]) &.btn-primary > :where(.basic-button__spinner) > svg > path':
-          {
-            // Preserve the primary chroma and cap lightness for brighter palettes.
-            stroke: 'oklch(from var(--color-primary) min(l, 0.48) c h)',
-            strokeWidth: 3.5,
-          },
       },
     });
   }
@@ -109,28 +98,13 @@ export class BehaviorPerform extends BeanBehaviorBase<
         : vnode.props;
     if (iconChildren) return createVNode(vnode.type as any, buttonProps, iconChildren);
     return createVNode(vnode.type as any, buttonProps, [
-      createVNode(
-        'span',
-        {
-          'class': ['loading loading-spinner loading-xs', centerSpinner && 'basic-button__spinner'],
-          'aria-hidden': 'true',
-        },
-        centerSpinner
-          ? [
-              <svg
-                class="block size-full motion-safe:animate-spin"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-              >
-                <circle cx="12" cy="12" r="9" opacity="0.25" />
-                <path d="M12 3a9 9 0 0 1 9 9" />
-              </svg>,
-            ]
-          : undefined,
-      ),
+      createVNode('span', {
+        'class': [
+          'loading loading-spinner',
+          centerSpinner ? 'basic-button__spinner' : 'loading-xs',
+        ],
+        'aria-hidden': 'true',
+      }),
       ...(Array.isArray(children)
         ? children
         : children === undefined || children === null
