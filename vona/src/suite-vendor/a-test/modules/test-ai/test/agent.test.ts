@@ -14,7 +14,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, it } from 'node:test';
+import { beforeEach, describe, it } from 'node:test';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { runWithZodQueryCoercion } from 'vona';
@@ -463,11 +463,31 @@ async function assertCreated(owner: Actor, suffix: string) {
 }
 
 describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
+  const ordinaryChatTest =
+    'uses ordinary Chat and native Action permissions with an unmarked SDK model';
+  let releaseOrdinaryChat: (() => void) | undefined;
+
+  beforeEach(async t => {
+    if (t.name !== ordinaryChatTest) return;
+    // Wait for shared MCP and scene fixtures before node:test starts the body timeout.
+    const releaseMcp = await acquireTestLock('test-mcp');
+    const releaseConfiguration = await acquireTestLock('cabloy-ai:shareTest:configuration');
+    releaseOrdinaryChat = () => {
+      releaseConfiguration();
+      releaseMcp();
+    };
+  });
+
   it(
-    'uses ordinary Chat and native Action permissions with an unmarked SDK model',
-    { timeout: 180_000 },
+    ordinaryChatTest,
+    {
+      // Allow time for the optional browser verification as well as the HTTP flow.
+      timeout: 180_000,
+    },
     async t => {
-      t.after(await acquireTestLock('cabloy-ai:shareTest:configuration'));
+      assert.ok(releaseOrdinaryChat);
+      // Keep the locks until this callback finishes cleanup, even if node:test times out.
+      using _fixtureLocks = { [Symbol.dispose]: releaseOrdinaryChat };
       const instanceName = 'shareTest';
       const actors: Actor[] = [];
       const suffixes = [
@@ -1232,8 +1252,6 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           assert.match(reason.message, /Step/);
         }
 
-        // The MCP suites also patch the Student service prototype.
-        const releaseStudentMocks = await acquireTestLock('test-mcp');
         try {
           grants.add('delete');
           const nativeDelete = ServiceStudent.prototype.delete;
@@ -1310,7 +1328,6 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           // Clear the tracker before unlocking so node:test cannot restore these mocks again.
           t.mock.reset();
           grants.delete('delete');
-          releaseStudentMocks();
         }
 
         grants.delete('create');
