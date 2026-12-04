@@ -119,3 +119,5 @@ AGENTS.md
 
 **/.claude/scheduled_tasks.lock
 .cabloy-agent-governance-state.json
+
+.workbuddy/

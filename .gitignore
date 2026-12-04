@@ -87,3 +87,5 @@ vona/docker-compose.yml
 
 **/.claude/scheduled_tasks.lock
 .cabloy-agent-governance-state.json
+
+.workbuddy/
