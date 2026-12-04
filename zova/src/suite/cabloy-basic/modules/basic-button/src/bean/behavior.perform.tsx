@@ -1,8 +1,9 @@
-import type { VNode } from 'vue';
+import type { VNode, VNodeArrayChildren, VNodeChild } from 'vue';
 import type { IDecoratorBehaviorOptions, NextBehavior } from 'zova-module-a-behavior';
 
 import { isNavigationFailure } from '@cabloy/vue-router';
 import { createVNode, Fragment, isVNode, Text } from 'vue';
+import { convertToUnit, getZovaAsyncComponentName } from 'zova';
 import { BeanBehaviorBase, Behavior } from 'zova-module-a-behavior';
 
 export interface IBehaviorPropsInputPerform {
@@ -40,14 +41,20 @@ export class BehaviorPerform extends BeanBehaviorBase<
 
   protected async __init__() {
     this._cLoading = this.$style({
-      position: 'relative',
       $nest: {
+        '&:has(> :where(.basic-button__spinner))': {
+          position: 'relative',
+        },
         // Keep the enabled join geometry when loading disables the button.
         '&.join-item': {
           borderInlineEndWidth: 'var(--border, 1px)',
           borderBlockEndWidth: 'var(--border, 1px)',
           marginInlineStart: 'var(--join-ml, 0)',
           marginBlockStart: 'var(--join-mt, 0)',
+        },
+        '& > :where(.basic-button__icon-spinner)': {
+          flexShrink: 1,
+          maskSize: 'contain',
         },
         '& > :where(.basic-button__spinner)': {
           position: 'absolute',
@@ -92,10 +99,15 @@ export class BehaviorPerform extends BeanBehaviorBase<
     const vnode = next(propsPatch);
     if (!isLoading) return vnode;
     const children = vnode.children;
-    const centerSpinner = this._hasTextLabel(children);
-    const buttonProps = centerSpinner
-      ? { ...vnode.props, class: [vnode.props?.class, this._cLoading] }
-      : vnode.props;
+    const iconChildren = Array.isArray(children)
+      ? this._replaceIcon(children, this.sys.meta.module.get('a-icon')?.resource?.components?.icon)
+      : undefined;
+    const centerSpinner = !iconChildren && this._hasTextLabel(children);
+    const buttonProps =
+      iconChildren || centerSpinner
+        ? { ...vnode.props, class: [vnode.props?.class, this._cLoading] }
+        : vnode.props;
+    if (iconChildren) return createVNode(vnode.type as any, buttonProps, iconChildren);
     return createVNode(vnode.type as any, buttonProps, [
       createVNode(
         'span',
@@ -125,6 +137,43 @@ export class BehaviorPerform extends BeanBehaviorBase<
           ? []
           : [children]),
     ]);
+  }
+
+  private _replaceIcon(
+    children: VNodeArrayChildren,
+    resolvedIcon: VNode['type'] | undefined,
+  ): VNodeArrayChildren | undefined {
+    for (const [index, child] of children.entries()) {
+      let replacement: VNodeChild;
+      if (Array.isArray(child)) {
+        replacement = this._replaceIcon(child, resolvedIcon);
+      } else if (isVNode(child) && child.type === Fragment && Array.isArray(child.children)) {
+        const nested = this._replaceIcon(child.children, resolvedIcon);
+        if (nested) replacement = createVNode(Fragment, child.props, nested);
+      } else if (
+        isVNode(child) &&
+        (child.type === resolvedIcon || getZovaAsyncComponentName(child.type) === 'a-icon:icon')
+      ) {
+        const { width, height, class: iconClass, style } = child.props ?? {};
+        replacement = createVNode('span', {
+          'key': child.key,
+          'class': ['loading loading-spinner basic-button__icon-spinner', iconClass],
+          'style': [
+            {
+              width: convertToUnit(width ?? height) ?? '100%',
+              height: convertToUnit(height ?? width) ?? '100%',
+            },
+            style,
+          ],
+          'aria-hidden': 'true',
+        });
+      }
+      if (replacement) {
+        const result = children.slice();
+        result[index] = replacement;
+        return result;
+      }
+    }
   }
 
   private _hasTextLabel(value: unknown): boolean {

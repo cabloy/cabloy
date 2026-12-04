@@ -103,11 +103,8 @@ export class ControllerRowOperations extends BeanControllerBase {
           top: '50%',
           transform: 'translateY(-50%)',
         },
-        '& .row-actions-group > .btn > .loading': {
+        '& .row-actions-group > .btn > .loading:not(:where(.basic-button__icon-spinner))': {
           insetInlineStart: 'calc(0.75rem + 4px)',
-        },
-        '& .row-actions-group > .btn[aria-busy="true"] > :is(.zova-icon__svg, .zova-icon__img)': {
-          visibility: 'hidden',
         },
         '& .row-actions-group > .btn:not(.btn-error) + .btn-error': {
           marginBlockStart: '0.5rem',

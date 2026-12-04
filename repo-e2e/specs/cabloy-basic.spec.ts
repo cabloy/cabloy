@@ -2696,12 +2696,47 @@ test(
       await page.getByRole('button', { name: 'Search', exact: true }).click();
       await filteredResponse;
 
-      await page.setViewportSize({ width: 390, height: 900 });
       const wrapper = basicTableWrapper(page);
-      await expect(wrapper).toHaveAttribute('data-table-compact', 'true');
+      await expect(wrapper).toHaveAttribute('data-table-compact', 'false');
       const row = wrapper.locator('tbody tr').filter({
         has: page.getByRole('link', { name: studentName, exact: true }),
       });
+      await expect(row).toHaveCount(1);
+      const confirmDialog = page.getByRole('dialog').filter({
+        hasText: 'Are you sure you want to delete this item?',
+      });
+      const inlineDelete = row.getByRole('button', { name: 'Delete', exact: true });
+      const iconSelector = ':scope > .zova-icon__svg';
+      const spinnerSelector = ':scope > .loading.loading-spinner';
+      const inlineIcon = inlineDelete.locator(iconSelector);
+      await expect(inlineIcon).toBeVisible();
+      const inlineIdleBounds = (await inlineDelete.boundingBox())!;
+      const inlineIconBounds = (await inlineIcon.boundingBox())!;
+      await inlineDelete.click();
+      await expect(confirmDialog).toBeVisible();
+      await expect(inlineDelete).toBeDisabled();
+      await expect(inlineDelete).toHaveAttribute('aria-busy', 'true');
+      await expect(inlineIcon).toHaveCount(0);
+      const inlineSpinner = inlineDelete.locator(spinnerSelector);
+      await expect(inlineSpinner).toBeVisible();
+      const inlineBusyBounds = (await inlineDelete.boundingBox())!;
+      const inlineSpinnerBounds = (await inlineSpinner.boundingBox())!;
+      expect(inlineBusyBounds.width).toBeCloseTo(inlineIdleBounds.width, 0);
+      expect(inlineBusyBounds.height).toBeCloseTo(inlineIdleBounds.height, 0);
+      expect(
+        inlineSpinnerBounds.x + inlineSpinnerBounds.width / 2 - inlineBusyBounds.x,
+      ).toBeCloseTo(inlineIconBounds.x + inlineIconBounds.width / 2 - inlineIdleBounds.x, 0);
+      expect(
+        inlineSpinnerBounds.y + inlineSpinnerBounds.height / 2 - inlineBusyBounds.y,
+      ).toBeCloseTo(inlineIconBounds.y + inlineIconBounds.height / 2 - inlineIdleBounds.y, 0);
+      await confirmDialog.getByRole('button', { name: 'No', exact: true }).click();
+      await expect(confirmDialog).toHaveCount(0);
+      await expect(inlineDelete).toBeEnabled();
+      await expect(inlineSpinner).toHaveCount(0);
+      await expect(inlineIcon).toBeVisible();
+
+      await page.setViewportSize({ width: 390, height: 900 });
+      await expect(wrapper).toHaveAttribute('data-table-compact', 'true');
       const more = row.getByRole('button', { name: 'More actions', exact: true });
       const actions = row.locator('[popover="auto"][role="group"][aria-label="Row actions"]');
       const deleteButton = actions.getByRole('button', {
@@ -2714,13 +2749,13 @@ test(
         await expect(actions).toBeVisible();
         await expect(actions.locator('button')).toHaveCount(4);
       };
-      const confirmDialog = page.getByRole('dialog').filter({
-        hasText: 'Are you sure you want to delete this item?',
-      });
-      await expect(row).toHaveCount(1);
       await expect(actions).toBeHidden();
       await openActions();
       await expect(deleteButton).toBeVisible();
+      const deleteIcon = deleteButton.locator(iconSelector);
+      await expect(deleteIcon).toBeVisible();
+      const compactIdleBounds = (await deleteButton.boundingBox())!;
+      const compactIconBounds = (await deleteIcon.boundingBox())!;
 
       let cancelledRequestCount = 0;
       const cancelledRequestListener = (request: Request) => {
@@ -2784,12 +2819,15 @@ test(
         await openActions();
         await expect(deleteButton).toBeDisabled();
         await expect(deleteButton).toHaveAttribute('aria-busy', 'true');
-        const spinner = deleteButton.locator(':scope > .loading.loading-spinner');
+        await expect(deleteButton).toHaveText('Delete');
+        await expect(deleteIcon).toHaveCount(0);
+        const spinner = deleteButton.locator(spinnerSelector);
         await expect(spinner).toBeVisible();
         const deleteBounds = (await deleteButton.boundingBox())!;
         const spinnerBounds = (await spinner.boundingBox())!;
-        expect(spinnerBounds.x + spinnerBounds.width).toBeLessThan(
-          deleteBounds.x + deleteBounds.width / 2,
+        expect(spinnerBounds.x - deleteBounds.x).toBeCloseTo(
+          compactIconBounds.x - compactIdleBounds.x,
+          0,
         );
         const pendingDelete = await deleteButton.elementHandle();
         expect(pendingDelete).not.toBeNull();
@@ -2827,8 +2865,9 @@ test(
         await expect(errorDialog).toHaveCount(0);
         await expect(deleteButton).toBeEnabled();
         await expect(deleteButton).not.toHaveAttribute('aria-busy', 'true');
-        await expect(deleteButton.locator('.loading.loading-spinner')).toHaveCount(0);
+        await expect(deleteButton.locator(spinnerSelector)).toHaveCount(0);
         await openActions();
+        await expect(deleteIcon).toBeVisible();
         await expect(deleteButton).toBeEnabled();
         await expect(deleteButton).not.toHaveAttribute('aria-busy', 'true');
         await page.keyboard.press('Escape');

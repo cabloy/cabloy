@@ -348,6 +348,8 @@ Cabloy Basic's `ZButton` attaches the `basic-button:perform` behavior to its nat
 - the ordinary action-error alert, unless `onError` handles the error
 - cleanup in `finally` after the action completes or fails
 
+While loading, the spinner replaces the first direct `ZIcon` child in place (including icons rendered with `$icon()`). Any visible label stays in place, and the icon returns when loading ends. Text-only buttons keep the centered spinner. Give icon-only buttons an accessible name, for example with `aria-label`, so their purpose remains clear while the icon is replaced.
+
 Pass the complete interaction promise through `onPerform`. For a button-only action, do not mirror the same invocation with controller-local busy state or `loading` / `disabled` props:
 
 ```tsx
