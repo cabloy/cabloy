@@ -450,10 +450,12 @@ test(
       await expect(entry).toBeVisible();
       await verifySecretAbsent(page, token);
       await page.goto(accountPath, { waitUntil: 'load' });
+      await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
       await page
         .getByTestId('mine-navigation')
         .getByRole('link', { name: 'MCP access tokens', exact: true })
         .click();
+      await expect(page).toHaveURL(accessTokensPath);
       await expect(entry).toBeVisible();
       await verifySecretAbsent(page, token);
 

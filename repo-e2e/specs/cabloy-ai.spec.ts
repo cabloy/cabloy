@@ -576,7 +576,9 @@ test(
       const assistant = messages.locator('article.chat-start');
       const userCopy = user.getByRole('button', { name: 'Copy message' });
       const assistantCopy = assistant.getByRole('button', { name: 'Copy message' });
-      const readClipboard = () => page.evaluate(() => navigator.clipboard.readText());
+      // The Windows clipboard returns CRLF. Compare the original text apart from native line endings.
+      const readClipboard = () =>
+        page.evaluate(async () => (await navigator.clipboard.readText()).replaceAll('\r\n', '\n'));
       try {
         const { promise: sendGate, resolve: releaseSend } = Promise.withResolvers<void>();
         const userTime = user.locator('time');
