@@ -130,7 +130,7 @@ export class BehaviorPerform extends BeanBehaviorBase<
       ) {
         const { width, height, class: iconClass, style } = child.props ?? {};
         replacement = createVNode('span', {
-          'key': child.key,
+          'key': child.key ?? undefined,
           'class': ['loading loading-spinner basic-button__icon-spinner', iconClass],
           'style': [
             {
