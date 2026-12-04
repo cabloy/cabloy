@@ -538,7 +538,11 @@ async function verifyStudentTools(
     ).toEqual([
       'training-student_student_aggregate',
       ...(scope === 'mcp:all'
-        ? ['training-student_student_create', 'training-student_student_delete']
+        ? [
+            'training-student_student_create',
+            'training-student_student_delete',
+            'training-student_student_deleteBulk',
+          ]
         : []),
       'training-student_student_group',
       'training-student_student_select',
