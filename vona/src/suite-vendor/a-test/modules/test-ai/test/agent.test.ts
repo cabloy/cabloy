@@ -378,8 +378,7 @@ async function verifyInBrowser(
       ],
       {
         cwd: dirname(app.projectPath),
-        env: {
-          ...process.env,
+        env: Object.assign({}, process.env, {
           CABLOY_AI_AGENT_BROWSER_PREPARED: runId,
           CABLOY_AI_AGENT_BROWSER_ORIGIN: origin,
           CABLOY_AI_AGENT_BROWSER_USERNAME: owner.username,
@@ -389,7 +388,7 @@ async function verifyInBrowser(
           CABLOY_AI_AGENT_BROWSER_COUNT: expectedCount ?? '',
           CABLOY_AI_AGENT_BROWSER_INSTANCE: owner.instanceName,
           CABLOY_AI_AGENT_BROWSER_INSTANCE_HEADER: instanceHeader,
-        },
+        }),
         timeout: 120_000,
       },
     );
