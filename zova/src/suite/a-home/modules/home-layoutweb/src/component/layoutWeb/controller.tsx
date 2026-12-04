@@ -139,7 +139,10 @@ export class ControllerLayoutWeb extends BeanControllerBase {
   onHeaderActionsClick(event: MouseEvent) {
     if (!this.headerActionsOpen || !(event.target instanceof Element)) return;
     const action = event.target.closest('a, button');
-    if (action?.closest('details') && !action.matches(':disabled, [aria-disabled="true"]')) {
+    if (
+      action?.closest('.header-actions-panel') &&
+      !action.matches(':disabled, [aria-disabled="true"]')
+    ) {
       this.closeHeaderActions(true);
     }
   }

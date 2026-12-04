@@ -658,6 +658,27 @@ test(
   },
 );
 
+test(
+  'AI chat: selecting the header link closes the narrow Admin actions menu',
+  { tag: ['@admin', '@ai', '@flow', '@layout'] },
+  async ({ page }) => {
+    const site = sites[0];
+    await page.setViewportSize({ width: 600, height: 900 });
+    await loginAtSiteHome(page, site, { username: 'admin', password: '123456' });
+
+    const actions = page.getByTestId('header-actions');
+    const more = actions.getByRole('button', { name: 'More actions', exact: true });
+    const panel = actions.locator('.header-actions-panel');
+    await more.click();
+    await expect(panel).toBeVisible();
+    await panel.getByTestId('ai-chat-nav').click();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(panel).toBeHidden();
+    await expect(page).toHaveURL(`${site.prefix}${chatPath}`);
+    await expect(page.getByTestId('ai-chat-input')).toBeVisible();
+  },
+);
+
 const adminTasks = [
   {
     site: sites[0],
