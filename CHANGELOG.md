@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.304
+
+### Features
+
+- Add button loading states.
+- Add loading behavior.
+
 ## 5.1.303
 
 ### Features
