@@ -419,9 +419,6 @@ importers:
       zova-module-basic-markdown:
         specifier: workspace:^
         version: link:src/suite/cabloy-basic/modules/basic-markdown
-      zova-module-basic-metrics:
-        specifier: workspace:^
-        version: link:src/suite/cabloy-basic/modules/basic-metrics
       zova-module-basic-page:
         specifier: workspace:^
         version: link:src/suite/cabloy-basic/modules/basic-page
@@ -2155,9 +2152,6 @@ importers:
       zova-module-basic-markdown:
         specifier: ^5.0.0
         version: link:modules/basic-markdown
-      zova-module-basic-metrics:
-        specifier: 'workspace:'
-        version: link:modules/basic-metrics
       zova-module-basic-page:
         specifier: ^5.0.7
         version: link:modules/basic-page
@@ -2343,15 +2337,6 @@ importers:
       lowlight:
         specifier: ^3.3.0
         version: 3.3.0
-    devDependencies:
-      clean-package:
-        specifier: ^2.2.0
-        version: 2.2.0
-      rimraf:
-        specifier: ^6.1.3
-        version: 6.1.3
-
-  src/suite/cabloy-basic/modules/basic-metrics:
     devDependencies:
       clean-package:
         specifier: ^2.2.0

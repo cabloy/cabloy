@@ -721,6 +721,32 @@ test(
 );
 
 test(
+  'Basic Admin does not expose the standalone Metrics feature',
+  { tag: ['@admin', '@smoke'] },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const dashboard = await loginAsAdmin(page);
+    expect(dashboard?.ok()).toBeTruthy();
+    await expect(page).toHaveURL(/\/admin\/?$/);
+    const sidebar = page.locator('.drawer-side');
+    const metricsPath = '/admin/basic/metrics/dashboard';
+    await expect(sidebar.getByRole('link').first()).toBeVisible();
+    await expect(sidebar.locator(`a[href="${metricsPath}"]`)).toHaveCount(0);
+
+    const missingPage = await page.goto(metricsPath);
+    expect(missingPage?.status()).toBe(404);
+
+    const token = (await page.context().cookies()).find(cookie => cookie.name === 'token')?.value;
+    expect(token).toBeTruthy();
+    const snapshot = await page.request.get('/api/basic/metrics/snapshot', {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    expect(snapshot.status()).toBe(404);
+    expect((await page.request.get('/health/ready')).ok()).toBeTruthy();
+  },
+);
+
+test(
   'ATP-BASIC-HEADER-01: mobile and desktop SSR header geometry survives hydration',
   { tag: ['@admin', '@ssr'] },
   async ({ page }) => {

@@ -37,7 +37,7 @@ Every worker exports a distinct resource stream. Collector/PromQL aggregation is
 
 ## Admin boundary
 
-`basic-metrics` owns the authenticated system-admin dashboard API and Zova page. It reads a bounded facade from `a-metrics`; it is not an alerting interface or a browser bridge to Collector/Prometheus.
+Cabloy Basic keeps `a-metrics` for telemetry and health probes, but does not bundle a Metrics dashboard or snapshot API. When separately deployed, the paired `admin-metrics` modules in `cabloy-admin` own the dashboard and its RBAC-protected API. They read a bounded facade from `a-metrics`; the dashboard is not an alerting interface or a browser bridge to Collector/Prometheus.
 
 ## Queue follow-up
 
