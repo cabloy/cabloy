@@ -2400,7 +2400,7 @@ importers:
   src/suite-vendor/a-test:
     dependencies:
       vona-module-test-ai:
-        specifier: ^5.0.7
+        specifier: ^5.0.8
         version: link:modules/test-ai
       vona-module-test-file:
         specifier: ^5.0.12
