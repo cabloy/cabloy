@@ -594,29 +594,60 @@ test('generated roots share one run ID, route build paths and clean only their o
   }
 });
 
-test('undrained children and replaced generated roots retain all scratch and the lock', async () => {
+test('a failed build can retain its private scratch without blocking a retry', async () => {
+  const dir = fixture();
+  const lock = path.join(dir, 'run/zova-build.lock');
+  let retained: string[] = [];
+  try {
+    await assert.rejects(
+      withBuildLock(dir, async (runDir, roots) => {
+        retained = [runDir, ...Object.values(roots)];
+        await assert.rejects(
+          withBuildLock(dir, async () => assert.fail('lock was not exclusive')),
+          /Another isolated Zova build owns/,
+        );
+        throw Object.assign(new Error('synthetic build failure'), { retainRun: true });
+      }),
+      /synthetic build failure/,
+    );
+    assert.equal(existsSync(lock), false);
+    await withBuildLock(dir, async runDir => assert.notEqual(runDir, retained[0]));
+    for (const directory of retained) assert.equal(existsSync(directory), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('replaced build directories are not removed during cleanup', async () => {
   const dir = fixture();
   try {
-    for (const mode of ['undrained', 'replaced', 'replaced-tsconfig']) {
-      const checkout = path.join(dir, mode);
+    for (const replaceLock of [false, true]) {
+      const checkout = path.join(dir, replaceLock ? 'lock' : 'runtime');
+      const lock = path.join(checkout, 'run/zova-build.lock');
       let owned: string[] = [];
+      let sentinel = '';
       await assert.rejects(
         withBuildLock(checkout, async (runDir, roots) => {
           owned = [runDir, ...Object.values(roots)];
-          if (mode === 'undrained')
-            throw Object.assign(new Error('drainage unproven'), { retainRun: true });
-          const owner = readFileSync(path.join(roots.runtime, 'owner.json'), 'utf8');
-          renameSync(roots.runtime, `${roots.runtime}-original`);
-          write(path.join(roots.runtime, 'owner.json'), owner);
-          write(path.join(roots.runtime, 'sentinel'), 'replacement must survive');
+          const target = replaceLock ? lock : roots.runtime;
+          const owner = readFileSync(path.join(target, 'owner.json'), 'utf8');
+          renameSync(target, `${target}-original`);
+          write(path.join(target, 'owner.json'), owner);
+          sentinel = path.join(target, 'sentinel');
+          write(sentinel, 'replacement must survive');
+          if (replaceLock)
+            throw Object.assign(new Error('synthetic build failure'), { retainRun: true });
         }),
-        /drainage unproven|ownership changed/,
+        replaceLock
+          ? (error: unknown) =>
+              error instanceof AggregateError && /ownership changed/.test(String(error.errors[1]))
+          : /ownership changed/,
       );
       for (const directory of owned) assert.equal(existsSync(directory), true);
-      assert.equal(existsSync(path.join(checkout, 'run/zova-build.lock')), true);
+      assert.equal(existsSync(lock), true);
+      assert.equal(readFileSync(sentinel, 'utf8'), 'replacement must survive');
     }
   } finally {
-    // Synthetic children only; no live process ownership is being overridden.
     rmSync(dir, { recursive: true, force: true });
   }
 });

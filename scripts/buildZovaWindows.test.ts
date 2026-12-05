@@ -100,12 +100,6 @@ test(
         });
         if (fails) {
           await assert.rejects(running, { exitCode: 7, retainRun: true });
-          await assert.rejects(
-            withBuildLock(checkout, async () =>
-              assert.fail('retained lock must exclude a new build'),
-            ),
-            /Another isolated Zova build owns/,
-          );
         } else {
           await running;
         }
@@ -114,7 +108,7 @@ test(
           fails ? 'previous paired output' : 'new paired output',
         );
         assert.equal(existsSync(ownedRun), fails);
-        assert.equal(existsSync(path.join(checkout, 'run/zova-build.lock')), fails);
+        assert.equal(existsSync(path.join(checkout, 'run/zova-build.lock')), false);
       }
     } finally {
       // The fixture scripts do not start descendants.
@@ -124,7 +118,7 @@ test(
 );
 
 test(
-  'Windows build cancellation stops the direct child and retains the run',
+  'Windows build cancellation retains the run but releases the lock',
   nativeOptions,
   async () => {
     const dir = fixture();
@@ -165,7 +159,7 @@ test(
       });
       assert.equal(published, false);
       assert.equal(existsSync(ownedRun), true);
-      assert.equal(existsSync(path.join(dir, 'run/zova-build.lock/owner.json')), true);
+      assert.equal(existsSync(path.join(dir, 'run/zova-build.lock')), false);
     } finally {
       children.onSignal('SIGTERM');
       await running.catch(() => {});

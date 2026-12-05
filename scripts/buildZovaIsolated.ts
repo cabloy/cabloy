@@ -584,21 +584,22 @@ export async function withBuildLock(
     primary = error;
     failed = true;
   }
-  if (!retain) {
-    try {
-      // Never remove a replaced directory, even if it occupies our former name.
-      for (const directory of [lock, ...(runDir ? [runDir] : []), ...generated]) {
-        const stat = await lstat(directory);
-        const identity = identities.get(directory);
-        if (
-          !stat.isDirectory() ||
-          stat.isSymbolicLink() ||
-          (identity && (stat.dev !== identity.dev || stat.ino !== identity.ino)) ||
-          (await readFile(path.join(directory, 'owner.json'), 'utf8')) !== owner
-        ) {
-          throw failure('Build directory ownership changed; scratch and lock retained');
-        }
+  try {
+    // Validate the lock even when leaving the private run directories intact.
+    const directories = retain ? [lock] : [lock, ...(runDir ? [runDir] : []), ...generated];
+    for (const directory of directories) {
+      const stat = await lstat(directory);
+      const identity = identities.get(directory);
+      if (
+        !stat.isDirectory() ||
+        stat.isSymbolicLink() ||
+        (identity && (stat.dev !== identity.dev || stat.ino !== identity.ino)) ||
+        (await readFile(path.join(directory, 'owner.json'), 'utf8')) !== owner
+      ) {
+        throw failure('Build directory ownership changed; scratch and lock retained');
       }
+    }
+    if (!retain) {
       if (restTsconfig) {
         const stat = await lstat(restTsconfig);
         const identity = identities.get(restTsconfig)!;
@@ -615,19 +616,17 @@ export async function withBuildLock(
       if (restTsconfig) await rm(restTsconfig);
       for (const directory of generated.toReversed()) await rm(directory, { recursive: true });
       if (runDir) await rm(runDir, { recursive: true, force: true });
-      await rm(lock, { recursive: true });
-    } catch (cleanupError) {
-      if (failed) {
-        throw new AggregateError(
-          [primary, cleanupError],
-          'Build failed and private scratch cleanup failed',
-        );
-      }
-      throw cleanupError;
     }
-  } else {
+    await rm(lock, { recursive: true });
+  } catch (cleanupError) {
+    if (failed) {
+      throw new AggregateError([primary, cleanupError], 'Build and cleanup both failed');
+    }
+    throw cleanupError;
+  }
+  if (retain) {
     console.error(
-      '[zova-build] Child process shutdown is unconfirmed; generated roots, private run and build lock retained for manual inspection',
+      '[zova-build] Child process shutdown is unconfirmed; generated roots and private run retained for manual inspection; build lock released',
     );
   }
   if (failed) throw primary;
