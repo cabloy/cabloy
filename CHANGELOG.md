@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.308
+
+### Features
+
+- Add type checking for scripts.
+
 ## 5.1.307
 
 ### Features
