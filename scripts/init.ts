@@ -47,8 +47,10 @@ function execQuiet(cmd: string, cwd = ROOT_DIR): string {
   return execSync(cmd, { stdio: 'pipe', cwd }).toString();
 }
 
-function pnpmInstall(cwd = ROOT_DIR): void {
-  exec('pnpm install --config.confirmModulesPurge=false --no-frozen-lockfile', cwd);
+function pnpmInstall(cwd = ROOT_DIR, options: { frozenLockfile?: boolean } = {}): void {
+  const frozenFlag =
+    options.frozenLockfile === false ? '--no-frozen-lockfile' : '--frozen-lockfile';
+  exec(`pnpm install --config.confirmModulesPurge=false ${frozenFlag}`, cwd);
 }
 
 function checkNode(): void {
@@ -249,7 +251,7 @@ function initVona(): void {
   // if (!existsSync(pkgPath)) {
   copyFileSync(resolve(VONA_DIR, 'package.original.json'), pkgPath);
   seedVonaZovaRestWorkspaceDependencies(pkgPath);
-  pnpmInstall(VONA_DIR);
+  pnpmInstall(VONA_DIR, { frozenLockfile: false });
   // }
   exec('npm run vona :tools:deps');
 }
@@ -262,7 +264,7 @@ function initZova(): void {
   const pkgPath = resolve(ZOVA_DIR, 'package.json');
   // if (!existsSync(pkgPath)) {
   copyFileSync(resolve(ZOVA_DIR, 'package.original.json'), pkgPath);
-  pnpmInstall(ZOVA_DIR);
+  pnpmInstall(ZOVA_DIR, { frozenLockfile: false });
   // }
   exec('npm run zova :tools:deps');
 }
