@@ -2,26 +2,14 @@ import type { BigIntStats } from 'node:fs';
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import {
-  lstat,
-  mkdir,
-  open,
-  readdir,
-  realpath,
-  rename,
-  rm,
-  rmdir,
-  unlink,
-  writeFile,
-} from 'node:fs/promises';
+import { lstat, mkdir, open, readdir, realpath, rm, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CLAIM_STORE = '.zova-build-claim';
 const OWNER = 'owner.json';
 const CLAIM_FILE = /^(\d{14}-[a-f0-9]{8})\.json$/;
-const TOKEN = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
-const LOCK_MARKER = new RegExp(`^owner-(${TOKEN})\\.json$`);
+const TOKEN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const RECORD_LIMIT = 4096;
 const ROOTS = ['rest', 'runtime', 'quasar', 'runDir'] as const;
 type Inventory = Record<(typeof ROOTS)[number] | 'tsconfig', string>;
@@ -44,25 +32,12 @@ interface BuildPaths {
   base: string;
   zova: string;
   store: string;
-  lock: string;
-}
-interface ObservedLock {
-  lock: string;
-  found: BigIntStats;
-  acquiredAt: number;
-  owner?: Owner;
-  marker?: { file: string; stat: BigIntStats };
 }
 
 function buildPaths(root: string): BuildPaths {
   const base = path.join(root, 'run');
   const zova = path.join(root, 'zova');
-  return {
-    base,
-    zova,
-    store: path.join(zova, CLAIM_STORE),
-    lock: path.join(base, 'zova-build.lock'),
-  };
+  return { base, zova, store: path.join(zova, CLAIM_STORE) };
 }
 
 function timestamp(date: Date) {
@@ -257,123 +232,13 @@ async function readClaim(file: string) {
     claim?.version !== 1 ||
     claim.id !== id ||
     typeof claim.token !== 'string' ||
-    !LOCK_MARKER.test(`owner-${claim.token}.json`) ||
+    !TOKEN.test(claim.token) ||
     typeof claim.createdAt !== 'string' ||
     !id.startsWith(`${timestamp(parseTimestamp(claim.createdAt))}-`)
   ) {
     throw new Error('Invalid Zova build claim');
   }
   return { claim, stat: record.stat };
-}
-
-// Only the token-specific file is unlinked. A replacement lock is installed
-// nonempty, so even a concurrent install cannot be removed by the final rmdir.
-export async function readBuildLock(lock: string): Promise<ObservedLock | undefined> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const found = await directory(lock);
-    if (!found) return;
-    let entries: string[];
-    try {
-      entries = await readdir(lock);
-    } catch (error) {
-      if (hasCode(error, 'ENOENT')) continue;
-      throw error;
-    }
-    if (changed(await stat(lock), found)) continue;
-    // An interrupted unlink/rmdir can leave an ownerless directory. No new
-    // owner is ever installed into this directory in place.
-    if (!entries.length) return { lock, found, acquiredAt: Number(found.mtimeMs) };
-    const token = entries.length === 1 ? LOCK_MARKER.exec(entries[0]!)?.[1] : undefined;
-    if (!token) {
-      if (entries.length !== 1 || entries[0] !== OWNER)
-        throw new Error('Unrecognized Zova build lock; inspect it manually');
-      const file = path.join(lock, OWNER);
-      const marker = await readRecord(file);
-      if (!marker || changed(await stat(lock), found)) continue;
-      if (
-        typeof marker.value?.token !== 'string' ||
-        !LOCK_MARKER.test(`owner-${marker.value.token}.json`)
-      ) {
-        throw new Error('Invalid legacy Zova build lock record');
-      }
-      // Pre-claim locks had no timestamp. Use their directory mtime and
-      // unlink only the observed marker; new builds never create owner.json here.
-      return {
-        lock,
-        found,
-        marker: { file, stat: marker.stat },
-        acquiredAt: Number(found.mtimeMs),
-      };
-    }
-    const file = path.join(lock, entries[0]!);
-    const marker = await readRecord(file);
-    if (!marker || changed(await stat(lock), found)) continue;
-    const { id, acquiredAt } = marker.value ?? {};
-    if (
-      typeof id !== 'string' ||
-      !CLAIM_FILE.test(`${id}.json`) ||
-      typeof acquiredAt !== 'string' ||
-      marker.value.identity !== identity(found)
-    ) {
-      throw new Error('Invalid Zova build lock record');
-    }
-    return {
-      lock,
-      found,
-      marker: { file, stat: marker.stat },
-      owner: { id, token },
-      acquiredAt: +parseTimestamp(acquiredAt),
-    };
-  }
-  throw new Error('Zova build lock changed during inspection');
-}
-
-export async function removeObservedBuildLock({ lock, found, marker }: ObservedLock) {
-  if (!(await directory(path.dirname(lock))) || changed(await directory(lock), found)) return false;
-  if (marker && !(await unlinkOwned(marker.file, marker.stat))) return false;
-  try {
-    await rmdir(lock);
-    return true;
-  } catch (error) {
-    if (hasCode(error, 'ENOENT', 'ENOTEMPTY', 'EEXIST')) {
-      if (changed(await stat(lock), found)) return !!marker;
-    }
-    throw error;
-  }
-}
-
-async function installBuildLock(lock: string, runDir: string, owner: Owner) {
-  const stage = path.join(runDir, 'lock');
-  await mkdir(stage, { mode: 0o700 });
-  const file = `owner-${owner.token}.json`;
-  const found = (await directory(stage))!;
-  const now = new Date();
-  await writeRecord(path.join(stage, file), {
-    id: owner.id,
-    acquiredAt: now.toISOString(),
-    identity: identity(found),
-  });
-  const marker = { file: path.join(lock, file), stat: (await stat(path.join(stage, file)))! };
-  try {
-    if (await stat(lock)) throw new Error('Lock already exists');
-    await rename(stage, lock);
-  } catch (cause) {
-    throw new Error(
-      'Another isolated Zova build owns run/zova-build.lock; use npm run clear:zova to reclaim an expired lock',
-      { cause },
-    );
-  }
-  return { lock, found, marker, owner, acquiredAt: +now };
-}
-
-async function checkBuildLock(held: Awaited<ReturnType<typeof installBuildLock>>) {
-  if (
-    !(await directory(path.dirname(held.lock))) ||
-    changed(await directory(held.lock), held.found) ||
-    changed(await stat(held.marker.file), held.marker.stat)
-  ) {
-    throw new Error('Zova build lock ownership changed; stopping this build');
-  }
 }
 
 function inventoryPath(file: string) {
@@ -455,13 +320,9 @@ async function cleanClaim(
   return unlinkOwned(file, record.stat);
 }
 
-export async function withBuildLock(
+export async function withBuildRun(
   rootDir: string,
-  operation: (
-    runDir: string,
-    roots: BuildGeneratedRoots,
-    checkLock: () => Promise<void>,
-  ) => Promise<void>,
+  operation: (runDir: string, roots: BuildGeneratedRoots) => Promise<void>,
 ): Promise<void> {
   const paths = buildPaths(await realpath(rootDir));
   await ensureDirectory(paths.base);
@@ -469,14 +330,11 @@ export async function withBuildLock(
   await ensureDirectory(paths.store);
   const { claim, file } = await createClaim(paths);
   const { runDir, tsconfig, ...roots } = scratchPaths(paths, claim.id);
-  let held: Awaited<ReturnType<typeof installBuildLock>> | undefined;
   const allocated: Partial<Inventory> = {};
   const errors: unknown[] = [];
   let retain = false;
   try {
     allocated.runDir = await createOwnedDirectory(runDir, claim);
-    held = await installBuildLock(paths.lock, runDir, claim);
-    const lock = held;
     for (const key of ['quasar', 'runtime', 'rest'] as const)
       allocated[key] = await createOwnedDirectory(roots[key], claim);
     for (const entry of ['cache', 'config', 'output']) await mkdir(path.join(roots.quasar, entry));
@@ -492,30 +350,20 @@ export async function withBuildLock(
     } finally {
       await config.close();
     }
-    await checkBuildLock(lock);
-    await operation(runDir, roots, () => checkBuildLock(lock));
+    await operation(runDir, roots);
   } catch (error) {
     retain = !!(error as { retainRun?: boolean })?.retainRun;
     errors.push(error);
   }
-  try {
-    if (held) await checkBuildLock(held);
-    if (!retain) {
+  if (!retain) {
+    try {
       if (!(await claimStore(paths))) throw new Error('Zova build claim store changed');
       const record = await readClaim(file);
       if (!record || !owns(record.claim, claim))
         throw new Error('Zova build claim ownership changed');
       await cleanClaim(paths, file, record, allocated);
-    }
-  } catch (error) {
-    retain = true;
-    errors.push(error);
-  }
-  if (held) {
-    try {
-      if (!(await removeObservedBuildLock(held)) && !retain)
-        throw new Error('Zova build lock ownership changed; stopping this build');
     } catch (error) {
+      retain = true;
       errors.push(error);
     }
   }
@@ -556,24 +404,7 @@ export async function clearZovaBuildClaims(
       `[zova-clear] Retained ${name}: ${error instanceof Error ? error.message : String(error)}`,
     );
   };
-  let lock: ObservedLock | undefined;
-  try {
-    if (await directory(paths.base)) lock = await readBuildLock(paths.lock);
-  } catch (error) {
-    report('run/zova-build.lock', error);
-    return false;
-  }
-  if (lock && expired(lock.acquiredAt)) {
-    try {
-      if (await removeObservedBuildLock(lock)) {
-        info('[zova-clear] Removed expired run/zova-build.lock');
-        lock = undefined;
-      }
-    } catch (error) {
-      report('run/zova-build.lock', error);
-    }
-  }
-  if (!(await claimStore(paths))) return !failed;
+  if (!(await claimStore(paths))) return true;
   for (const name of (await readdir(paths.store)).sort()) {
     if (!CLAIM_FILE.test(name)) continue;
     const file = path.join(paths.store, name);
@@ -581,7 +412,6 @@ export async function clearZovaBuildClaims(
       if (!(await claimStore(paths))) throw new Error('Zova build claim store changed');
       const record = await readClaim(file);
       if (!record || !expired(+parseTimestamp(record.claim.createdAt))) continue;
-      if (owns(lock?.owner, record.claim)) continue;
       if (await cleanClaim(paths, file, record))
         info(`[zova-clear] Removed claim ${record.claim.id}`);
     } catch (error) {

@@ -43,7 +43,7 @@ npm run build:zova:commerce:web
 npm run build:zova:commerce:admin
 ```
 
-`npm run build:zova:all` builds all four Basic/Commerce SSR/REST pairs sequentially in one runner invocation under one build lock. `npm run init` deliberately prepares dependencies/metadata, then uses that build before Vona initialization. For normal frontend work, continue to use `build:zova` or `build:zova:commerce` when only that suite's artifacts changed.
+`npm run build:zova:all` builds all four Basic/Commerce SSR/REST pairs sequentially in one runner invocation. `npm run init` deliberately prepares dependencies/metadata, then uses that build before Vona initialization. For normal frontend work, continue to use `build:zova` or `build:zova:commerce` when only that suite's artifacts changed.
 
 The Basic root wrappers build SSR/REST pairs. Inside `zova/`, `build` and individual `build:ssr:*` scripts remain SSR-only, individual `build:rest:*` scripts remain REST-only, `build:spa` builds SPA for `admin`, and Basic/Commerce batches build pairs. These artifact selections do not change the shared isolation workflow below.
 

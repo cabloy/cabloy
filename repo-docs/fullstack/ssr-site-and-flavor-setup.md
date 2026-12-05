@@ -117,7 +117,7 @@ The following are valid JSON fragments to merge into the existing authored manif
 }
 ```
 
-These root build wrappers produce SSR/REST pairs, not SSR alone. For each flavor, the runner compiles SSR and then REST and publishes neither artifact until both succeed. Multiple flavors run sequentially under one build lock; an earlier successfully published pair remains published if a later flavor fails. Do **not** implement a paired wrapper by concatenating separate `build:ssr:*` and `build:rest:*` invocations: the first invocation would publish SSR before REST succeeds.
+These root build wrappers produce SSR/REST pairs, not SSR alone. For each flavor, the runner compiles SSR and then REST and publishes neither artifact until both succeed. Multiple flavors run sequentially within one invocation; an earlier successfully published pair remains published if a later flavor fails. Do **not** implement a paired wrapper by concatenating separate `build:ssr:*` and `build:rest:*` invocations: the first invocation would publish SSR before REST succeeds.
 
 **`zova/package.original.json`:** retain the shared `build:isolated` coordinator and add the required per-flavor development, SSR-only, REST-only, and preview scripts. This fragment shows the Web surface; add corresponding entries for `exampleAdmin` only when that surface exists:
 

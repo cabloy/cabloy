@@ -30,10 +30,10 @@ import {
   assertBuildArtifactOwnership,
   buildGeneratedRoots,
   buildRestTsconfigName,
-  withBuildLock,
+  withBuildRun,
 } from './zovaBuildClaim.ts';
 
-export { buildGeneratedRoots, withBuildLock };
+export { buildGeneratedRoots, withBuildRun };
 export type { BuildGeneratedRoots };
 
 export interface OutputPlan {
@@ -434,10 +434,8 @@ export async function publishBuildTargets(
   targets: BuildTarget[],
   options: TargetOptions & {
     beforeReplace?: (target: BuildTarget, index: number) => Promise<void>;
-    checkLock?: () => Promise<void>;
   },
 ): Promise<void> {
-  await options.checkLock?.();
   await validateBuildTargets(targets, options);
   const staged: {
     target: BuildTarget;
@@ -469,7 +467,6 @@ export async function publishBuildTargets(
       await copySnapshotTree(target.source, item.replacement);
     }
     await validateBuildTargets(targets, options);
-    await options.checkLock?.();
     for (const [index, item] of staged.entries()) {
       await options.beforeReplace?.(item.target, index);
       if (await exists(item.target.destination)) {
@@ -748,7 +745,7 @@ export async function buildZovaIsolated(
   process.on('SIGINT', onInt);
   process.on('SIGTERM', onTerm);
   try {
-    await withBuildLock(rootDir, async (runDir, roots, checkLock) => {
+    await withBuildRun(rootDir, async (runDir, roots) => {
       const zova = path.join(rootDir, 'zova');
       process.stdout.write(
         '[zova-build] using prepared workspace with private generated roots; coordinate source/dependency generation throughout the build\n',
@@ -770,7 +767,6 @@ export async function buildZovaIsolated(
       const helper = path.join(ROOT_DIR, 'scripts/buildZovaOutputPlan.ts');
       const generatedEnv = generatedBuildEnv(process.env, roots);
       for (const flavor of flavors) {
-        await checkLock();
         children.check();
         const resultFile = path.join(runDir, `output-plan-${randomUUID()}.json`);
         await children.run(
@@ -798,11 +794,9 @@ export async function buildZovaIsolated(
         );
         process.stdout.write(`[zova-build] compiling ${operation}: ${flavor}\n`);
         const runFrontend = async () => {
-          await checkLock();
           await children.run([quasar!, 'build', '--mode', appMode, '--flavor', flavor], zova, env);
         };
         const runREST = async () => {
-          await checkLock();
           await children.run(
             [
               path.join(zova, 'packages-cli/cli/src/bin/zova.ts'),
@@ -817,7 +811,7 @@ export async function buildZovaIsolated(
         const publish = async () => {
           children.check();
           await validateBuildArtifacts(sources);
-          await publishBuildTargets(targets, { ...options, checkLock });
+          await publishBuildTargets(targets, options);
           children.check();
         };
         if (operation === 'pair') {

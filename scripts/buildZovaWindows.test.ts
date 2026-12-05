@@ -20,7 +20,7 @@ import {
   generatedBuildEnv,
   outputPlanEnv,
   readOutputPlan,
-  withBuildLock,
+  withBuildRun,
 } from './buildZovaIsolated.ts';
 import { clearZovaBuildClaims } from './zovaBuildClaim.ts';
 
@@ -64,7 +64,7 @@ test(
         write(previous, 'previous paired output');
         let ownedRun = '';
         const children = new OwnedBuildChildren();
-        const running = withBuildLock(checkout, async (runDir, roots) => {
+        const running = withBuildRun(checkout, async (runDir, roots) => {
           ownedRun = runDir;
           const appDir = path.join(checkout, 'zova');
           const loader = path.join(appDir, 'packages-utils/zova-vite/src/configUtils.ts');
@@ -120,7 +120,7 @@ test(
 );
 
 test(
-  'Windows build cancellation retains the run but releases the lock',
+  'Windows build cancellation retains the run without a checkout lock',
   nativeOptions,
   async () => {
     const dir = fixture();
@@ -128,7 +128,7 @@ test(
     const ready = path.join(dir, 'child ready');
     let ownedRun = '';
     let published = false;
-    const running = withBuildLock(dir, async runDir => {
+    const running = withBuildRun(dir, async runDir => {
       ownedRun = runDir;
       await children.run(
         [
