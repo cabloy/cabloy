@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.1.306
+
+### Features
+
+- Add Zova build locking.
+- Add Vona process management.
+- Add Vona cleanup support.
+- Add Zova process build and locking capabilities.
+
+### Improvements
+
+- Update package metadata and repository scripts.
+- Synchronize the release dependency lockfile.
+
 ## 5.1.305
 
 ### Features
