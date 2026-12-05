@@ -7,27 +7,14 @@ import type {
 } from '@playwright/test';
 
 import { expect, test as baseTest } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { TestProcessSnapshot } from '../../scripts/testClaimProcesses.ts';
-import type {
-  TestClaimEvent,
-  TestClaimProcess,
-} from '../../vona/packages-vona/vona-core/src/lib/core/testClaim.ts';
-
-import {
-  inspectTestProcess,
-  waitForTestProcessGroupExit,
-} from '../../scripts/testClaimProcesses.ts';
 import {
   assertTestClaimSafePath,
-  assertTestClaimWindowsJob,
   getTestClaimPaths,
   hasTestClaimTransport,
-  sendTestClaimEvent,
 } from '../../vona/packages-vona/vona-core/src/lib/core/testClaim.ts';
 import { assertTestRunOwner } from '../../vona/packages-vona/vona-core/src/lib/core/testIsolation.ts';
 import { BrowserDiagnostics } from './browserDiagnostics.ts';
@@ -53,14 +40,7 @@ interface ManagedBrowserOptions {
 interface ManagedBrowserDependencies {
   env: NodeJS.ProcessEnv;
   projectPath: string;
-  sendEvent: (env: NodeJS.ProcessEnv, event: TestClaimEvent) => Promise<void>;
-  inspectProcess: (pid: number) => Promise<TestProcessSnapshot>;
-  waitForGroupExit: (pgid: number) => Promise<void>;
   platform?: NodeJS.Platform;
-  assertWindowsJob?: (
-    env: NodeJS.ProcessEnv,
-    identity: { pid: number; startTime: string; host: string },
-  ) => Promise<void>;
 }
 
 function assertWithin(root: string, target: string) {
@@ -97,17 +77,10 @@ export function discoverBrowserProfile(spawnargs: readonly string[]): string | u
 export async function useManagedBrowser(
   options: ManagedBrowserOptions,
   use: (browser: Browser) => Promise<void>,
-  dependencies: ManagedBrowserDependencies = {
-    env: process.env,
-    projectPath,
-    sendEvent: sendTestClaimEvent,
-    inspectProcess: inspectTestProcess,
-    waitForGroupExit: waitForTestProcessGroupExit,
-  },
+  dependencies: ManagedBrowserDependencies = { env: process.env, projectPath },
 ) {
   const { env } = dependencies;
   const windows = (dependencies.platform ?? process.platform) === 'win32';
-  const assertWindowsJob = dependencies.assertWindowsJob ?? assertTestClaimWindowsJob;
   const runId = env.VONA_TEST_RUN_ID;
   if (!runId || !hasTestClaimTransport(env)) {
     throw new Error('Managed browser requires an isolated test claim transport');
@@ -153,87 +126,19 @@ export async function useManagedBrowser(
     }
     launchOptions.env = { ...browserEnv, TMPDIR: temporaryRoot };
   }
-  if (windows) {
-    const identity = await dependencies.inspectProcess(process.pid);
-    if (identity.pid !== process.pid || !identity.startTime || identity.state.startsWith('Z')) {
-      throw new Error('Managed browser worker has no live process identity');
-    }
-    await assertWindowsJob(env, {
-      pid: identity.pid,
-      startTime: identity.startTime,
-      host: identity.host,
-    });
-  }
-  const processRecord: TestClaimProcess = {
-    id: randomUUID(),
-    role: 'browser',
-    stage: 'pending',
-    profilePath: temporaryRoot,
-  };
-  // POSIX browsers own independent groups; Windows browsers inherit the verified
-  // guardian Job. Only that guardian can acknowledge whole-Job drainage.
-  if (!windows) await dependencies.sendEvent(env, { type: 'process', process: processRecord });
   const server = await options.browserType.launchServer({
     handleSIGINT: false,
     ...launchOptions,
     headless: options.headless,
     ...(options.channel === undefined ? {} : { channel: options.channel }),
   });
-  let registration: TestClaimProcess | undefined;
   try {
-    const child = server.process();
-    if (!child.pid || child.exitCode !== null || child.signalCode !== null) {
-      throw new Error('Managed browser server has no live process identity');
-    }
-    const identity = await dependencies.inspectProcess(child.pid);
-    if (
-      child.exitCode !== null ||
-      child.signalCode !== null ||
-      identity.pid !== child.pid ||
-      !identity.startTime ||
-      identity.state.startsWith('Z') ||
-      (!windows && identity.pgid !== child.pid)
-    ) {
-      throw new Error(
-        windows
-          ? 'Managed browser has no live process identity'
-          : 'Managed browser has no independent live process group',
-      );
-    }
-    const profilePath = discoverBrowserProfile(child.spawnargs) ?? temporaryRoot;
+    const profilePath = discoverBrowserProfile(server.process().spawnargs) ?? temporaryRoot;
     assertWithin(temporaryRoot, profilePath);
-    if (windows) {
-      await assertWindowsJob(env, {
-        pid: identity.pid,
-        startTime: identity.startTime,
-        host: identity.host,
-      });
-    } else {
-      const record: TestClaimProcess = {
-        ...processRecord,
-        stage: 'registered',
-        pid: identity.pid,
-        pgid: identity.pgid,
-        startTime: identity.startTime,
-        host: identity.host,
-        profilePath,
-      };
-      await dependencies.sendEvent(env, { type: 'process', process: record });
-      registration = record;
-    }
     const browser = await options.browserType.connect(server.wsEndpoint(), { slowMo });
     await use(browser);
   } finally {
-    // Never turn a pending launch into drainage proof, even if a local close
-    // succeeds: the runner may not have acknowledged its process identity.
     await server.close();
-    if (registration) {
-      await dependencies.waitForGroupExit(registration.pgid!);
-      await dependencies.sendEvent(env, {
-        type: 'process',
-        process: { ...registration, stage: 'drained' },
-      });
-    }
   }
 }
 

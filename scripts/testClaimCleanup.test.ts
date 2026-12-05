@@ -43,7 +43,14 @@ import {
 } from './testClaimCleanup.ts';
 
 const runId = '20261011010203-deadbeef';
-const inactive = async () => true;
+function currentRun(f: { project: string; claimPath: string; manifest: { runId: string } }) {
+  return {
+    projectPath: f.project,
+    claimPath: f.claimPath,
+    runId: f.manifest.runId,
+    isCancelled: () => false,
+  };
+}
 async function fixture(remote = false, ownerHost = os.hostname(), id = runId) {
   const parent = await mkdtemp(path.join(await realpath(os.tmpdir()), 'claim-cleanup-'));
   const project = path.join(parent, 'vona');
@@ -198,7 +205,6 @@ test('expired claims ignore host and process liveness while releasing only inven
   for (const host of [os.hostname(), `${os.hostname()}-other`]) {
     const f = await fixture(true, host);
     const actions: string[] = [];
-    let inspections = 0;
     try {
       f.manifest.processes.push(
         { id: 'pending-browser', role: 'browser', stage: 'pending' },
@@ -218,10 +224,6 @@ test('expired claims ignore host and process liveness while releasing only inven
         await reapExpiredTestClaims(f.project, {
           now: Date.parse(f.manifest.createdAt) + 1001,
           ttlSeconds: 1,
-          isInactive: async () => {
-            inspections++;
-            throw new Error('Historical process inspection must not run');
-          },
           prepare: async () => ({
             async dropDatabase(db, name) {
               assert.equal(name, db.creations[0].name);
@@ -238,7 +240,6 @@ test('expired claims ignore host and process liveness while releasing only inven
         }),
         [{ status: 'cleaned' }],
       );
-      assert.equal(inspections, 0);
       assert.deepEqual(actions, ['database', 'redis', 'close']);
       await absent(f.claimPath);
       for (const local of f.manifest.locals) await absent(local.path);
@@ -250,20 +251,15 @@ test('expired claims ignore host and process liveness while releasing only inven
   }
 });
 
-test('cleanup rechecks expiry under lock before configuration or process inspection', async () => {
+test('historical cleanup retains unexpired claims before preparing configuration', async () => {
   const f = await fixture(true);
   let preparations = 0;
-  let inspections = 0;
   try {
     const created = Date.parse(f.manifest.createdAt);
     for (const expiredBefore of [created - 1, created]) {
       assert.deepEqual(
         await cleanTestClaim(f.claimPath, {
           expiredBefore,
-          isInactive: async () => {
-            inspections++;
-            return true;
-          },
           prepare: async () => {
             preparations++;
             throw new Error('Unexpired claim must not prepare cleanup');
@@ -279,7 +275,6 @@ test('cleanup rechecks expiry under lock before configuration or process inspect
       await assert.rejects(cleanTestClaim(f.claimPath, { expiredBefore }), /Invalid.*cutoff/);
     }
     assert.equal(preparations, 0);
-    assert.equal(inspections, 0);
   } finally {
     await f.close();
   }
@@ -290,10 +285,7 @@ test('one cleanup sequence journals database and Redis before roots; claim remov
   const actions: string[] = [];
   try {
     const result = await cleanTestClaim(f.claimPath, {
-      isInactive: async () => {
-        actions.push('inactive');
-        return true;
-      },
+      currentRun: currentRun(f),
       prepare: async () => {
         actions.push('validate-config');
         return {
@@ -317,7 +309,7 @@ test('one cleanup sequence journals database and Redis before roots; claim remov
       },
     });
     assert.deepEqual(result, { status: 'cleaned' });
-    assert.deepEqual(actions, ['validate-config', 'inactive', 'database', 'redis', 'close']);
+    assert.deepEqual(actions, ['validate-config', 'database', 'redis', 'close']);
     await absent(f.claimPath);
     for (const root of f.manifest.locals) await absent(root.path);
     assert.equal(await readFile(path.join(f.project, '.app/sentinel'), 'utf8'), 'development');
@@ -327,20 +319,57 @@ test('one cleanup sequence journals database and Redis before roots; claim remov
   }
 });
 
-test('inactive checks retain categorical reasons with a generic fallback and no cleanup', async () => {
-  for (const evidence of [
-    false,
-    { inactive: false },
-    { inactive: false, reason: 'registered Windows job owner is still present' },
-  ]) {
-    const f = await fixture(true);
-    const warnings: string[] = [];
-    const actions: string[] = [];
-    try {
-      const result = await cleanTestClaim(f.claimPath, {
-        isInactive: async () => evidence,
-        warn: message => warnings.push(message),
-        prepare: async () => ({
+test('current cleanup requires all exact run identities before preparing resources', async () => {
+  const f = await fixture(true);
+  try {
+    const identity = currentRun(f);
+    let preparations = 0;
+    const prepare = async () => {
+      preparations++;
+      throw new Error('Unauthorized cleanup must not prepare');
+    };
+    const aliasPath = `${path.dirname(f.claimPath)}${path.sep}.${path.sep}${path.basename(f.claimPath)}`;
+    for (const mismatched of [
+      { ...identity, projectPath: f.parent },
+      { ...identity, projectPath: `${f.project}${path.sep}.` },
+      { ...identity, claimPath: `${f.claimPath}.other` },
+      { ...identity, claimPath: aliasPath },
+      { ...identity, runId: '20261011010203-cafebabe' },
+    ]) {
+      assert.deepEqual(await cleanTestClaim(f.claimPath, { currentRun: mismatched, prepare }), {
+        status: 'skipped',
+        reason: 'current-run identity mismatch',
+      });
+    }
+    assert.deepEqual(await cleanTestClaim(aliasPath, { currentRun: identity, prepare }), {
+      status: 'skipped',
+      reason: 'current-run identity mismatch',
+    });
+    assert.deepEqual(await cleanTestClaim(f.claimPath, { prepare }), {
+      status: 'skipped',
+      reason: 'cleanup authorization unavailable',
+    });
+    assert.equal(preparations, 0);
+    assert.deepEqual(await loadTestClaim(f.claimPath), f.manifest);
+    for (const local of f.manifest.locals) await lstat(local.path);
+    await absent(`${f.claimPath}.cleanup.lock`);
+  } finally {
+    await f.close();
+  }
+});
+
+test('current cleanup rechecks cancellation after preparation and leaves resources untouched', async () => {
+  const f = await fixture(true);
+  const actions: string[] = [];
+  let cancelled = true;
+  try {
+    const options = {
+      currentRun: { ...currentRun(f), isCancelled: () => cancelled },
+      prepare: async () => {
+        actions.push('prepare');
+        await lstat(`${f.claimPath}.cleanup.lock`);
+        cancelled = true;
+        return {
           async dropDatabase() {
             actions.push('database');
           },
@@ -350,20 +379,22 @@ test('inactive checks retain categorical reasons with a generic fallback and no 
           async close() {
             actions.push('close');
           },
-        }),
-      });
-      const detail = typeof evidence === 'boolean' ? undefined : evidence.reason;
-      const reason = `live or uncertain process ownership${detail ? `: ${detail}` : ''}`;
-      assert.deepEqual(result, { status: 'skipped', reason });
-      assert.deepEqual(warnings, [`Retained test claim ${path.basename(f.claimPath)}: ${reason}`]);
-      assert.deepEqual(actions, ['close']);
-      assert.deepEqual(await loadTestClaim(f.claimPath), f.manifest);
-      for (const local of f.manifest.locals) {
-        assert.equal(await readFile(path.join(local.path, 'test-owned'), 'utf8'), 'resource');
-      }
-    } finally {
-      await f.close();
+        };
+      },
+    };
+    const retained = { status: 'skipped', reason: 'current run was cancelled' };
+    assert.deepEqual(await cleanTestClaim(f.claimPath, options), retained);
+    assert.deepEqual(actions, []);
+    cancelled = false;
+    assert.deepEqual(await cleanTestClaim(f.claimPath, options), retained);
+    assert.deepEqual(actions, ['prepare', 'close']);
+    assert.deepEqual(await loadTestClaim(f.claimPath), f.manifest);
+    for (const local of f.manifest.locals) {
+      assert.equal(await readFile(path.join(local.path, 'test-owned'), 'utf8'), 'resource');
     }
+    await absent(`${f.claimPath}.cleanup.lock`);
+  } finally {
+    await f.close();
   }
 });
 
@@ -418,7 +449,7 @@ test('partial failure retains progress and retries only remaining resources', as
   };
   try {
     const first = await cleanTestClaim(f.claimPath, {
-      isInactive: inactive,
+      currentRun: currentRun(f),
       prepare: async () => session,
     });
     assert.equal(first.status, 'failed');
@@ -426,8 +457,12 @@ test('partial failure retains progress and retries only remaining resources', as
     for (const root of f.manifest.locals) await lstat(root.path);
     fail = false;
     assert.equal(
-      (await cleanTestClaim(f.claimPath, { isInactive: inactive, prepare: async () => session }))
-        .status,
+      (
+        await cleanTestClaim(f.claimPath, {
+          currentRun: currentRun(f),
+          prepare: async () => session,
+        })
+      ).status,
       'cleaned',
     );
     assert.equal(drops, 1);
@@ -436,8 +471,8 @@ test('partial failure retains progress and retries only remaining resources', as
   }
 });
 
-test('live, missing inspector, drifted config, malformed manifest and unmarked roots retain resources', async () => {
-  for (const reason of ['live', 'inspector', 'drift', 'malformed', 'unmarked', 'symlink']) {
+test('current cleanup retains resources on configuration drift, malformed claims or unsafe roots', async () => {
+  for (const reason of ['drift', 'malformed', 'unmarked', 'symlink']) {
     const f = await fixture(reason === 'drift');
     try {
       if (reason === 'malformed') await writeFile(f.claimPath, '{');
@@ -451,7 +486,7 @@ test('live, missing inspector, drifted config, malformed manifest and unmarked r
         );
       }
       const result = await cleanTestClaim(f.claimPath, {
-        isInactive: reason === 'inspector' ? undefined : async () => reason !== 'live',
+        currentRun: currentRun(f),
         prepare: async () => {
           throw new Error('drift');
         },
@@ -503,7 +538,7 @@ test('expired claims retain invalid manifests, unsafe roots and configuration dr
 });
 
 test('exclusive cleaners skip contenders, including historical cleanup against a fresh lock', async () => {
-  const f = await fixture();
+  const f = await fixture(true);
   let release!: () => void;
   let acquired!: () => void;
   const ready = new Promise<void>(resolve => {
@@ -514,14 +549,22 @@ test('exclusive cleaners skip contenders, including historical cleanup against a
   });
   try {
     const first = cleanTestClaim(f.claimPath, {
-      isInactive: async () => {
+      currentRun: currentRun(f),
+      prepare: async () => {
         acquired();
         await gate;
-        return true;
+        return {
+          async dropDatabase() {},
+          async clearRedis() {},
+          async close() {},
+        };
       },
     });
     await ready;
-    assert.equal((await cleanTestClaim(f.claimPath, { isInactive: inactive })).status, 'skipped');
+    assert.equal(
+      (await cleanTestClaim(f.claimPath, { currentRun: currentRun(f) })).status,
+      'skipped',
+    );
     const warnings: string[] = [];
     const result = await reapExpiredTestClaims(f.project, {
       now: Date.now(),
@@ -554,7 +597,10 @@ test('historical cleanup recovers expired locks and reuses guarded resource clea
       await createTestClaimFile(lockPath, contents);
       await utimes(lockPath, new Date(created), new Date(created));
       // Current-run cleanup and unexpired claims must not reclaim even an old lock.
-      assert.equal((await cleanTestClaim(f.claimPath, { isInactive: inactive })).status, 'skipped');
+      assert.equal(
+        (await cleanTestClaim(f.claimPath, { currentRun: currentRun(f) })).status,
+        'skipped',
+      );
       assert.equal(
         (await cleanTestClaim(f.claimPath, { expiredBefore: created })).reason,
         'claim has not expired',
@@ -565,9 +611,6 @@ test('historical cleanup recovers expired locks and reuses guarded resource clea
           now: created + 10000,
           ttlSeconds: 1,
           warn: warning => warnings.push(warning),
-          isInactive: async () => {
-            throw new Error('Historical cleanup must not inspect processes');
-          },
           prepare: async () => ({
             async dropDatabase(db, name) {
               assert.equal(name, db.creations[0].name);
@@ -606,7 +649,7 @@ test('unsafe shared directories fail invocation; legacy directories warn and rem
     } else {
       await chmod(path.dirname(f.claimPath), 0o777);
     }
-    await assert.rejects(reapExpiredTestClaims(f.project, { isInactive: inactive }), /Unsafe/);
+    await assert.rejects(reapExpiredTestClaims(f.project), /Unsafe/);
     if (process.platform === 'win32') {
       execFileSync('icacls.exe', [path.dirname(f.claimPath), '/remove:g', '*S-1-1-0'], {
         windowsHide: true,
@@ -633,7 +676,10 @@ test('missing already-deleted local roots are idempotent on retry', async () => 
   const f = await fixture();
   try {
     await rm(f.manifest.locals[0].path, { recursive: true });
-    assert.equal((await cleanTestClaim(f.claimPath, { isInactive: inactive })).status, 'cleaned');
+    assert.equal(
+      (await cleanTestClaim(f.claimPath, { currentRun: currentRun(f) })).status,
+      'cleaned',
+    );
   } finally {
     await f.close();
   }
@@ -658,7 +704,7 @@ test('SQLite files and sidecars remain intents until the marked data root is rel
     });
     await writeTestClaim(f.claimPath, f.manifest);
     const options = {
-      isInactive: inactive,
+      currentRun: currentRun(f),
       prepare: async () => ({
         async dropDatabase() {
           throw new Error('SQLite must not use a remote driver');

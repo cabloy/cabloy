@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 
-import type { GuardianResult, OwnedProcess } from './runIsolatedTest.ts';
+import type { IsolatedChild, IsolatedChildExit } from './isolatedTestChild.ts';
 
 import {
   getOpenapiGeneratorCommand,
@@ -13,6 +13,8 @@ import {
   validateOpenapiSource,
 } from './generateOpenapiIsolated.ts';
 import { getIsolatedVonaCommand, ROOT_DIR, withIsolatedVona } from './runIsolatedTest.ts';
+
+const testEnv: NodeJS.ProcessEnv = { NODE_ENV: 'test', META_MODE: 'test', META_FLAVOR: 'normal' };
 
 test('contract strict mode is explicit and not forwarded to the generator', () => {
   const original = ['training-student', '--strict', '--nometadata'];
@@ -60,18 +62,13 @@ test('rejects project overrides before provisioning isolated resources', () => {
 });
 
 test('launches only a loopback single-worker test-mode Vona service', () => {
-  const command = getIsolatedVonaCommand(7123, { CUSTOM: 'keep' }, 'test-key');
+  const command = getIsolatedVonaCommand(7123, { ...testEnv, CUSTOM: 'keep' }, 'test-key');
   assert.equal(command.command, process.execPath);
-  assert.deepEqual(command.args, [
-    './packages-cli/cli/src/bin/vona.ts',
-    ':bin:dev',
-    '--workers=1',
-    '--flavor=normal',
-    '--mode=test',
-  ]);
+  assert.deepEqual(command.args, [resolve(ROOT_DIR, 'scripts/startIsolatedVona.ts')]);
   assert.equal(command.cwd, resolve(ROOT_DIR, 'vona'));
   assert.deepEqual(command.env, {
     CUSTOM: 'keep',
+    ...testEnv,
     VONA_TEST_READY_KEY: 'test-key',
     VONA_TEST_SERVER_ORIGIN: 'true',
     SERVER_SERVE_PROTOCOL: 'http',
@@ -81,22 +78,23 @@ test('launches only a loopback single-worker test-mode Vona service', () => {
 
 function lifecycleFixture(options: { readyFailure?: boolean; stopFailure?: boolean } = {}) {
   const events: string[] = [];
-  let finish!: (result: GuardianResult) => void;
-  const closed = new Promise<GuardianResult>(resolve => {
-    finish = resolve;
+  let exited = false;
+  let finish!: (result: IsolatedChildExit) => void;
+  const closed = new Promise<IsolatedChildExit>(resolve => {
+    finish = result => {
+      exited = true;
+      resolve(result);
+    };
   });
-  const result: GuardianResult = {
-    type: 'drained',
-    failed: false,
-    result: { code: 0, signal: null },
-  };
-  const server: OwnedProcess = {
+  const result: IsolatedChildExit = { code: 0, signal: null };
+  const server: IsolatedChild = {
+    get exited() {
+      return exited;
+    },
     wait: () => closed,
     stop: async () => {
       events.push('stop');
-      if (options.stopFailure) throw new Error('shutdown failed');
       finish(result);
-      return result;
     },
   };
   return {
@@ -104,9 +102,6 @@ function lifecycleFixture(options: { readyFailure?: boolean; stopFailure?: boole
     finish,
     result,
     dependencies: {
-      // These legacy fixtures assert POSIX signal/stop semantics; Windows cooperative
-      // shutdown is exercised separately with explicit platform injection.
-      platform: 'darwin' as const,
       start: async () => {
         events.push('start');
         return server;
@@ -114,6 +109,11 @@ function lifecycleFixture(options: { readyFailure?: boolean; stopFailure?: boole
       ready: async () => {
         events.push('ready');
         if (options.readyFailure) throw new Error('readiness failed');
+      },
+      requestStop: async () => {
+        events.push('cooperative-stop');
+        if (options.stopFailure) throw new Error('shutdown failed');
+        finish(result);
       },
     },
   };
@@ -125,17 +125,18 @@ test('stops Vona after generation succeeds or fails and removes signal handlers'
     const listeners = process.listenerCount('SIGINT');
     const run = withIsolatedVona(
       7123,
-      {},
+      testEnv,
       async () => {
         f.events.push('generate');
         if (fail) throw new Error('generator failed');
         return 'generated';
       },
+      undefined,
       f.dependencies,
     );
     if (fail) await assert.rejects(run, /generator failed/);
     else assert.equal(await run, 'generated');
-    assert.deepEqual(f.events, ['start', 'ready', 'generate', 'stop']);
+    assert.deepEqual(f.events, ['start', 'ready', 'generate', 'cooperative-stop']);
     assert.equal(process.listenerCount('SIGINT'), listeners);
   }
 });
@@ -145,10 +146,11 @@ test('readiness failure stops Vona without invoking the generator', async () => 
   await assert.rejects(
     withIsolatedVona(
       7123,
-      {},
+      testEnv,
       async () => {
         f.events.push('generate');
       },
+      undefined,
       f.dependencies,
     ),
     /readiness failed/,
@@ -161,10 +163,11 @@ test('preserves both generation and shutdown errors', async () => {
   await assert.rejects(
     withIsolatedVona(
       7123,
-      {},
+      testEnv,
       async () => {
         throw new Error('generator failed');
       },
+      undefined,
       f.dependencies,
     ),
     (error: unknown) => {
@@ -184,7 +187,7 @@ test('an interrupted run or an early server exit cannot succeed', async () => {
     await assert.rejects(
       withIsolatedVona(
         7123,
-        {},
+        testEnv,
         async () => {
           if (interrupt) {
             process.emit('SIGINT');
@@ -193,9 +196,18 @@ test('an interrupted run or an early server exit cannot succeed', async () => {
             await Promise.resolve();
           }
         },
+        undefined,
         f.dependencies,
       ),
-      /exited early, or run was interrupted/,
+      (error: unknown) => {
+        if (interrupt) {
+          assert.ok(error instanceof AggregateError);
+          assert.match(error.errors[0].message, /interrupted/);
+        } else {
+          assert.match(String(error), /exited before shutdown/);
+        }
+        return true;
+      },
     );
   }
 });

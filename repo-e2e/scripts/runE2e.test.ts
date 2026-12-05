@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import test from 'node:test';
 
-import { runPlaywright } from './runE2e.ts';
+import { E2E_CONFIG_FILE, E2E_ROOT_DIR, E2E_SPECS_DIR } from './e2e.ts';
+import { getManagedE2eCommand, runPlaywright } from './runE2e.ts';
 import { buildSpecFilter, parseE2eArgs } from './runE2eArgs.ts';
 
 function withCli(
@@ -106,4 +108,62 @@ test('propagates the Playwright CLI failure rather than reporting a successful l
       (error: Error & { status?: number }) => error.status === 23,
     );
   }, 23);
+});
+
+const managedEnv: NodeJS.ProcessEnv = Object.freeze({
+  NODE_ENV: 'test',
+  META_FLAVOR: 'normal',
+  META_MODE: 'test',
+  VONA_TEST_RUN_ID: '20261014010203-a1b2c3d4',
+  APP_NAME: 'cabtest20261014010203-a1b2c3d4',
+  SERVER_LISTEN_PORT: '42321',
+  E2E_BASE_URL: undefined,
+});
+
+test('prepares the direct managed Playwright CLI from the supplied env and selectors', async () => {
+  const cli = createRequire(resolve(E2E_ROOT_DIR, 'package.json')).resolve('@playwright/test/cli');
+  const command = await getManagedE2eCommand(
+    ['home-user-account', '--tag=@web', '--grep', '@flow', '--list'],
+    managedEnv,
+  );
+  assert.deepEqual(command, {
+    command: process.execPath,
+    args: [
+      cli,
+      'test',
+      '--config',
+      E2E_CONFIG_FILE,
+      buildSpecFilter(resolve(E2E_SPECS_DIR, 'home-user-account.spec.ts')),
+      '--grep',
+      '(?=.*(?:@flow))(?=.*@web)',
+      '--list',
+    ],
+    cwd: E2E_ROOT_DIR,
+    env: managedEnv,
+  });
+});
+
+test('managed preparation runs all specs by default and rejects unknown explicit spec names', async () => {
+  const command = await getManagedE2eCommand([], managedEnv);
+  assert.deepEqual(command.args.slice(1), ['test', '--config', E2E_CONFIG_FILE]);
+  await assert.rejects(getManagedE2eCommand(['no-such-spec'], managedEnv), /Unknown E2E spec/);
+});
+
+test('managed preparation rejects invalid run identities, external targets and listener ports', async () => {
+  await assert.rejects(
+    getManagedE2eCommand([], { ...managedEnv, VONA_TEST_RUN_ID: undefined }),
+    /Invalid isolated test run ID/,
+  );
+  await assert.rejects(
+    getManagedE2eCommand([], { ...managedEnv, APP_NAME: 'unmanaged' }),
+    /identity does not match/,
+  );
+  await assert.rejects(
+    getManagedE2eCommand([], { ...managedEnv, E2E_BASE_URL: '' }),
+    /E2E_BASE_URL is unsupported/,
+  );
+  await assert.rejects(
+    getManagedE2eCommand([], { ...managedEnv, SERVER_LISTEN_PORT: '65536' }),
+    /Missing or invalid SERVER_LISTEN_PORT/,
+  );
 });

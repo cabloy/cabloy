@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { lstat, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { clearTimeout, setTimeout } from 'node:timers';
 import { fileURLToPath } from 'node:url';
 
 import type {
@@ -34,13 +35,16 @@ export interface TestClaimCleanupSession {
 export interface TestClaimCleanupOptions {
   projectPath?: string;
   expiredBefore?: number;
-  isInactive?: (
-    claim: TestClaimManifest,
-  ) => Promise<boolean | { inactive: boolean; reason?: string }>;
+  currentRun?: {
+    projectPath: string;
+    claimPath: string;
+    runId: string;
+    isCancelled: () => boolean;
+  };
   warn?: (message: string) => void;
   prepare?: (claim: TestClaimManifest, claimPath: string) => Promise<TestClaimCleanupSession>;
 }
-export interface TestClaimReapOptions extends TestClaimCleanupOptions {
+export interface TestClaimReapOptions extends Pick<TestClaimCleanupOptions, 'warn' | 'prepare'> {
   ttlSeconds?: number;
   now?: number;
 }
@@ -86,9 +90,12 @@ export async function cleanTestClaim(
   claimPath: string,
   options: TestClaimCleanupOptions = {},
 ): Promise<TestClaimCleanupResult> {
-  const expiredBefore = options.expiredBefore;
+  const { currentRun, expiredBefore } = options;
   if (expiredBefore !== undefined && !Number.isFinite(expiredBefore))
     throw new TypeError('Invalid test claim expiry cutoff');
+  if (currentRun && expiredBefore !== undefined)
+    throw new TypeError('Cannot combine current-run and historical cleanup');
+  const requestedPath = claimPath;
   claimPath = path.resolve(claimPath);
   // An unsafe shared namespace is fatal to the invocation, not a skippable claim.
   await assertTestClaimPrivateDirectory(path.dirname(claimPath), false);
@@ -97,11 +104,14 @@ export async function cleanTestClaim(
     warn(`Retained test claim ${path.basename(claimPath)}: ${reason}`);
     return { status: 'skipped', reason };
   };
+  if (!currentRun && expiredBefore === undefined) return skip('cleanup authorization unavailable');
+  const projectPath = options.projectPath
+    ? path.resolve(options.projectPath)
+    : path.dirname(path.dirname(claimPath));
   let claim: TestClaimManifest;
   try {
     claim = await loadTestClaim(claimPath);
-    if (options.projectPath && claim.projectPath !== path.resolve(options.projectPath))
-      return skip('checkout mismatch');
+    if (claim.projectPath !== projectPath) return skip('checkout mismatch');
   } catch {
     return skip('malformed or unsafe manifest');
   }
@@ -121,22 +131,27 @@ export async function cleanTestClaim(
   try {
     // Re-read under lock; historical expiry does not imply the inventory broker has closed.
     claim = await loadTestClaim(claimPath);
+    if (claim.projectPath !== projectPath) return skip('checkout mismatch');
     if (expiredBefore !== undefined && Date.parse(claim.createdAt) >= expiredBefore)
       return skip('claim has not expired');
+    if (currentRun) {
+      if (
+        currentRun.projectPath !== claim.projectPath ||
+        currentRun.claimPath !== claimPath ||
+        currentRun.claimPath !== requestedPath ||
+        currentRun.runId !== claim.runId
+      ) {
+        return skip('current-run identity mismatch');
+      }
+      if (currentRun.isCancelled()) return skip('current run was cancelled');
+    }
     await validateLocalRoots(claim);
     if (claim.databases.length || claim.redis.length)
       session = await (options.prepare ?? prepareCleanupProcess)(claim, claimPath);
-    if (expiredBefore === undefined) {
-      if (!options.isInactive) return skip('process inactivity inspector unavailable');
-      const evidence = await options.isInactive(claim);
-      if (!(typeof evidence === 'boolean' ? evidence : evidence.inactive)) {
-        const reason = typeof evidence === 'boolean' ? undefined : evidence.reason;
-        return skip(`live or uncertain process ownership${reason ? `: ${reason}` : ''}`);
-      }
-    }
+    if (currentRun?.isCancelled()) return skip('current run was cancelled');
     sequenceStarted = true;
     claim.status = 'cleaning';
-    // The process gate is satisfied by expiry or verified current-run inactivity, not termination.
+    // Process inventory is informational: cleanup is authorized by the runner or by expiry.
     claim.cleanup.processes = true;
     await writeTestClaim(claimPath, claim);
     for (const db of claim.databases) {
@@ -256,7 +271,12 @@ export async function reapExpiredTestClaims(
     }
     if ((now - Date.parse(claim.createdAt)) / 1000 <= ttl) continue;
     results.push(
-      await cleanTestClaim(claimPath, { ...options, projectPath, expiredBefore: now - ttl * 1000 }),
+      await cleanTestClaim(claimPath, {
+        projectPath,
+        expiredBefore: now - ttl * 1000,
+        warn,
+        prepare: options.prepare,
+      }),
     );
   }
   return results;
@@ -287,18 +307,34 @@ export async function prepareCleanupProcess(
     stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
   });
   let nextId = 0;
-  let closed = false;
+  let closing: Promise<void> | undefined;
   let exited = false;
-  const exitPromise = new Promise<void>(resolve => {
-    child.once('exit', () => {
+  const exitPromise = new Promise<boolean>(resolve => {
+    child.once('exit', (code, signal) => {
       exited = true;
-      resolve();
+      resolve(code === 0 && signal === null);
     });
     child.once('error', () => {
-      exited = true;
-      resolve();
+      if (child.pid === undefined) {
+        exited = true;
+        resolve(false);
+      }
     });
   });
+  const shutdownTimeout = 3000;
+  const waitForExit = async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        exitPromise,
+        new Promise<undefined>(resolve => {
+          timer = setTimeout(resolve, shutdownTimeout, undefined);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   const pending = new Map<
     number,
     { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
@@ -310,11 +346,9 @@ export async function prepareCleanupProcess(
     }
     pending.clear();
   };
-  child.on('error', () => {
-    exited = true;
-    fail();
-  });
+  child.on('error', fail);
   child.on('exit', fail);
+  child.on('disconnect', fail);
   child.on('message', (value: any) => {
     if (!value || typeof value.id !== 'number' || typeof value.ok !== 'boolean') return;
     const operation = pending.get(value.id);
@@ -331,37 +365,41 @@ export async function prepareCleanupProcess(
       );
     }
   });
-  const request = (command: string, args: object = {}) =>
+  const request = (command: string, args: object = {}, timeout = 30_000) =>
     new Promise<void>((resolve, reject) => {
+      if (!child.connected || exited) return reject(new Error('Cleanup helper is unavailable'));
       const id = ++nextId;
       const timer = setTimeout(() => {
         pending.delete(id);
         reject(new Error('Cleanup helper timed out'));
-        child.kill('SIGTERM');
-      }, 30000);
+      }, timeout);
       pending.set(id, { resolve, reject, timer });
       child.send({ id, command, ...args }, error => {
         if (error) fail();
       });
     });
-  const close = async () => {
-    if (closed) return;
-    closed = true;
+  const shutdown = async () => {
     try {
-      if (child.connected && !exited) await request('close');
-    } finally {
+      await request('close', {}, shutdownTimeout);
       if (child.connected) child.disconnect();
-      if (!exited) child.kill('SIGTERM');
-      const timer = setTimeout(() => {
-        if (!exited) child.kill('SIGKILL');
-      }, 3000);
-      try {
-        await exitPromise;
-      } finally {
-        clearTimeout(timer);
+      if ((await waitForExit()) !== true) throw new Error('Cleanup helper did not exit normally');
+    } catch (error) {
+      // Force is only a fallback for failure, and targets only this directly spawned child.
+      if (child.connected) child.disconnect();
+      if (!exited) {
+        child.kill('SIGTERM');
+        await waitForExit();
       }
+      if (!exited) {
+        child.kill('SIGKILL');
+        await waitForExit();
+      }
+      throw error;
+    } finally {
+      if (!exited) child.unref();
     }
   };
+  const close = () => (closing ??= shutdown());
   try {
     await request('prepare', { claimPath });
   } catch (error) {

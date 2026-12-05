@@ -1,37 +1,28 @@
-import type { ChildProcess } from 'node:child_process';
-
-import { spawn } from 'node:child_process';
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { realpathSync } from 'node:fs';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { hostname } from 'node:os';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { GuardianResult, OwnedProcess } from './ownedProcess.ts';
+import type { IsolatedChild, IsolatedChildExit } from './isolatedTestChild.ts';
 
 import {
   createTestClaim,
-  hasTestClaimTransport,
-  sendTestClaimEvent,
   startTestClaimBroker,
 } from '../vona/packages-vona/vona-core/src/lib/core/testClaim.ts';
+import { startOwnedProcess, withTimeout } from './isolatedTestChild.ts';
 import {
-  discardNativeOutput,
-  guardianStdio,
   reportIsolatedDiagnostic,
   strictGenerationFailure,
   usesStrictGeneration,
 } from './strictGenerationDiagnostics.ts';
 import { cleanTestClaim } from './testClaimCleanup.ts';
-import { inspectTestProcess, isTestClaimInactive } from './testClaimProcesses.ts';
-import { startWindowsOwnedProcess } from './testProcessGuardianWindows.ts';
 
-export type { GuardianResult, OwnedProcess } from './ownedProcess.ts';
+export { startOwnedProcess } from './isolatedTestChild.ts';
 
 export const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OWNER_FILE = '.vona-test-owner';
-const GUARDIAN_FILE = resolve(ROOT_DIR, 'scripts/testProcessGuardian.ts');
 
 export function createOwned(root: string, runId: string) {
   try {
@@ -55,11 +46,10 @@ export async function reserveTestRun(
   runId: string,
   kind: 'unit' | 'cov' | 'e2e' | 'contract' = 'unit',
 ) {
-  const identity = await inspectTestProcess(process.pid);
   const { claimPath } = await createTestClaim(vonaDir, runId, kind, {
-    pid: identity.pid,
-    startTime: identity.startTime,
-    host: identity.host,
+    pid: process.pid,
+    startTime: new Date(Date.now() - process.uptime() * 1000).toISOString(),
+    host: hostname(),
   });
   return claimPath;
 }
@@ -84,174 +74,46 @@ function toError(value: unknown) {
   return value instanceof Error ? value : new Error(String(value));
 }
 
-export async function startOwnedProcess(
-  command: string,
-  args: string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv,
-): Promise<OwnedProcess> {
-  const strict = usesStrictGeneration(env);
-  if (process.platform === 'win32') {
-    return startWindowsOwnedProcess(
-      command,
-      args,
-      cwd,
-      env,
-      strict ? discardNativeOutput() : undefined,
-    );
+class IsolatedRunInterrupted extends Error {
+  readonly signal: 'SIGINT' | 'SIGTERM';
+
+  constructor(signal: 'SIGINT' | 'SIGTERM') {
+    super(`Isolated run interrupted: ${signal}`);
+    this.signal = signal;
   }
-  const processId = randomUUID();
-  const managed = hasTestClaimTransport(env);
-  const registration = { id: processId, role: 'guardian', stage: 'pending' as const };
-  await sendTestClaimEvent(env, { type: 'process', process: registration });
-  const guardian: ChildProcess = spawn(process.execPath, [GUARDIAN_FILE], {
-    cwd: ROOT_DIR,
-    env,
-    stdio: guardianStdio(strict),
-    detached: true,
-  });
-  let drained: GuardianResult | undefined;
-  let startResolve: (() => void) | undefined;
-  let startReject: ((error: Error) => void) | undefined;
-  const started = new Promise<void>((resolvePromise, reject) => {
-    startResolve = resolvePromise;
-    startReject = reject;
-  });
-  let stopping = false;
-  const onInterrupt = () => {
-    stopping = true;
-    if (guardian.connected) guardian.send({ type: 'stop' });
-    startReject?.(new Error('Isolated test guardian startup interrupted'));
-  };
-  process.on('SIGINT', onInterrupt);
-  process.on('SIGTERM', onInterrupt);
-  const startupTimeout = setTimeout(() => {
-    stopping = true;
-    if (guardian.connected) guardian.send({ type: 'stop' });
-    startReject?.(new Error('Isolated test guardian did not start its child in time'));
-  }, 30_000);
-  let closeObserved = false;
-  let startRequested = false;
-  const closed = new Promise<GuardianResult>((resolvePromise, reject) => {
-    guardian.on('message', message => {
-      if (!message || typeof message !== 'object' || !('type' in message)) return;
-      if (message.type === 'ready' && !startRequested && !stopping) {
-        startRequested = true;
-        void (async () => {
-          let identity;
-          if (managed) {
-            identity = await inspectTestProcess(guardian.pid!);
-            if (identity.pgid !== guardian.pid) throw new Error('Guardian is not its group leader');
-            await sendTestClaimEvent(env, {
-              type: 'process',
-              process: {
-                ...registration,
-                stage: 'registered',
-                pid: identity.pid,
-                pgid: identity.pgid,
-                startTime: identity.startTime,
-                host: identity.host,
-              },
-            });
-          }
-          if (stopping || !guardian.connected) throw new Error('Guardian startup interrupted');
-          guardian.send(
-            {
-              type: 'start',
-              command,
-              args,
-              cwd,
-              env,
-              processId: managed ? processId : undefined,
-              identity,
-            },
-            error => {
-              if (error) startReject?.(error);
-            },
-          );
-        })().catch(error => startReject?.(toError(error)));
-      }
-      if (message.type === 'started') startResolve?.();
-      if (message.type === 'drained') {
-        drained = message as GuardianResult;
-      }
-    });
-    guardian.once('error', error => {
-      startReject?.(error);
-      reject(error);
-    });
-    guardian.once('close', (code, signal) => {
-      closeObserved = true;
-      if (drained && code === 0 && !signal) {
-        resolvePromise(drained);
-      } else {
-        const error = new Error(
-          'Isolated test guardian exited without proving process-tree shutdown',
-        );
-        startReject?.(error);
-        reject(error);
-      }
-    });
-  });
+}
+
+async function withRunSignal<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const interrupt = () => controller.abort(new IsolatedRunInterrupted('SIGINT'));
+  const terminate = () => controller.abort(new IsolatedRunInterrupted('SIGTERM'));
+  process.on('SIGINT', interrupt);
+  process.on('SIGTERM', terminate);
   try {
-    await started;
-    if (stopping) throw new Error('Isolated test guardian startup interrupted');
-  } catch (error) {
-    stopping = true;
-    if (guardian.connected) guardian.send({ type: 'stop' });
-    // IPC loss is not evidence that descendants exited; never signal a former PID.
-    try {
-      await Promise.race([
-        closed,
-        new Promise<never>((_, reject) => {
-          setTimeout(
-            () =>
-              reject(
-                new Error('Isolated test guardian did not prove shutdown after startup failure'),
-              ),
-            25_000,
-          );
-        }),
-      ]);
-    } catch (shutdownError) {
-      throw new AggregateError([error, shutdownError], 'Isolated test startup and shutdown failed');
-    }
-    throw error;
+    return await run(controller.signal);
   } finally {
-    clearTimeout(startupTimeout);
-    process.off('SIGINT', onInterrupt);
-    process.off('SIGTERM', onInterrupt);
+    process.off('SIGINT', interrupt);
+    process.off('SIGTERM', terminate);
   }
-  const wait = () => closed;
-  const stop = async () => {
-    stopping = true;
-    if (guardian.connected && !closeObserved) guardian.send({ type: 'stop' });
-    return await Promise.race([
-      closed,
-      new Promise<never>((_, reject) => {
-        setTimeout(
-          () => reject(new Error('Isolated test guardian did not prove shutdown in time')),
-          25_000,
-        ).unref();
-      }),
-    ]);
-  };
-  return { wait, stop };
+}
+
+function stopInterruptedChild(child: IsolatedChild, signal: AbortSignal) {
+  const reason: unknown = signal.reason;
+  return child.stop(reason instanceof IsolatedRunInterrupted ? reason.signal : 'SIGTERM');
+}
+
+function exitedNormally(result: IsolatedChildExit) {
+  return result.code === 0 && result.signal === null;
 }
 
 export function getIsolatedVonaCommand(port: number, env: NodeJS.ProcessEnv, readyKey: string) {
   return {
     command: process.execPath,
-    args: [
-      './packages-cli/cli/src/bin/vona.ts',
-      ':bin:dev',
-      '--workers=1',
-      '--flavor=normal',
-      '--mode=test',
-    ],
+    args: [resolve(ROOT_DIR, 'scripts/startIsolatedVona.ts')],
     cwd: resolve(ROOT_DIR, 'vona'),
     env: {
       ...env,
+      META_FLAVOR: 'normal' as const,
       VONA_TEST_READY_KEY: readyKey,
       VONA_TEST_SERVER_ORIGIN: 'true',
       SERVER_SERVE_PROTOCOL: 'http',
@@ -261,9 +123,8 @@ export function getIsolatedVonaCommand(port: number, env: NodeJS.ProcessEnv, rea
 }
 
 interface IsolatedVonaDependencies {
-  start: typeof startOwnedProcess;
+  start: (...args: Parameters<typeof startOwnedProcess>) => IsolatedChild | Promise<IsolatedChild>;
   ready: typeof waitForReady;
-  platform?: NodeJS.Platform;
   requestStop?: typeof requestIsolatedVonaStop;
   shutdownTimeoutMs?: number;
 }
@@ -303,126 +164,92 @@ export async function requestIsolatedVonaStop(
   }
 }
 
-async function stopVonaCooperatively(
-  port: number,
-  env: NodeJS.ProcessEnv,
-  readyKey: string,
-  server: OwnedProcess,
-  dependencies: IsolatedVonaDependencies,
-) {
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      (async () => {
-        await (dependencies.requestStop ?? requestIsolatedVonaStop)(
-          port,
-          env.VONA_TEST_RUN_ID,
-          readyKey,
-        );
-        return await server.wait();
-      })(),
-      new Promise<never>((_, reject) => {
-        timeout = setTimeout(
-          () =>
-            reject(new Error('Isolated Vona cooperative shutdown did not prove drainage in time')),
-          dependencies.shutdownTimeoutMs ?? 20_000,
-        );
-      }),
-    ]);
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 export async function withIsolatedVona<T>(
   port: number,
   env: NodeJS.ProcessEnv,
   callback: () => Promise<T>,
+  signal?: AbortSignal,
   dependencies: IsolatedVonaDependencies = { start: startOwnedProcess, ready: waitForReady },
 ): Promise<T> {
+  if (!signal) {
+    return await withRunSignal(signal =>
+      withIsolatedVona(port, env, callback, signal, dependencies),
+    );
+  }
   const strict = usesStrictGeneration(env);
   const readyKey = randomBytes(32).toString('hex');
   const command = getIsolatedVonaCommand(port, env, readyKey);
-  let server: OwnedProcess;
+  let server: IsolatedChild;
   try {
+    signal.throwIfAborted();
     server = await dependencies.start(command.command, command.args, command.cwd, command.env);
   } catch (error) {
     throw strict ? strictGenerationFailure('startup') : error;
   }
-  let stopping = false;
-  let exitedEarly = false;
-  void server.wait().then(
-    () => {
-      if (!stopping) exitedEarly = true;
-    },
-    () => {
-      if (!stopping) exitedEarly = true;
-    },
-  );
-  let interrupted = false;
+  const runSignal = signal;
+  let interruptStop: Promise<void> | undefined;
   const onInterrupt = () => {
-    interrupted = true;
-    void server
-      .stop()
-      .catch(error => reportIsolatedDiagnostic(strict, 'interrupt-stop-failed', error));
+    interruptStop = stopInterruptedChild(server, runSignal);
+    void interruptStop.catch(() => {});
   };
-  process.on('SIGINT', onInterrupt);
-  process.on('SIGTERM', onInterrupt);
+  runSignal.addEventListener('abort', onInterrupt, { once: true });
+  if (runSignal.aborted) onInterrupt();
   let operationError: Error | undefined;
   let shutdownError: Error | undefined;
   let result: T | undefined;
   let ready = false;
-  const windows = (dependencies.platform ?? process.platform) === 'win32';
   const shutdown = async () => {
-    const cooperative = windows && ready && !interrupted && !exitedEarly;
-    try {
-      const stopped = cooperative
-        ? await stopVonaCooperatively(port, env, readyKey, server, dependencies)
-        : await server.stop();
-      if (
-        stopped.failed ||
-        interrupted ||
-        exitedEarly ||
-        stopped.result?.code !== 0 ||
-        (windows && !!stopped.result?.signal)
-      ) {
-        throw new Error(
-          'Isolated Vona server did not stop cleanly, exited early, or run was interrupted',
-        );
-      }
-    } catch (error) {
-      // Force-stop remains a failed-run fallback, never successful Windows teardown.
-      if (cooperative) {
-        try {
-          await server.stop();
-        } catch (fallbackError) {
-          throw new AggregateError(
-            [error, fallbackError],
-            'Isolated Vona cooperative shutdown and failure-stop failed',
+    if (ready) {
+      runSignal.throwIfAborted();
+      if (server.exited) throw new Error('Isolated Vona server exited before shutdown');
+      const stopped = await withTimeout(
+        (async () => {
+          await (dependencies.requestStop ?? requestIsolatedVonaStop)(
+            port,
+            env.VONA_TEST_RUN_ID,
+            readyKey,
           );
-        }
-      }
-      throw error;
+          return await server.wait();
+        })(),
+        dependencies.shutdownTimeoutMs ?? 20_000,
+        'Isolated Vona did not exit after cooperative shutdown in time',
+      );
+      runSignal.throwIfAborted();
+      if (!exitedNormally(stopped)) throw new Error('Isolated Vona did not exit cleanly');
+    } else {
+      await (interruptStop ?? server.stop());
     }
   };
   try {
-    await dependencies.ready(port, server, readyKey);
+    runSignal.throwIfAborted();
+    await dependencies.ready(port, server, readyKey, undefined, runSignal);
+    runSignal.throwIfAborted();
+    if (server.exited) throw new Error('Isolated Vona server exited before operation');
     ready = true;
-    if (interrupted) throw new Error('Isolated Vona run interrupted');
     result = await callback();
+    runSignal.throwIfAborted();
   } catch (error) {
     operationError = strict
       ? strictGenerationFailure(ready ? 'operation' : 'startup', error)
       : toError(error);
   } finally {
-    stopping = true;
     try {
       await shutdown();
     } catch (error) {
-      shutdownError = strict ? strictGenerationFailure('shutdown') : toError(error);
+      shutdownError = toError(error);
+      if (ready) {
+        try {
+          await (interruptStop ?? server.stop());
+        } catch (fallbackError) {
+          shutdownError = new AggregateError(
+            [error, fallbackError],
+            'Isolated Vona cooperative shutdown and failure-stop failed',
+          );
+        }
+      }
+      if (strict) shutdownError = strictGenerationFailure('shutdown');
     } finally {
-      process.off('SIGINT', onInterrupt);
-      process.off('SIGTERM', onInterrupt);
+      runSignal.removeEventListener('abort', onInterrupt);
     }
   }
   if (operationError && shutdownError) {
@@ -432,8 +259,8 @@ export async function withIsolatedVona<T>(
       'Isolated Vona operation and shutdown failed',
     );
   }
-  if (shutdownError) throw toError(shutdownError);
-  if (operationError) throw toError(operationError);
+  if (shutdownError) throw shutdownError;
+  if (operationError) throw operationError;
   return result as T;
 }
 
@@ -442,33 +269,43 @@ export async function runIsolatedProcess(
   args: string[],
   cwd: string,
   env: NodeJS.ProcessEnv,
-) {
+  signal?: AbortSignal,
+): Promise<void> {
+  if (!signal)
+    return await withRunSignal(signal => runIsolatedProcess(command, args, cwd, env, signal));
   const strict = usesStrictGeneration(env);
-  let child: OwnedProcess;
+  const runSignal = signal;
+  let onInterrupt: (() => void) | undefined;
   try {
-    child = await startOwnedProcess(command, args, cwd, env);
-  } catch (error) {
-    throw strict ? strictGenerationFailure('generator') : error;
-  }
-  let interrupted = false;
-  const onInterrupt = () => {
-    interrupted = true;
-    void child
-      .stop()
-      .catch(error => reportIsolatedDiagnostic(strict, 'interrupt-stop-failed', error));
-  };
-  process.on('SIGINT', onInterrupt);
-  process.on('SIGTERM', onInterrupt);
-  try {
-    const result = await child.wait();
-    if (result.failed || interrupted || result.result?.code !== 0) {
-      throw new Error(`Isolated test exited: ${result.result?.signal ?? result.result?.code}`);
+    runSignal.throwIfAborted();
+    const child = startOwnedProcess(command, args, cwd, env);
+    const interrupted = new Promise<never>((_, reject) => {
+      onInterrupt = () => {
+        void stopInterruptedChild(child, runSignal).then(
+          () => reject(runSignal.reason),
+          error =>
+            reject(
+              new AggregateError(
+                [runSignal.reason, error],
+                'Isolated run interrupted and stop failed',
+              ),
+            ),
+        );
+      };
+      runSignal.addEventListener('abort', onInterrupt, { once: true });
+    });
+    try {
+      const exited = await Promise.race([child.wait(), interrupted]);
+      if (!exitedNormally(exited))
+        throw new Error(`Isolated test exited: ${exited.signal ?? exited.code}`);
+    } finally {
+      // Cancellation completes the bounded stop even if close wins the race.
+      if (runSignal.aborted) await interrupted;
     }
   } catch (error) {
     throw strict ? strictGenerationFailure('generator') : error;
   } finally {
-    process.off('SIGINT', onInterrupt);
-    process.off('SIGTERM', onInterrupt);
+    if (onInterrupt) runSignal.removeEventListener('abort', onInterrupt);
   }
 }
 
@@ -480,9 +317,10 @@ export function verifyReadyProof(challenge: string, key: string, proof: string |
 
 export async function waitForReady(
   port: number,
-  server: OwnedProcess,
+  server: IsolatedChild,
   key: string,
   timeoutMs = 180_000,
+  signal?: AbortSignal,
 ) {
   const deadline = Date.now() + timeoutMs;
   const url = `http://127.0.0.1:${port}/health/ready`;
@@ -490,18 +328,23 @@ export async function waitForReady(
     throw new Error('Isolated Vona server exited before readiness');
   });
   while (Date.now() < deadline) {
+    signal?.throwIfAborted();
     const challenge = randomBytes(16).toString('hex');
     let response: Response;
     try {
       response = await Promise.race([
         fetch(url, {
           headers: { 'x-vona-test-challenge': challenge },
-          signal: AbortSignal.timeout(1500),
+          redirect: 'error',
+          signal: signal
+            ? AbortSignal.any([signal, AbortSignal.timeout(1500)])
+            : AbortSignal.timeout(1500),
         }),
         exited,
       ]);
     } catch (error) {
-      if (error instanceof Error && error.message.includes('exited before readiness')) throw error;
+      signal?.throwIfAborted();
+      if (server.exited) throw error;
       await Promise.race([new Promise(resolvePromise => setTimeout(resolvePromise, 200)), exited]);
       continue;
     }
@@ -515,7 +358,7 @@ export async function waitForReady(
 }
 
 export function resolveNpmCli(
-  env: NodeJS.ProcessEnv = process.env,
+  env: { [key: string]: string | undefined } = process.env,
   execPath = process.execPath,
 ): string {
   const candidates = [
@@ -570,6 +413,7 @@ export interface IsolatedRunContext {
   claimPath: string;
   broker: Awaited<ReturnType<typeof startTestClaimBroker>>;
   env: NodeJS.ProcessEnv;
+  signal: AbortSignal;
 }
 
 export interface IsolatedRunOptions {
@@ -583,7 +427,9 @@ export async function withIsolatedRun<T>(
   options: IsolatedRunOptions = {},
 ): Promise<T> {
   try {
-    return await withIsolatedRunInternal(kind, callback, rootDir, options);
+    return await withRunSignal(signal =>
+      withIsolatedRunInternal(kind, callback, rootDir, options, signal),
+    );
   } catch (error) {
     throw kind === 'contract' && options.strict === true
       ? strictGenerationFailure('preparation', error)
@@ -596,6 +442,7 @@ async function withIsolatedRunInternal<T>(
   callback: (context: IsolatedRunContext) => Promise<T>,
   rootDir: string,
   options: IsolatedRunOptions,
+  signal: AbortSignal,
 ): Promise<T> {
   const strict = kind === 'contract' && options.strict === true;
   resolveCabloyEdition(rootDir);
@@ -604,6 +451,7 @@ async function withIsolatedRunInternal<T>(
   const dataRoot = resolve(vonaDir, `.app-test-${runId}`);
   const generatedRoot = resolve(vonaDir, `.vona-test-${runId}`);
   const port = await allocateTestPort();
+  signal.throwIfAborted();
   const claimPath = await reserveTestRun(vonaDir, runId, kind);
   let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
   let completed = false;
@@ -639,6 +487,7 @@ async function withIsolatedRunInternal<T>(
       env.TEMP = env.TMP = env.TMPDIR = resolve(dataRoot, 'tmp');
     }
     await broker.update({ type: 'status', status: 'running' });
+    signal.throwIfAborted();
     result = await callback({
       runId,
       vonaDir,
@@ -648,7 +497,9 @@ async function withIsolatedRunInternal<T>(
       claimPath,
       broker,
       env,
+      signal,
     });
+    signal.throwIfAborted();
     completed = true;
   } catch (error) {
     await broker?.update({ type: 'status', status: 'failed' }).catch(() => {
@@ -667,8 +518,7 @@ async function withIsolatedRunInternal<T>(
   }
   try {
     const cleanup = await cleanTestClaim(claimPath, {
-      projectPath: vonaDir,
-      isInactive: claim => isTestClaimInactive(claim, true),
+      currentRun: { projectPath: vonaDir, claimPath, runId, isCancelled: () => signal.aborted },
       warn: message => reportIsolatedDiagnostic(strict, 'cleanup-warning', message),
     });
     if (cleanup.status !== 'cleaned') {
@@ -677,11 +527,13 @@ async function withIsolatedRunInternal<T>(
         'cleanup-incomplete-claim-retained',
         `Isolated test claim retained for inspection: ${claimPath}`,
       );
+      signal.throwIfAborted();
       throw new Error('Isolated test succeeded but resource cleanup did not complete');
     }
   } catch (error) {
     throw strict ? strictGenerationFailure('cleanup') : error;
   }
+  signal.throwIfAborted();
   return result as T;
 }
 
@@ -698,10 +550,10 @@ export async function runIsolatedTest(kind: 'unit' | 'e2e', args: string[]) {
   }
   await withIsolatedRun(
     kind === 'unit' && args.includes('--coverage') ? 'cov' : kind,
-    async ({ env, port }) => {
+    async ({ env, port, signal }) => {
       if (kind === 'unit') {
         for (const { command, args: commandArgs, cwd } of getUnitTestCommands(args)) {
-          await runIsolatedProcess(command, commandArgs, cwd, env);
+          await runIsolatedProcess(command, commandArgs, cwd, env, signal);
         }
         return;
       }
@@ -709,13 +561,18 @@ export async function runIsolatedTest(kind: 'unit' | 'e2e', args: string[]) {
         resolveCabloyEdition() === 'start'
           ? { ...env, CABLOY_AI_CHAT_IMAGE_REPLACEMENT_E2E: '1' }
           : env;
-      await withIsolatedVona(port, serverEnv, () =>
-        runIsolatedProcess(
-          process.execPath,
-          ['repo-e2e/scripts/runE2e.ts', ...args],
-          ROOT_DIR,
-          env,
-        ),
+      const { getManagedE2eCommand } = await import('../repo-e2e/scripts/runE2e.ts');
+      const {
+        command,
+        args: commandArgs,
+        cwd,
+        env: e2eEnv,
+      } = await getManagedE2eCommand(args, env);
+      await withIsolatedVona(
+        port,
+        serverEnv,
+        () => runIsolatedProcess(command, commandArgs, cwd, e2eEnv, signal),
+        signal,
       );
     },
   );

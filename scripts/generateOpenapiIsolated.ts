@@ -50,11 +50,12 @@ export function getOpenapiGeneratorCommand(args: string[]) {
   };
 }
 
-export async function validateOpenapiSource(source: string) {
+export async function validateOpenapiSource(source: string, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(SOURCE_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(source, {
-      signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
+      signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
       redirect: 'error',
     });
   } catch (error) {
@@ -101,16 +102,27 @@ async function generateOpenapiIsolatedInternal(generatorArgs: string[], strict: 
   }
   return await withIsolatedRun(
     'contract',
-    async ({ env, port }) => {
+    async ({ env, port, signal }) => {
       const source = getOpenapiSource(port);
-      await withIsolatedVona(port, env, async () => {
-        await validateOpenapiSource(source);
-        await runIsolatedProcess(command.command, command.args, command.cwd, {
-          ...env,
-          OPENAPI_SOURCE_URL: source,
-          VONA_TEST_READY_KEY: undefined,
-        });
-      });
+      await withIsolatedVona(
+        port,
+        env,
+        async () => {
+          await validateOpenapiSource(source, signal);
+          await runIsolatedProcess(
+            command.command,
+            command.args,
+            command.cwd,
+            {
+              ...env,
+              OPENAPI_SOURCE_URL: source,
+              VONA_TEST_READY_KEY: undefined,
+            },
+            signal,
+          );
+        },
+        signal,
+      );
     },
     ROOT_DIR,
     { strict },

@@ -57,7 +57,7 @@ async function prepare() {
 
 async function run(args: string[]) {
   const seconds = parseSeconds(args);
-  await withIsolatedRun('unit', async ({ env, generatedRoot, vonaDir }) => {
+  await withIsolatedRun('unit', async ({ env, generatedRoot, vonaDir, signal }) => {
     const disabledSuites = new Set((env.PROJECT_DISABLED_SUITES ?? '').split(',').filter(Boolean));
     disabledSuites.add('a-commerce');
     const childEnv = {
@@ -66,7 +66,7 @@ async function run(args: string[]) {
       PROJECT_DISABLED_SUITES: [...disabledSuites].join(','),
     };
     const prerun = getUnitTestCommands([])[0];
-    await runIsolatedProcess(prerun.command, prerun.args, prerun.cwd, childEnv);
+    await runIsolatedProcess(prerun.command, prerun.args, prerun.cwd, childEnv, signal);
     await runIsolatedProcess(
       process.execPath,
       [
@@ -77,6 +77,7 @@ async function run(args: string[]) {
       ],
       vonaDir,
       childEnv,
+      signal,
     );
     await runIsolatedProcess(
       process.execPath,
@@ -88,6 +89,7 @@ async function run(args: string[]) {
       ],
       vonaDir,
       childEnv,
+      signal,
     );
   });
 }

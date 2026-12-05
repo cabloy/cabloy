@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -23,14 +23,13 @@ test('cleanup helper launches via process.execPath and resolves only fake source
       path.join(project, 'tsconfig.json'),
       '{"compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext","target":"ESNext","allowImportingTsExtensions":true}}',
     );
-    await writeFile(
-      path.join(configDir, 'config.ts'),
-      `export default async function(app) {
+    const configPath = path.join(configDir, 'config.ts');
+    const configSource = `export default async function(app) {
       if (app.server || !app.options.configResolutionOnly) throw new Error('Started application');
       await app.options.modulesMeta().then(() => { throw new Error('Module loading permitted'); }, () => {});
       return { meta: { mode: 'test', flavor: 'normal' }, database: { testDatabase: true }, redis: { base: { host: '127.0.0.1', port: 6379, db: 0 }, clients: { cache: { keyPrefix: true } } } };
-    }`,
-    );
+    }`;
+    await writeFile(configPath, configSource);
     const { claimPath, manifest } = await createTestClaim(project, runId, 'unit', {
       pid: process.pid,
       startTime: 'fake',
@@ -48,7 +47,7 @@ test('cleanup helper launches via process.execPath and resolves only fake source
 
     for (const failure of ['drift', 'unknown']) {
       await writeFile(
-        path.join(configDir, 'config.ts'),
+        configPath,
         failure === 'drift'
           ? 'export default () => ({ meta: { mode: "test", flavor: "normal" }, database: { testDatabase: true }, redis: { clients: { cache: { host: "different", port: 6379, db: 0, keyPrefix: true } } } });'
           : 'export default () => { throw new Error("memory-only-secret://private-host/private-path"); };',
@@ -65,6 +64,27 @@ test('cleanup helper launches via process.execPath and resolves only fake source
       assert.deepEqual(result, { status: 'skipped', reason });
       assert.deepEqual(warnings, [`Retained test claim ${path.basename(claimPath)}: ${reason}`]);
     }
+
+    // Fail only when the IPC channel closes, after the close request has been acknowledged.
+    await writeFile(
+      configPath,
+      `process.prependOnceListener('disconnect', () => process.exit(23));\n${configSource}`,
+    );
+    manifest.redis[0].released = true;
+    for (const local of manifest.locals) {
+      await mkdir(local.path);
+      await writeFile(path.join(local.path, '.vona-test-owner'), `${runId}\n`);
+      local.stage = 'owned';
+    }
+    await writeTestClaim(claimPath, manifest);
+    assert.deepEqual(
+      await cleanTestClaim(claimPath, {
+        currentRun: { projectPath: project, claimPath, runId, isCancelled: () => false },
+      }),
+      { status: 'failed', reason: 'cleanup failed; remaining resources journaled for retry' },
+    );
+    assert.equal(JSON.parse(await readFile(claimPath, 'utf8')).status, 'cleaning');
+    for (const local of manifest.locals) await lstat(local.path);
   } finally {
     await rm(project, { recursive: true, force: true });
   }

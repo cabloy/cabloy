@@ -18,15 +18,13 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 import type { VonaApplication } from '../vona/packages-vona/vona-core/src/lib/core/application.ts';
+import type { IsolatedChildExit } from './isolatedTestChild.ts';
 
 import {
   assertIsolatedTestConfig,
   assertIsolatedTestPath,
 } from '../vona/packages-vona/vona-core/src/lib/core/isolationGuard.ts';
-import {
-  loadTestClaim,
-  startTestClaimBroker,
-} from '../vona/packages-vona/vona-core/src/lib/core/testClaim.ts';
+import { loadTestClaim } from '../vona/packages-vona/vona-core/src/lib/core/testClaim.ts';
 import {
   allocateTestPort,
   createOwned,
@@ -406,7 +404,7 @@ test('readiness retries signed not-ready responses and rejects server exit or ti
   await new Promise<void>(resolve => listener.listen(0, '127.0.0.1', resolve));
   const address = listener.address();
   assert.ok(address && typeof address !== 'string');
-  const pending = { wait: () => new Promise(() => {}), stop: async () => undefined } as never;
+  const pending = { exited: false, wait: () => new Promise<never>(() => {}), stop: async () => {} };
   try {
     await waitForReady(address.port, pending, key, 2000);
     assert.equal(requests, 2);
@@ -415,8 +413,9 @@ test('readiness retries signed not-ready responses and rejects server exit or ti
       waitForReady(
         address.port,
         {
-          wait: async () => ({ type: 'drained', failed: true }),
-          stop: async () => ({ type: 'drained', failed: true }),
+          exited: true,
+          wait: async () => ({ code: 1, signal: null }),
+          stop: async () => {},
         },
         key,
       ),
@@ -465,7 +464,7 @@ test('refuses an impostor occupying the allocated E2E port', async () => {
     await assert.rejects(
       waitForReady(
         port,
-        { wait: () => new Promise(() => {}), stop: async () => undefined } as never,
+        { exited: false, wait: () => new Promise<never>(() => {}), stop: async () => {} },
         'a'.repeat(64),
       ),
       /does not belong to this test run/,
@@ -540,136 +539,146 @@ test('owner checks reject unowned paths and symlinked leaves', () => {
   }
 });
 
-test('waits for descendants before reporting a successful child exit', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'cabloy-process-group-'));
-  const flag = join(root, 'descendant-finished');
+test('advances on direct exit without a process tool or descendant drainage', async () => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'cabloy-direct-child-'));
+  const flag = join(root, 'release-descendant');
+  const done = join(root, 'descendant-finished');
   try {
+    const descendant = `
+      const fs = require('node:fs');
+      const [flag, done] = process.argv.slice(1);
+      const end = Date.now() + 5000;
+      const poll = setInterval(() => {
+        if (fs.existsSync(flag)) { fs.writeFileSync(done, 'done'); clearInterval(poll); }
+        else if (Date.now() >= end) clearInterval(poll);
+      }, 20);
+    `;
     const script = `
       import { spawn } from 'node:child_process';
-      // Avoid libuv's parent-owned kill-on-close Job on Windows; the outer Job still owns this child.
-      const child = spawn(process.execPath, ['-e', 'setTimeout(() => require("node:fs").writeFileSync(process.argv[1], "done"), 400)', process.argv[1]], { stdio: 'ignore', detached: process.platform === 'win32' });
-      child.unref();
+      const child = spawn(process.execPath, ['-e', ...process.argv.slice(1)], {
+        stdio: 'ignore', detached: process.platform === 'win32'
+      });
+      child.on('spawn', () => child.unref());
     `;
     await runIsolatedProcess(
       process.execPath,
-      ['--input-type=module', '-e', script, flag],
+      ['--input-type=module', '-e', script, descendant, flag, done],
       ROOT_DIR,
-      { ...process.env },
+      { ...process.env, PATH: root },
     );
-    assert.equal(existsSync(flag), true);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('a guardian waits for an inherited-group descendant before success', async () => {
-  const root = mkdtempSync(join(resolve(ROOT_DIR, 'vona'), '.e2e-group-test-'));
-  const flag = join(root, 'server-finished');
-  try {
-    const script = `
-      import { spawn } from 'node:child_process';
-      // Preserve the inherited POSIX group, but avoid libuv's kill-on-close Job on Windows.
-      const child = spawn(process.execPath, ['-e', 'setTimeout(() => require("node:fs").writeFileSync(process.argv[1], "done"), 400)', process.argv[1]], { stdio: 'ignore', detached: process.platform === 'win32' });
-      child.unref();
-    `;
-    await runIsolatedProcess(
-      process.execPath,
-      ['--input-type=module', '-e', script, flag],
-      ROOT_DIR,
-      { ...process.env },
-    );
-    assert.equal(existsSync(flag), true);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('managed guardians journal registration and drainage for successful and failed children', async () => {
-  const root = mkdtempSync(join(realpathSync(tmpdir()), 'cabloy-guardian-claim-'));
-  const projectPath = join(root, 'vona');
-  mkdirSync(projectPath);
-  let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
-  try {
-    const runId = createTestRunId();
-    const claimPath = await reserveTestRun(projectPath, runId);
-    broker = await startTestClaimBroker(claimPath);
-    const env = { ...process.env, ...broker.env, META_MODE: 'test', VONA_TEST_RUN_ID: runId };
-    await runIsolatedProcess(process.execPath, ['-e', 'process.exit(0)'], ROOT_DIR, env);
-    await assert.rejects(
-      runIsolatedProcess(process.execPath, ['-e', 'process.exit(7)'], ROOT_DIR, env),
-      /Isolated test exited: 7/,
-    );
-    const claim = await loadTestClaim(claimPath);
-    assert.equal(claim.processes.length, 2);
-    for (const item of claim.processes) {
-      assert.equal(item.stage, 'drained');
-      assert.equal(item.role, 'guardian');
-      if (process.platform === 'win32') {
-        assert.equal(item.containment, 'windows-job');
-        assert.equal(item.pgid, undefined);
-        assert.ok(item.jobId);
-      } else {
-        assert.equal(item.pid, item.pgid);
-      }
-      assert.ok(item.host);
-      assert.ok(item.startTime);
+    assert.equal(existsSync(done), false);
+    writeFileSync(flag, 'go');
+    const deadline = Date.now() + 5000;
+    while (!existsSync(done) && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 20));
     }
+    assert.ok(existsSync(done));
   } finally {
-    await broker?.close();
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('does not report success when a child exits nonzero', async () => {
+const testEnv: NodeJS.ProcessEnv = { NODE_ENV: 'test', META_MODE: 'test', META_FLAVOR: 'normal' };
+
+test('reports direct child launch failure and nonzero exit', async () => {
   await assert.rejects(
-    runIsolatedProcess(process.execPath, ['-e', 'process.exit(7)'], ROOT_DIR, { ...process.env }),
+    runIsolatedProcess(resolve(ROOT_DIR, 'no-such-test-child'), [], ROOT_DIR, testEnv),
+    {
+      code: 'ENOENT',
+    },
+  );
+  await assert.rejects(
+    runIsolatedProcess(process.execPath, ['-e', 'process.exit(7)'], ROOT_DIR, testEnv),
     /Isolated test exited: 7/,
   );
 });
 
-test(
-  'interrupts an owned group and waits for its graceful child shutdown',
-  {
-    skip:
-      process.platform === 'win32'
-        ? 'Windows cancellation terminates the Job; POSIX graceful signals are not supported'
-        : false,
-  },
-  async () => {
-    const root = mkdtempSync(join(resolve(ROOT_DIR, 'vona'), '.guardian-interrupt-test-'));
-    const readyFile = join(root, 'ready');
-    const stoppedFile = join(root, 'stopped');
-    try {
-      const script = `
+test('cancels a live direct child without reporting success', async () => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'cabloy-direct-interrupt-'));
+  const readyFile = join(root, 'ready');
+  const stoppedFile = join(root, 'stopped');
+  const controller = new AbortController();
+  try {
+    const script = `
       import { writeFileSync } from 'node:fs';
-      process.on('SIGINT', () => {
-        setTimeout(() => {
-          writeFileSync(process.argv[2], 'stopped');
-          process.exit(0);
-        }, 150);
+      process.on('SIGTERM', () => {
+        writeFileSync(process.argv[2], 'stopped');
+        process.exit(0);
       });
       setInterval(() => {}, 1000);
       writeFileSync(process.argv[1], 'ready');
     `;
-      const pending = runIsolatedProcess(
-        process.execPath,
-        ['--input-type=module', '-e', script, readyFile, stoppedFile],
-        ROOT_DIR,
-        { ...process.env },
-      );
+    const pending = runIsolatedProcess(
+      process.execPath,
+      ['--input-type=module', '-e', script, readyFile, stoppedFile],
+      ROOT_DIR,
+      { ...process.env, PATH: root },
+      controller.signal,
+    );
+    void pending.catch(() => {});
+    try {
       const deadline = Date.now() + 5000;
       while (!existsSync(readyFile) && Date.now() < deadline) {
-        await new Promise(resolvePromise => setTimeout(resolvePromise, 50));
+        await new Promise(resolve => setTimeout(resolve, 20));
       }
       assert.ok(existsSync(readyFile));
-      process.emit('SIGINT');
-      await assert.rejects(pending, /Isolated test exited/);
-      assert.ok(existsSync(stoppedFile));
+    } finally {
+      controller.abort(new Error('test interrupted'));
+      await assert.rejects(pending, /test interrupted/);
+    }
+    if (process.platform !== 'win32') assert.ok(existsSync(stoppedFile));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+for (const betweenSteps of [true, false]) {
+  test(`run cancellation retains evidence ${betweenSteps ? 'between steps' : 'before cleanup'}`, async () => {
+    const root = mkdtempSync(join(realpathSync(tmpdir()), 'cabloy-cancel-run-'));
+    mkdirSync(join(root, 'vona'));
+    writeFileSync(join(root, '__CABLOY_BASIC__'), '');
+    let claimPath = '';
+    let dataRoot = '';
+    let generatedRoot = '';
+    try {
+      await assert.rejects(
+        withIsolatedRun(
+          'unit',
+          async context => {
+            ({ claimPath, dataRoot, generatedRoot } = context);
+            const run = (source: string) =>
+              runIsolatedProcess(
+                process.execPath,
+                ['-e', source],
+                ROOT_DIR,
+                { ...context.env, PATH: root },
+                context.signal,
+              );
+            await run('process.exit(0)');
+            process.emit('SIGINT');
+            if (betweenSteps) {
+              const unexpected = join(dataRoot, 'unexpected-step');
+              await assert.rejects(
+                run(`require('node:fs').writeFileSync(${JSON.stringify(unexpected)}, 'started')`),
+                /interrupted/,
+              );
+              assert.equal(existsSync(unexpected), false);
+            }
+          },
+          root,
+        ),
+        /interrupted/,
+      );
+      const claim = await loadTestClaim(claimPath);
+      assert.equal(claim.status, 'failed');
+      assert.deepEqual(claim.processes, []);
+      assert.ok(existsSync(dataRoot));
+      assert.ok(existsSync(generatedRoot));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-);
+  });
+}
 
 test('rejects merged paths, Redis prefixes, and database overrides before cleanup', () => {
   const root = mkdtempSync(join(resolve(ROOT_DIR, 'vona'), '.isolation-guard-test-'));
@@ -750,33 +759,34 @@ function shutdownFixture(
     readyFailure?: boolean;
     requestFailure?: boolean;
     fallbackFailure?: boolean;
-    drainageFailure?: boolean;
+    signal?: NodeJS.Signals;
     earlyExit?: boolean;
     hang?: boolean;
     code?: number;
   } = {},
 ) {
   const events: string[] = [];
-  let finish!: (result: import('./runIsolatedTest.ts').GuardianResult) => void;
-  const result = {
-    type: 'drained' as const,
-    failed: !!options.drainageFailure,
-    result: { code: options.code ?? 0, signal: null },
-  };
-  const waited = new Promise<import('./runIsolatedTest.ts').GuardianResult>(resolve => {
-    finish = resolve;
+  let exited = false;
+  const result = { code: options.code ?? 0, signal: options.signal ?? null };
+  let finish!: (result: IsolatedChildExit) => void;
+  const waited = new Promise<IsolatedChildExit>(resolve => {
+    finish = result => {
+      exited = true;
+      resolve(result);
+    };
   });
   const server = {
+    get exited() {
+      return exited;
+    },
     wait: () => waited,
     stop: async () => {
       events.push('force-stop');
       if (options.fallbackFailure) throw new Error('fallback failed');
       finish(result);
-      return result;
     },
   };
   const dependencies = {
-    platform: 'win32' as const,
     shutdownTimeoutMs: 30,
     start: async () => {
       events.push('start');
@@ -799,17 +809,18 @@ function shutdownFixture(
   return { dependencies, events, server };
 }
 
-test('Windows verified-readiness teardown requests cooperative shutdown then waits without force-stop', async () => {
+test('Verified-readiness teardown requests cooperative shutdown then waits without force-stop', async () => {
   const f = shutdownFixture();
   const before = process.listenerCount('SIGINT');
   assert.equal(
     await withIsolatedVona(
       1234,
-      { VONA_TEST_RUN_ID: '20261014010203-a1b2c3d4' },
+      { ...testEnv, VONA_TEST_RUN_ID: '20261014010203-a1b2c3d4' },
       async () => {
         f.events.push('callback');
         return 'done';
       },
+      undefined,
       f.dependencies,
     ),
     'done',
@@ -821,36 +832,45 @@ test('Windows verified-readiness teardown requests cooperative shutdown then wai
 for (const options of [
   { requestFailure: true },
   { hang: true },
-  { drainageFailure: true },
+  { signal: 'SIGTERM' as const },
   { code: 1 },
 ]) {
-  test(`Windows cooperative failure always force-stops and fails (${JSON.stringify(options)})`, async () => {
+  test(`Cooperative failure always force-stops and fails (${JSON.stringify(options)})`, async () => {
     const f = shutdownFixture(options);
-    await assert.rejects(withIsolatedVona(1234, {}, async () => {}, f.dependencies));
+    await assert.rejects(
+      withIsolatedVona(1234, testEnv, async () => {}, undefined, f.dependencies),
+    );
     assert.deepEqual(f.events, ['start', 'ready', 'cooperative-stop', 'force-stop']);
   });
 }
 
-test('Windows readiness failure or early exit never requests cooperative shutdown', async () => {
+test('Startup readiness failure or early exit never requests cooperative shutdown', async () => {
   for (const options of [{ readyFailure: true }, { earlyExit: true }]) {
     const f = shutdownFixture(options);
-    await assert.rejects(withIsolatedVona(1234, {}, async () => {}, f.dependencies));
+    await assert.rejects(
+      withIsolatedVona(1234, testEnv, async () => {}, undefined, f.dependencies),
+    );
     assert.deepEqual(f.events, ['start', 'ready', 'force-stop']);
   }
 });
 
-test('Windows interruption is failure and uses force-stop, not authenticated normal shutdown', async () => {
+test('Interruption is failure and uses force-stop, not authenticated normal shutdown', async () => {
   const f = shutdownFixture();
   await assert.rejects(
     withIsolatedVona(
       1234,
-      {},
+      testEnv,
       async () => {
         process.emit('SIGINT');
       },
+      undefined,
       f.dependencies,
     ),
-    /interrupted/,
+    (error: unknown) => {
+      assert.ok(error instanceof AggregateError);
+      assert.match(error.errors[0].message, /interrupted/);
+      return true;
+    },
   );
   assert.equal(f.events.includes('cooperative-stop'), false);
   assert.ok(f.events.includes('force-stop'));
@@ -861,10 +881,11 @@ test('callback, cooperative shutdown and fallback errors all survive', async () 
   await assert.rejects(
     withIsolatedVona(
       1234,
-      {},
+      testEnv,
       async () => {
         throw new Error('callback failed');
       },
+      undefined,
       f.dependencies,
     ),
     (error: unknown) => {
@@ -880,26 +901,21 @@ test('callback, cooperative shutdown and fallback errors all survive', async () 
   );
 });
 
-test('callback error survives a clean Windows cooperative shutdown', async () => {
+test('callback error survives a clean cooperative shutdown', async () => {
   const f = shutdownFixture();
   await assert.rejects(
     withIsolatedVona(
       1234,
-      {},
+      testEnv,
       async () => {
         throw new Error('callback failed');
       },
+      undefined,
       f.dependencies,
     ),
     /callback failed/,
   );
   assert.deepEqual(f.events, ['start', 'ready', 'cooperative-stop']);
-});
-
-test('POSIX teardown preserves the existing stop path', async () => {
-  const f = shutdownFixture();
-  await withIsolatedVona(1234, {}, async () => {}, { ...f.dependencies, platform: 'darwin' });
-  assert.deepEqual(f.events, ['start', 'ready', 'force-stop']);
 });
 
 test('shutdown HTTP request uses distinct nonce-bound domains and rejects invalid acknowledgments or redirects', async () => {
@@ -952,12 +968,11 @@ test('shutdown HTTP request uses distinct nonce-bound domains and rejects invali
 });
 
 test(
-  'cooperative worker exit retains native guardian full drainage proof (Windows Job on Windows)',
+  'cooperative worker exit waits for application close after authenticated acknowledgment',
   { timeout: 30_000 },
   async () => {
     const root = mkdtempSync(join(realpathSync(tmpdir()), 'cabloy cooperative worker '));
     const marker = join(root, 'closed');
-    const descendant = join(root, 'descendant');
     const port = await allocateTestPort();
     const workerUrl = new URL(
       '../vona/packages-vona/vona-core/src/lib/framework/processWorker.ts',
@@ -966,7 +981,6 @@ test(
     const source = `
     import { createServer } from 'node:http';
     import { createHmac } from 'node:crypto';
-    import { spawn } from 'node:child_process';
     import { writeFileSync } from 'node:fs';
     import { registerHooks } from 'node:module';
     const workerUrl = ${JSON.stringify(workerUrl)};
@@ -996,8 +1010,6 @@ test(
       if (req.method !== 'POST' || req.url !== '/health/test-stop' || req.headers['x-vona-test-stop-authorization'] !== sign('vona-test-stop-request-v1\\n' + payload)) {
         res.writeHead(403); res.end(); return;
       }
-      const child = spawn(process.execPath, ['-e', 'setTimeout(() => require("node:fs").writeFileSync(process.argv[1], "done"), 300)', ${JSON.stringify(descendant)}], { stdio: 'ignore', detached: process.platform === 'win32' });
-      child.unref();
       res.writeHead(200, { 'x-vona-test-stop-proof': sign('vona-test-stop-ack-v1\\n' + payload) });
       res.once('finish', () => void closeProcessWorker());
       res.end(JSON.stringify({ status: 'stopping' }));
@@ -1009,15 +1021,14 @@ test(
         port,
         { ...process.env, META_MODE: 'test', VONA_TEST_RUN_ID: '20261014010203-a1b2c3d4' },
         async () => {},
+        undefined,
         {
-          platform: 'win32',
           start: (_command, _args, cwd, env) =>
             startOwnedProcess(process.execPath, ['--input-type=module', '-e', source], cwd, env),
           ready: waitForReady,
         },
       );
       assert.equal(readFileSync(marker, 'utf8'), 'closed');
-      assert.equal(readFileSync(descendant, 'utf8'), 'done');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

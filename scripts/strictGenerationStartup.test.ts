@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const root = new URL('../vona/src/suite-vendor/a-vona/modules/', import.meta.url);
@@ -198,6 +201,42 @@ test('strict startup bypasses clearing only with established proof and does not 
   await assert.rejects(service.appStart(), /freshness missing/);
   assert.deepEqual(calls, ['startup']);
   ready = true;
+});
+
+test('strict single-process service startup rejects missing root ownership without new files', () => {
+  const runId = `20261201010203-${randomBytes(4).toString('hex')}`;
+  const vona = fileURLToPath(new URL('../vona/', import.meta.url));
+  const dataRoot = new URL(`.app-test-${runId}/`, new URL('../vona/', import.meta.url));
+  const generatedRoot = new URL(`.vona-test-${runId}/`, new URL('../vona/', import.meta.url));
+  assert.ok(!existsSync(dataRoot));
+  assert.ok(!existsSync(generatedRoot));
+
+  const child = spawnSync(process.execPath, ['../scripts/startIsolatedVona.ts'], {
+    cwd: vona,
+    env: {
+      ...process.env,
+      META_MODE: 'test',
+      META_FLAVOR: 'normal',
+      VONA_DB_RESET: undefined,
+      VONA_TEST_RUN_ID: runId,
+      VONA_TEST_REQUIRE_FRESH_RESOURCES: 'true',
+      VONA_TEST_CLAIM_URL: 'http://127.0.0.1:1/event',
+      VONA_TEST_CLAIM_TOKEN: 'a'.repeat(64),
+      VONA_TEST_READY_KEY: 'b'.repeat(64),
+      VONA_TEST_SERVER_ORIGIN: 'true',
+      APP_NAME: `cabtest${runId}`,
+      SERVER_LISTEN_PORT: '1',
+    },
+    encoding: 'utf8',
+    timeout: 10_000,
+    windowsHide: true,
+  });
+  assert.ifError(child.error);
+  assert.equal(child.status, 1);
+  assert.equal(child.stderr.trim(), 'Isolated Vona startup failed');
+  assert.equal(child.stdout, '');
+  assert.ok(!existsSync(dataRoot));
+  assert.ok(!existsSync(generatedRoot));
 });
 
 test('ordinary test database selected-target behavior remains unchanged without strict flag', async () => {

@@ -13,7 +13,7 @@ import {
   rmSync,
   symlinkSync,
 } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -23,7 +23,6 @@ import type { TestClaimEnv } from './testClaim.ts';
 import {
   assertTestClaimDatabaseClient,
   assertTestClaimRedisClient,
-  assertTestClaimWindowsJob,
   buildTestClaimResourceInventory,
   createTestClaim,
   getTestClaimCreatedAt,
@@ -35,9 +34,7 @@ import {
   normalizeTestClaimRedisEndpoint,
   registerTestClaimDatabaseCreation,
   registerTestClaimResourceInventory,
-  registerTestClaimWindowsJobVerifier,
   sendTestClaimEvent,
-  TEST_CLAIM_WINDOWS_GUARDIAN_ENV,
   startTestClaimBroker,
   validateTestClaim,
   writeTestClaim,
@@ -366,6 +363,66 @@ test('broker serializes simultaneous updates and acknowledges durable intent bef
   }
 });
 
+test('an abandoned event body does not write or block subsequent broker updates', async () => {
+  const f = fixture();
+  let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
+  try {
+    const { claimPath, manifest } = await createTestClaim(f.projectPath, runId, 'unit', owner);
+    broker = await startTestClaimBroker(claimPath);
+    const env = transportEnv(broker.env);
+    const body = JSON.stringify({ type: 'status', status: 'failed' });
+    const { promise: disconnected, resolve, reject } = Promise.withResolvers<void>();
+    const req = request(env.VONA_TEST_CLAIM_URL!, {
+      method: 'POST',
+      headers: {
+        'authorization': `Bearer ${env.VONA_TEST_CLAIM_TOKEN}`,
+        'content-length': Buffer.byteLength(body) + 1,
+        'expect': '100-continue',
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+    req.once('error', reject);
+    req.once('continue', () => {
+      // The delivered bytes parse, but the client closes before the HTTP body is complete.
+      req.write(body, error => {
+        if (error) return reject(error);
+        req.off('error', reject);
+        req.once('error', () => {});
+        req.once('close', resolve);
+        req.destroy();
+      });
+    });
+    req.flushHeaders();
+    await disconnected;
+    await sendTestClaimEvent(env, { type: 'local', kind: 'data', stage: 'owned' });
+    const owned = await loadTestClaim(claimPath);
+    assert.equal(owned.status, manifest.status);
+    assert.equal(owned.locals.find(item => item.kind === 'data')?.stage, 'owned');
+  } finally {
+    await broker?.close();
+    f.dispose();
+  }
+});
+
+test('broker close drains accepted updates and rejects new updates', async () => {
+  const f = fixture();
+  let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
+  try {
+    const { claimPath } = await createTestClaim(f.projectPath, runId, 'unit', owner);
+    broker = await startTestClaimBroker(claimPath);
+    const accepted = broker.update({ type: 'status', status: 'running' });
+    const closed = broker.close();
+    const rejected = broker.update({ type: 'status', status: 'failed' });
+    broker = undefined;
+    await Promise.all([closed, assert.rejects(rejected, /broker is closed/)]);
+    assert.equal((await loadTestClaim(claimPath)).status, 'running');
+    await accepted;
+  } finally {
+    await broker?.close();
+    f.dispose();
+  }
+});
+
 test('broker reports safe failure phases without acknowledging invalid or unreadable claims', async () => {
   const f = fixture();
   let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
@@ -481,48 +538,6 @@ test(
     }
   },
 );
-
-test('containment requests do not reuse broker connections', async () => {
-  const requests: { connection: string | undefined; url: string | undefined; socket: Socket }[] =
-    [];
-  const server = createServer((req, res) => {
-    req.resume();
-    req.on('end', () => {
-      requests.push({ connection: req.headers.connection, url: req.url, socket: req.socket });
-      res.writeHead(204).end();
-    });
-  });
-  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-  try {
-    const address = server.address();
-    assert.ok(address && typeof address !== 'string');
-    const env = {
-      ...transportEnv({
-        VONA_TEST_CLAIM_URL: `http://127.0.0.1:${address.port}/event`,
-        VONA_TEST_CLAIM_TOKEN: 'a'.repeat(64),
-      }),
-      [TEST_CLAIM_WINDOWS_GUARDIAN_ENV]: 'windows-e2e-guardian',
-    };
-    const identity = { pid: 123, startTime: '133000000000000001', host: hostname() };
-    await assertTestClaimWindowsJob(env, identity);
-    await new Promise(resolve => setImmediate(resolve));
-    await assertTestClaimWindowsJob(env, identity);
-    assert.deepEqual(
-      requests.map(request => request.url),
-      ['/containment', '/containment'],
-    );
-    assert.deepEqual(
-      requests.map(request => request.connection),
-      ['close', 'close'],
-    );
-    assert.notEqual(requests[0].socket, requests[1].socket);
-  } finally {
-    server.closeAllConnections();
-    await new Promise<void>((resolve, reject) =>
-      server.close(error => (error ? reject(error) : resolve())),
-    );
-  }
-});
 
 test('registration waits beyond ten seconds for acknowledgement without replaying the event', async () => {
   const received = Promise.withResolvers<() => void>();
@@ -656,7 +671,7 @@ test('registration diagnostics accept only categorical headers and never respons
   }
 });
 
-test('database confirmations and process registration cannot precede allocation intent', async () => {
+test('database confirmations cannot precede allocation intent', async () => {
   const f = fixture();
   let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
   try {
@@ -676,274 +691,6 @@ test('database confirmations and process registration cannot precede allocation 
       broker.update({ type: 'database', database: db, name, stage: 'intent' }),
       /regression/,
     );
-    const proc = {
-      id: 'browser-uuid',
-      role: 'browser',
-      pid: 42,
-      pgid: 42,
-      startTime: 'start',
-      host: hostname(),
-    };
-    await assert.rejects(
-      broker.update({ type: 'process', process: { ...proc, stage: 'registered' } }),
-      /write-ahead/,
-    );
-    const tmp = path.join(getTestClaimPaths(f.projectPath, runId).dataRoot, 'tmp');
-    await broker.update({
-      type: 'process',
-      process: { id: proc.id, role: proc.role, stage: 'pending', profilePath: tmp },
-    });
-    await assert.rejects(
-      broker.update({ type: 'process', process: { ...proc, stage: 'drained', profilePath: tmp } }),
-      /Pending/,
-    );
-    await broker.update({
-      type: 'process',
-      process: { ...proc, stage: 'registered', profilePath: path.join(tmp, 'browser-profile') },
-    });
-    await assert.rejects(
-      broker.update({ type: 'process', process: { ...proc, pid: 43, stage: 'drained' } }),
-      /identity/,
-    );
-    await broker.update({
-      type: 'process',
-      process: { id: proc.id, role: proc.role, stage: 'drained' },
-    });
-    assert.equal((await loadTestClaim(claimPath)).processes[0].stage, 'drained');
-  } finally {
-    await broker?.close();
-    f.dispose();
-  }
-});
-
-test('Windows process claim identity is explicit, write-ahead and immutable without fabricated pgid', async () => {
-  const f = fixture();
-  let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
-  try {
-    const { claimPath, manifest } = await createTestClaim(f.projectPath, runId, 'unit', owner);
-    const pending = {
-      id: 'windows-guardian',
-      role: 'guardian',
-      stage: 'pending' as const,
-      containment: 'windows-job' as const,
-      jobId: '12345678-1234-1234-1234-123456789abc',
-    };
-    validateTestClaim({ ...manifest, processes: [pending] });
-    for (const invalid of [
-      { ...pending, pgid: 42 },
-      { ...pending, containment: undefined },
-      { ...pending, role: 'browser' },
-      { ...pending, jobId: 'not-a-job' },
-      { ...pending, stage: 'registered', pid: 42, startTime: 'posix-start', host: hostname() },
-      { ...pending, stage: 'registered', pid: 42, startTime: '133000000000000000' },
-    ])
-      assert.throws(() => validateTestClaim({ ...manifest, processes: [invalid] }));
-    broker = await startTestClaimBroker(claimPath);
-    await broker.update({ type: 'process', process: pending });
-    await assert.rejects(
-      broker.update({ type: 'process', process: { ...pending, stage: 'drained' } }),
-      /Pending/,
-    );
-    const registered = {
-      ...pending,
-      stage: 'registered' as const,
-      pid: 42,
-      startTime: '133000000000000000',
-      host: hostname(),
-    };
-    await broker.update({ type: 'process', process: registered });
-    await assert.rejects(
-      broker.update({
-        type: 'process',
-        process: { ...registered, jobId: '12345678-1234-1234-1234-123456789abd' },
-      }),
-      /identity/,
-    );
-    await assert.rejects(
-      broker.update({
-        type: 'process',
-        process: { ...registered, containment: undefined, jobId: undefined, pgid: 42 },
-      }),
-      /identity/,
-    );
-    await broker.update({ type: 'process', process: { ...registered, stage: 'drained' } });
-    const processClaim = (await loadTestClaim(claimPath)).processes[0];
-    assert.equal(processClaim.stage, 'drained');
-    assert.equal(processClaim.pgid, undefined);
-  } finally {
-    await broker?.close();
-    f.dispose();
-  }
-});
-
-test('Windows containment query is authenticated, transient, E2E-only and requires the exact live registered verifier', async () => {
-  for (const kind of ['e2e', 'unit', 'cov', 'contract'] as const) {
-    const f = fixture();
-    let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
-    try {
-      const { claimPath } = await createTestClaim(f.projectPath, runId, kind, owner);
-      broker = await startTestClaimBroker(claimPath);
-      const pending = {
-        id: 'windows-e2e-guardian',
-        role: 'guardian',
-        stage: 'pending' as const,
-        containment: 'windows-job' as const,
-        jobId: '12345678-1234-1234-1234-123456789abc',
-      };
-      const registered = {
-        ...pending,
-        stage: 'registered' as const,
-        pid: 42,
-        startTime: '133000000000000000',
-        host: hostname(),
-      };
-      const identity = { pid: 123, startTime: '133000000000000001', host: hostname() };
-      const env: TestClaimEnv = {
-        ...transportEnv(broker.env),
-        [TEST_CLAIM_WINDOWS_GUARDIAN_ENV]: pending.id,
-      };
-      const denied = (environment = env, processIdentity = identity) =>
-        assert.rejects(
-          assertTestClaimWindowsJob(environment, processIdentity),
-          /containment verification failed/,
-        );
-      await denied();
-      await assert.rejects(
-        registerTestClaimWindowsJobVerifier(env, registered, async () => true),
-        /durable/,
-      );
-      await broker.update({ type: 'process', process: pending });
-      await denied();
-      await broker.update({ type: 'process', process: registered });
-      await denied(); // A durable record and copied locator are not a live capability.
-      let calls = 0;
-      const remove = await registerTestClaimWindowsJobVerifier(env, registered, async target => {
-        calls++;
-        return target.pid === identity.pid && target.startTime === identity.startTime;
-      });
-      const before = readFileSync(claimPath, 'utf8');
-      if (kind === 'e2e') {
-        await assertTestClaimWindowsJob(env, identity);
-        assert.equal(calls, 1);
-        await denied({ ...env, VONA_TEST_CLAIM_TOKEN: '0'.repeat(64) });
-        await denied({ ...env, VONA_TEST_RUN_ID: '20261013010203-deadbeef' });
-        await denied({ ...env, [TEST_CLAIM_WINDOWS_GUARDIAN_ENV]: 'copied-locator' });
-        await denied(env, { ...identity, host: 'other-host' });
-        assert.equal(calls, 1);
-        await denied(env, { ...identity, pid: 124 });
-        await denied(env, { ...identity, startTime: '133000000000000002' });
-        await denied(env, { ...identity, startTime: 'not-FILETIME' });
-        assert.equal(calls, 3);
-      } else {
-        await denied();
-        assert.equal(calls, 0);
-      }
-      assert.equal(readFileSync(claimPath, 'utf8'), before);
-      remove();
-      await denied();
-      const removeFailing = await registerTestClaimWindowsJobVerifier(env, registered, async () => {
-        throw new Error('helper lost');
-      });
-      await denied();
-      removeFailing();
-      const removeDrained = await registerTestClaimWindowsJobVerifier(
-        env,
-        registered,
-        async () => true,
-      );
-      await broker.update({ type: 'process', process: { ...registered, stage: 'drained' } });
-      await denied();
-      removeDrained();
-      const manifest = await loadTestClaim(claimPath);
-      assert.equal(manifest.version, 1);
-      assert.equal(manifest.processes.length, 1);
-      assert.equal(manifest.processes[0].role, 'guardian');
-    } finally {
-      await broker?.close();
-      f.dispose();
-    }
-  }
-});
-
-test('containment response cannot outlive verifier revocation or a durable drained transition', async () => {
-  const f = fixture();
-  let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
-  try {
-    const { claimPath } = await createTestClaim(f.projectPath, runId, 'e2e', owner);
-    broker = await startTestClaimBroker(claimPath);
-    const pending = {
-      id: 'guardian',
-      role: 'guardian',
-      stage: 'pending' as const,
-      containment: 'windows-job' as const,
-      jobId: '12345678-1234-1234-1234-123456789abc',
-    };
-    const registered = {
-      ...pending,
-      stage: 'registered' as const,
-      pid: 42,
-      startTime: '133000000000000000',
-      host: hostname(),
-    };
-    const env = { ...transportEnv(broker.env), [TEST_CLAIM_WINDOWS_GUARDIAN_ENV]: pending.id };
-    await broker.update({ type: 'process', process: pending });
-    await broker.update({ type: 'process', process: registered });
-    for (const revoke of ['local', 'durable']) {
-      let entered!: () => void;
-      const entry = new Promise<void>(resolve => {
-        entered = resolve;
-      });
-      let release!: (contained: boolean) => void;
-      const remove = await registerTestClaimWindowsJobVerifier(env, registered, async () => {
-        entered();
-        return await new Promise<boolean>(resolve => {
-          release = resolve;
-        });
-      });
-      const queried = assertTestClaimWindowsJob(env, {
-        pid: 123,
-        startTime: '133000000000000001',
-        host: hostname(),
-      });
-      const rejected = assert.rejects(queried, /containment verification failed/);
-      await entry;
-      if (revoke === 'local') remove();
-      else await broker.update({ type: 'process', process: { ...registered, stage: 'drained' } });
-      release(true);
-      await rejected;
-      remove();
-    }
-    assert.equal((await loadTestClaim(claimPath)).processes.length, 1);
-  } finally {
-    await broker?.close();
-    f.dispose();
-  }
-});
-
-test('containment cannot be registered through persisted events or a copied remote broker transport', async () => {
-  await assert.rejects(assertTestClaimWindowsJob({}, owner), /containment verification failed/);
-  const f = fixture();
-  let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
-  try {
-    const { claimPath } = await createTestClaim(f.projectPath, runId, 'e2e', owner);
-    broker = await startTestClaimBroker(claimPath);
-    const env = transportEnv(broker.env);
-    const response = await fetch(env.VONA_TEST_CLAIM_URL!, {
-      method: 'POST',
-      headers: {
-        'authorization': `Bearer ${env.VONA_TEST_CLAIM_TOKEN}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ type: 'containment', guardianId: 'guardian', process: owner }),
-    });
-    assert.equal(response.status, 409);
-    const script = `import {registerTestClaimWindowsJobVerifier} from ${JSON.stringify(new URL('./testClaim.ts', import.meta.url).href)};
-      try { await registerTestClaimWindowsJobVerifier(JSON.parse(process.argv[1]),{},async()=>true); process.exit(1); }
-      catch(error) { if(!/local claim broker/.test(error.message)) throw error; }`;
-    execFileSync(process.execPath, ['--input-type=module', '-e', script, JSON.stringify(env)], {
-      stdio: 'pipe',
-    });
-    assert.equal((await loadTestClaim(claimPath)).processes.length, 0);
   } finally {
     await broker?.close();
     f.dispose();
@@ -964,6 +711,93 @@ test('cleanup editor persists partial progress but may not replace claim identit
       /immutable/,
     );
   } finally {
+    f.dispose();
+  }
+});
+
+test('v1 manifests round-trip legacy POSIX and Windows process records', async () => {
+  const f = fixture();
+  try {
+    const { claimPath, manifest } = await createTestClaim(f.projectPath, runId, 'e2e', owner);
+    const guardian = {
+      id: 'windows-guardian',
+      role: 'guardian',
+      stage: 'pending' as const,
+      containment: 'windows-job' as const,
+      jobId: '12345678-1234-1234-1234-123456789abc',
+    };
+    const drained = {
+      ...guardian,
+      id: 'drained-guardian',
+      jobId: '12345678-1234-1234-1234-123456789abd',
+      stage: 'drained' as const,
+      pid: 42,
+      startTime: '133000000000000000',
+      host: hostname(),
+    };
+    const browser = {
+      id: 'browser',
+      role: 'browser',
+      stage: 'registered' as const,
+      pid: 123,
+      pgid: 123,
+      startTime: 'posix-start',
+      host: hostname(),
+      profilePath: path.join(getTestClaimPaths(f.projectPath, runId).dataRoot, 'tmp', 'profile'),
+    };
+    manifest.processes = [guardian, drained, browser];
+    await writeTestClaim(claimPath, manifest);
+    assert.equal(manifest.version, 1);
+    assert.deepEqual(await loadTestClaim(claimPath), manifest);
+    for (const invalid of [
+      { ...guardian, pgid: 42 },
+      { ...guardian, containment: undefined },
+      { ...guardian, role: 'browser' },
+      { ...guardian, jobId: 'not-a-job' },
+      { ...drained, startTime: 'posix-start' },
+      { ...drained, host: undefined },
+      { ...browser, pgid: undefined },
+    ]) {
+      assert.throws(() => validateTestClaim({ ...manifest, processes: [invalid] }, claimPath));
+    }
+  } finally {
+    f.dispose();
+  }
+});
+
+test('broker rejects retired containment routes and process events', async () => {
+  const f = fixture();
+  let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
+  try {
+    const { claimPath, manifest } = await createTestClaim(f.projectPath, runId, 'e2e', owner);
+    broker = await startTestClaimBroker(claimPath);
+    const url = broker.env.VONA_TEST_CLAIM_URL;
+    const post = (endpoint: URL, body: unknown) =>
+      fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'authorization': `Bearer ${broker!.env.VONA_TEST_CLAIM_TOKEN}`,
+          'connection': 'close',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+    const containment = await post(new URL('/containment', url), {
+      runId,
+      guardianId: 'guardian',
+      process: owner,
+    });
+    assert.equal(containment.status, 403);
+    const processEvent = await post(new URL(url), {
+      type: 'process',
+      process: { id: 'guardian', role: 'guardian', stage: 'pending' },
+    });
+    await processEvent.body?.cancel();
+    assert.equal(processEvent.status, 409);
+    assert.equal(processEvent.headers.get('x-vona-claim-phase'), 'validate');
+    assert.deepEqual(await loadTestClaim(claimPath), manifest);
+  } finally {
+    await broker?.close();
     f.dispose();
   }
 });

@@ -3,26 +3,24 @@ import { createHmac } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { registerHooks } from 'node:module';
 import { resolve } from 'node:path';
-import { finished } from 'node:stream/promises';
 import { test } from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { inspect } from 'node:util';
 
-import type { GuardianResult, OwnedProcess } from './runIsolatedTest.ts';
+import type { IsolatedChild, IsolatedChildExit } from './isolatedTestChild.ts';
 
 import {
   requiresFreshTestResources,
   TEST_REQUIRE_FRESH_RESOURCES_ENV,
 } from '../vona/packages-vona/vona-core/src/lib/core/testStrictMode.ts';
 import {
-  discardNativeOutput,
-  guardianStdio,
   reportIsolatedDiagnostic,
   StrictGenerationError,
   strictGenerationFailure,
   usesStrictGeneration,
 } from './strictGenerationDiagnostics.ts';
 
+const childUrl = new URL('./isolatedTestChild.ts', import.meta.url).href;
 const runnerUrl = new URL('./runIsolatedTest.ts', import.meta.url).href;
 const generatorUrl = new URL('./generateOpenapiIsolated.ts', import.meta.url).href;
 const freshnessUrl = new URL(
@@ -37,11 +35,7 @@ const ordinaryEnv: NodeJS.ProcessEnv = {
   META_MODE: 'test',
 };
 const strictEnv: NodeJS.ProcessEnv = { ...ordinaryEnv, VONA_TEST_REQUIRE_FRESH_RESOURCES: 'true' };
-const drained: GuardianResult = {
-  type: 'drained',
-  failed: false,
-  result: { code: 0, signal: null },
-};
+const success: IsolatedChildExit = { code: 0, signal: null };
 
 function privateError() {
   return new AggregateError([new Error(SECRET)], SECRET, { cause: new Error(SECRET) });
@@ -70,42 +64,25 @@ function assertSafe(error: unknown, stage: string) {
 
 let state: ReturnType<typeof fixture>;
 
-class FakeGuardian extends EventEmitter {
-  connected = true;
-  readonly pid: number;
-  readonly messages: any[] = [];
-  startMessage?: any;
-
-  constructor(pid: number) {
+class FakeChild extends EventEmitter {
+  readonly pid = 41000;
+  exitCode: number | null = null;
+  signalCode: NodeJS.Signals | null = null;
+  readonly launch: { command: string; args: string[]; options: any };
+  constructor(launch: FakeChild['launch']) {
     super();
-    this.pid = pid;
+    this.launch = launch;
   }
 
-  send(message: any, callback?: (error: Error | null) => void) {
-    this.messages.push(message);
-    if (message.type === 'start') {
-      this.startMessage = message;
-      callback?.(null);
-      queueMicrotask(() => {
-        this.emit('message', { type: 'started' });
-        if (
-          (message.args.includes(':openapi:generate') || state.expectedKind === 'unit') &&
-          state.generatorCompletes
-        ) {
-          queueMicrotask(() => this.complete(state.generatorResult));
-        }
-      });
-    } else if (message.type === 'stop') {
-      this.complete(drained);
-    }
-    return true;
+  complete({ code, signal }: IsolatedChildExit) {
+    this.exitCode = code;
+    this.signalCode = signal;
+    this.emit('exit', code, signal);
+    this.emit('close', code, signal);
   }
 
-  complete(result?: GuardianResult) {
-    if (!this.connected) return;
-    if (result) this.emit('message', result);
-    this.connected = false;
-    this.emit('close', 0, null);
+  kill(signal: NodeJS.Signals) {
+    this.complete({ code: null, signal });
   }
 }
 
@@ -113,8 +90,7 @@ function fixture() {
   const directories = new Set<string>();
   const writes: { path: string; value: string; options: unknown }[] = [];
   const updates: any[] = [];
-  const claimEvents: any[] = [];
-  const guardians: FakeGuardian[] = [];
+  const children: FakeChild[] = [];
   const launches: { command: string; args: string[]; options: any }[] = [];
   const calls: string[] = [];
   const inventory = {
@@ -125,8 +101,7 @@ function fixture() {
     directories,
     writes,
     updates,
-    claimEvents,
-    guardians,
+    children,
     launches,
     calls,
     inventory,
@@ -137,11 +112,7 @@ function fixture() {
     statusThrows: false,
     brokerCloseThrows: false,
     generatorCompletes: true,
-    generatorResult: drained,
-    pendingAck: undefined as Promise<void> | undefined,
-    registeredAck: undefined as Promise<void> | undefined,
-    nativeOutput: undefined as ReturnType<typeof discardNativeOutput> | undefined,
-    nativeResult: undefined as OwnedProcess | undefined,
+    generatorResult: success,
     localEntries: [] as string[],
     fetchMode: 'ok',
     fetches: [] as { source: string; options: RequestInit | undefined }[],
@@ -202,19 +173,19 @@ Object.defineProperty(globalThis, globalKey, {
     spawn: (command: string, args: string[], options: any) => {
       state.calls.push('spawn');
       state.launches.push({ command, args, options });
-      const guardian = new FakeGuardian(41000 + state.guardians.length);
-      state.guardians.push(guardian);
-      queueMicrotask(() => guardian.emit('message', { type: 'ready' }));
-      return guardian;
+      const child = new FakeChild({ command, args, options });
+      state.children.push(child);
+      if (
+        (args.includes(':openapi:generate') || state.expectedKind === 'unit') &&
+        state.generatorCompletes
+      ) {
+        queueMicrotask(() => child.complete(state.generatorResult));
+      }
+      return child;
     },
-    createClaim: async (project: string, runId: string, kind: string, owner: unknown) => {
+    createClaim: async (project: string, runId: string, kind: string) => {
       state.calls.push('claim');
       assert.equal(kind, state.expectedKind);
-      assert.deepEqual(owner, {
-        pid: process.pid,
-        startTime: 'synthetic-start',
-        host: 'synthetic',
-      });
       return { claimPath: resolve(project, '.vona-test-claim', `${runId}-${SECRET}.json`) };
     },
     broker: async () => {
@@ -231,39 +202,18 @@ Object.defineProperty(globalThis, globalKey, {
         },
       };
     },
-    claimEvent: async (_env: unknown, event: any) => {
-      state.claimEvents.push(event);
-      if (event.process.stage === 'pending') await state.pendingAck;
-      if (event.process.stage === 'registered') await state.registeredAck;
-    },
-    inspectProcess: async (pid: number) => ({
-      pid,
-      pgid: pid,
-      startTime: 'synthetic-start',
-      host: 'synthetic',
-    }),
-    inactive: async () => true,
     clean: async (path: string, options: any) => {
       state.calls.push('cleanup');
       assert.ok(path.endsWith(`-${SECRET}.json`), 'cleanup targets only the newly reserved claim');
-      assert.equal(await options.isInactive({}), true);
+      assert.equal(options.currentRun.claimPath, path);
+      assert.ok(path.endsWith(`${options.currentRun.runId}-${SECRET}.json`));
+      assert.equal(options.currentRun.isCancelled(), false);
       if (state.cleanupWarn) options.warn(`${SECRET} ${SOURCE}`);
       if (state.cleanupThrows) throw privateError();
       return { status: state.cleanupStatus };
     },
     reap: async () => {
       state.calls.push('reap');
-    },
-    windows: async (
-      _command: string,
-      _args: string[],
-      _cwd: string,
-      _env: unknown,
-      output: any,
-    ) => {
-      state.nativeOutput = output;
-      assert.ok(state.nativeResult, 'Windows fixture must supply lifecycle proof');
-      return state.nativeResult;
     },
     lstat: async () => ({ isDirectory: () => true }),
     readdir: async () => state.localEntries,
@@ -282,20 +232,11 @@ const runnerMocks: Record<string, string> = {
   '../vona/packages-vona/vona-core/src/lib/core/testClaim.ts': `
     export function createTestClaim(...args) { return ${bridge}.createClaim(...args); }
     export function startTestClaimBroker(...args) { return ${bridge}.broker(...args); }
-    export function hasTestClaimTransport(env) { return !!env.VONA_TEST_CLAIM_TOKEN; }
-    export function sendTestClaimEvent(...args) { return ${bridge}.claimEvent(...args); }
   `,
   './testClaimCleanup.ts': `
     export function cleanTestClaim(...args) { return ${bridge}.clean(...args); }
     export function reapExpiredTestClaims(...args) { return ${bridge}.reap(...args); }
     export function parseTestClaimTtlSeconds() { return 1; }
-  `,
-  './testClaimProcesses.ts': `
-    export function inspectTestProcess(...args) { return ${bridge}.inspectProcess(...args); }
-    export function isTestClaimInactive(...args) { return ${bridge}.inactive(...args); }
-  `,
-  './testProcessGuardianWindows.ts': `
-    export function startWindowsOwnedProcess(...args) { return ${bridge}.windows(...args); }
   `,
 };
 const freshnessMocks: Record<string, string> = {
@@ -321,7 +262,7 @@ const freshnessMocks: Record<string, string> = {
 const hooks = registerHooks({
   resolve(specifier, context, nextResolve) {
     const mocks =
-      context.parentURL === runnerUrl
+      context.parentURL === runnerUrl || context.parentURL === childUrl
         ? runnerMocks
         : context.parentURL === freshnessUrl
           ? freshnessMocks
@@ -343,20 +284,18 @@ try {
 
 function lifecycle(options: { start?: boolean; ready?: boolean; stop?: boolean } = {}) {
   const calls: string[] = [];
-  const closed = deferred<GuardianResult>();
-  const server: OwnedProcess = {
+  const closed = deferred<IsolatedChildExit>();
+  const server: IsolatedChild = {
+    exited: false,
     wait: () => closed.promise,
     stop: async () => {
       calls.push('stop');
-      if (options.stop) throw privateError();
-      closed.resolve(drained);
-      return drained;
+      closed.resolve(success);
     },
   };
   return {
     calls,
     dependencies: {
-      platform: 'darwin' as const,
       start: async () => {
         calls.push('start');
         if (options.start) throw privateError();
@@ -366,6 +305,11 @@ function lifecycle(options: { start?: boolean; ready?: boolean; stop?: boolean }
         calls.push('ready');
         if (options.ready) throw privateError();
       },
+      requestStop: async () => {
+        calls.push('request-stop');
+        if (options.stop) throw privateError();
+        closed.resolve(success);
+      },
     },
   };
 }
@@ -374,14 +318,28 @@ function installFetch() {
   globalThis.fetch = async (input, options) => {
     const source = String(input);
     state.fetches.push({ source, options });
-    if (source.endsWith('/health/ready')) {
-      const server = state.guardians.find(child => child.startMessage?.args.includes(':bin:dev'));
-      assert.ok(server?.startMessage);
+    if (source.endsWith('/health/ready') || source.endsWith('/health/test-stop')) {
+      const server = state.children[0];
+      assert.ok(server.launch.args[0].endsWith('startIsolatedVona.ts'));
+      const env = server.launch.options.env;
+      const sign = (payload: string) =>
+        createHmac('sha256', env.VONA_TEST_READY_KEY).update(payload).digest('hex');
+      if (source.endsWith('/health/test-stop')) {
+        const headers = new Headers(options?.headers);
+        const payload = `${env.VONA_TEST_RUN_ID}\nPOST\n/health/test-stop\n${headers.get('x-vona-test-stop-nonce')}`;
+        assert.equal(
+          headers.get('x-vona-test-stop-authorization'),
+          sign(`vona-test-stop-request-v1\n${payload}`),
+        );
+        server.complete(success);
+        return new Response(JSON.stringify({ status: 'stopping' }), {
+          headers: { 'x-vona-test-stop-proof': sign(`vona-test-stop-ack-v1\n${payload}`) },
+        });
+      }
       const challenge = new Headers(options?.headers).get('x-vona-test-challenge');
       assert.ok(challenge);
-      const key = server.startMessage.env.VONA_TEST_READY_KEY;
       return new Response(JSON.stringify({ status: 'ok' }), {
-        headers: { 'x-vona-test-proof': createHmac('sha256', key).update(challenge).digest('hex') },
+        headers: { 'x-vona-test-proof': sign(challenge) },
       });
     }
     assert.equal(source, SOURCE, 'no alternate source or fallback request is permitted');
@@ -544,27 +502,6 @@ test(
         },
       );
 
-      await t.test('explicit POSIX stdio and non-buffering native discard streams', async () => {
-        assert.deepEqual(guardianStdio(true), ['ignore', 'ignore', 'ignore', 'ipc']);
-        assert.deepEqual(guardianStdio(false), ['inherit', 'inherit', 'inherit', 'ipc']);
-        const output = discardNativeOutput();
-        assert.notEqual(output.stdout, output.stderr);
-        let callbacks = 0;
-        for (const sink of [output.stdout, output.stderr]) {
-          sink.write(Buffer.from(SECRET), () => {
-            callbacks++;
-          });
-          sink.write(Buffer.alloc(1024 * 1024, 120), () => {
-            callbacks++;
-          });
-          assert.equal(sink.writableLength, 0);
-          assert.deepEqual(sink.writableBuffer, []);
-          sink.end();
-          await finished(sink);
-        }
-        assert.equal(callbacks, 4);
-      });
-
       await t.test(
         'real Vona lifecycle categorizes startup, operation, shutdown and combined failures',
         async () => {
@@ -596,6 +533,7 @@ test(
                 }
                 return 'generated';
               },
+              undefined,
               f.dependencies,
             );
             if (scenario === 'success') {
@@ -603,7 +541,7 @@ test(
             } else {
               const stage = ['start', 'ready'].includes(scenario)
                 ? 'startup'
-                : scenario === 'combined'
+                : ['combined', 'interrupt'].includes(scenario)
                   ? 'operation-and-shutdown'
                   : scenario === 'operation'
                     ? 'operation'
@@ -618,15 +556,15 @@ test(
               assert.deepEqual(f.calls, ['start']);
             } else if (scenario === 'ready') {
               assert.deepEqual(f.calls, ['start', 'ready', 'stop']);
+            } else if (scenario === 'interrupt') {
+              assert.deepEqual(f.calls, ['start', 'ready', 'operation', 'stop']);
             } else {
-              assert.equal(
-                f.calls.filter(call => call === 'stop').length,
-                scenario === 'interrupt' ? 2 : 1,
-              );
-            }
-            if (scenario === 'interrupt') {
-              assert.deepEqual(diagnostics, [
-                ['Strict contract generation: interrupt-stop-failed'],
+              assert.deepEqual(f.calls, [
+                'start',
+                'ready',
+                'operation',
+                'request-stop',
+                ...(['stop', 'combined'].includes(scenario) ? ['stop'] : []),
               ]);
             }
             assertPrivate();
@@ -640,6 +578,7 @@ test(
               async () => {
                 throw ordinary;
               },
+              undefined,
               f.dependencies,
             ),
             error => error === ordinary,
@@ -777,11 +716,11 @@ test(
           await runner.runIsolatedTest('unit', ['--ci', 'src/test/example.test.ts']);
           assert.ok(!state.calls.includes('reap'));
           assert.equal(state.calls.filter(call => call === 'cleanup').length, 1);
-          assert.equal(state.guardians.length, 2);
-          for (const child of state.guardians) {
-            assert.equal(child.startMessage.env.VONA_TEST_REQUIRE_FRESH_RESOURCES, undefined);
+          assert.equal(state.launches.length, 2);
+          for (const child of state.launches) {
+            assert.equal(child.options.env.VONA_TEST_REQUIRE_FRESH_RESOURCES, undefined);
           }
-          assert.deepEqual(state.guardians[1].startMessage.args, [
+          assert.deepEqual(state.launches[1].args, [
             './packages-cli/cli/src/bin/vona.ts',
             ':bin:test',
             '--flavor=normal',
@@ -793,177 +732,78 @@ test(
       );
 
       await t.test(
-        'real POSIX owner waits for both durable ACKs and preserves IPC, identity and drainage',
+        'direct launch discards strict output and waits for close on both launch branches',
         async () => {
-          reset();
-          const pending = deferred<void>();
-          const registered = deferred<void>();
-          state.pendingAck = pending.promise;
-          state.registeredAck = registered.promise;
-          const env = { ...strictEnv, VONA_TEST_CLAIM_TOKEN: SECRET };
-          const starting = runner.startOwnedProcess(
-            'synthetic-command',
-            ['synthetic-argument'],
-            '/synthetic',
-            env,
-          );
-          await nextTurn();
-          assert.equal(state.launches.length, 0, 'pending ACK must precede spawn');
-          pending.resolve();
-          await nextTurn();
-          assert.equal(state.launches.length, 1);
-          const child = state.guardians[0];
-          assert.equal(child.messages.length, 0, 'registered ACK must precede start authorization');
-          registered.resolve();
-          const owner = await starting;
-          assert.deepEqual(state.launches[0].options.stdio, ['ignore', 'ignore', 'ignore', 'ipc']);
-          assert.equal(state.launches[0].options.detached, true);
-          assert.equal(state.launches[0].options.env, env);
-          assert.equal(child.startMessage.command, 'synthetic-command');
-          assert.deepEqual(child.startMessage.args, ['synthetic-argument']);
-          assert.equal(child.startMessage.env, env);
-          assert.equal(child.startMessage.identity.pgid, child.pid);
-          assert.deepEqual(
-            state.claimEvents.map(event => event.process.stage),
-            ['pending', 'registered'],
-          );
-          assert.ok(
-            state.claimEvents.every(event => !inspect(event).includes(SECRET)),
-            'claim records must not serialize environment',
-          );
-          let settled = false;
-          const completion = owner.wait().then(result => {
-            settled = true;
-            return result;
-          });
-          child.emit('message', drained);
-          await nextTurn();
-          assert.equal(settled, false, 'drained IPC alone does not prove successful guardian exit');
-          child.complete(drained);
-          assert.deepEqual(await completion, drained);
-          assert.deepEqual(await owner.stop(), drained);
-          reset();
-          const unproved = await runner.startOwnedProcess('synthetic', [], '/synthetic', strictEnv);
-          const rejection = assert.rejects(
-            unproved.wait(),
-            /without proving process-tree shutdown/,
-          );
-          state.guardians[0].complete();
-          await rejection;
-          reset();
-          const ordinary = await runner.startOwnedProcess(
-            'synthetic',
-            [],
-            '/synthetic',
-            ordinaryEnv,
-          );
-          assert.deepEqual(state.launches[0].options.stdio, [
-            'inherit',
-            'inherit',
-            'inherit',
-            'ipc',
-          ]);
-          await ordinary.stop();
-          reset();
-          await assert.rejects(
-            runner.startOwnedProcess('synthetic', [], '/synthetic', {
-              ...ordinaryEnv,
-              VONA_TEST_REQUIRE_FRESH_RESOURCES: SECRET,
-            }),
-            error => assertSafe(error, 'arguments'),
-          );
-          assert.deepEqual(state.calls, []);
-          assert.deepEqual(state.claimEvents, []);
-        },
-      );
-
-      await t.test(
-        'mocked Windows owner receives discard sinks without changing wait or stop proof',
-        async () => {
-          Object.defineProperty(process, 'platform', { ...originalPlatform, value: 'win32' });
           try {
-            for (const strict of [true, false]) {
-              reset();
-              const completion = deferred<GuardianResult>();
-              const native: OwnedProcess = {
-                wait: () => completion.promise,
-                stop: () => completion.promise,
-              };
-              state.nativeResult = native;
-              const owner = await runner.startOwnedProcess(
-                'synthetic',
-                [],
-                '/synthetic',
-                strict ? strictEnv : ordinaryEnv,
-              );
-              assert.equal(owner, native);
-              assert.equal(owner.wait(), completion.promise);
-              assert.equal(owner.stop(), completion.promise);
-              if (strict) {
-                assert.ok(state.nativeOutput);
-                for (const sink of [state.nativeOutput.stdout, state.nativeOutput.stderr]) {
-                  await new Promise<void>((resolvePromise, reject) =>
-                    sink.write(SECRET, error => (error ? reject(error) : resolvePromise())),
-                  );
-                  assert.equal(sink.writableLength, 0);
-                  assert.deepEqual(sink.writableBuffer, []);
-                  sink.end();
-                  await finished(sink);
-                }
-              } else {
-                assert.equal(state.nativeOutput, undefined);
+            for (const platform of ['darwin', 'win32']) {
+              Object.defineProperty(process, 'platform', { ...originalPlatform, value: platform });
+              for (const strict of [true, false]) {
+                reset();
+                const env = strict ? strictEnv : ordinaryEnv;
+                const owner = runner.startOwnedProcess('synthetic', ['arg'], '/synthetic', env);
+                const [child] = state.children;
+                assert.deepEqual(child.launch, {
+                  command: 'synthetic',
+                  args: ['arg'],
+                  options: {
+                    cwd: '/synthetic',
+                    env,
+                    shell: false,
+                    detached: platform !== 'win32',
+                    stdio: strict ? 'ignore' : 'inherit',
+                  },
+                });
+                let closed = false;
+                const completion = owner.wait().then(result => {
+                  closed = true;
+                  return result;
+                });
+                child.emit('exit', 0, null);
+                await nextTurn();
+                assert.equal(closed, false);
+                child.emit('close', 0, null);
+                assert.deepEqual(await completion, success);
+                // No signal should be sent after the child has exited.
+                child.kill = () => assert.fail('stop signalled an exited child');
+                await owner.stop();
               }
-              completion.resolve(drained);
-              assert.equal(await owner.wait(), drained);
-              assert.deepEqual(state.launches, []);
             }
           } finally {
             Object.defineProperty(process, 'platform', { ...originalPlatform, value: 'darwin' });
           }
+          reset();
+          assert.throws(
+            () =>
+              runner.startOwnedProcess('synthetic', [], '/synthetic', {
+                ...ordinaryEnv,
+                VONA_TEST_REQUIRE_FRESH_RESOURCES: SECRET,
+              }),
+            error => assertSafe(error, 'arguments'),
+          );
+          assert.deepEqual(state.calls, []);
         },
       );
 
-      await t.test(
-        'real generator process fails safely on nonzero exit and asynchronous interrupt-stop rejection',
-        async () => {
-          for (const interrupted of [false, true]) {
-            reset();
-            state.generatorCompletes = !interrupted;
-            state.generatorResult = {
-              type: 'drained',
-              failed: true,
-              result: { code: 7, signal: null },
-            };
-            const before = process.listenerCount('SIGTERM');
-            const run = runner.runIsolatedProcess(
-              'synthetic',
-              [':openapi:generate'],
-              '/synthetic',
-              strictEnv,
-            );
-            const rejection = assert.rejects(run, error => assertSafe(error, 'generator'));
-            if (interrupted) {
-              await nextTurn();
-              const child = state.guardians[0];
-              child.send = message => {
-                child.messages.push(message);
-                if (message.type === 'stop') child.complete();
-                return true;
-              };
-              process.emit('SIGTERM');
-            }
-            await rejection;
-            await nextTurn();
-            assert.equal(process.listenerCount('SIGTERM'), before);
-            if (interrupted) {
-              assert.deepEqual(diagnostics, [
-                ['Strict contract generation: interrupt-stop-failed'],
-              ]);
-            }
-            assertPrivate();
+      await t.test('direct generator launch and nonzero failures remain categorical', async () => {
+        for (const scenario of ['spawn-error', 'nonzero']) {
+          reset();
+          state.generatorCompletes = scenario === 'nonzero';
+          state.generatorResult = { code: 7, signal: null };
+          const run = runner.runIsolatedProcess(
+            'synthetic',
+            [':openapi:generate'],
+            '/synthetic',
+            strictEnv,
+          );
+          if (scenario === 'spawn-error') {
+            const [child] = state.children;
+            child.emit('error', privateError());
+            child.emit('close', -2, null);
           }
-        },
-      );
+          await assert.rejects(run, error => assertSafe(error, 'generator'));
+          assertPrivate();
+        }
+      });
 
       await t.test(
         'public strict contract command drives both real orchestration children with no source fallback or leakage',
@@ -980,11 +820,7 @@ test(
             reset();
             state.fetchMode = mode;
             if (mode === 'generator-error') {
-              state.generatorResult = {
-                type: 'drained',
-                failed: true,
-                result: { code: 19, signal: null },
-              };
+              state.generatorResult = { code: 19, signal: null };
             }
             const run = generator.generateOpenapiIsolated([
               'synthetic-module',
@@ -1000,20 +836,26 @@ test(
             }
             assert.deepEqual(
               state.fetches.map(request => request.source),
-              ['http://127.0.0.1:47123/health/ready', SOURCE],
+              [
+                'http://127.0.0.1:47123/health/ready',
+                SOURCE,
+                'http://127.0.0.1:47123/health/test-stop',
+              ],
             );
             assert.equal(state.fetches[1].options?.redirect, 'error');
-            const children = state.guardians.map(child => child.startMessage);
+            const children = state.launches.map(({ args, options }) => ({
+              args,
+              env: options.env,
+            }));
             const expectedChildren = ['ok', 'generator-error'].includes(mode) ? 2 : 1;
             assert.equal(children.length, expectedChildren);
-            for (const launch of state.launches)
-              assert.deepEqual(launch.options.stdio, ['ignore', 'ignore', 'ignore', 'ipc']);
+            for (const launch of state.launches) assert.equal(launch.options.stdio, 'ignore');
             for (const child of children) {
               assert.equal(child.env.VONA_TEST_REQUIRE_FRESH_RESOURCES, 'true');
               assert.equal(child.env.META_MODE, 'test');
               assert.equal(child.env.VONA_TEST_CLAIM_TOKEN, SECRET);
             }
-            assert.ok(children[0].args.includes(':bin:dev'));
+            assert.ok(children[0].args[0].endsWith('startIsolatedVona.ts'));
             assert.ok(children[0].env.VONA_TEST_READY_KEY);
             if (expectedChildren === 2) {
               assert.ok(children[1].args.includes(':openapi:generate'));
@@ -1022,7 +864,7 @@ test(
               assert.ok(!children[1].args.includes('--strict'));
               assert.ok(children[1].args.includes('--nometadata'));
             }
-            assert.ok(state.guardians[0].messages.some(message => message.type === 'stop'));
+            assert.equal(state.children[0].exitCode, 0);
             assert.equal(state.calls.includes('cleanup'), mode === 'ok');
             assert.ok(!state.calls.includes('reap'));
             assertPrivate();

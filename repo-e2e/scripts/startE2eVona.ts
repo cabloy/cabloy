@@ -3,7 +3,9 @@ import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 
-import { E2E_LOCAL_BASE_URL, E2E_ROOT_DIR } from './e2e.ts';
+import { E2E_ROOT_DIR, loadE2eTarget } from './e2e.ts';
+
+const { baseURL } = loadE2eTarget();
 
 // Root isolated E2E owns the server directly. This wrapper remains for direct, legacy E2E.
 if (process.env.VONA_TEST_RUN_ID) {
@@ -25,7 +27,7 @@ const child: ChildProcess = spawn(
     env: {
       ...process.env,
       SERVER_SERVE_PROTOCOL: 'http',
-      SERVER_SERVE_HOST: E2E_LOCAL_BASE_URL.replace(/^https?:\/\//, ''),
+      SERVER_SERVE_HOST: baseURL.replace(/^https?:\/\//, ''),
     },
   },
 );

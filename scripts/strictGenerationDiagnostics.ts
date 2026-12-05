@@ -1,7 +1,3 @@
-import type { StdioOptions } from 'node:child_process';
-
-import { Writable } from 'node:stream';
-
 import { requiresFreshTestResources } from '../vona/packages-vona/vona-core/src/lib/core/testStrictMode.ts';
 
 export type StrictGenerationStage =
@@ -39,20 +35,6 @@ export function usesStrictGeneration(env: NodeJS.ProcessEnv): boolean {
   } catch {
     throw new StrictGenerationError('arguments');
   }
-}
-
-export function guardianStdio(strict: boolean): StdioOptions {
-  return strict ? ['ignore', 'ignore', 'ignore', 'ipc'] : ['inherit', 'inherit', 'inherit', 'ipc'];
-}
-
-export function discardNativeOutput() {
-  const discard = () =>
-    new Writable({
-      write(_chunk, _encoding, callback) {
-        callback();
-      },
-    });
-  return { stdout: discard(), stderr: discard() };
 }
 
 export function reportIsolatedDiagnostic(strict: boolean, category: string, value?: unknown) {

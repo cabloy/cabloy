@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
-import { E2E_LOCAL_BASE_URL, E2E_ROOT_DIR } from '../scripts/e2e.ts';
+import { E2E_ROOT_DIR, loadE2eTarget } from '../scripts/e2e.ts';
+
+const { baseURL } = loadE2eTarget();
 
 export default defineConfig({
   testDir: `${E2E_ROOT_DIR}/repo-e2e/specs`,
@@ -26,7 +28,7 @@ export default defineConfig({
       ]
     : 'list',
   use: {
-    baseURL: E2E_LOCAL_BASE_URL,
+    baseURL,
     trace: 'on-first-retry',
   },
   webServer: process.env.VONA_TEST_RUN_ID
@@ -34,7 +36,7 @@ export default defineConfig({
     : {
         command: 'node repo-e2e/scripts/startE2eVona.ts',
         cwd: E2E_ROOT_DIR,
-        url: `${E2E_LOCAL_BASE_URL}/health/ready`,
+        url: `${baseURL}/health/ready`,
         timeout: 180_000,
         reuseExistingServer: false,
         stdout: 'pipe',
