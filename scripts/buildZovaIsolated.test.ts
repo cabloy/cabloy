@@ -85,48 +85,40 @@ test('fixture roots use the same native path identity as the build coordinator',
   }
 });
 
-test('build coordinator imports and resolves native assets from a scripts-only checkout', () => {
+test('build child success, failure and cancellation need no helper files or tools on PATH', () => {
   const dir = fixture();
   try {
     const scripts = path.join(dir, 'scripts');
     mkdirSync(scripts);
-    for (const file of [
-      'buildZovaIsolated.ts',
-      'buildProcessGuardianWindows.ts',
-      'ownedProcess.ts',
-      'testProcessWindowsNative.ts',
-      'testProcessWindowsNative.ps1',
-      'testProcessWindowsNative.cs',
-    ]) {
-      copyFileSync(path.join(root, 'scripts', file), path.join(scripts, file));
-    }
+    const file = 'buildZovaIsolated.ts';
+    copyFileSync(path.join(root, 'scripts', file), path.join(scripts, file));
     write(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
-    for (const absent of ['vona', 'zova', 'node_modules']) {
-      assert.equal(existsSync(path.join(dir, absent)), false);
+    const env = fixtureEnv();
+    for (const key of Object.keys(env)) {
+      if (key.toUpperCase() === 'PATH') delete env[key];
     }
+    env.PATH = dir;
     const result = spawnSync(
       process.execPath,
       [
         '--input-type=module',
         '--eval',
-        `import { parseBuildRequest } from './scripts/buildZovaIsolated.ts';
-import { resolveWindowsProcessAssets } from './scripts/testProcessWindowsNative.ts';
-process.stdout.write(JSON.stringify({
-  request: parseBuildRequest(['cabloyBasicWeb']),
-  assets: resolveWindowsProcessAssets(),
-}));`,
+        `import assert from 'node:assert/strict';
+import { OwnedBuildChildren } from './scripts/buildZovaIsolated.ts';
+const run = (children, code) => children.run(['-e', code], process.cwd(), process.env);
+await run(new OwnedBuildChildren(), 'process.exit(0)');
+await assert.rejects(run(new OwnedBuildChildren(), 'process.exit(7)'), {
+  exitCode: 7, retainRun: true,
+});
+const children = new OwnedBuildChildren();
+const cancelled = run(children, 'setTimeout(() => {}, 5000)');
+children.onSignal('SIGTERM');
+await assert.rejects(cancelled, { signal: 'SIGTERM', retainRun: true });`,
       ],
-      { cwd: dir, env: fixtureEnv(), encoding: 'utf8', timeout: 15_000 },
+      { cwd: dir, env, encoding: 'utf8', timeout: 15_000 },
     );
     assert.equal(result.error, undefined);
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), {
-      request: { operation: 'pair', flavors: ['cabloyBasicWeb'] },
-      assets: {
-        script: path.join(scripts, 'testProcessWindowsNative.ps1'),
-        source: path.join(scripts, 'testProcessWindowsNative.cs'),
-      },
-    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

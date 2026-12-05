@@ -1,6 +1,7 @@
+import type { ChildProcess } from 'node:child_process';
 import type { Stats } from 'node:fs';
 
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import {
@@ -23,11 +24,6 @@ import {
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
-
-import type { OwnedProcess } from './ownedProcess.ts';
-
-import { startWindowsBuildProcess } from './buildProcessGuardianWindows.ts';
 
 export interface OutputPlan {
   appVersion: string;
@@ -631,27 +627,12 @@ export async function withBuildLock(
     }
   } else {
     console.error(
-      '[zova-build] Children did not drain; generated roots, private run and build lock retained for manual inspection',
+      '[zova-build] Child process shutdown is unconfirmed; generated roots, private run and build lock retained for manual inspection',
     );
   }
   if (failed) throw primary;
 }
 
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-const inspectProcesses = promisify(execFile);
-async function groupAlive(pid: number) {
-  // Inspect rather than signal(0): on Darwin a reaped leader can produce EPERM
-  // even when its group is gone. Zombies cannot write generated files.
-  const { stdout } = await inspectProcesses(
-    'ps',
-    ['-A', '-o', 'pid=', '-o', 'pgid=', '-o', 'state='],
-    { timeout: 5000, maxBuffer: 4 * 1024 * 1024 },
-  );
-  return stdout.split('\n').some(line => {
-    const [member, group, state] = line.trim().split(/\s+/);
-    return member && group && state && Number(group) === pid && !state.startsWith('Z');
-  });
-}
 function signalGroup(pid: number, signal: NodeJS.Signals) {
   try {
     process.kill(-pid, signal);
@@ -662,29 +643,23 @@ function signalGroup(pid: number, signal: NodeJS.Signals) {
 
 export class OwnedBuildChildren {
   interrupted?: NodeJS.Signals;
-  active?: number;
-  stopError?: Error;
-  private windowsStarter?: typeof startWindowsBuildProcess;
-  private windowsProcess?: OwnedProcess;
-  private windowsStop?: Promise<void>;
-  private windowsStopFailure?: (error: Error) => void;
-
-  // Only the Windows acquisition seam is injectable; normal execution uses the native platform.
-  constructor(windowsStarter?: typeof startWindowsBuildProcess) {
-    this.windowsStarter =
-      windowsStarter ?? (process.platform === 'win32' ? startWindowsBuildProcess : undefined);
-  }
+  private active?: ChildProcess;
+  private stopError?: Error;
 
   onSignal = (signal: NodeJS.Signals) => {
+    const alreadyInterrupted = this.interrupted !== undefined;
     this.interrupted ??= signal;
-    if (this.windowsStarter) {
-      this.stopWindows();
-      return;
-    }
+    const child = this.active;
+    if (!child?.pid) return;
     try {
-      if (this.active) signalGroup(this.active, signal);
+      if (process.platform === 'win32') {
+        if (!alreadyInterrupted && child.exitCode === null && child.signalCode === null)
+          child.kill('SIGTERM');
+      } else {
+        signalGroup(child.pid, signal);
+      }
     } catch (cause) {
-      this.stopError = Object.assign(failure('Cannot signal owned build process group', cause), {
+      this.stopError = Object.assign(failure('Cannot stop owned build child', cause), {
         retainRun: true,
       });
     }
@@ -699,112 +674,46 @@ export class OwnedBuildChildren {
     }
   }
 
-  private stopWindows() {
-    if (!this.windowsProcess || this.windowsStop) return;
-    const owned = this.windowsProcess;
-    // Defer invocation so both a synchronous throw and a rejected stop are observed.
-    this.windowsStop = Promise.resolve().then(async () => {
-      try {
-        const result = await owned.stop();
-        if (result.type !== 'drained') throw failure('Windows stop did not prove drainage');
-      } catch (cause) {
-        this.stopError = Object.assign(
-          failure('Cannot prove Windows build children stopped', cause),
-          {
-            retainRun: true,
-          },
-        );
-        this.windowsStopFailure?.(this.stopError);
-      }
-    });
-  }
-
-  private async runWindows(args: string[], cwd: string, env: NodeJS.ProcessEnv) {
-    const stopFailed = new Promise<never>((_, reject) => {
-      this.windowsStopFailure = reject;
-    });
-    void stopFailed.catch(() => {});
-    let drained = false;
-    try {
-      try {
-        this.windowsProcess = await this.windowsStarter!(process.execPath, args, cwd, env);
-      } catch (cause) {
-        // A rejected acquisition does not provide an OwnedProcess/drainage proof.
-        throw Object.assign(failure('Cannot acquire Windows build process ownership', cause), {
-          retainRun: true,
-        });
-      }
-      // A signal can arrive before acquisition returns. Stop the eventual owned child too.
-      if (this.interrupted) this.stopWindows();
-      let result;
-      try {
-        result = await Promise.race([this.windowsProcess.wait(), stopFailed]);
-        if (result.type !== 'drained') throw failure('Windows build wait did not prove drainage');
-        drained = true;
-      } catch (cause) {
-        throw Object.assign(failure('Cannot prove Windows build children drained', cause), {
-          retainRun: true,
-        });
-      }
-      // wait() can resolve before a cancellation stop promise; cleanup must await both.
-      if (this.windowsStop) await this.windowsStop;
-      this.check();
-      if (!result.result || result.result.code !== 0 || result.result.signal || result.failed) {
-        throw Object.assign(
-          failure(
-            `Zova build child failed: ${result.result?.signal ?? `exit ${result.result?.code ?? 'unknown'}`}`,
-          ),
-          { exitCode: result.result?.code || 1, signal: result.result?.signal },
-        );
-      }
-    } catch (error) {
-      if (this.windowsProcess && !drained) this.stopWindows();
-      if (this.windowsStop) await this.windowsStop;
-      if (this.stopError) throw this.stopError;
-      throw error;
-    } finally {
-      this.windowsProcess = undefined;
-      this.windowsStop = undefined;
-      this.windowsStopFailure = undefined;
-    }
-  }
-
   async run(args: string[], cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
     this.check();
-    if (this.windowsStarter) return await this.runWindows(args, cwd, env);
+    const windows = process.platform === 'win32';
     const child = spawn(process.execPath, args, {
       cwd,
       env,
-      detached: true,
+      detached: !windows,
       shell: false,
       stdio: 'inherit',
     });
-    this.active = child.pid;
+    this.active = child;
     let timer: ReturnType<typeof setInterval> | undefined;
     try {
       const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(
         (resolve, reject) => {
           child.once('error', reject);
           child.once('close', (code, signal) => resolve({ code, signal }));
-          // A child may ignore SIGTERM. Escalate only our live, owned process group.
           let interruptedAt: number | undefined;
           timer = setInterval(() => {
-            if (!this.interrupted) return;
+            if (!this.interrupted || !child.pid) return;
             interruptedAt ??= Date.now();
-            if (child.pid && Date.now() - interruptedAt > 3000) {
-              try {
-                signalGroup(child.pid, 'SIGKILL');
-              } catch (cause) {
-                this.stopError = Object.assign(failure('Cannot stop owned build children', cause), {
-                  retainRun: true,
-                });
-                reject(this.stopError);
-              }
+            if (Date.now() - interruptedAt <= 3000) return;
+            if (windows) {
+              reject(
+                this.stopError ?? failure('Windows build child did not exit after cancellation'),
+              );
+              return;
+            }
+            // A child may ignore SIGTERM. Escalate only our live, owned process group.
+            try {
+              signalGroup(child.pid, 'SIGKILL');
+            } catch (cause) {
+              this.stopError = Object.assign(failure('Cannot stop owned build children', cause), {
+                retainRun: true,
+              });
+              reject(this.stopError);
             }
           }, 100);
         },
       );
-      if (child.pid) await this.drain(child.pid);
       this.check();
       if (result.code !== 0 || result.signal) {
         throw Object.assign(
@@ -813,27 +722,18 @@ export class OwnedBuildChildren {
         );
       }
     } catch (error) {
-      if (child.pid) await this.drain(child.pid);
+      if (child.pid) {
+        // Direct child exit does not prove that its descendants have stopped.
+        child.unref();
+        throw Object.assign(error as Error, {
+          retainRun: true,
+          ...(this.interrupted ? { signal: this.interrupted } : {}),
+        });
+      }
       throw error;
     } finally {
       if (timer) clearInterval(timer);
       this.active = undefined;
-    }
-  }
-
-  async drain(pid: number) {
-    try {
-      if (!(await groupAlive(pid))) return;
-      signalGroup(pid, 'SIGTERM');
-      for (let i = 0; i < 30 && (await groupAlive(pid)); i++) await delay(100);
-      if (!(await groupAlive(pid))) return;
-      signalGroup(pid, 'SIGKILL');
-      for (let i = 0; i < 30 && (await groupAlive(pid)); i++) await delay(100);
-      if (await groupAlive(pid)) throw failure('Owned build process group did not drain');
-    } catch (cause) {
-      throw Object.assign(failure('Cannot prove owned build children drained', cause), {
-        retainRun: true,
-      });
     }
   }
 }
