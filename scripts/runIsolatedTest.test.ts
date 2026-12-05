@@ -33,7 +33,6 @@ import {
   createTestRunId,
   getUnitTestCommands,
   reserveTestRun,
-  reapBeforeIsolatedRun,
   resolveNpmCli,
   resolveCabloyEdition,
   ROOT_DIR,
@@ -53,72 +52,13 @@ const isolationSource = resolve(
   'vona/packages-vona/vona-core/src/lib/core/testIsolation.ts',
 );
 
-test('claim reaping defaults remain enabled and unit/e2e/contract opt-outs never call the reaper', async () => {
-  const calls: string[] = [];
-  const reap: Parameters<typeof reapBeforeIsolatedRun>[3] = async (projectPath, options) => {
-    calls.push(projectPath);
-    assert.ok(Number.isSafeInteger(options?.ttlSeconds));
-    assert.ok(Number.isFinite(options?.now));
-    assert.equal(Object.hasOwn(options!, 'isInactive'), false);
-    return [];
-  };
-  for (const kind of ['unit', 'cov', 'e2e', 'contract'] as const) {
-    await reapBeforeIsolatedRun(kind, '/synthetic/vona', {}, reap);
-  }
-  assert.deepEqual(calls, [
-    '/synthetic/vona',
-    '/synthetic/vona',
-    '/synthetic/vona',
-    '/synthetic/vona',
-  ]);
-  const fixture = mkdtempSync(join(realpathSync(tmpdir()), 'cabloy historical sentinel '));
-  const sentinel = join(fixture, 'old-claim.json');
-  let historicalReads = 0;
-  try {
-    writeFileSync(sentinel, '{"syntheticHistoricalClaim":true}');
-    for (const kind of ['unit', 'e2e', 'contract'] as const) {
-      await reapBeforeIsolatedRun(kind, fixture, { skipExpiredClaimReaping: true }, async () => {
-        historicalReads++;
-        readFileSync(sentinel, 'utf8');
-        throw new Error('historical reaper must not run');
-      });
-    }
-    assert.equal(historicalReads, 0);
-    assert.equal(existsSync(sentinel), true);
-  } finally {
-    rmSync(fixture, { recursive: true, force: true });
-  }
-  await assert.rejects(
-    reapBeforeIsolatedRun('cov', '/synthetic/vona', { skipExpiredClaimReaping: true }, reap),
-    /supported only for unit tests, E2E tests and contract generation/,
-  );
-  assert.equal(calls.length, 4);
-});
-
-test('public test entrypoints validate unit/e2e opt-out flags before claim reaping', () => {
+test('managed entrypoints reach allocation without historical cleanup and reject the retired flag', () => {
   const runnerUrl = new URL('./runIsolatedTest.ts', import.meta.url).href;
+  const generatorUrl = new URL('./generateOpenapiIsolated.ts', import.meta.url).href;
   const source = `
     import assert from 'node:assert/strict';
     import { registerHooks } from 'node:module';
-    globalThis.cleanupCalls = [];
     registerHooks({ resolve(specifier, context, nextResolve) {
-      if (context.parentURL === ${JSON.stringify(runnerUrl)} && specifier === './testClaimCleanup.ts') {
-        const source = \`
-          export function parseTestClaimTtlSeconds() {
-            globalThis.cleanupCalls.push('ttl');
-            return 1;
-          }
-          export async function reapExpiredTestClaims() {
-            globalThis.cleanupCalls.push('reap');
-            throw new Error('unexpected claim reaping');
-          }
-          export async function cleanTestClaim() {
-            globalThis.cleanupCalls.push('clean');
-            throw new Error('unexpected claim cleanup');
-          }
-        \`;
-        return { url: 'data:text/javascript,' + encodeURIComponent(source), shortCircuit: true };
-      }
       if (context.parentURL === ${JSON.stringify(runnerUrl)} && specifier === 'node:net') {
         return { url: 'data:text/javascript,' + encodeURIComponent(
           'export function createServer() { throw new Error("synthetic allocation boundary"); }'
@@ -127,55 +67,24 @@ test('public test entrypoints validate unit/e2e opt-out flags before claim reapi
       return nextResolve(specifier, context);
     } });
     const { runIsolatedTest } = await import(${JSON.stringify(runnerUrl)});
-    for (const kind of ['unit', 'e2e']) {
-      for (const coverage of [[], ['--coverage'], ['--coverage=true'], ['--coverage=false']]) {
-        for (const suffix of ['=true', '=false', '=', '=other']) {
-          await assert.rejects(
-            runIsolatedTest(kind, [...coverage, '--skip-expired-claim-reaping' + suffix]),
-            /must be a standalone flag/,
-          );
-          assert.deepEqual(globalThis.cleanupCalls, []);
-        }
-        if (coverage.length) {
-          await assert.rejects(
-            runIsolatedTest(kind, [...coverage, '--skip-expired-claim-reaping']),
-            /supported only for non-coverage unit and E2E tests/,
-          );
-          assert.deepEqual(globalThis.cleanupCalls, []);
-        }
+    const { generateOpenapiIsolated } = await import(${JSON.stringify(generatorUrl)});
+    for (const [kind, args] of [['unit', []], ['unit', ['--coverage']], ['e2e', []]]) {
+      await assert.rejects(runIsolatedTest(kind, args), /synthetic allocation boundary/);
+      for (const flag of ['--skip-expired-claim-reaping', '--skip-expired-claim-reaping=true']) {
+        await assert.rejects(runIsolatedTest(kind, [...args, flag]), /Remove --skip-expired-claim-reaping/);
       }
-      await assert.rejects(
-        runIsolatedTest(kind, ['--skip-expired-claim-reaping']),
-        /synthetic allocation boundary/,
-      );
-      assert.deepEqual(globalThis.cleanupCalls, []);
     }
-    for (const kind of ['unit', 'e2e']) {
-      await assert.rejects(runIsolatedTest(kind, []), /unexpected claim reaping/);
-    }
-    assert.deepEqual(globalThis.cleanupCalls, ['ttl', 'reap', 'ttl', 'reap']);
+    await assert.rejects(generateOpenapiIsolated(['training-student']), /synthetic allocation boundary/);
+    await assert.rejects(generateOpenapiIsolated(['training-student', '--strict']), /Strict contract generation failed: preparation/);
   `;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', source], {
     cwd: ROOT_DIR,
-    env: { ...process.env, E2E_BASE_URL: undefined },
+    env: { ...process.env, E2E_BASE_URL: undefined, VONA_TEST_CLAIM_TTL_SECONDS: 'invalid' },
     encoding: 'utf8',
     timeout: 10_000,
   });
   assert.equal(result.error, undefined);
   assert.equal(result.status, 0, result.stderr);
-});
-
-test('claim reaping errors propagate without retries', async () => {
-  const error = new Error('synthetic reaper failure');
-  let calls = 0;
-  await assert.rejects(
-    reapBeforeIsolatedRun('contract', '/synthetic/vona', {}, async () => {
-      calls++;
-      throw error;
-    }),
-    value => value === error,
-  );
-  assert.equal(calls, 1);
 });
 
 test('public test scripts delegate to the isolated runner without recursion', () => {
@@ -239,7 +148,7 @@ test('public test scripts delegate to the isolated runner without recursion', ()
     );
     const result = spawnSync(
       process.execPath,
-      [resolveNpmCli(), 'run', 'test', '--', '--', '--skip-expired-claim-reaping'],
+      [resolveNpmCli(), 'run', 'test', '--', '--', '--ci', 'src/test/example.test.ts'],
       {
         cwd: fixture,
         encoding: 'utf8',
@@ -249,7 +158,7 @@ test('public test scripts delegate to the isolated runner without recursion', ()
     assert.equal(result.error, undefined);
     assert.equal(result.status, 0, result.stderr);
     assert.ok(
-      result.stdout.includes('FORWARDED=["unit","--skip-expired-claim-reaping"]'),
+      result.stdout.includes('FORWARDED=["unit","--ci","src/test/example.test.ts"]'),
       result.stdout,
     );
     writeFileSync(
@@ -258,7 +167,6 @@ test('public test scripts delegate to the isolated runner without recursion', ()
     );
     const e2eArgs = [
       'cabloy-spec',
-      '--skip-expired-claim-reaping',
       '--grep=ATP-SPEC-COM-(02|04)|ATP-SPEC-SSR-02',
       '--reporter=line',
       '--trace=off',
@@ -444,7 +352,7 @@ for (const marker of ['__CABLOY_BASIC__', '__CABLOY_START__']) {
               return 'generated';
             },
             root,
-            { skipExpiredClaimReaping: true },
+            { strict: true },
           ),
           'generated',
         );
@@ -459,7 +367,7 @@ for (const marker of ['__CABLOY_BASIC__', '__CABLOY_START__']) {
               throw new Error('generator failed');
             },
             root,
-            { skipExpiredClaimReaping: true },
+            { strict: true },
           ),
           error => {
             assert.ok(error instanceof StrictGenerationError);

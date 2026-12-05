@@ -14,26 +14,23 @@ import {
 } from './generateOpenapiIsolated.ts';
 import { getIsolatedVonaCommand, ROOT_DIR, withIsolatedVona } from './runIsolatedTest.ts';
 
-test('contract reaping opt-out is explicit and removed from generator arguments', () => {
-  const original = ['training-student', '--skip-expired-claim-reaping', '--nometadata'];
+test('contract strict mode is explicit and not forwarded to the generator', () => {
+  const original = ['training-student', '--strict', '--nometadata'];
   const parsed = parseIsolatedOpenapiArgs(original);
-  assert.deepEqual(parsed, {
-    generatorArgs: ['training-student', '--nometadata'],
-    skipExpiredClaimReaping: true,
-  });
-  assert.deepEqual(original, ['training-student', '--skip-expired-claim-reaping', '--nometadata']);
-  assert.equal(
-    getOpenapiGeneratorCommand(parsed.generatorArgs).args.includes('--skip-expired-claim-reaping'),
-    false,
-  );
+  assert.deepEqual(parsed, { generatorArgs: ['training-student', '--nometadata'], strict: true });
+  assert.deepEqual(original, ['training-student', '--strict', '--nometadata']);
+  assert.ok(!getOpenapiGeneratorCommand(parsed.generatorArgs).args.includes('--strict'));
   assert.deepEqual(parseIsolatedOpenapiArgs(['training-student']), {
     generatorArgs: ['training-student'],
-    skipExpiredClaimReaping: false,
+    strict: false,
   });
   for (const value of ['true', 'false', '']) {
+    assert.throws(() => parseIsolatedOpenapiArgs([`--strict=${value}`]), /standalone flag/);
+  }
+  for (const flag of ['--skip-expired-claim-reaping', '--skip-expired-claim-reaping=true']) {
     assert.throws(
-      () => parseIsolatedOpenapiArgs([`--skip-expired-claim-reaping=${value}`]),
-      /standalone flag/,
+      () => parseIsolatedOpenapiArgs([flag]),
+      /Replace --skip-expired-claim-reaping with --strict/,
     );
   }
 });

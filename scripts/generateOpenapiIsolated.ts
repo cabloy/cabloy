@@ -7,23 +7,28 @@ import {
   withIsolatedVona,
   withIsolatedRun,
 } from './runIsolatedTest.ts';
-import { strictGenerationFailure } from './strictGenerationDiagnostics.ts';
+import { StrictGenerationError, strictGenerationFailure } from './strictGenerationDiagnostics.ts';
 
 const OPENAPI_VERSION = 'V31';
 const SOURCE_TIMEOUT_MS = 30_000;
+
+class IsolatedOpenapiFlagError extends Error {}
 
 export function getOpenapiSource(port: number) {
   return `http://127.0.0.1:${port}/swagger/json?version=${OPENAPI_VERSION}`;
 }
 
 export function parseIsolatedOpenapiArgs(args: string[]) {
-  const flag = '--skip-expired-claim-reaping';
+  if (args.some(arg => /^--skip-expired-claim-reaping(?:=|$)/.test(arg))) {
+    throw new IsolatedOpenapiFlagError('Replace --skip-expired-claim-reaping with --strict');
+  }
+  const flag = '--strict';
   if (args.some(arg => arg.startsWith(`${flag}=`))) {
-    throw new Error(`${flag} is a standalone flag`);
+    throw new IsolatedOpenapiFlagError(`${flag} must be a standalone flag`);
   }
   return {
     generatorArgs: args.filter(arg => arg !== flag),
-    skipExpiredClaimReaping: args.includes(flag),
+    strict: args.includes(flag),
   };
 }
 
@@ -79,16 +84,15 @@ export async function validateOpenapiSource(source: string) {
 }
 
 export async function generateOpenapiIsolated(args: string[]) {
-  const strict = args.some(arg => /^--skip-expired-claim-reaping(?:=|$)/.test(arg));
+  const { generatorArgs, strict } = parseIsolatedOpenapiArgs(args);
   try {
-    return await generateOpenapiIsolatedInternal(args);
+    return await generateOpenapiIsolatedInternal(generatorArgs, strict);
   } catch (error) {
     throw strict ? strictGenerationFailure('run', error) : error;
   }
 }
 
-async function generateOpenapiIsolatedInternal(args: string[]) {
-  const { generatorArgs, skipExpiredClaimReaping } = parseIsolatedOpenapiArgs(args);
+async function generateOpenapiIsolatedInternal(generatorArgs: string[], strict: boolean) {
   const command = getOpenapiGeneratorCommand(generatorArgs);
   if (process.env.E2E_BASE_URL !== undefined) {
     throw new Error(
@@ -109,17 +113,17 @@ async function generateOpenapiIsolatedInternal(args: string[]) {
       });
     },
     ROOT_DIR,
-    { skipExpiredClaimReaping },
+    { strict },
   );
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  const args = process.argv.slice(2);
   try {
-    await generateOpenapiIsolated(args);
+    await generateOpenapiIsolated(process.argv.slice(2));
   } catch (error) {
-    if (!args.some(arg => /^--skip-expired-claim-reaping(?:=|$)/.test(arg))) throw error;
-    console.error(strictGenerationFailure('run', error).message);
+    if (!(error instanceof IsolatedOpenapiFlagError || error instanceof StrictGenerationError))
+      throw error;
+    console.error(error.message);
     process.exitCode = 1;
   }
 }

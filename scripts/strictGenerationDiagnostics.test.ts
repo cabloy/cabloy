@@ -670,7 +670,7 @@ test(
                   throw privateError();
                 },
                 '/synthetic',
-                { skipExpiredClaimReaping: true },
+                { strict: true },
               ),
               error => assertSafe(error, scenario === 'close' ? 'preparation' : 'run'),
             );
@@ -703,7 +703,7 @@ test(
             state.cleanupStatus = scenario === 'incomplete' ? 'retained' : 'cleaned';
             state.cleanupThrows = scenario === 'throws';
             const run = runner.withIsolatedRun('contract', async () => 'done', '/synthetic', {
-              skipExpiredClaimReaping: true,
+              strict: true,
             });
             if (scenario === 'success') assert.equal(await run, 'done');
             else await assert.rejects(run, error => assertSafe(error, 'cleanup'));
@@ -732,7 +732,7 @@ test(
             },
             '/synthetic',
           );
-          assert.ok(state.calls.includes('reap'));
+          assert.ok(!state.calls.includes('reap'));
           assert.ok(state.calls.includes('cleanup'));
           delete process.env[TEST_REQUIRE_FRESH_RESOURCES_ENV];
           reset();
@@ -745,7 +745,6 @@ test(
               assert.equal(usesStrictGeneration(env), false);
             },
             '/synthetic',
-            { skipExpiredClaimReaping: true },
           );
           assert.ok(!state.calls.includes('reap'));
           assert.equal(state.calls.filter(call => call === 'cleanup').length, 1);
@@ -761,9 +760,6 @@ test(
                 throw failure;
               },
               '/synthetic',
-              {
-                skipExpiredClaimReaping: true,
-              },
             ),
             error => error === failure,
           );
@@ -778,16 +774,11 @@ test(
           );
           reset();
           state.expectedKind = 'unit';
-          await runner.runIsolatedTest('unit', [
-            '--skip-expired-claim-reaping',
-            '--ci',
-            'src/test/example.test.ts',
-          ]);
+          await runner.runIsolatedTest('unit', ['--ci', 'src/test/example.test.ts']);
           assert.ok(!state.calls.includes('reap'));
           assert.equal(state.calls.filter(call => call === 'cleanup').length, 1);
           assert.equal(state.guardians.length, 2);
           for (const child of state.guardians) {
-            assert.ok(!child.startMessage.args.includes('--skip-expired-claim-reaping'));
             assert.equal(child.startMessage.env.VONA_TEST_REQUIRE_FRESH_RESOURCES, undefined);
           }
           assert.deepEqual(state.guardians[1].startMessage.args, [
@@ -997,7 +988,7 @@ test(
             }
             const run = generator.generateOpenapiIsolated([
               'synthetic-module',
-              '--skip-expired-claim-reaping',
+              '--strict',
               '--nometadata',
             ]);
             if (mode === 'ok') {
@@ -1028,7 +1019,7 @@ test(
               assert.ok(children[1].args.includes(':openapi:generate'));
               assert.equal(children[1].env.OPENAPI_SOURCE_URL, SOURCE);
               assert.equal(children[1].env.VONA_TEST_READY_KEY, undefined);
-              assert.ok(!children[1].args.includes('--skip-expired-claim-reaping'));
+              assert.ok(!children[1].args.includes('--strict'));
               assert.ok(children[1].args.includes('--nometadata'));
             }
             assert.ok(state.guardians[0].messages.some(message => message.type === 'stop'));
@@ -1036,22 +1027,17 @@ test(
             assert.ok(!state.calls.includes('reap'));
             assertPrivate();
           }
-          for (const args of [
-            ['--skip-expired-claim-reaping=true'],
-            ['--skip-expired-claim-reaping', `--projectPath=${SECRET}`],
-          ]) {
-            reset();
-            await assert.rejects(generator.generateOpenapiIsolated(args), error =>
-              assertSafe(error, 'run'),
-            );
-            assert.deepEqual(state.calls, []);
-            assert.deepEqual(state.fetches, []);
-          }
+          reset();
+          await assert.rejects(
+            generator.generateOpenapiIsolated(['--strict', `--projectPath=${SECRET}`]),
+            error => assertSafe(error, 'run'),
+          );
+          assert.deepEqual(state.calls, []);
+          assert.deepEqual(state.fetches, []);
           reset();
           process.env.E2E_BASE_URL = SECRET;
-          await assert.rejects(
-            generator.generateOpenapiIsolated(['--skip-expired-claim-reaping']),
-            error => assertSafe(error, 'run'),
+          await assert.rejects(generator.generateOpenapiIsolated(['--strict']), error =>
+            assertSafe(error, 'run'),
           );
           assert.deepEqual(state.calls, []);
           assertPrivate();

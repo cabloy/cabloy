@@ -23,11 +23,7 @@ import {
   strictGenerationFailure,
   usesStrictGeneration,
 } from './strictGenerationDiagnostics.ts';
-import {
-  cleanTestClaim,
-  parseTestClaimTtlSeconds,
-  reapExpiredTestClaims,
-} from './testClaimCleanup.ts';
+import { cleanTestClaim } from './testClaimCleanup.ts';
 import { inspectTestProcess, isTestClaimInactive } from './testClaimProcesses.ts';
 import { startWindowsOwnedProcess } from './testProcessGuardianWindows.ts';
 
@@ -577,28 +573,7 @@ export interface IsolatedRunContext {
 }
 
 export interface IsolatedRunOptions {
-  skipExpiredClaimReaping?: boolean;
-}
-
-export async function reapBeforeIsolatedRun(
-  kind: 'unit' | 'cov' | 'e2e' | 'contract',
-  vonaDir: string,
-  options: IsolatedRunOptions = {},
-  reap: typeof reapExpiredTestClaims = reapExpiredTestClaims,
-): Promise<void> {
-  if (options.skipExpiredClaimReaping) {
-    if (kind !== 'unit' && kind !== 'e2e' && kind !== 'contract') {
-      throw new Error(
-        'Skipping expired claim reaping is supported only for unit tests, E2E tests and contract generation',
-      );
-    }
-    return;
-  }
-  await reap(vonaDir, {
-    ttlSeconds: parseTestClaimTtlSeconds(),
-    now: Date.now(),
-    warn: message => console.error(message),
-  });
+  strict?: boolean;
 }
 
 export async function withIsolatedRun<T>(
@@ -610,7 +585,7 @@ export async function withIsolatedRun<T>(
   try {
     return await withIsolatedRunInternal(kind, callback, rootDir, options);
   } catch (error) {
-    throw kind === 'contract' && options.skipExpiredClaimReaping === true
+    throw kind === 'contract' && options.strict === true
       ? strictGenerationFailure('preparation', error)
       : error;
   }
@@ -622,10 +597,9 @@ async function withIsolatedRunInternal<T>(
   rootDir: string,
   options: IsolatedRunOptions,
 ): Promise<T> {
-  const strict = kind === 'contract' && options.skipExpiredClaimReaping === true;
+  const strict = kind === 'contract' && options.strict === true;
   resolveCabloyEdition(rootDir);
   const vonaDir = resolve(rootDir, 'vona');
-  await reapBeforeIsolatedRun(kind, vonaDir, options);
   const runId = createTestRunId();
   const dataRoot = resolve(vonaDir, `.app-test-${runId}`);
   const generatedRoot = resolve(vonaDir, `.vona-test-${runId}`);
@@ -712,18 +686,11 @@ async function withIsolatedRunInternal<T>(
 }
 
 export async function runIsolatedTest(kind: 'unit' | 'e2e', args: string[]) {
-  const skipFlag = '--skip-expired-claim-reaping';
-  if (args.some(arg => arg.startsWith(`${skipFlag}=`))) {
-    throw new Error(`${skipFlag} must be a standalone flag`);
+  if (args.some(arg => /^--skip-expired-claim-reaping(?:=|$)/.test(arg))) {
+    throw new Error(
+      'Remove --skip-expired-claim-reaping: tests no longer clean historical claims on startup',
+    );
   }
-  const skipExpiredClaimReaping = args.includes(skipFlag);
-  if (
-    skipExpiredClaimReaping &&
-    ((kind !== 'unit' && kind !== 'e2e') || args.some(arg => /^--coverage(?:=|$)/.test(arg)))
-  ) {
-    throw new Error(`${skipFlag} is supported only for non-coverage unit and E2E tests`);
-  }
-  args = args.filter(arg => arg !== skipFlag);
   if (process.env.E2E_BASE_URL !== undefined) {
     throw new Error(
       'E2E_BASE_URL is unsupported; the E2E runner manages a local test-mode target.',
@@ -751,8 +718,6 @@ export async function runIsolatedTest(kind: 'unit' | 'e2e', args: string[]) {
         ),
       );
     },
-    ROOT_DIR,
-    { skipExpiredClaimReaping },
   );
 }
 

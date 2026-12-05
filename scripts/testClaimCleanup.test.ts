@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   chmod,
+  copyFile,
   lstat,
   mkdir,
   mkdtemp,
@@ -15,6 +16,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import type { TestClaimCleanupSession } from './testClaimCleanup.ts';
 
@@ -33,6 +35,7 @@ import {
   getTestAppName,
   getDatabaseTestPrefix,
 } from '../vona/packages-vona/vona-core/src/lib/core/testIsolation.ts';
+import { createTestRunId, resolveNpmCli } from './runIsolatedTest.ts';
 import {
   cleanTestClaim,
   parseTestClaimTtlSeconds,
@@ -41,18 +44,18 @@ import {
 
 const runId = '20261011010203-deadbeef';
 const inactive = async () => true;
-async function fixture(remote = false, ownerHost = os.hostname()) {
+async function fixture(remote = false, ownerHost = os.hostname(), id = runId) {
   const parent = await mkdtemp(path.join(await realpath(os.tmpdir()), 'claim-cleanup-'));
   const project = path.join(parent, 'vona');
   await mkdir(project);
-  const { claimPath, manifest } = await createTestClaim(project, runId, 'unit', {
+  const { claimPath, manifest } = await createTestClaim(project, id, 'unit', {
     pid: process.pid,
     startTime: 'test-start',
     host: ownerHost,
   });
   for (const local of manifest.locals) {
     await mkdir(local.path);
-    await writeFile(path.join(local.path, '.vona-test-owner'), `${runId}\n`);
+    await writeFile(path.join(local.path, '.vona-test-owner'), `${id}\n`);
     local.stage = 'owned';
     await writeFile(path.join(local.path, 'test-owned'), 'resource');
   }
@@ -115,6 +118,77 @@ test('TTL defaults, positive safe integers and exact expiry boundary', async () 
       [{ status: 'cleaned' }],
     );
     await absent(f.claimPath);
+  } finally {
+    await f.close();
+  }
+});
+
+test('root clear:vona reclaims only eligible claims in its own checkout', async () => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const core = 'vona/packages-vona/vona-core';
+  const f = await fixture(
+    false,
+    os.hostname(),
+    createTestRunId(new Date(Date.now() - 2 * 86400_000)),
+  );
+  try {
+    const { claimPath: fresh } = await createTestClaim(
+      f.project,
+      createTestRunId(),
+      'unit',
+      f.manifest.owner,
+    );
+    const malformed = path.join(path.dirname(f.claimPath), 'malformed.json');
+    await writeFile(malformed, '{');
+    const { scripts } = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+    await writeFile(
+      path.join(f.parent, 'package.json'),
+      JSON.stringify({ type: 'module', scripts: { 'clear:vona': scripts['clear:vona'] } }),
+    );
+    for (const file of [
+      'scripts/testClaimCleanup.ts',
+      'vona/packages-cli/cli-set-api/src/lib/bean/toolsBin/testCleanupErrors.ts',
+      `${core}/package.json`,
+      ...[
+        'testClaim.ts',
+        'testIsolation.ts',
+        'testClaimFilesystem.ts',
+        'testClaimFilesystemWindows.ts',
+        'testClaimFilesystemWindows.ps1',
+        'testClaimFilesystemWindows.cs',
+      ].map(name => `${core}/src/lib/core/${name}`),
+    ]) {
+      const target = path.join(f.parent, file);
+      await mkdir(path.dirname(target), { recursive: true });
+      await copyFile(path.join(root, file), target);
+    }
+    await symlink(
+      await realpath(path.join(root, core, 'node_modules')),
+      path.join(f.parent, core, 'node_modules'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    const run = (ttl?: string) =>
+      spawnSync(process.execPath, [resolveNpmCli(), 'run', 'clear:vona'], {
+        cwd: f.parent,
+        env: { ...process.env, VONA_TEST_CLAIM_TTL_SECONDS: ttl },
+        encoding: 'utf8',
+        timeout: 120_000,
+      });
+    const invalid = run('invalid');
+    assert.equal(invalid.error, undefined);
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, /VONA_TEST_CLAIM_TTL_SECONDS must be a positive safe integer/);
+    await lstat(f.claimPath);
+    const result = run();
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Cleaned 1 expired Vona claim/);
+    assert.match(result.stderr, /Malformed or unsafe test claim retained/);
+    await absent(f.claimPath);
+    for (const local of f.manifest.locals) await absent(local.path);
+    await lstat(fresh);
+    assert.equal(await readFile(malformed, 'utf8'), '{');
+    assert.equal(await readFile(path.join(f.project, '.app', 'sentinel'), 'utf8'), 'development');
   } finally {
     await f.close();
   }

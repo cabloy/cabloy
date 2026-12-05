@@ -375,3 +375,16 @@ export async function prepareCleanupProcess(
     close,
   };
 }
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  if (process.argv.length !== 2) throw new Error('Usage: npm run clear:vona');
+  const ttlSeconds = parseTestClaimTtlSeconds();
+  const projectPath = fileURLToPath(new URL('../vona', import.meta.url));
+  const results = await reapExpiredTestClaims(projectPath, {
+    ttlSeconds,
+    warn: message => console.error(message),
+  });
+  const cleaned = results.filter(result => result.status === 'cleaned').length;
+  process.stdout.write(`Cleaned ${cleaned} expired Vona claim(s).\n`);
+  if (results.some(result => result.status === 'failed')) process.exitCode = 1;
+}
