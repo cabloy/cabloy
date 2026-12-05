@@ -1615,6 +1615,182 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/cabloy/ai/chat/create': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/list': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_list'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_history'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_status'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/decision': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_decision'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/seal-image': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_sealImage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/confirm-image': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_confirmImage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/remove': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_remove'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/rename': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_rename'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/pin': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_pin'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/send': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_send'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/test/auth/passport/isAuthenticated': {
     parameters: {
       query?: never;
@@ -2733,134 +2909,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/cabloy/ai/chat/create': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['CabloyAiChat_create'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/cabloy/ai/chat/list': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['CabloyAiChat_list'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/cabloy/ai/chat/history': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['CabloyAiChat_history'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/cabloy/ai/chat/status': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['CabloyAiChat_status'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/cabloy/ai/chat/remove': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['CabloyAiChat_remove'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/cabloy/ai/chat/rename': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['CabloyAiChat_rename'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/cabloy/ai/chat/pin': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['CabloyAiChat_pin'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/cabloy/ai/chat/send': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['CabloyAiChat_send'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3492,10 +3540,10 @@ export interface components {
       password: string;
       /** @description Confirm Password */
       passwordConfirm: string;
-      captcha: components['schemas']['a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_0aab216abd3467dd07f61c69172266c2441af477_c71101e3440ceef7046f6139eb85312cacf75933'];
+      captcha: components['schemas']['a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_fe1c0b7987268ac2639aeede8219432bd033f0fb_14b847a76fdc8492b6e6623bdf9c784f9cff9414'];
     };
     /** @description Captcha */
-    'a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_0aab216abd3467dd07f61c69172266c2441af477_c71101e3440ceef7046f6139eb85312cacf75933': {
+    'a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_fe1c0b7987268ac2639aeede8219432bd033f0fb_14b847a76fdc8492b6e6623bdf9c784f9cff9414': {
       id: string;
       token: string;
     };
@@ -3690,7 +3738,7 @@ export interface components {
       | {
           not: components['schemas']['CommerceCouponTemplateSelectQueryPredicate'];
         };
-    'commerce-promotion.dto.couponTemplateView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_91abd8df366c0c4d47021b38af2a356349ee178b':
+    'commerce-promotion.dto.couponTemplateView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_1d62395e34dfbba135d0cb6c480ac77d9135c4d6':
       | {
           /**
            * Format: date-time
@@ -3831,6 +3879,8 @@ export interface components {
       createdAt: Date;
       /** @description ID */
       id: number | string;
+      /** @description Order number */
+      orderNo: string;
       /** @enum {string} */
       state:
         | 'awaiting_payment'
@@ -3844,6 +3894,10 @@ export interface components {
         | 'expired';
       /** @enum {string} */
       currency: 'USD';
+      /**
+       * @description Server-calculated order total after discounts, in integer USD cents. 4599 means USD 45.99.
+       * @example 4599
+       */
       payableTotalCents: number;
     };
     /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
@@ -3920,6 +3974,8 @@ export interface components {
     'commerce-trade.dto.orderDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
       | {
           id: number | string;
+          /** @description Order number */
+          orderNo: string;
           /** @enum {string} */
           state:
             | 'awaiting_payment'
@@ -3939,8 +3995,15 @@ export interface components {
           /** Format: date-time */
           reservationExpiresAt: Date;
           addressSnapshot: components['schemas']['commerce-trade.dto.orderAddressSnapshot'];
-          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_fe1c0b7987268ac2639aeede8219432bd033f0fb_2d063d28bc7243bed02ebd8bddf1212a93c6305b_e49fb09a1f19e04c7c2fc9c2181abae62485aa68'];
           shipment?: components['schemas']['commerce-trade.dto.shipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+          refundRejection?:
+            | {
+                /** @enum {string} */
+                status: 'rejected';
+                reason?: string | undefined;
+              }
+            | undefined;
           lines: {
             id: number | string;
             skuCodeSnapshot: string;
@@ -3962,7 +4025,8 @@ export interface components {
       addressLine1: string;
       addressLine2?: string | undefined;
     };
-    'commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
+    /** @description Coupon snapshot */
+    'commerce-trade.dto.orderCouponSnapshot_fe1c0b7987268ac2639aeede8219432bd033f0fb_2d063d28bc7243bed02ebd8bddf1212a93c6305b_e49fb09a1f19e04c7c2fc9c2181abae62485aa68':
       | {
           couponGrantId: number | string;
           couponTemplateId: number | string;
@@ -3995,7 +4059,13 @@ export interface components {
       refundAttemptId?: number | string | undefined;
       refundOperationId?: number | string | undefined;
       /** @enum {string} */
-      orderState: 'paid' | 'refund_requested' | 'refund_approved' | 'refund_rejected' | 'refunded';
+      orderState:
+        | 'paid'
+        | 'shipped'
+        | 'refund_requested'
+        | 'refund_approved'
+        | 'refund_rejected'
+        | 'refunded';
       /** @enum {string} */
       refundState: 'requested' | 'approved' | 'rejected' | 'refunded' | 'failed';
       /** @enum {string|null} */
@@ -4005,10 +4075,12 @@ export interface components {
       amountCents: number;
     };
     'commerce-trade.dto.refundRequestCreate': {
+      /** @description Reason for refund */
       reason: string;
       idempotencyKey: string;
     };
     'commerce-trade.dto.refundReview': {
+      /** @description Decision reason */
       reason: string;
       idempotencyKey: string;
     };
@@ -4088,6 +4160,8 @@ export interface components {
       createdAt: Date;
       /** @description ID */
       id: number | string;
+      /** @description Order number */
+      orderNo: string;
       /**
        * @description Order state
        * @enum {string}
@@ -4102,13 +4176,28 @@ export interface components {
         | 'refunded'
         | 'cancelled'
         | 'expired';
-      /** @description Payable total (cents) */
+      /**
+       * Payable total (USD)
+       * @description Server-calculated order total after discounts, in integer USD cents. 4599 means USD 45.99.
+       * @example 4599
+       */
       payableTotalCents: number;
       /**
        * Format: date-time
        * @description Reservation deadline
        */
       reservationExpiresAt: Date;
+      /** @description Customer */
+      customer?: {
+        /** @description ID */
+        id: number | string;
+        /** @description User Name */
+        name: string;
+        /** @description Display name */
+        displayName?: string | undefined;
+        /** @description Avatar */
+        avatar?: string | undefined;
+      };
       /** @description Operations */
       _operationsRow?: unknown;
     };
@@ -4217,7 +4306,7 @@ export interface components {
       | {
           not: components['schemas']['CommerceOrderSelectQueryPredicate'];
         };
-    'commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0':
+    'commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_944e70e44ec7a38c146b67cda562eb6ee61826b4':
       | {
           /**
            * Format: date-time
@@ -4231,17 +4320,31 @@ export interface components {
           updatedAt: Date;
           /** @description ID */
           id: number | string;
-          addressSnapshot: components['schemas']['commerce-trade.dto.orderAddressSnapshot'];
-          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+          /** @description Order number */
+          orderNo: string;
+          addressSnapshot: components['schemas']['commerce-trade.dto.orderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38'];
+          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_fe1c0b7987268ac2639aeede8219432bd033f0fb_2d063d28bc7243bed02ebd8bddf1212a93c6305b_e49fb09a1f19e04c7c2fc9c2181abae62485aa68'];
           /** @description Order state */
           state?: unknown;
           /** @description Currency */
           currency?: unknown;
-          /** @description Eligible subtotal (cents) */
+          /**
+           * Eligible subtotal (USD)
+           * @description Subtotal eligible for discounts, in integer USD cents.
+           * @example 5099
+           */
           eligibleSubtotalCents: number;
-          /** @description Discount (cents) */
+          /**
+           * Discount (USD)
+           * @description Applied order discount in integer USD cents.
+           * @example 500
+           */
           discountCents: number;
-          /** @description Payable total (cents) */
+          /**
+           * Payable total (USD)
+           * @description Server-calculated order total after discounts, in integer USD cents. 4599 means USD 45.99.
+           * @example 4599
+           */
           payableTotalCents: number;
           /**
            * Format: date-time
@@ -4261,6 +4364,16 @@ export interface components {
           _lines?: components['schemas']['commerce-trade.dto.orderAdminLineResItem'][] | undefined;
         }
       | undefined;
+    'commerce-trade.dto.orderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38': {
+      recipientName: string;
+      phone: string;
+      countryCode: string;
+      region: string;
+      city: string;
+      postalCode: string;
+      addressLine1: string;
+      addressLine2?: string | undefined;
+    };
     'commerce-trade.dto.orderAdminLineResItem': {
       /** @description ID */
       id: number | string;
@@ -4270,13 +4383,25 @@ export interface components {
       titleSnapshot: string;
       /** @description SKU attributes */
       skuAttributesSnapshot: components['schemas']['commerce-trade.dto.orderLineSkuAttributeSnapshot'][];
-      /** @description Unit price (cents) */
+      /**
+       * Unit price (USD)
+       * @description Unit price captured for the order line, in integer USD cents.
+       * @example 2549
+       */
       unitPriceCents: number;
       /** @description Quantity */
       quantity: number;
-      /** @description Eligible subtotal (cents) */
+      /**
+       * Eligible subtotal (USD)
+       * @description Subtotal eligible for discounts, in integer USD cents.
+       * @example 5098
+       */
       eligibleSubtotalCents: number;
-      /** @description Line total (cents) */
+      /**
+       * Line total (USD)
+       * @description Total captured for the order line, in integer USD cents.
+       * @example 5098
+       */
       lineTotalCents: number;
     };
     'commerce-trade.dto.stockAuditSelectRes': {
@@ -4445,7 +4570,7 @@ export interface components {
       available: number;
     };
     /** @description Adjust Stock */
-    'commerce-trade.dto.stockAdjust_6a7c2f0bb21a25da3048650f263577ae4467750e': {
+    'commerce-trade.dto.stockAdjust_547d396d7d4e6779b11e00d9c0dcffd2672390ab': {
       /** @description SKU ID */
       skuId: number | string;
       /** @description Delta */
@@ -4894,13 +5019,23 @@ export interface components {
           priceCents: number;
           /** @description Available */
           available: number;
-          skuAvailables: components['schemas']['commerce-catalog.dto.productPublicSku'][];
+          skuAvailables: components['schemas']['commerce-catalog.dto.productPublicDetailSku'][];
           /** @description Product description (HTML) */
           descriptionHtml?: string | undefined;
         }
       | undefined;
+    'commerce-catalog.dto.productPublicDetailSku': {
+      id: number | string;
+      /** @description SKU code */
+      code: string;
+      /** @description Price (cents) */
+      priceCents: number;
+      /** @description Available */
+      available: number;
+      specificationValues: string[];
+    };
     /** @description Product details */
-    'commerce-catalog.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_a2f92cabb46b0630848b50414c0d4c60efb47a57':
+    'commerce-catalog.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_ee5cd700842cfa626e9928e6fdd5fe966dc0ee0c':
       | {
           /**
            * Format: date-time
@@ -4953,6 +5088,29 @@ export interface components {
             /** @description Product description (Markdown) */
             descriptionMarkdown?: string | undefined;
           };
+          skuMatrix: {
+            revision: string;
+            configured: boolean;
+            dimensions: {
+              key: string;
+              label: string;
+              values: {
+                key: string;
+                label: string;
+              }[];
+            }[];
+            items: {
+              code: string;
+              priceCents: number;
+              /** @enum {string} */
+              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+              key?: string | undefined;
+              id: string | number;
+              onHand: number;
+              reserved: number;
+              available: number;
+            }[];
+          };
         }
       | undefined;
     /** @description Update product */
@@ -4979,6 +5137,60 @@ export interface components {
         /** @description Product description (Markdown) */
         descriptionMarkdown?: string | undefined;
       };
+      skuMatrix?:
+        | {
+            revision: string;
+            configured: boolean;
+            dimensions: {
+              key: string;
+              label: string;
+              values: {
+                key: string;
+                label: string;
+              }[];
+            }[];
+            items: {
+              code: string;
+              priceCents: number;
+              /** @enum {string} */
+              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+              key?: string | undefined;
+              id: string | number;
+              onHand: number;
+              reserved: number;
+              available: number;
+            }[];
+          }
+        | undefined;
+      /** @description SKU matrix */
+      skuMatrixForm?:
+        | {
+            revision: string;
+            dimensions: {
+              key: string;
+              label: string;
+              values: {
+                key: string;
+                label: string;
+              }[];
+            }[];
+            items: {
+              code: string;
+              priceCents: number;
+              /** @enum {string} */
+              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+              key: string;
+              id?: string | number | undefined;
+              stock?:
+                | {
+                    expectedOnHand: number;
+                    targetOnHand: number;
+                  }
+                | undefined;
+            }[];
+            removedSkuIds?: (string | number)[] | undefined;
+          }
+        | undefined;
     };
     'commerce-catalog.dto.skuCreate': {
       /** @description SKU code */
@@ -5469,7 +5681,7 @@ export interface components {
       studentName: string;
     };
     /** @description View Student Training Record */
-    'training-record.dto.recordView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_7d715789d9643740a04e8a6c0f6fb951884bc347':
+    'training-record.dto.recordView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_af25dd5e68319a8b4b21ffed2a2341616402cb54':
       | {
           /**
            * Format: date-time
@@ -5794,7 +6006,7 @@ export interface components {
         }
       | undefined;
     /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
-    'TrainingStudentSelectQueryPredicate_7d2c9ea34af8c25bc11ac8e4bb21c96554fa1a09':
+    'TrainingStudentSelectQueryPredicate_54a0ebee845ee3c6d712254a18e29643b04fc4cd':
       | {
           /** @enum {string} */
           field: 'id';
@@ -5968,7 +6180,7 @@ export interface components {
       count_imageId?: string | undefined;
     };
     /** @description View Student */
-    'training-student.dto.studentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_18135e445ee0fe9e801ee837a48ad6ba42a657bd':
+    'training-student.dto.studentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_224b9a806e560db154f60602675e30f96d6b84d4':
       | {
           /**
            * Format: date-time
@@ -6342,6 +6554,257 @@ export interface components {
     'pay-mock.dto.mockRefundComplete': {
       /** @enum {string} */
       outcome: 'succeeded' | 'failed' | 'cancelled';
+    };
+    'cabloy-ai.dto.chatConversation': {
+      id: number | string;
+      title: string;
+      activeRunId: number | string;
+      pinned: boolean;
+    };
+    'cabloy-ai.dto.chatCreate': {
+      ssrSiteId: string;
+      title?: string | undefined;
+    };
+    'cabloy-ai.dto.chatList': {
+      ssrSiteId: string;
+    };
+    'cabloy-ai.dto.chatHistory': {
+      conversation: components['schemas']['cabloy-ai.dto.chatConversation_626802c24df1498cec99aab0854fedf90c9b6dd3'];
+      messages: components['schemas']['cabloy-ai.dto.chatMessage'][];
+      pendingProposal: components['schemas']['cabloy-ai.dto.chatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3'];
+    };
+    'cabloy-ai.dto.chatConversation_626802c24df1498cec99aab0854fedf90c9b6dd3': {
+      id: number | string;
+      title: string;
+      activeRunId: number | string;
+      pinned: boolean;
+    };
+    'cabloy-ai.dto.chatMessage': {
+      id: number | string;
+      runId: number | string;
+      /** @enum {string} */
+      role: 'user' | 'assistant';
+      text: string;
+      /** Format: date-time */
+      createdAt: Date;
+      resourceMutation:
+        | {
+            resource: string;
+            /** @enum {string} */
+            operation: 'create' | 'update' | 'delete';
+            ids?: (string | number)[] | undefined;
+          }
+        | undefined;
+    };
+    'cabloy-ai.dto.chatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3': {
+      id: number | string;
+      runId: number | string;
+      toolName: string;
+      displayLabel?: string | undefined;
+      preview: {
+        field: string;
+        value: string;
+      }[];
+      expiresAt: number;
+      image?:
+        | {
+            /** Format: uuid */
+            draftId: string;
+            policy: {
+              imageScene: string;
+              public: boolean;
+              maxSize: number;
+              mimeTypes: ('image/png' | 'image/jpeg' | 'image/webp')[];
+              extensions: string[];
+              processing?:
+                | {
+                    enableCrop?: boolean | undefined;
+                    cropAspectRatio?: number | undefined;
+                    /** @enum {string|null} */
+                    cropShape?: 'rect' | 'round' | null | undefined;
+                    resize?:
+                      | {
+                          width?: number | undefined;
+                          height?: number | undefined;
+                          /** @enum {string|null} */
+                          fit?:
+                            | 'scale-down'
+                            | 'contain'
+                            | 'cover'
+                            | 'crop'
+                            | 'pad'
+                            | null
+                            | undefined;
+                          background?: string | undefined;
+                          /** @enum {string|null} */
+                          format?: 'auto' | 'webp' | 'jpeg' | 'png' | null | undefined;
+                          quality?: number | undefined;
+                        }
+                      | undefined;
+                  }
+                | undefined;
+              /** @enum {number} */
+              maxPixels: 16000000;
+            };
+            policyKey: string;
+            create?:
+              | {
+                  tool: string;
+                  field: string;
+                }
+              | undefined;
+            review?:
+              | {
+                  digest: string;
+                  size: number;
+                  /** @enum {string} */
+                  mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+                  width: number;
+                  height: number;
+                  /** Format: uuid */
+                  token: string;
+                }
+              | undefined;
+          }
+        | undefined;
+    };
+    'cabloy-ai.dto.chatHistoryRequest': {
+      ssrSiteId: string;
+      conversationId: number | string;
+    };
+    'cabloy-ai.dto.chatRun': {
+      id: number | string;
+      conversationId: number | string;
+      requestKey: string;
+      /** @enum {string} */
+      status:
+        | 'running'
+        | 'awaiting_confirmation'
+        | 'confirming'
+        | 'completed'
+        | 'failed'
+        | 'aborted'
+        | 'interrupted';
+      deadlineAt: number;
+      finishedAt: number | undefined;
+      errorCode: string | undefined;
+      pendingProposal: components['schemas']['cabloy-ai.dto.chatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3'];
+    };
+    'cabloy-ai.dto.chatStatusRequest': {
+      ssrSiteId: string;
+      conversationId: number | string;
+      requestKey: string;
+    };
+    'cabloy-ai.dto.chatDecision': {
+      ssrSiteId: string;
+      conversationId: number | string;
+      proposalId: number | string;
+      /** @enum {string} */
+      decision: 'confirm' | 'reject';
+    };
+    'cabloy-ai.dto.chatProposal': {
+      id: number | string;
+      runId: number | string;
+      toolName: string;
+      displayLabel?: string | undefined;
+      preview: {
+        field: string;
+        value: string;
+      }[];
+      expiresAt: number;
+      image?:
+        | {
+            /** Format: uuid */
+            draftId: string;
+            policy: {
+              imageScene: string;
+              public: boolean;
+              maxSize: number;
+              mimeTypes: ('image/png' | 'image/jpeg' | 'image/webp')[];
+              extensions: string[];
+              processing?:
+                | {
+                    enableCrop?: boolean | undefined;
+                    cropAspectRatio?: number | undefined;
+                    /** @enum {string|null} */
+                    cropShape?: 'rect' | 'round' | null | undefined;
+                    resize?:
+                      | {
+                          width?: number | undefined;
+                          height?: number | undefined;
+                          /** @enum {string|null} */
+                          fit?:
+                            | 'scale-down'
+                            | 'contain'
+                            | 'cover'
+                            | 'crop'
+                            | 'pad'
+                            | null
+                            | undefined;
+                          background?: string | undefined;
+                          /** @enum {string|null} */
+                          format?: 'auto' | 'webp' | 'jpeg' | 'png' | null | undefined;
+                          quality?: number | undefined;
+                        }
+                      | undefined;
+                  }
+                | undefined;
+              /** @enum {number} */
+              maxPixels: 16000000;
+            };
+            policyKey: string;
+            create?:
+              | {
+                  tool: string;
+                  field: string;
+                }
+              | undefined;
+            review?:
+              | {
+                  digest: string;
+                  size: number;
+                  /** @enum {string} */
+                  mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+                  width: number;
+                  height: number;
+                  /** Format: uuid */
+                  token: string;
+                }
+              | undefined;
+          }
+        | undefined;
+    };
+    'cabloy-ai.dto.chatSealImage': {
+      ssrSiteId: string;
+      conversationId: number | string;
+      proposalId: number | string;
+      policyKey: string;
+      review: {
+        digest: string;
+        size: number;
+        /** @enum {string} */
+        mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+        width: number;
+        height: number;
+      };
+    };
+    'cabloy-ai.dto.chatRename': {
+      ssrSiteId: string;
+      conversationId: number | string;
+      title: string;
+    };
+    'cabloy-ai.dto.chatPin': {
+      ssrSiteId: string;
+      conversationId: number | string;
+      pinned: boolean;
+    };
+    'cabloy-ai.dto.chatSend': {
+      ssrSiteId: string;
+      conversationId: number | string;
+      requestKey: string;
+      text: string;
+      /** Format: uuid */
+      imageDraftId?: string | undefined;
     };
     'test-captcha.dto.signin': {
       username: string;
@@ -7366,71 +7829,6 @@ export interface components {
       fullName2?: string | undefined;
       fullName3?: string | undefined;
       fullName4?: string | undefined;
-    };
-    'cabloy-ai.dto.chatConversation': {
-      id: number | string;
-      title: string;
-      activeRunId: number | string;
-      pinned: boolean;
-    };
-    'cabloy-ai.dto.chatCreate': {
-      ssrSiteId: string;
-      title?: string | undefined;
-    };
-    'cabloy-ai.dto.chatList': {
-      ssrSiteId: string;
-    };
-    'cabloy-ai.dto.chatHistory': {
-      conversation: components['schemas']['cabloy-ai.dto.chatConversation_626802c24df1498cec99aab0854fedf90c9b6dd3'];
-      messages: components['schemas']['cabloy-ai.dto.chatMessage'][];
-    };
-    'cabloy-ai.dto.chatConversation_626802c24df1498cec99aab0854fedf90c9b6dd3': {
-      id: number | string;
-      title: string;
-      activeRunId: number | string;
-      pinned: boolean;
-    };
-    'cabloy-ai.dto.chatMessage': {
-      id: number | string;
-      runId: number | string;
-      /** @enum {string} */
-      role: 'user' | 'assistant';
-      text: string;
-    };
-    'cabloy-ai.dto.chatHistoryRequest': {
-      ssrSiteId: string;
-      conversationId: number | string;
-    };
-    'cabloy-ai.dto.chatRun': {
-      id: number | string;
-      conversationId: number | string;
-      requestKey: string;
-      /** @enum {string} */
-      status: 'running' | 'completed' | 'failed' | 'aborted' | 'interrupted';
-      deadlineAt: number;
-      finishedAt: number | undefined;
-      errorCode: string | undefined;
-    };
-    'cabloy-ai.dto.chatStatusRequest': {
-      ssrSiteId: string;
-      conversationId: number | string;
-      requestKey: string;
-    };
-    'cabloy-ai.dto.chatRename': {
-      ssrSiteId: string;
-      conversationId: number | string;
-      title: string;
-    };
-    'cabloy-ai.dto.chatPin': {
-      ssrSiteId: string;
-      conversationId: number | string;
-      pinned: boolean;
-    };
-    'cabloy-ai.dto.chatSend': {
-      ssrSiteId: string;
-      conversationId: number | string;
-      requestKey: string;
-      text: string;
     };
   };
   responses: never;
@@ -8725,7 +9123,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data?: components['schemas']['commerce-promotion.dto.couponTemplateView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_91abd8df366c0c4d47021b38af2a356349ee178b'];
+            data?: components['schemas']['commerce-promotion.dto.couponTemplateView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_1d62395e34dfbba135d0cb6c480ac77d9135c4d6'];
           };
         };
       };
@@ -9280,7 +9678,18 @@ export interface operations {
     parameters: {
       query?: {
         createdAt?: string | undefined;
-        state?: string | undefined;
+        state?:
+          | 'awaiting_payment'
+          | 'paid'
+          | 'refund_requested'
+          | 'refund_approved'
+          | 'refund_rejected'
+          | 'shipped'
+          | 'refunded'
+          | 'cancelled'
+          | 'expired'
+          | null
+          | undefined;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceOrderSelectQueryPredicate_970617f292d62839b07db728c1c90b8c567a9fe4'];
         orders?:
@@ -9334,7 +9743,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data?: components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0'];
+            data?: components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_944e70e44ec7a38c146b67cda562eb6ee61826b4'];
           };
         };
       };
@@ -9415,7 +9824,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['commerce-trade.dto.stockAdjust_6a7c2f0bb21a25da3048650f263577ae4467750e'];
+        'application/json': components['schemas']['commerce-trade.dto.stockAdjust_547d396d7d4e6779b11e00d9c0dcffd2672390ab'];
       };
     };
     responses: {
@@ -9787,7 +10196,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data?: components['schemas']['commerce-catalog.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_a2f92cabb46b0630848b50414c0d4c60efb47a57'];
+            data?: components['schemas']['commerce-catalog.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_ee5cd700842cfa626e9928e6fdd5fe966dc0ee0c'];
           };
         };
       };
@@ -10208,7 +10617,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data?: components['schemas']['training-record.dto.recordView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_7d715789d9643740a04e8a6c0f6fb951884bc347'];
+            data?: components['schemas']['training-record.dto.recordView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_af25dd5e68319a8b4b21ffed2a2341616402cb54'];
           };
         };
       };
@@ -10279,7 +10688,7 @@ export interface operations {
         /** @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop */
         level?: 1 | 2 | 3 | undefined;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
-        where?: components['schemas']['TrainingStudentSelectQueryPredicate_7d2c9ea34af8c25bc11ac8e4bb21c96554fa1a09'];
+        where?: components['schemas']['TrainingStudentSelectQueryPredicate_54a0ebee845ee3c6d712254a18e29643b04fc4cd'];
         orders?:
           | {
               /** @enum {string} */
@@ -10348,7 +10757,7 @@ export interface operations {
         /** @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop */
         level?: 1 | 2 | 3 | undefined;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
-        where?: components['schemas']['TrainingStudentSelectQueryPredicate_7d2c9ea34af8c25bc11ac8e4bb21c96554fa1a09'];
+        where?: components['schemas']['TrainingStudentSelectQueryPredicate_54a0ebee845ee3c6d712254a18e29643b04fc4cd'];
         aggrs?: {
           count?: ('*' | 'imageId')[] | undefined;
         };
@@ -10383,7 +10792,7 @@ export interface operations {
         /** @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop */
         level?: 1 | 2 | 3 | undefined;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
-        where?: components['schemas']['TrainingStudentSelectQueryPredicate_7d2c9ea34af8c25bc11ac8e4bb21c96554fa1a09'];
+        where?: components['schemas']['TrainingStudentSelectQueryPredicate_54a0ebee845ee3c6d712254a18e29643b04fc4cd'];
         aggrs?: {
           count?: ('*' | 'imageId')[] | undefined;
         };
@@ -10428,7 +10837,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data?: components['schemas']['training-student.dto.studentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_18135e445ee0fe9e801ee837a48ad6ba42a657bd'];
+            data?: components['schemas']['training-student.dto.studentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_224b9a806e560db154f60602675e30f96d6b84d4'];
           };
         };
       };
@@ -10876,6 +11285,318 @@ export interface operations {
             message: string;
             data: components['schemas']['pay-mock.dto.mockRefundReceipt'];
           };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatCreate'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatConversation'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatList'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatConversation'][];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_history: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatHistoryRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatHistory'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatStatusRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatRun'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_decision: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatDecision'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatRun'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_sealImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatSealImage'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatProposal'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_confirmImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          ssrSiteId: string;
+          conversationId: number | string;
+          proposalId: number | string;
+          /** Format: uuid */
+          reviewToken: string;
+          /** Format: binary */
+          image: Blob;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatRun'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatHistoryRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: undefined;
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_rename: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatRename'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatConversation'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_pin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatPin'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatConversation'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_send: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatSend'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': string;
         };
       };
     };
@@ -13073,225 +13794,5 @@ export interface operations {
         };
       };
     };
-  };
-  CabloyAiChat_create: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['cabloy-ai.dto.chatCreate'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: components['schemas']['cabloy-ai.dto.chatConversation'];
-          };
-        };
-      };
-    };
-    authToken: true;
-  };
-  CabloyAiChat_list: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['cabloy-ai.dto.chatList'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: components['schemas']['cabloy-ai.dto.chatConversation'][];
-          };
-        };
-      };
-    };
-    authToken: true;
-  };
-  CabloyAiChat_history: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['cabloy-ai.dto.chatHistoryRequest'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: components['schemas']['cabloy-ai.dto.chatHistory'];
-          };
-        };
-      };
-    };
-    authToken: true;
-  };
-  CabloyAiChat_status: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['cabloy-ai.dto.chatStatusRequest'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: components['schemas']['cabloy-ai.dto.chatRun'];
-          };
-        };
-      };
-    };
-    authToken: true;
-  };
-  CabloyAiChat_remove: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['cabloy-ai.dto.chatHistoryRequest'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: undefined;
-          };
-        };
-      };
-    };
-    authToken: true;
-  };
-  CabloyAiChat_rename: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['cabloy-ai.dto.chatRename'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: components['schemas']['cabloy-ai.dto.chatConversation'];
-          };
-        };
-      };
-    };
-    authToken: true;
-  };
-  CabloyAiChat_pin: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['cabloy-ai.dto.chatPin'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: components['schemas']['cabloy-ai.dto.chatConversation'];
-          };
-        };
-      };
-    };
-    authToken: true;
-  };
-  CabloyAiChat_send: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['cabloy-ai.dto.chatSend'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'text/event-stream': string;
-        };
-      };
-    };
-    authToken: true;
   };
 }

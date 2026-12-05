@@ -169,11 +169,6 @@ test('root clear:vona reclaims only eligible claims in its own checkout', async 
       await mkdir(path.dirname(target), { recursive: true });
       await copyFile(path.join(root, file), target);
     }
-    await symlink(
-      await realpath(path.join(root, core, 'node_modules')),
-      path.join(f.parent, core, 'node_modules'),
-      process.platform === 'win32' ? 'junction' : 'dir',
-    );
     const run = (ttl?: string) =>
       spawnSync(process.execPath, [resolveNpmCli(), 'run', 'clear:vona'], {
         cwd: f.parent,

@@ -1,6 +1,5 @@
-import fse from 'fs-extra';
 import { createHash } from 'node:crypto';
-import { lstatSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const TEST_RUN_ID_ENV = 'VONA_TEST_RUN_ID';
@@ -102,7 +101,7 @@ export function assertTestRunOwner(root: string, runId: string) {
     current = parent;
   }
   const marker = path.join(root, TEST_RUN_OWNER_FILE);
-  if (!fse.lstatSync(marker).isFile() || fse.readFileSync(marker, 'utf8') !== `${runId}\n`) {
+  if (!lstatSync(marker).isFile() || readFileSync(marker, 'utf8') !== `${runId}\n`) {
     throw new Error(`Isolated test directory has no matching owner: ${root}`);
   }
 }
