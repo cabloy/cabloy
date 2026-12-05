@@ -166,10 +166,12 @@ function checkUse(decorator: t.Decorator, path: NodePath<t.ClassProperty>, conte
   }
   // argument: options
   if (t.isObjectExpression(argument)) {
-    const prop = argument.properties.find(
-      item => t.isObjectProperty(item) && t.isIdentifier(item.key) && item.key.name === 'name',
-    );
-    if (!prop) {
+    const hasExplicitTarget = argument.properties.some(property => {
+      if (!t.isObjectProperty(property) && !t.isObjectMethod(property)) return false;
+      const key = t.toComputedKey(property);
+      return t.isStringLiteral(key) && (key.value === 'name' || key.value === 'beanFullName');
+    });
+    if (!hasExplicitTarget) {
       argument.properties.push(
         t.objectProperty(
           t.identifier('beanFullName'),
