@@ -19,11 +19,22 @@ import {
   rm,
   symlink,
   utimes,
-  writeFile,
 } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import type { BuildGeneratedRoots } from './zovaBuildClaim.ts';
+
+import {
+  assertBuildArtifactOwnership,
+  buildGeneratedRoots,
+  buildRestTsconfigName,
+  withBuildLock,
+} from './zovaBuildClaim.ts';
+
+export { buildGeneratedRoots, withBuildLock };
+export type { BuildGeneratedRoots };
 
 export interface OutputPlan {
   appVersion: string;
@@ -65,11 +76,6 @@ export function parseBuildRequest(args: string[]): {
 export interface BuildTarget {
   source: string;
   destination: string;
-}
-export interface BuildGeneratedRoots {
-  quasar: string;
-  runtime: string;
-  rest: string;
 }
 export interface TargetOptions {
   rootDir: string;
@@ -271,17 +277,6 @@ export function compilationEnv(
   });
 }
 
-export function buildGeneratedRoots(zovaDir: string, runDir: string): BuildGeneratedRoots {
-  const id = path.basename(runDir).replace(/^zova-build-/, '');
-  if (!/^[a-z0-9-]+$/i.test(id) || path.basename(runDir) !== `zova-build-${id}`)
-    throw failure('Invalid private build run name');
-  return {
-    quasar: path.join(zovaDir, `.quasar-build-${id}`),
-    runtime: path.join(zovaDir, `.zova-build-${id}`),
-    rest: path.join(zovaDir, `.zova-rest-build-${id}`),
-  };
-}
-
 export function generatedBuildEnv(
   env: NodeJS.ProcessEnv,
   roots: BuildGeneratedRoots,
@@ -293,7 +288,7 @@ export function generatedBuildEnv(
     ZOVA_QUASAR_CACHE: path.join(roots.quasar, 'cache'),
     ZOVA_QUASAR_CONFIG_DIR: path.join(roots.quasar, 'config'),
     ZOVA_REST_DIR: path.basename(roots.rest),
-    ZOVA_REST_TSCONFIG: `.tsconfig.rest-build-${path.basename(roots.rest).slice('.zova-rest-build-'.length)}.json`,
+    ZOVA_REST_TSCONFIG: buildRestTsconfigName(roots),
   });
 }
 
@@ -382,13 +377,8 @@ export async function validateBuildTargets(
     if (!samePath(options.artifactRoot, expected) || (await lstat(expected)).isSymbolicLink())
       throw failure('Build artifact root must be the owned generated root');
     artifactRoot = await realpath(expected);
-    if (
-      !samePath(artifactRoot, expected) ||
-      (await readFile(path.join(expected, 'owner.json'), 'utf8')) !==
-        (await readFile(path.join(run, 'owner.json'), 'utf8'))
-    ) {
-      throw failure('Build artifact root ownership changed');
-    }
+    if (!samePath(artifactRoot, expected)) throw failure('Build artifact root ownership changed');
+    await assertBuildArtifactOwnership(run, artifactRoot);
   }
   const destinations: string[] = [];
   for (const target of targets) {
@@ -444,8 +434,10 @@ export async function publishBuildTargets(
   targets: BuildTarget[],
   options: TargetOptions & {
     beforeReplace?: (target: BuildTarget, index: number) => Promise<void>;
+    checkLock?: () => Promise<void>;
   },
 ): Promise<void> {
+  await options.checkLock?.();
   await validateBuildTargets(targets, options);
   const staged: {
     target: BuildTarget;
@@ -477,6 +469,7 @@ export async function publishBuildTargets(
       await copySnapshotTree(target.source, item.replacement);
     }
     await validateBuildTargets(targets, options);
+    await options.checkLock?.();
     for (const [index, item] of staged.entries()) {
       await options.beforeReplace?.(item.target, index);
       if (await exists(item.target.destination)) {
@@ -524,112 +517,6 @@ export async function runPairedBuild(options: {
   await options.runSSR();
   await options.runREST();
   await options.publish();
-}
-
-export async function withBuildLock(
-  rootDir: string,
-  operation: (runDir: string, roots: BuildGeneratedRoots) => Promise<void>,
-): Promise<void> {
-  const base = path.join(rootDir, 'run');
-  await mkdir(base, { recursive: true });
-  if ((await lstat(base)).isSymbolicLink())
-    throw failure('Build run directory must not be a symlink');
-  const lock = path.join(base, 'zova-build.lock');
-  try {
-    await mkdir(lock);
-  } catch (cause) {
-    throw failure(
-      'Another isolated Zova build owns run/zova-build.lock; no stale-lock takeover is automatic',
-      cause,
-    );
-  }
-  const owner = JSON.stringify({ pid: process.pid, token: randomUUID() });
-  let runDir: string | undefined;
-  const generated: string[] = [];
-  let restTsconfig: string | undefined;
-  const identities = new Map<string, Stats>();
-  let retain = false;
-  let primary: unknown;
-  let failed = false;
-  try {
-    await writeFile(path.join(lock, 'owner.json'), owner, { flag: 'wx', mode: 0o600 });
-    runDir = await mkdtemp(path.join(base, 'zova-build-'));
-    await writeFile(path.join(runDir, 'owner.json'), owner, { flag: 'wx', mode: 0o600 });
-    identities.set(lock, await lstat(lock));
-    identities.set(runDir, await lstat(runDir));
-    const zova = path.join(rootDir, 'zova');
-    await mkdir(zova, { recursive: true });
-    if ((await lstat(zova)).isSymbolicLink())
-      throw failure('Zova application directory must not be a symlink');
-    const roots = buildGeneratedRoots(zova, runDir);
-    for (const directory of Object.values(roots)) {
-      await mkdir(directory, { mode: 0o700 });
-      identities.set(directory, await lstat(directory));
-      generated.push(directory);
-      await writeFile(path.join(directory, 'owner.json'), owner, { flag: 'wx', mode: 0o600 });
-    }
-    await mkdir(path.join(roots.quasar, 'cache'));
-    await mkdir(path.join(roots.quasar, 'config'));
-    await mkdir(path.join(roots.quasar, 'output'));
-    // rolldown-plugin-dts derives --rootDir from the tsconfig's directory. Keep
-    // this owned generated file beside the application tsconfig, not in REST's
-    // private entry root. REST updates it in place, preserving this identity.
-    const tsconfig = path.join(zova, generatedBuildEnv({}, roots).ZOVA_REST_TSCONFIG!);
-    await writeFile(tsconfig, '{}\n', { flag: 'wx', mode: 0o600 });
-    restTsconfig = tsconfig;
-    identities.set(tsconfig, await lstat(tsconfig));
-    await operation(runDir, roots);
-  } catch (error) {
-    retain = !!(error as { retainRun?: boolean }).retainRun;
-    primary = error;
-    failed = true;
-  }
-  try {
-    // Validate the lock even when leaving the private run directories intact.
-    const directories = retain ? [lock] : [lock, ...(runDir ? [runDir] : []), ...generated];
-    for (const directory of directories) {
-      const stat = await lstat(directory);
-      const identity = identities.get(directory);
-      if (
-        !stat.isDirectory() ||
-        stat.isSymbolicLink() ||
-        (identity && (stat.dev !== identity.dev || stat.ino !== identity.ino)) ||
-        (await readFile(path.join(directory, 'owner.json'), 'utf8')) !== owner
-      ) {
-        throw failure('Build directory ownership changed; scratch and lock retained');
-      }
-    }
-    if (!retain) {
-      if (restTsconfig) {
-        const stat = await lstat(restTsconfig);
-        const identity = identities.get(restTsconfig)!;
-        if (
-          !stat.isFile() ||
-          stat.isSymbolicLink() ||
-          stat.nlink !== 1 ||
-          stat.dev !== identity.dev ||
-          stat.ino !== identity.ino
-        ) {
-          throw failure('Build tsconfig ownership changed; scratch and lock retained');
-        }
-      }
-      if (restTsconfig) await rm(restTsconfig);
-      for (const directory of generated.toReversed()) await rm(directory, { recursive: true });
-      if (runDir) await rm(runDir, { recursive: true, force: true });
-    }
-    await rm(lock, { recursive: true });
-  } catch (cleanupError) {
-    if (failed) {
-      throw new AggregateError([primary, cleanupError], 'Build and cleanup both failed');
-    }
-    throw cleanupError;
-  }
-  if (retain) {
-    console.error(
-      '[zova-build] Child process shutdown is unconfirmed; generated roots and private run retained for manual inspection; build lock released',
-    );
-  }
-  if (failed) throw primary;
 }
 
 function signalGroup(pid: number, signal: NodeJS.Signals) {
@@ -861,7 +748,7 @@ export async function buildZovaIsolated(
   process.on('SIGINT', onInt);
   process.on('SIGTERM', onTerm);
   try {
-    await withBuildLock(rootDir, async (runDir, roots) => {
+    await withBuildLock(rootDir, async (runDir, roots, checkLock) => {
       const zova = path.join(rootDir, 'zova');
       process.stdout.write(
         '[zova-build] using prepared workspace with private generated roots; coordinate source/dependency generation throughout the build\n',
@@ -883,6 +770,7 @@ export async function buildZovaIsolated(
       const helper = path.join(ROOT_DIR, 'scripts/buildZovaOutputPlan.ts');
       const generatedEnv = generatedBuildEnv(process.env, roots);
       for (const flavor of flavors) {
+        await checkLock();
         children.check();
         const resultFile = path.join(runDir, `output-plan-${randomUUID()}.json`);
         await children.run(
@@ -910,9 +798,11 @@ export async function buildZovaIsolated(
         );
         process.stdout.write(`[zova-build] compiling ${operation}: ${flavor}\n`);
         const runFrontend = async () => {
+          await checkLock();
           await children.run([quasar!, 'build', '--mode', appMode, '--flavor', flavor], zova, env);
         };
         const runREST = async () => {
+          await checkLock();
           await children.run(
             [
               path.join(zova, 'packages-cli/cli/src/bin/zova.ts'),
@@ -927,7 +817,7 @@ export async function buildZovaIsolated(
         const publish = async () => {
           children.check();
           await validateBuildArtifacts(sources);
-          await publishBuildTargets(targets, options);
+          await publishBuildTargets(targets, { ...options, checkLock });
           children.check();
         };
         if (operation === 'pair') {

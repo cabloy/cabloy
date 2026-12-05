@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import {
   copyFileSync,
   existsSync,
@@ -8,11 +9,13 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   readlinkSync,
   realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { realpath } from 'node:fs/promises';
@@ -36,6 +39,7 @@ import {
   validateBuildTargets,
   withBuildLock,
 } from './buildZovaIsolated.ts';
+import { clearZovaBuildClaims, readBuildLock, removeObservedBuildLock } from './zovaBuildClaim.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -69,7 +73,7 @@ function fixtureEnv(): NodeJS.ProcessEnv {
   return Object.fromEntries(
     Object.entries(process.env).filter(
       ([key]) =>
-        !/^(?:APP_|BUILD_|SERVER_LISTEN_PORT$|NODE_ENV$|NODE_OPTIONS$|NODE_PATH$|FLAVOR$|META_|DEV$|PROD$|SSR$|VONA_TEST_|TEST_CLAIM_)/i.test(
+        !/^(?:APP_|BUILD_|SERVER_LISTEN_PORT$|NODE_ENV$|NODE_OPTIONS$|NODE_PATH$|FLAVOR$|META_|DEV$|PROD$|SSR$|VONA_TEST_|TEST_CLAIM_|ZOVA_BUILD_CLAIM_TTL_SECONDS$)/i.test(
           key,
         ),
     ),
@@ -85,13 +89,13 @@ test('fixture roots use the same native path identity as the build coordinator',
   }
 });
 
-test('build child success, failure and cancellation need no helper files or tools on PATH', () => {
+test('build child handling and expired-lock cleanup need no tools on PATH', () => {
   const dir = fixture();
   try {
     const scripts = path.join(dir, 'scripts');
     mkdirSync(scripts);
-    const file = 'buildZovaIsolated.ts';
-    copyFileSync(path.join(root, 'scripts', file), path.join(scripts, file));
+    for (const file of ['buildZovaIsolated.ts', 'zovaBuildClaim.ts'])
+      copyFileSync(path.join(root, 'scripts', file), path.join(scripts, file));
     write(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
     const env = fixtureEnv();
     for (const key of Object.keys(env)) {
@@ -119,6 +123,19 @@ await assert.rejects(cancelled, { signal: 'SIGTERM', retainRun: true });`,
     );
     assert.equal(result.error, undefined);
     assert.equal(result.status, 0, result.stderr);
+    const lock = path.join(dir, 'run/zova-build.lock');
+    write(path.join(lock, 'owner.json'), JSON.stringify({ token: randomUUID() }));
+    const past = new Date(Date.now() - 2 * 86400_000);
+    utimesSync(lock, past, past);
+    const clear = spawnSync(process.execPath, ['scripts/zovaBuildClaim.ts'], {
+      cwd: dir,
+      env,
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    assert.equal(clear.error, undefined);
+    assert.equal(clear.status, 0, clear.stderr);
+    assert.equal(existsSync(lock), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -537,9 +554,18 @@ test('generated roots share one run ID, route build paths and clean only their o
       const running = withBuildLock(dir, async (runDir, roots) => {
         assert.deepEqual(roots, buildGeneratedRoots(path.join(dir, 'zova'), runDir));
         owned = [runDir, ...Object.values(roots)];
-        const owner = readFileSync(path.join(runDir, 'owner.json'), 'utf8');
-        for (const directory of owned)
-          assert.equal(readFileSync(path.join(directory, 'owner.json'), 'utf8'), owner);
+        const id = path.basename(runDir).slice('zova-build-'.length);
+        assert.match(id, /^\d{14}-[a-f0-9]{8}$/);
+        const claim = JSON.parse(
+          readFileSync(path.join(dir, `zova/.zova-build-claim/${id}.json`), 'utf8'),
+        );
+        assert.equal(claim.id, id);
+        assert.equal(claim.createdAt.slice(0, 19).replace(/\D/g, ''), id.slice(0, 14));
+        for (const directory of owned) {
+          const owner = JSON.parse(readFileSync(path.join(directory, 'owner.json'), 'utf8'));
+          assert.equal(owner.id, claim.id);
+          assert.equal(owner.token, claim.token);
+        }
         const inherited = {
           ZOVA_ISOLATED: 'false',
           ZOVA_RUNTIME_DIR: '.zova',
@@ -582,6 +608,7 @@ test('generated roots share one run ID, route build paths and clean only their o
       for (const directory of owned) assert.equal(existsSync(directory), false);
       assert.equal(existsSync(ownedTsconfig), false);
       assert.equal(existsSync(path.join(dir, 'run/zova-build.lock')), false);
+      assert.deepEqual(readdirSync(path.join(dir, 'zova/.zova-build-claim')), []);
     }
     for (const name of live)
       assert.equal(readFileSync(path.join(dir, 'zova', name, 'sentinel'), 'utf8'), name);
@@ -618,11 +645,206 @@ test('a failed build can retain its private scratch without blocking a retry', a
   }
 });
 
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const lockPath = (dir: string) => path.join(dir, 'run/zova-build.lock');
+const claimPath = (dir: string, runDir: string) =>
+  path.join(
+    dir,
+    'zova/.zova-build-claim',
+    `${path.basename(runDir).slice('zova-build-'.length)}.json`,
+  );
+
+async function retainedBuild(dir: string) {
+  let retained!: { runDir: string; claim: string; resources: string[]; createdAt: number };
+  await assert.rejects(
+    withBuildLock(dir, async (runDir, roots) => {
+      const claim = claimPath(dir, runDir);
+      retained = {
+        runDir,
+        claim,
+        resources: [
+          ...Object.values(roots),
+          path.join(dir, 'zova', generatedBuildEnv({}, roots).ZOVA_REST_TSCONFIG!),
+          runDir,
+        ],
+        createdAt: Date.parse(JSON.parse(readFileSync(claim, 'utf8')).createdAt),
+      };
+      throw Object.assign(new Error('retain fixture scratch'), { retainRun: true });
+    }),
+    /retain fixture scratch/,
+  );
+  return retained;
+}
+
+test('clear removes expired claims without acquiring the active build lock', async () => {
+  const dir = fixture();
+  const info = () => {};
+  try {
+    const historical = await retainedBuild(dir);
+    const unregistered = [
+      'run/zova-build-unregistered/sentinel',
+      'zova/.quasar/sentinel',
+      'zova/.zova-rest/sentinel',
+      'zova/dist/rest-web/sentinel',
+      'zova/dist/.zova-publish-backup/previous/sentinel',
+    ];
+    for (const sentinel of unregistered) write(path.join(dir, sentinel), 'unrelated');
+    assert.equal(
+      await clearZovaBuildClaims(dir, { ttl: '86400', now: historical.createdAt + DAY, info }),
+      true,
+    );
+    assert.equal(existsSync(historical.claim), true);
+    await withBuildLock(dir, async (runDir, _roots, checkLock) => {
+      const active = await readBuildLock(lockPath(dir));
+      // The historical claim is expired, but the current lock is exactly at the cutoff.
+      assert.equal(
+        await clearZovaBuildClaims(dir, { ttl: '86400', now: active!.acquiredAt + DAY, info }),
+        true,
+      );
+      await checkLock();
+      assert.equal(existsSync(runDir), true);
+      assert.equal(existsSync(claimPath(dir, runDir)), true);
+      assert.equal(existsSync(historical.claim), false);
+      for (const dir of historical.resources) assert.equal(existsSync(dir), false);
+    });
+    for (const sentinel of unregistered)
+      assert.equal(readFileSync(path.join(dir, sentinel), 'utf8'), 'unrelated');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('clear refuses changed ownership and retries a partially removed run', async () => {
+  const dir = fixture();
+  try {
+    const retained = await retainedBuild(dir);
+    const [quasar, runtime, rest, tsconfig] = retained.resources;
+    const actual = `${tsconfig}-original`;
+    const warnings: string[] = [];
+    const options = {
+      now: retained.createdAt + 1001,
+      ttl: '1',
+      info() {},
+      warn: (s: string) => warnings.push(s),
+    };
+    await assert.rejects(clearZovaBuildClaims(dir, { ttl: '0' }), /positive safe integer/);
+    renameSync(tsconfig!, actual);
+    write(tsconfig!, 'replacement');
+    assert.equal(await clearZovaBuildClaims(dir, options), false);
+    assert.match(warnings.pop()!, /tsconfig ownership changed/);
+    assert.equal(readFileSync(tsconfig!, 'utf8'), 'replacement');
+    assert.equal(existsSync(retained.claim), true);
+    assert.equal(existsSync(runtime!), true);
+
+    rmSync(tsconfig!);
+    renameSync(actual, tsconfig!);
+    const marker = path.join(runtime!, 'owner.json');
+    const owner = readFileSync(marker, 'utf8');
+    writeFileSync(marker, JSON.stringify({ ...JSON.parse(owner), token: 'wrong owner' }));
+    assert.equal(await clearZovaBuildClaims(dir, options), false);
+    assert.match(warnings.pop()!, /directory ownership changed/);
+    assert.equal(existsSync(retained.claim), true);
+    writeFileSync(marker, owner);
+
+    // Model a prior removal that deleted a directory and another root's marker
+    // before failing. The remaining root and tsconfig are still identifiable.
+    rmSync(quasar!, { recursive: true });
+    rmSync(path.join(rest!, 'owner.json'));
+    assert.equal(await clearZovaBuildClaims(dir, options), true);
+    assert.equal(existsSync(retained.claim), false);
+    for (const resource of retained.resources) assert.equal(existsSync(resource), false);
+    assert.deepEqual(warnings, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('clear reclaims an expired lock even without a claim, and old cleanup cannot remove its replacement', async () => {
+  const dir = fixture();
+  try {
+    const lock = lockPath(dir);
+    const info = () => {};
+    const expired = Promise.withResolvers<NonNullable<Awaited<ReturnType<typeof readBuildLock>>>>();
+    const replaced = Promise.withResolvers<void>();
+    const old = withBuildLock(dir, async (runDir, _roots, checkOldLock) => {
+      const observed = (await readBuildLock(lock))!;
+      rmSync(claimPath(dir, runDir).replace(/\.json$/, '.resources.json'));
+      rmSync(claimPath(dir, runDir));
+      assert.equal(
+        await clearZovaBuildClaims(dir, { ttl: '86400', now: observed.acquiredAt + DAY, info }),
+        true,
+      );
+      await checkOldLock();
+      assert.equal(
+        await clearZovaBuildClaims(dir, { ttl: '86400', now: observed.acquiredAt + DAY + 1, info }),
+        true,
+      );
+      assert.equal(existsSync(lock), false);
+      expired.resolve(observed);
+      await replaced.promise;
+      await assert.rejects(checkOldLock(), /lock ownership changed/);
+    });
+    const observed = await Promise.race([
+      expired.promise,
+      old.then(() => assert.fail('Old build finished early')),
+    ]);
+    try {
+      await withBuildLock(dir, async (_childDir, _roots, checkNewLock) => {
+        assert.equal(await removeObservedBuildLock(observed), false);
+        replaced.resolve();
+        await assert.rejects(old, /lock ownership changed/);
+        await checkNewLock();
+      });
+    } finally {
+      replaced.resolve();
+      await old.catch(() => {});
+    }
+    assert.equal(existsSync(lock), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('clear supports expired pre-claim locks without deleting legacy scratch', async () => {
+  const dir = fixture();
+  try {
+    const lock = lockPath(dir);
+    const marker = path.join(lock, 'owner.json');
+    const scratch = path.join(dir, 'run/zova-build-legacy/sentinel');
+    write(
+      marker,
+      JSON.stringify({ pid: process.pid, token: '08bc3916-b2b2-42a2-9a1e-7255d77631e3' }),
+    );
+    write(scratch, 'legacy build');
+    const past = new Date(Date.now() - 2 * DAY);
+    utimesSync(lock, past, past);
+    assert.equal(await clearZovaBuildClaims(dir, { ttl: '86400', info() {} }), true);
+    assert.equal(existsSync(lock), false);
+    assert.equal(readFileSync(scratch, 'utf8'), 'legacy build');
+
+    const elsewhere = path.join(dir, 'elsewhere');
+    const sentinel = path.join(elsewhere, 'owner.json');
+    write(sentinel, 'outside lock');
+    directoryLink(elsewhere, lock);
+    const warnings: string[] = [];
+    assert.equal(
+      await clearZovaBuildClaims(dir, { ttl: '86400', warn: message => warnings.push(message) }),
+      false,
+    );
+    assert.match(warnings[0]!, /Unsafe Zova build directory/);
+    assert.equal(readFileSync(sentinel, 'utf8'), 'outside lock');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('replaced build directories are not removed during cleanup', async () => {
   const dir = fixture();
   try {
     for (const replaceLock of [false, true]) {
       const checkout = path.join(dir, replaceLock ? 'lock' : 'runtime');
+      mkdirSync(checkout);
       const lock = path.join(checkout, 'run/zova-build.lock');
       let owned: string[] = [];
       let sentinel = '';
@@ -630,9 +852,10 @@ test('replaced build directories are not removed during cleanup', async () => {
         withBuildLock(checkout, async (runDir, roots) => {
           owned = [runDir, ...Object.values(roots)];
           const target = replaceLock ? lock : roots.runtime;
-          const owner = readFileSync(path.join(target, 'owner.json'), 'utf8');
+          const name = replaceLock ? readdirSync(lock)[0]! : 'owner.json';
+          const owner = readFileSync(path.join(target, name), 'utf8');
           renameSync(target, `${target}-original`);
-          write(path.join(target, 'owner.json'), owner);
+          write(path.join(target, name), owner);
           sentinel = path.join(target, 'sentinel');
           write(sentinel, 'replacement must survive');
           if (replaceLock)
@@ -644,7 +867,7 @@ test('replaced build directories are not removed during cleanup', async () => {
           : /ownership changed/,
       );
       for (const directory of owned) assert.equal(existsSync(directory), true);
-      assert.equal(existsSync(lock), true);
+      assert.equal(existsSync(lock), replaceLock);
       assert.equal(readFileSync(sentinel, 'utf8'), 'replacement must survive');
     }
   } finally {
@@ -737,6 +960,23 @@ test('artifact targets preserve output names, reject unsafe destinations and rol
         'previous output',
       );
     }
+    let lockChecks = 0;
+    await assert.rejects(
+      publishBuildTargets(handoff, {
+        ...options,
+        checkLock: async () => {
+          if (++lockChecks === 2) throw new Error('build lock lost during staging');
+        },
+      }),
+      error => error instanceof Error && /build lock lost/.test(String(error.cause)),
+    );
+    for (const target of handoff) {
+      assert.equal(
+        readFileSync(path.join(target.destination, 'sentinel'), 'utf8'),
+        'previous output',
+      );
+    }
+
     await assert.rejects(
       publishBuildTargets(handoff, {
         ...options,

@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -21,6 +22,7 @@ import {
   readOutputPlan,
   withBuildLock,
 } from './buildZovaIsolated.ts';
+import { clearZovaBuildClaims } from './zovaBuildClaim.ts';
 
 const nativeOptions = { skip: process.platform !== 'win32', timeout: 30_000 };
 
@@ -160,6 +162,15 @@ test(
       assert.equal(published, false);
       assert.equal(existsSync(ownedRun), true);
       assert.equal(existsSync(path.join(dir, 'run/zova-build.lock')), false);
+      const store = path.join(dir, 'zova/.zova-build-claim');
+      const id = path.basename(ownedRun).slice('zova-build-'.length);
+      assert.equal(existsSync(path.join(store, `${id}.json`)), true);
+      assert.equal(
+        await clearZovaBuildClaims(dir, { ttl: '86400', now: Date.now() + 2 * 86400_000 }),
+        true,
+      );
+      assert.equal(existsSync(ownedRun), false);
+      assert.deepEqual(readdirSync(store), []);
     } finally {
       children.onSignal('SIGTERM');
       await running.catch(() => {});
