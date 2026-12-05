@@ -68,7 +68,7 @@ function fileLinkUnavailable(error: unknown) {
 
 // Keep Windows startup prerequisites, but do not inherit application or test-mode
 // overrides into a fixture whose dotenv files own those values.
-function fixtureEnv(): NodeJS.ProcessEnv {
+function fixtureEnv() {
   return Object.fromEntries(
     Object.entries(process.env).filter(
       ([key]) =>
@@ -124,7 +124,7 @@ await assert.rejects(run(new OwnedBuildChildren(), 'setTimeout(() => {}, 5000)',
 });
 assert.equal(existsSync('run/zova-build.lock'), false);`,
       ],
-      { cwd: dir, env, encoding: 'utf8', timeout: 15_000 },
+      { cwd: dir, env: env as NodeJS.ProcessEnv, encoding: 'utf8', timeout: 15_000 },
     );
     assert.equal(result.error, undefined);
     assert.equal(result.status, 0, result.stderr);
@@ -320,7 +320,7 @@ process.stdout.write(JSON.stringify(Object.fromEntries(keys.map(key => [key, loa
     }
     const result = spawnSync(process.execPath, [child], {
       cwd: dir,
-      env,
+      env: env as NodeJS.ProcessEnv,
       encoding: 'utf8',
       timeout: 15_000,
     });
@@ -377,7 +377,7 @@ test('output-plan results require one bounded regular file with exactly five str
     ]) {
       const file = path.join(dir, `${name}.json`);
       write(file, content);
-      await assert.rejects(readOutputPlan(file), undefined, name);
+      await assert.rejects(readOutputPlan(file), name);
     }
     await assert.rejects(readOutputPlan(path.join(dir, 'absent.json')));
     await assert.rejects(readOutputPlan(dir));
@@ -902,11 +902,7 @@ test(
         path.join(dir, 'outside/trailing-dot.'),
         path.join(dir, 'outside/trailing-space '),
       ]) {
-        await assert.rejects(
-          validateBuildTargets([{ source, destination }], options),
-          undefined,
-          destination,
-        );
+        await assert.rejects(validateBuildTargets([{ source, destination }], options), destination);
       }
       await assert.rejects(
         validateBuildTargets(

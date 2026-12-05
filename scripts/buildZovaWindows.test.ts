@@ -35,7 +35,7 @@ function write(file: string, content: string) {
   writeFileSync(file, content);
 }
 
-function childEnv(): NodeJS.ProcessEnv {
+function childEnv() {
   return Object.fromEntries(
     Object.entries(process.env).filter(
       ([key]) => !/^(?:NODE_OPTIONS$|NODE_PATH$|VONA_TEST_|TEST_CLAIM_)/i.test(key),

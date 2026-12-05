@@ -148,18 +148,19 @@ test('daily checks and CI use single-project workspace defaults', () => {
 
 test('Vona daily config discovers source and tests without changing publication config', () => {
   const require = createRequire(path.join(root, 'vona/package.json'));
-  const ts = require('typescript');
+  const ts: typeof import('typescript') = require('typescript');
   const configFile = path.join(root, 'vona/tsconfig.json');
   const config = JSON.parse(readFileSync(configFile, 'utf8'));
   assert.equal(config.include, undefined);
   assert.equal(config.references, undefined);
-  const host = {
+  const host: import('typescript').ParseConfigFileHost = {
     ...ts.sys,
     onUnRecoverableConfigFileDiagnostic(diagnostic) {
       assert.fail(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
     },
   };
   const parsed = ts.getParsedCommandLineOfConfigFile(configFile, {}, host);
+  assert.ok(parsed);
   assert.deepEqual(parsed.errors, []);
   assert.equal(parsed.projectReferences, undefined);
   assert.equal(parsed.options.noEmit, true);
@@ -193,6 +194,7 @@ test('Vona daily config discovers source and tests without changing publication 
     {},
     host,
   );
+  assert.ok(publish);
   assert.deepEqual(publish.errors, []);
   assert.equal(publish.options.composite, true);
   assert.equal(publish.options.declaration, true);

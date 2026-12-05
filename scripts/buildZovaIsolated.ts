@@ -228,7 +228,10 @@ export async function copySnapshotTree(
   }
 }
 
-function overrideEnv(env: NodeJS.ProcessEnv, overrides: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+function overrideEnv(
+  env: NodeJS.Dict<string>,
+  overrides: NodeJS.Dict<string>,
+): NodeJS.Dict<string> {
   const result = { ...env };
   if (process.platform === 'win32') {
     for (const key of Object.keys(result)) {
@@ -239,10 +242,10 @@ function overrideEnv(env: NodeJS.ProcessEnv, overrides: NodeJS.ProcessEnv): Node
 }
 
 export function outputPlanEnv(
-  env: NodeJS.ProcessEnv,
+  env: NodeJS.Dict<string>,
   flavor: string,
   appMode: BuildAppMode = 'ssr',
-): NodeJS.ProcessEnv {
+): NodeJS.Dict<string> {
   validateFlavor(flavor);
   return overrideEnv(env, {
     NODE_ENV: 'production',
@@ -254,11 +257,11 @@ export function outputPlanEnv(
 }
 
 export function compilationEnv(
-  env: NodeJS.ProcessEnv,
+  env: NodeJS.Dict<string>,
   privateOutDir: string,
   flavor: string,
   appMode: BuildAppMode = 'ssr',
-): NodeJS.ProcessEnv {
+): NodeJS.Dict<string> {
   validateFlavor(flavor);
   // Both Vite and the extension understand this app-relative path. Keep artifacts
   // inside the owned generated root, not the shared zova/dist tree (or an absolute
@@ -278,9 +281,9 @@ export function compilationEnv(
 }
 
 export function generatedBuildEnv(
-  env: NodeJS.ProcessEnv,
+  env: NodeJS.Dict<string>,
   roots: BuildGeneratedRoots,
-): NodeJS.ProcessEnv {
+): NodeJS.Dict<string> {
   return overrideEnv(env, {
     ZOVA_ISOLATED: 'true',
     ZOVA_RUNTIME_DIR: path.basename(roots.runtime),
@@ -557,12 +560,13 @@ export class OwnedBuildChildren {
     }
   }
 
-  async run(args: string[], cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
+  async run(args: string[], cwd: string, env: NodeJS.Dict<string>): Promise<void> {
     this.check();
     const windows = process.platform === 'win32';
     const child = spawn(process.execPath, args, {
       cwd,
-      env,
+      // Node accepts a string map; Vona augments ProcessEnv with its own app keys.
+      env: env as NodeJS.ProcessEnv,
       detached: !windows,
       shell: false,
       stdio: 'inherit',
