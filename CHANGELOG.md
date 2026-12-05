@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.307
+
+### Features
+
+- Update functionality.
+
 ## 5.1.306
 
 ### Features
