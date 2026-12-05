@@ -90,3 +90,4 @@ vona/docker-compose.yml
 .cabloy-agent-governance-state.json
 
 .workbuddy/
+.pnpm-store

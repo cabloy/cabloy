@@ -215,7 +215,7 @@ export class LocalHelper {
   async pnpmInstall() {
     // args
     const args = ['install'];
-    if (process.env.GITHUB_ACTIONS === 'true') {
+    if (process.env.GITHUB_ACTIONS === 'true' || process.env.CI === 'true') {
       args.push('--no-frozen-lockfile');
     }
     // log

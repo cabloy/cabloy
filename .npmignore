@@ -126,3 +126,4 @@ AGENTS.md
 .cabloy-agent-governance-state.json
 
 .workbuddy/
+.pnpm-store
