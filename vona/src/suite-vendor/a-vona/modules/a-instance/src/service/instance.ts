@@ -4,6 +4,7 @@ import type { IInstanceStartupOptions } from 'vona-module-a-startup';
 import { isNil, sleep } from '@cabloy/utils';
 import async from 'async';
 import { AsyncResource } from 'node:async_hooks';
+import { isIP } from 'node:net';
 import {
   BeanBase,
   beginCompletedInstance,
@@ -16,6 +17,8 @@ import { Service } from 'vona-module-a-bean';
 
 import type { IInstanceStartupQueueInfo } from '../entity/instance.ts';
 import type { ConfigInstanceBase } from '../types/instance.ts';
+
+import { getInstanceNameSource } from '../main.ts';
 
 const SymbolQueueInstanceStartup = Symbol('SymbolQueueInstanceStartup');
 const SymbolCacheIntancesConfig = Symbol('SymbolCacheIntancesConfig');
@@ -211,20 +214,53 @@ export class ServiceInstance extends BeanBase {
   }
 
   async initInstance() {
-    // instance
-    const instance = this.ctx.instance ?? (await this.bean.instance.get(this.ctx.instanceName));
+    const ctx = this.ctx;
+    const boundInstance = ctx.instance;
+    const instanceName = isNil(boundInstance) ? ctx.instanceName : undefined;
+    const source = isNil(boundInstance) ? (getInstanceNameSource(ctx) ?? 'unknown') : 'prebound';
+    const instance = boundInstance ?? (await this.bean.instance.get(instanceName));
     if (!instance) {
-      this.$logger.warn(`instance not found: ${this.ctx.instanceName}`);
+      this.$logger.warn('instance.admission.rejected', {
+        reason: 'not_found',
+        source,
+        ...(source === 'subdomains' && instanceName
+          ? describeSubdomainRouting(ctx.hostname, this.app.subdomainOffset)
+          : {}),
+      });
       return this.app.throw(423); // not this.app.fail(423)
     }
     // check if disabled/locked
     if (instance.disabled) {
-      this.$logger.silly(`instance disabled: ${this.ctx.instanceName}`);
+      this.$logger.warn('instance.admission.rejected', {
+        reason: 'disabled',
+        source,
+        hint: 'Check whether the selected instance should be enabled.',
+      });
       return this.app.throw(423); // not this.app.fail(423)
     }
     // check instance startup ready
     await this.checkAppReadyInstance(true);
     // ok
-    this.ctx.instance = instance;
+    ctx.instance = instance;
   }
+}
+
+function describeSubdomainRouting(hostname: string, subdomainOffset: number | undefined) {
+  if (hostname.length > 253 || isIP(hostname)) return { subdomainOffset };
+  const labels = hostname.split('.');
+  if (
+    labels.length < 2 ||
+    !labels.every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label)) ||
+    subdomainOffset === undefined ||
+    !Number.isInteger(subdomainOffset) ||
+    subdomainOffset < 0 ||
+    subdomainOffset >= labels.length
+  ) {
+    return { subdomainOffset };
+  }
+  return {
+    subdomainOffset,
+    hostnameLabelCount: labels.length,
+    hint: `If this hostname should use the default instance, set SERVER_SUBDOMAINOFFSET=${labels.length} and restart Vona. Otherwise, check the intended instance mapping.`,
+  };
 }
