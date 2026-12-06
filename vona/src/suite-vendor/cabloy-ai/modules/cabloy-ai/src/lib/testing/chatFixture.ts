@@ -1,3 +1,4 @@
+import { resolveSchema } from 'vona-module-a-ssr';
 import { z } from 'zod';
 
 import type { IAiAgentFixture } from '../../types/config.ts';
@@ -135,6 +136,43 @@ function acceptsStudentImageUpdate(args: object, replacementOnly = false) {
   );
 }
 
+const nestedStudentPrompt = /^\[student-add-training ([1-9]\d{0,19})\]$/;
+const mutationSkill = 'cabloy-mcp-mutations';
+const existingTrainingRecord = z.strictObject({
+  ...detailRecord.shape,
+  name: z.literal('Existing Training'),
+  trainingRecordSubjects: z.tuple([
+    z.strictObject({ ...detailSubject.shape, name: z.literal('Existing Subject') }),
+  ]),
+});
+const newTrainingRecord = {
+  name: 'Full-Stack Development',
+  trainingRecordSubjects: [
+    { name: 'Backend Development', score: 98 },
+    { name: 'Frontend Development', score: 90 },
+  ],
+} as const;
+const nestedStudentUpdateInput = z.strictObject({
+  params: z.strictObject({ id: imageId }),
+  body: z.strictObject({
+    ...writableStudentDetail.shape,
+    name: z.string().regex(/^Synthetic Student Nested-[a-f0-9]{32}$/),
+    mobile: z.literal('000****1234'),
+    level: z.literal(2),
+    content: z.strictObject({ descriptionMarkdown: z.string().optional() }).optional(),
+    trainingRecords: z.tuple([
+      existingTrainingRecord,
+      z.strictObject({
+        name: z.literal(newTrainingRecord.name),
+        trainingRecordSubjects: z.tuple([
+          z.strictObject({ name: z.literal('Backend Development'), score: z.literal(98) }),
+          z.strictObject({ name: z.literal('Frontend Development'), score: z.literal(90) }),
+        ]),
+      }),
+    ]),
+  }),
+});
+
 const effectInput = z.strictObject({
   params: z.strictObject({ label: z.literal('synthetic-chat') }),
   body: z.strictObject({ amount: z.literal(2), note: z.null() }),
@@ -192,7 +230,11 @@ export const chatFixture = {
       }
       if (action === 'view') return { readOnly: true } as const;
       if (action === 'update') {
-        return { readOnly: false, accepts: acceptsStudentImageUpdate } as const;
+        return {
+          readOnly: false,
+          accepts: (args: object) =>
+            acceptsStudentImageUpdate(args) || nestedStudentUpdateInput.safeParse(args).success,
+        } as const;
       }
     }
     if (controller === 'a-image.controller.image') {
@@ -396,6 +438,87 @@ export const chatFixture = {
         };
       }
       return { calls: [prepare('replacement-prepare')] };
+    }
+    const nestedStudentId = nestedStudentPrompt.exec(text)?.[1];
+    if (nestedStudentId) {
+      if (confirmed) {
+        if (confirmed.toolName !== studentUpdateToolName || hasTool(studentUpdateToolName)) {
+          throw new Error('Unexpected nested Student update continuation');
+        }
+        z.strictObject({ result: z.null() }).parse(confirmed.result);
+        return { answer: 'Student training update acknowledged.' };
+      }
+      if (!hasTool(studentUpdateToolName) || !hasTool(studentViewToolName)) {
+        throw new Error('Missing Student tools for the nested update');
+      }
+      const lookups = [studentUpdateToolName, studentViewToolName].flatMap(tool =>
+        ['input', 'output'].map(section => ({
+          name: contract,
+          args: { tool, section },
+          id: `nested-${tool}-${section}`,
+        })),
+      );
+      if (resultFor('nested-skill') == null) {
+        return {
+          calls: [call(loadSkill, { skill: mutationSkill }, 'nested-skill'), ...lookups],
+        };
+      }
+      z.object({
+        skill: z.literal(mutationSkill),
+        guidance: z
+          .string()
+          .includes('`required` array')
+          .includes('Omit optional IDs for new children'),
+      }).parse(resultFor('nested-skill'));
+      for (const {
+        args: { tool, section },
+        id,
+      } of lookups) {
+        const { schema } = z
+          .object({
+            tool: z.literal(tool),
+            section: z.literal(section),
+            contractVersion: z.literal(1),
+            schema: z.looseObject({}),
+          })
+          .parse(resultFor(id));
+        if (tool === studentUpdateToolName && section === 'input') {
+          const resolve = (node: object) =>
+            resolveSchema(node, (schema.$defs as Record<string, object>) ?? {});
+          const body = resolve(resolve(schema).properties.body);
+          const record = resolve(resolve(body.properties.trainingRecords).items);
+          const subject = resolve(resolve(record.properties.trainingRecordSubjects).items);
+          for (const child of [record, subject]) {
+            if (
+              !child.properties.id ||
+              child.required?.includes('id') ||
+              child.additionalProperties !== false
+            ) {
+              throw new Error(
+                'The nested Student update contract no longer declares optional child IDs',
+              );
+            }
+          }
+        }
+      }
+      const detail = resultFor('nested-student-view');
+      if (detail == null) {
+        return {
+          calls: [call(studentViewToolName, { id: nestedStudentId }, 'nested-student-view')],
+        };
+      }
+      if (resultFor('nested-student-update') != null) {
+        throw new Error('The nested Student update did not stop for confirmation');
+      }
+      const { id, ...body } = writableStudentDetail.extend({ id: imageId }).parse(detail);
+      if (String(id) !== nestedStudentId || body.trainingRecords.length !== 1) {
+        throw new Error('Unexpected Student detail for the nested update');
+      }
+      const args = nestedStudentUpdateInput.parse({
+        params: { id },
+        body: { ...body, trainingRecords: [...body.trainingRecords, newTrainingRecord] },
+      });
+      return { calls: [call(studentUpdateToolName, args, 'nested-student-update')] };
     }
     if (confirmed?.toolName === uploadImageToolName) {
       if (hasTool(effectToolName) || hasTool(prepareImageToolName)) {

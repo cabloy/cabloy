@@ -928,6 +928,123 @@ test(
         await expect(progress).toHaveCount(0);
         expect(errors).toEqual({ page: 0, hydration: 0 });
       });
+
+      await test.step('Append training and subjects without supplying new child IDs', async () => {
+        const headers = { Authorization: `Bearer ${loginToken}`, Accept: 'application/json' };
+        const studentApi = `${origin}/api/training/student`;
+        const existingTraining = {
+          name: 'Existing Training',
+          trainingRecordSubjects: [{ name: 'Existing Subject', score: 91 }],
+        };
+        const newTraining = {
+          name: 'Full-Stack Development',
+          trainingRecordSubjects: [
+            { name: 'Backend Development', score: 98 },
+            { name: 'Frontend Development', score: 90 },
+          ],
+        };
+        const readTraining = async (id: string) => {
+          const response = await request.get(`${studentApi}/${id}`, { headers });
+          expect(response.ok()).toBe(true);
+          const { code, data } = await response.json();
+          expect(code).toBe(0);
+          return data.trainingRecords;
+        };
+        let id: string | undefined;
+        let failed = false;
+        try {
+          const created = await request.post(studentApi, {
+            headers,
+            data: {
+              name: `Synthetic Student Nested-${studentSuffix}`,
+              mobile: '00000001234',
+              level: 2,
+              trainingRecords: [existingTraining],
+            },
+          });
+          expect(created.ok()).toBe(true);
+          const { code, data } = await created.json();
+          expect(code).toBe(0);
+          expect(String(data)).toMatch(/^[1-9]\d*$/);
+          id = String(data);
+          const before = await readTraining(id);
+          expect(before).toHaveLength(1);
+          const [existing] = before;
+          const [existingSubject] = existing.trainingRecordSubjects;
+          await send(
+            `[student-add-training ${id}]`,
+            [
+              ...discovery,
+              'Read tool contract: Completed',
+              'Read tool contract: Completed',
+              'View Student: Completed',
+              'Update Student: Waiting for confirmation',
+            ],
+            14,
+            true,
+          );
+          await expect(card.locator('dt')).toHaveText(['params', 'body']);
+          const [params, body] = (await card.locator('dd').allTextContents()).map(value =>
+            JSON.parse(value),
+          );
+          expect({ ...params, id: String(params.id) }).toEqual({ id });
+          expect(body).not.toHaveProperty('id');
+          expect(body.trainingRecords).toHaveLength(2);
+          const [kept, proposed] = body.trainingRecords;
+          expect(String(kept.id)).toBe(String(existing.id));
+          expect(kept.name).toBe(existing.name);
+          expect(kept.trainingRecordSubjects).toHaveLength(1);
+          const [keptSubject] = kept.trainingRecordSubjects;
+          expect(String(keptSubject.id)).toBe(String(existingSubject.id));
+          expect(keptSubject).toMatchObject(existingTraining.trainingRecordSubjects[0]!);
+          expect(proposed).toEqual(newTraining);
+          expect(await readTraining(id)).toEqual(before);
+
+          const decision = responseFor(page, `${chatApi}/decision`);
+          await confirm.click();
+          const response = await decision;
+          expect(response.ok()).toBe(true);
+          expect((await response.json()).data).toMatchObject({
+            status: 'completed',
+            errorCode: null,
+            pendingProposal: null,
+          });
+          await expect(card).toHaveCount(0);
+          await expect(replies.last()).toHaveText('Student training update acknowledged.');
+          const after = await readTraining(id);
+          expect(after).toHaveLength(2);
+          expect(after).toContainEqual(existing);
+          const added = after.find((record: { name: string }) => record.name === newTraining.name);
+          expect(String(added?.id)).toMatch(/^[1-9]\d*$/);
+          expect(added.id).not.toBe(existing.id);
+          const subjects = added.trainingRecordSubjects as {
+            id: string | number;
+            name: string;
+            score: number;
+          }[];
+          expect(
+            subjects
+              .map(({ name, score }) => ({ name, score }))
+              .sort((a, b) => a.name.localeCompare(b.name)),
+          ).toEqual(newTraining.trainingRecordSubjects);
+          const subjectIds = subjects.map(subject => String(subject.id));
+          expect(subjectIds.every(id => /^[1-9]\d*$/.test(id))).toBe(true);
+          expect(new Set([String(existingSubject.id), ...subjectIds]).size).toBe(3);
+          expect(errors).toEqual({ page: 0, hydration: 0 });
+        } catch (error) {
+          failed = true;
+          throw error;
+        } finally {
+          if (id) {
+            const cleanup = async () => {
+              const deleted = await request.delete(`${studentApi}/deleteForce/${id}`, { headers });
+              expect(deleted.ok()).toBe(true);
+            };
+            if (failed) await cleanup().catch(() => {});
+            else await cleanup();
+          }
+        }
+      });
     } catch (error) {
       failed = true;
       throw error;
