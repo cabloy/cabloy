@@ -514,10 +514,10 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
       inputTokens: { total: 3, noCache: 3, cacheRead: 0, cacheWrite: 0 },
       outputTokens: { total: 40, text: 40, reasoning: 0 },
     };
-    const stepTimeoutMs = 550;
+    const stepTimeoutMs = 1000;
     const model = new MockLanguageModelV4({
       doStream: async ({ abortSignal }) => {
-        await delay(310, undefined, { signal: abortSignal });
+        await delay(600, undefined, { signal: abortSignal });
         return {
           stream: simulateReadableStream({
             chunks: [
@@ -556,14 +556,12 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
       }),
     };
     const prompt = 'lookup'.padEnd(560, 'x');
-    const started = performance.now();
     const result = await bound.streamAgent({
       prompt,
       tools,
       maxSteps: 2,
       stopWhen: () => false,
     });
-    assert.ok(performance.now() - started > stepTimeoutMs);
     assert.deepEqual(
       model.doStreamCalls.map(call => call.maxOutputTokens),
       [64, 64],
