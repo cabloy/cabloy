@@ -710,15 +710,20 @@ test(
           await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
             origin: new URL(page.url()).origin,
           });
-          await page.getByTestId('mcp-quick-start-copy-prompt-1').click();
-          await expect
-            .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-            .toContain(httpHeaders);
-          await page.getByTestId('mcp-quick-start-copy-prompt-3').click();
-          await expect
-            .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-            .toContain(connectionName!);
-          await page.evaluate(() => navigator.clipboard.writeText(''));
+          try {
+            for (const step of [1, 3]) {
+              const card = quickStart.getByTestId(`mcp-quick-start-card-${step}`);
+              const copy = card.getByTestId(`mcp-quick-start-copy-prompt-${step}`);
+              await expect(copy).toHaveText('Copy prompt');
+              await copy.click();
+              await expect(card.getByRole('status')).toHaveText('Copied');
+              await expect
+                .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+                .toContain(step === 1 ? httpHeaders : connectionName!);
+            }
+          } finally {
+            await page.evaluate(() => navigator.clipboard.writeText(''));
+          }
         }
         const response = await page.reload({ waitUntil: 'load' });
         expect(response?.ok()).toBeTruthy();
@@ -728,7 +733,17 @@ test(
         await expect(page.getByRole('heading', { name: item.title, exact: true })).toBeVisible();
         if (isQuickStart) {
           expect(html).not.toContain('- Headers:');
+          const serverButtons = await page.evaluate(html => {
+            const document = new DOMParser().parseFromString(html, 'text/html');
+            return [1, 3].map(step =>
+              document
+                .querySelector(`button[data-testid="mcp-quick-start-copy-prompt-${step}"]`)
+                ?.hasAttribute('disabled'),
+            );
+          }, html);
+          expect(serverButtons).toEqual([true, false]);
           await expect(page.getByTestId('mcp-quick-start-prompt-1')).toContainText(httpHeaders);
+          await expect(page.getByTestId('mcp-quick-start-copy-prompt-1')).toBeEnabled();
         }
       }
       const headerActions = page.getByTestId('header-actions');

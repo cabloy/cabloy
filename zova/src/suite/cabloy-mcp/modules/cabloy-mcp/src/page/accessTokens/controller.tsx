@@ -7,6 +7,7 @@ import { Controller } from 'zova-module-a-bean';
 import { ZForm, ZFormField } from 'zova-module-a-form';
 import { $QueriesEnsureLoaded, $QueryEnsureLoaded } from 'zova-module-a-model';
 import { ZButton } from 'zova-module-basic-button';
+import { createCopyFeedbackGroup, ZCopy } from 'zova-module-basic-copy';
 import { ZPage } from 'zova-module-home-base';
 
 import type { AccessTokenDraft, AccessTokenItem } from '../../model/accessTokens.ts';
@@ -271,11 +272,15 @@ export class ControllerPageAccessTokens extends BeanControllerPageBase {
   }
 
   private _showSecret(secret: RevealedToken) {
+    const secretFeedback = createCopyFeedbackGroup();
+    const resourceFeedback = createCopyFeedbackGroup();
     this._revealedToken = secret;
     this._reveal = this.$appModal.dialog(
       {
         title: this.scope.locale.McpAccessTokenCreated(),
         onClose: () => {
+          secretFeedback.reset();
+          resourceFeedback.reset();
           this._revealedToken = undefined;
           this._reveal = undefined;
           this._generation += 1;
@@ -296,18 +301,15 @@ export class ControllerPageAccessTokens extends BeanControllerPageBase {
                 value={this._revealedToken?.accessToken ?? ''}
               />
             </label>
-            <ZButton
+            <ZCopy
               data-testid="mcp-access-token-copy-secret"
-              class="btn btn-outline btn-sm self-start"
-              onPerform={async () => {
-                if (!this._revealedToken) return;
-                await this.$performCommand('basic-commands:copy', {
-                  text: this._revealedToken.accessToken,
-                });
-              }}
-            >
-              {this.scope.locale.McpAccessTokenCopySecret()}
-            </ZButton>
+              class="self-start"
+              mode="text"
+              text={this._revealedToken?.accessToken ?? ''}
+              label={this.scope.locale.McpAccessTokenCopySecret()}
+              disabled={!this._revealedToken}
+              feedbackGroup={secretFeedback}
+            />
             <label class="flex flex-col gap-2">
               <span class="label-text">{this.scope.locale.McpAccessTokenResource()}</span>
               <input
@@ -318,18 +320,15 @@ export class ControllerPageAccessTokens extends BeanControllerPageBase {
                 value={this._revealedToken?.resource ?? ''}
               />
             </label>
-            <ZButton
+            <ZCopy
               data-testid="mcp-access-token-copy-resource"
-              class="btn btn-outline btn-sm self-start"
-              onPerform={async () => {
-                if (!this._revealedToken) return;
-                await this.$performCommand('basic-commands:copy', {
-                  text: this._revealedToken.resource,
-                });
-              }}
-            >
-              {this.scope.locale.McpAccessTokenCopyResource()}
-            </ZButton>
+              class="self-start"
+              mode="text"
+              text={this._revealedToken?.resource ?? ''}
+              label={this.scope.locale.McpAccessTokenCopyResource()}
+              disabled={!this._revealedToken}
+              feedbackGroup={resourceFeedback}
+            />
           </div>
         ),
         slotActions: dialog => (

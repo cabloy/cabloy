@@ -676,6 +676,43 @@ test(
 );
 
 test(
+  'MCP quick start: Admin copies both prompts with success feedback',
+  { tag: ['@admin', '@mcp'] },
+  async ({ page }) => {
+    const pageErrors = collectPageErrors(page);
+    await loginAsAdmin(page);
+    const path = '/admin/cabloy/mcp/quickStart';
+    expect((await page.goto(path))?.ok()).toBeTruthy();
+    await expect(page).toHaveURL(path);
+    await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
+    await expect(page.getByTestId('mcp-quick-start-prompt-1')).toContainText('x-vona-tz');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
+      origin: new URL(page.url()).origin,
+    });
+    try {
+      for (const step of [1, 3]) {
+        const card = page.getByTestId(`mcp-quick-start-card-${step}`);
+        const prompt = await card.getByTestId(`mcp-quick-start-prompt-${step}`).textContent();
+        const copy = card.getByTestId(`mcp-quick-start-copy-prompt-${step}`);
+        await expect(copy).toHaveText('Copy prompt');
+        await copy.click();
+        await expect(card.getByRole('status')).toHaveText('Copied');
+        await expect
+          .poll(() =>
+            page.evaluate(async () =>
+              (await navigator.clipboard.readText()).replaceAll('\r\n', '\n'),
+            ),
+          )
+          .toBe(prompt);
+      }
+    } finally {
+      await page.evaluate(() => navigator.clipboard.writeText(''));
+    }
+    expect(pageErrors).toEqual([]);
+  },
+);
+
+test(
   'ATP-BASIC-SSR-05: Admin sidebar readiness waits for a complete drawer',
   { tag: ['@admin', '@smoke'] },
   async ({ page }) => {

@@ -33,7 +33,9 @@
     "prepack": "clean-package",
     "postpack": "clean-package restore"
   },
-  "dependencies": {},
+  "dependencies": {
+    "zova-module-basic-copy": "^5.0.0"
+  },
   "devDependencies": {
     "clean-package": "^2.2.0",
     "rimraf": "^6.1.3"
@@ -49,5 +51,10 @@
       "exports.\\..import"
     ]
   },
-  "title": "cabloy-mcp"
+  "title": "cabloy-mcp",
+  "zovaModule": {
+    "dependencies": {
+      "basic-copy": "5.0.0"
+    }
+  }
 }

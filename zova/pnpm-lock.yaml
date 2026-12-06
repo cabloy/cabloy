@@ -395,6 +395,9 @@ importers:
       zova-module-basic-commandssync:
         specifier: workspace:^
         version: link:src/suite/cabloy-basic/modules/basic-commandssync
+      zova-module-basic-copy:
+        specifier: workspace:^
+        version: link:src/suite/cabloy-basic/modules/basic-copy
       zova-module-basic-currency:
         specifier: workspace:^
         version: link:src/suite/cabloy-basic/modules/basic-currency
@@ -2073,9 +2076,6 @@ importers:
       zova-module-a-fetch:
         specifier: ^5.0.0
         version: link:../../../../suite-vendor/a-zova/modules/a-fetch
-      zova-module-a-icon:
-        specifier: ^5.0.0
-        version: link:../../../../suite-vendor/a-zova/modules/a-icon
       zova-module-a-interceptor:
         specifier: ^5.0.0
         version: link:../../../../suite-vendor/a-zova/modules/a-interceptor
@@ -2088,6 +2088,9 @@ importers:
       zova-module-basic-button:
         specifier: ^5.0.0
         version: link:../../../cabloy-basic/modules/basic-button
+      zova-module-basic-copy:
+        specifier: ^5.0.0
+        version: link:../../../cabloy-basic/modules/basic-copy
       zova-module-basic-image:
         specifier: ^5.0.0
         version: link:../../../cabloy-basic/modules/basic-image
@@ -2128,6 +2131,9 @@ importers:
       zova-module-basic-commandssync:
         specifier: ^5.0.5
         version: link:modules/basic-commandssync
+      zova-module-basic-copy:
+        specifier: ^5.0.0
+        version: link:modules/basic-copy
       zova-module-basic-currency:
         specifier: ^5.1.15
         version: link:modules/basic-currency
@@ -2226,6 +2232,28 @@ importers:
         version: 6.1.3
 
   src/suite/cabloy-basic/modules/basic-commandssync:
+    devDependencies:
+      clean-package:
+        specifier: ^2.2.0
+        version: 2.2.0
+      rimraf:
+        specifier: ^6.1.3
+        version: 6.1.3
+
+  src/suite/cabloy-basic/modules/basic-copy:
+    dependencies:
+      zova-module-a-bean:
+        specifier: ^5.0.0
+        version: link:../../../../suite-vendor/a-zova/modules/a-bean
+      zova-module-a-icon:
+        specifier: ^5.0.0
+        version: link:../../../../suite-vendor/a-zova/modules/a-icon
+      zova-module-basic-button:
+        specifier: ^5.0.0
+        version: link:../basic-button
+      zova-module-basic-commands:
+        specifier: ^5.1.15
+        version: link:../basic-commands
     devDependencies:
       clean-package:
         specifier: ^2.2.0
@@ -2435,6 +2463,10 @@ importers:
         version: link:modules/cabloy-mcp
 
   src/suite/cabloy-mcp/modules/cabloy-mcp:
+    dependencies:
+      zova-module-basic-copy:
+        specifier: ^5.0.0
+        version: link:../../../cabloy-basic/modules/basic-copy
     devDependencies:
       clean-package:
         specifier: ^2.2.0

@@ -13,6 +13,7 @@
     "zova-module-basic-captcha": "^5.0.8",
     "zova-module-basic-commands": "^5.1.15",
     "zova-module-basic-commandssync": "^5.0.5",
+    "zova-module-basic-copy": "^5.0.0",
     "zova-module-basic-currency": "^5.1.15",
     "zova-module-basic-date": "^5.0.6",
     "zova-module-basic-details": "^5.0.0",

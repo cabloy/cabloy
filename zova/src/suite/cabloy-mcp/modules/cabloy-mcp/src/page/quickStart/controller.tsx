@@ -2,7 +2,7 @@ import type { ZovaConfigEnv } from 'zova';
 
 import { BeanControllerPageBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
-import { ZButton } from 'zova-module-basic-button';
+import { ZCopy } from 'zova-module-basic-copy';
 import { ZPage } from 'zova-module-home-base';
 
 import { getMcpResource } from '../../lib/mcpResource.ts';
@@ -29,10 +29,6 @@ function getConnectionName(env: ZovaConfigEnv) {
 
 @Controller()
 export class ControllerPageQuickStart extends BeanControllerPageBase {
-  private async _copy(text: string) {
-    await this.$performCommand('basic-commands:copy', { text });
-  }
-
   protected render() {
     const connectionName = getConnectionName(this.sys.env);
     const resource = getMcpResource(this.sys.env);
@@ -71,14 +67,13 @@ export class ControllerPageQuickStart extends BeanControllerPageBase {
                   {this.scope.locale.McpQuickStartNameHelp()}
                 </p>
                 <div class="flex flex-wrap gap-2">
-                  <ZButton
+                  <ZCopy
                     data-testid="mcp-quick-start-copy-prompt-1"
-                    class="btn btn-outline btn-sm"
+                    mode="text"
+                    text={firstPrompt}
+                    label={this.scope.locale.McpQuickStartCopy()}
                     disabled={!ready}
-                    onPerform={() => this._copy(firstPrompt)}
-                  >
-                    {this.scope.locale.McpQuickStartCopy()}
-                  </ZButton>
+                  />
                 </div>
               </div>
             </article>
@@ -103,13 +98,13 @@ export class ControllerPageQuickStart extends BeanControllerPageBase {
                 >
                   <code>{thirdPrompt}</code>
                 </pre>
-                <ZButton
+                <ZCopy
                   data-testid="mcp-quick-start-copy-prompt-3"
-                  class="btn btn-outline btn-sm self-start"
-                  onPerform={() => this._copy(thirdPrompt)}
-                >
-                  {this.scope.locale.McpQuickStartCopy()}
-                </ZButton>
+                  class="self-start"
+                  mode="text"
+                  text={thirdPrompt}
+                  label={this.scope.locale.McpQuickStartCopy()}
+                />
               </div>
             </article>
           </div>

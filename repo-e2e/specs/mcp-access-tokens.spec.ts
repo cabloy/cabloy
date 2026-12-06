@@ -280,11 +280,6 @@ async function createBrowserToken(
   return token;
 }
 
-async function closeReveal(page: Page) {
-  await page.getByTestId('mcp-access-token-reveal-close').click();
-  await expect.poll(() => page.getByTestId('mcp-access-token-reveal').count()).toBe(0);
-}
-
 async function verifySecretAbsent(page: Page, token: AccessToken) {
   expect((await page.content()).includes(token.accessToken)).toBe(false);
   const browserState = await page.evaluate(() => {
@@ -394,22 +389,21 @@ test(
       await expect(page.locator('article[data-mcp-access-token-id]')).toHaveCount(0);
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
       const token = await createBrowserToken(page, origin, name);
-      // Read the actual browser clipboard, never put a credential into matcher arguments.
+      // During the reveal, keep assertions boolean to avoid retaining its accessibility snapshot.
       try {
-        await page.getByTestId('mcp-access-token-copy-secret').click();
-        await expect
-          .poll(async () => {
-            return (
-              (await page.evaluate(() => navigator.clipboard.readText())) === token.accessToken
-            );
-          })
-          .toBe(true);
-        await page.getByTestId('mcp-access-token-copy-resource').click();
-        await expect
-          .poll(async () => {
-            return (await page.evaluate(() => navigator.clipboard.readText())) === token.resource;
-          })
-          .toBe(true);
+        for (const [target, label, value] of [
+          ['secret', 'Copy token', token.accessToken],
+          ['resource', 'Copy server URL', token.resource],
+        ]) {
+          const copy = page.getByTestId(`mcp-access-token-copy-${target}`);
+          await expect.poll(async () => (await copy.textContent())?.trim() === label).toBe(true);
+          await copy.click();
+          const feedback = copy.locator('..').getByRole('status');
+          await expect.poll(async () => (await feedback.textContent()) === 'Copied').toBe(true);
+          await expect
+            .poll(async () => (await page.evaluate(() => navigator.clipboard.readText())) === value)
+            .toBe(true);
+        }
       } finally {
         await page.evaluate(() => navigator.clipboard.writeText(''));
       }
@@ -537,7 +531,30 @@ test(
       const scope = (await createdScope.json()).data as PersonalScope;
       await loginBrowser(page, account);
       const token = await createBrowserToken(page, origin, name, scope.scope, oneYear);
-      await closeReveal(page);
+      // Close in the same turn as the click, before ZButton invokes the queued copy.
+      const writesAfterClose = await page.evaluate(async () => {
+        const copy = document.querySelector<HTMLButtonElement>(
+          '[data-testid="mcp-access-token-copy-secret"]',
+        );
+        if (!copy || copy.disabled) throw new Error('Copy button not available');
+        let writes = 0;
+        Object.defineProperty(navigator.clipboard, 'writeText', {
+          configurable: true,
+          value: async () => {
+            writes++;
+          },
+        });
+        try {
+          copy.click();
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+          await new Promise(resolve => setTimeout(resolve, 0));
+          return writes;
+        } finally {
+          Reflect.deleteProperty(navigator.clipboard, 'writeText');
+        }
+      });
+      await expect.poll(() => page.getByTestId('mcp-access-token-reveal').count()).toBe(0);
+      expect(writesAfterClose).toBe(0);
       await verifySecretAbsent(page, token);
       await verifyReadTool(request, token.accessToken, true);
       const saved = (await readMine(request, account.headers)).find(

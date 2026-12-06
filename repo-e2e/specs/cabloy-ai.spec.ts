@@ -565,6 +565,7 @@ test(
     let completed = false;
     try {
       await loginAtSiteHome(page, site, account);
+      const homeUrl = page.url();
       await enterChat(page, site);
       const conversation = await newConversation(page, value => (conversationId = value.id));
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
@@ -630,6 +631,40 @@ test(
         await expect(assistantCopy.locator('use')).toHaveAttribute('xlink:href', /-done$/);
         expect((await footer.boundingBox())?.width).toBe(originalWidth);
         await expect(feedback).toBeEmpty();
+        await userCopy.click();
+        const userFeedback = user.locator('footer').getByRole('status');
+        await expect(userFeedback).toHaveText('Copied');
+        await assistantCopy.click();
+        await expect(feedback).toHaveText('Copied');
+        await expect(userFeedback).toBeEmpty();
+
+        // A write started before leaving the cached page must not report an error on return.
+        await page.evaluate(() => {
+          Object.defineProperty(navigator.clipboard, 'writeText', {
+            configurable: true,
+            value: () =>
+              new Promise<void>((_, reject) => {
+                document.documentElement.dataset.copyPending = 'true';
+                window.addEventListener(
+                  'reject-test-copy',
+                  () => {
+                    delete document.documentElement.dataset.copyPending;
+                    reject(new DOMException('Stale clipboard denial', 'NotAllowedError'));
+                  },
+                  { once: true },
+                );
+              }),
+          });
+        });
+        await assistantCopy.click();
+        await expect(page.locator('html')).toHaveAttribute('data-copy-pending', 'true');
+        await goBackFromChat(page, homeUrl);
+        await enterChat(page, site);
+        await expect(assistantCopy).toHaveAttribute('aria-busy', 'true');
+        await page.evaluate(() => window.dispatchEvent(new Event('reject-test-copy')));
+        await expect(assistantCopy).toBeEnabled();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(feedback).toBeEmpty();
 
         // Force browser rejection at the actual clipboard boundary; ZButton owns the error UI.
         await page.evaluate(() => {
@@ -644,6 +679,7 @@ test(
         await expect.poll(readClipboard).toBe(history.messages[1].text);
       } finally {
         await page.evaluate(() => {
+          window.dispatchEvent(new Event('reject-test-copy'));
           Reflect.deleteProperty(navigator.clipboard, 'writeText');
           return navigator.clipboard.writeText('');
         });

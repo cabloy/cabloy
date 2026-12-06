@@ -21,7 +21,6 @@ export default {
   ChatMessageToday: '今天 %s',
   ChatMessageYesterday: '昨天 %s',
   ChatMessageCopy: '复制消息',
-  ChatMessageCopied: '已复制',
   CreateConversationHint: '输入消息开始对话，发送时将自动创建对话。',
   ReceivingResponse: '正在接收回复…',
   WaitingForSavedRequestState: '正在等待请求的保存状态。',
