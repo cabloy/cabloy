@@ -236,13 +236,7 @@ Check the following:
 
 ### The callback or webhook reaches HTTP `423`
 
-Treat this as an instance-resolution check first:
-
-- Count the labels in the incoming public hostname.
-- Recheck `SERVER_SUBDOMAINOFFSET`.
-- Verify whether the host should map to the default instance or a named instance.
-- Verify that any intended named instance exists and is enabled.
-- Do not expect an unknown hostname-derived instance to fall back to the default instance.
+The request may have been rejected before it reached A-Pay. See [Troubleshoot HTTP 423 during instance admission](/backend/multi-instance-and-instance-resolution#troubleshoot-http-423-during-instance-admission) to distinguish a hostname mapping problem from another instance selection or enablement issue. For the expected mapping of your Sandbox callback host, see [Map the public host to the intended instance](#map-the-public-host-to-the-intended-instance).
 
 ### Webhook signature verification fails
 

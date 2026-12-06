@@ -102,6 +102,18 @@ The empty name `''` is the configured default instance. It is not an implicit fa
 
 If the public base domain uses a different label shape, set an explicit `SERVER_SUBDOMAINOFFSET` override that matches that domain before relying on subdomain instance resolution.
 
+### Troubleshoot HTTP 423 during instance admission
+
+Instance admission can reject a request before its handler runs, including requests for static assets. The client receives a generic HTTP `423` (Locked). In the Vona server logs, look for `instance.admission.rejected` on the affected request, then use `reason` and `source` to decide what to check:
+
+| Diagnostic                                                | What to check                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `reason=not_found`, `source=subdomains`                   | Verify the hostname Vona actually receives and which instance it should select. If the **entire hostname** should select the default instance, set `SERVER_SUBDOMAINOFFSET` to the number of hostname labels and restart Vona. If the remaining labels intentionally select a named instance, keep the offset aligned with the base domain and verify that the derived instance exists and is enabled. |
+| `reason=not_found`, `source=custom`, `query`, or `header` | Check the indicated resolver or configured request field and verify that it selects the intended instance. Changing the subdomain offset does not change an instance name already selected by one of these sources.                                                                                                                                                                                    |
+| `reason=disabled`                                         | Confirm that the request selected the intended instance, then check whether that instance should be enabled.                                                                                                                                                                                                                                                                                           |
+
+For a subdomain-derived miss, the event can include the current `subdomainOffset` and, for a recognized DNS hostname, `hostnameLabelCount` and a conditional hint. The event does not expose the raw hostname, instance name, or selector values. Not every HTTP `423` comes from instance admission; do not infer a hostname or instance problem from the status alone.
+
 ## Instance edge cases to remember
 
 A few current-runtime edge cases are worth remembering:
