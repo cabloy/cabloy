@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.1.311
+
+### Features
+
+- Add instance support.
+
+### Improvements
+
+- Enhance MCP skills.
+
 ## 5.1.310
 
 ### Features
