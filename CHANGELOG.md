@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.1.310
+
+### Features
+
+- Add copy functionality.
+
+### Improvements
+
+- Update initialization logic.
+
 ## 5.1.309
 
 ### Improvements
