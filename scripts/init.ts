@@ -313,7 +313,11 @@ function initRepoDocs(): void {
 checkNode();
 checkPnpm();
 exec('node scripts/bootstrapAgentGovernance.mjs');
-pnpmInstall();
+// npm omits the root pnpm-lock.yaml from published packages, so a published
+// project must resolve dependencies and create its lockfile on the first install.
+pnpmInstall(ROOT_DIR, {
+  frozenLockfile: existsSync(resolve(ROOT_DIR, 'pnpm-lock.yaml')),
+});
 setAppName();
 generateEnvProdLocal();
 generateEnvProdDockerLocal();
