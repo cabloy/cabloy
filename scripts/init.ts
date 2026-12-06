@@ -311,13 +311,12 @@ function initRepoDocs(): void {
 // --- Main ---
 
 checkNode();
+// npm omits the root lockfile from published packages. Check before `pnpm --version`
+// can create a lockfile that only records pnpm itself, not the project dependencies.
+const hasRootLockfile = existsSync(resolve(ROOT_DIR, 'pnpm-lock.yaml'));
 checkPnpm();
 exec('node scripts/bootstrapAgentGovernance.mjs');
-// npm omits the root pnpm-lock.yaml from published packages, so a published
-// project must resolve dependencies and create its lockfile on the first install.
-pnpmInstall(ROOT_DIR, {
-  frozenLockfile: existsSync(resolve(ROOT_DIR, 'pnpm-lock.yaml')),
-});
+pnpmInstall(ROOT_DIR, { frozenLockfile: hasRootLockfile });
 setAppName();
 generateEnvProdLocal();
 generateEnvProdDockerLocal();
