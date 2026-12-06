@@ -18,17 +18,17 @@ import {
   resolveExistingReadyCapability,
   runWithRequestBoundary,
 } from 'vona';
+import { BeanInstance, ServiceInstance } from 'vona-module-a-instance';
 
-import type { ExistingReadyResult } from '../src/lib/existingReadyAdmission.ts';
+// Fixture-only internal access; keep the admission factory out of the public module exports.
+import type { ExistingReadyResult } from '../../../../../a-vona/modules/a-instance/src/lib/existingReadyAdmission.ts';
 
-import { BeanInstance } from '../src/bean/bean.instance.ts';
-import { createExistingReadyAdmissionForTest } from '../src/lib/existingReadyAdmission.ts';
-import { ServiceInstance } from '../src/service/instance.ts';
+import { createExistingReadyAdmissionForTest } from '../../../../../a-vona/modules/a-instance/src/lib/existingReadyAdmission.ts';
 
 // Fixture-only internal access; the canonical URL keeps the same owner WeakMaps as 'vona'.
 // Do not publish provisioning or capability issuance through the framework barrel for tests.
 const completedReadinessUrl = new URL(
-  '../../../../../../packages-vona/vona-core/src/lib/core/completedReadiness.ts',
+  '../../../../../../../packages-vona/vona-core/src/lib/core/completedReadiness.ts',
   import.meta.url,
 );
 const {
