@@ -128,6 +128,15 @@ function students(suffix: string, instanceName: Actor['instanceName'] = '') {
   );
 }
 
+async function cleanupConversation(userId: TableIdentity, conversationId: TableIdentity) {
+  const where = { conversationId, userId };
+  await ai().proposal.delete(where, { disableDeleted: true });
+  await ai().usage.delete(where, { disableDeleted: true });
+  await ai().message.delete(where, { disableDeleted: true });
+  await ai().run.delete(where, { disableDeleted: true });
+  await ai().conversation.delete({ id: conversationId, userId }, { disableDeleted: true });
+}
+
 async function cleanup(
   actors: Actor[],
   suffixes: string[] = [],
@@ -151,12 +160,7 @@ async function cleanup(
       await context(async () => {
         const { userId } = actor;
         for (const { id } of await ai().conversation.select({ where: { userId } }, uncached)) {
-          const where = { conversationId: id, userId };
-          await ai().proposal.delete(where, { disableDeleted: true });
-          await ai().usage.delete(where, { disableDeleted: true });
-          await ai().message.delete(where, { disableDeleted: true });
-          await ai().run.delete(where, { disableDeleted: true });
-          await ai().conversation.delete({ id, userId }, { disableDeleted: true });
+          await cleanupConversation(userId, id);
         }
         if (actor.token) {
           try {
@@ -1251,6 +1255,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           assert.match(reason.message, /Step/);
         }
 
+        const deleteConversationIds: TableIdentity[] = [];
         try {
           grants.add('delete');
           const nativeDelete = ServiceStudent.prototype.delete;
@@ -1280,6 +1285,7 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
             }, instanceName);
             deleteIds.push(id);
             const deleteChat = await conversation(owner);
+            deleteConversationIds.push(deleteChat.target.conversationId);
             const { stream } = await deleteChat.send(text, 'zh-cn');
             assert.equal(stream.finish?.status, 'awaiting_confirmation');
             const { pendingProposal } = await deleteChat.history('zh-cn');
@@ -1327,6 +1333,12 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           // Clear the tracker before unlocking so node:test cannot restore these mocks again.
           t.mock.reset();
           grants.delete('delete');
+          // The browser count scenario starts with only the original conversation.
+          await context(async () => {
+            for (const conversationId of deleteConversationIds) {
+              await cleanupConversation(owner.userId, conversationId);
+            }
+          }, instanceName);
         }
 
         grants.delete('create');
