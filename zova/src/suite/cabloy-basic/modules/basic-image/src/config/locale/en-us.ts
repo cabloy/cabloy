@@ -4,8 +4,8 @@ export default {
   ApplyCrop: 'Apply Crop',
   CancelCrop: 'Cancel',
   CropImage: 'Crop Image',
-  ImageTooLarge: 'Image size exceeds the limit: {0}',
-  ImageTooSmall: 'Image size is smaller than the limit: {0}',
+  ImageTooLarge: 'Image size exceeds the limit: %s',
+  ImageTooSmall: 'Image size is smaller than the limit: %s',
   ImageUploadFailed: 'Image upload failed',
   ImageUploadSceneRequired: 'Image upload scene is required',
   InvalidImageType: 'Unsupported image type',
@@ -14,6 +14,6 @@ export default {
   RemoveImage: 'Remove',
   ReplaceImage: 'Replace Image',
   SelectImage: 'Select Image',
-  TooManyImages: 'You can upload up to {0} images',
+  TooManyImages: 'You can upload up to %d images',
   Uploading: 'Uploading...',
 };

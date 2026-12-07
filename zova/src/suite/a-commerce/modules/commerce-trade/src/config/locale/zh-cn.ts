@@ -92,7 +92,7 @@ export default {
   RetryRefund: '重试退款',
   RefundRecoveryReason: '恢复原因',
   AcknowledgeRefundRetryRisk: '我了解本次重试会复用原支付服务商请求。',
-  RefundRecoveryState: '服务商操作：{state}；尝试次数：{attemptCount}',
+  RefundRecoveryState: '服务商操作：%s；尝试次数：%d',
   RefundRecoveryProviderRefundId: '服务商退款 ID：{providerRefundId}',
   RefundAwaitingProviderConfirmation: '退款正在等待已验证的支付服务商确认，请勿重复提交。',
   MockRefundSimulatorHelp:

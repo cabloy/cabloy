@@ -4,8 +4,8 @@ export default {
   ApplyCrop: '应用裁剪',
   CancelCrop: '取消',
   CropImage: '裁剪图片',
-  ImageTooLarge: '图片大小超过限制：{0}',
-  ImageTooSmall: '图片大小小于限制：{0}',
+  ImageTooLarge: '图片大小超过限制：%s',
+  ImageTooSmall: '图片大小小于限制：%s',
   ImageUploadFailed: '图片上传失败',
   ImageUploadSceneRequired: '必须指定图片上传场景',
   InvalidImageType: '图片类型不受支持',
@@ -14,6 +14,6 @@ export default {
   RemoveImage: '移除',
   ReplaceImage: '替换图片',
   SelectImage: '选择图片',
-  TooManyImages: '最多允许上传 {0} 张图片',
+  TooManyImages: '最多允许上传 %d 张图片',
   Uploading: '正在上传...',
 };

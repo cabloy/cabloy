@@ -102,7 +102,7 @@ export default {
   RetryRefund: 'Retry refund',
   RefundRecoveryReason: 'Recovery reason',
   AcknowledgeRefundRetryRisk: 'I understand this retry reuses the original provider request.',
-  RefundRecoveryState: 'Provider operation: {state}; attempts: {attemptCount}',
+  RefundRecoveryState: 'Provider operation: %s; attempts: %d',
   RefundRecoveryProviderRefundId: 'Provider refund ID: {providerRefundId}',
   RefundAwaitingProviderConfirmation:
     'The refund is waiting for a verified provider confirmation. Do not resubmit it.',

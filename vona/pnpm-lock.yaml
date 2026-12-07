@@ -2400,7 +2400,7 @@ importers:
   src/suite-vendor/a-test:
     dependencies:
       vona-module-test-ai:
-        specifier: ^5.0.9
+        specifier: ^5.0.10
         version: link:modules/test-ai
       vona-module-test-file:
         specifier: ^5.0.12
@@ -2409,7 +2409,7 @@ importers:
         specifier: ^5.0.7
         version: link:modules/test-markdown
       vona-module-test-mcp:
-        specifier: ^5.0.21
+        specifier: ^5.0.22
         version: link:modules/test-mcp
       vona-module-test-pay:
         specifier: ^5.0.16
@@ -3613,7 +3613,7 @@ importers:
   src/suite-vendor/cabloy-ai:
     dependencies:
       vona-module-cabloy-ai:
-        specifier: ^5.0.8
+        specifier: ^5.0.9
         version: link:modules/cabloy-ai
 
   src/suite-vendor/cabloy-ai/modules/cabloy-ai:

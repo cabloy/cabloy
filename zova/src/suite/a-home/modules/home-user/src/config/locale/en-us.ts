@@ -39,8 +39,7 @@ export default {
   AccountSetPasswordEmail: 'Email address',
   AccountSetPasswordEmailHelp:
     'Enter the email address where the password-set link should be sent.',
-  AccountSetPasswordRecipient: (email: string) =>
-    `Use your account email (${email}) to receive the password-set link.`,
+  AccountSetPasswordRecipient: 'Use your account email (%s) to receive the password-set link.',
   AccountSendPasswordSetLink: 'Send password-set link',
   AccountPasswordSetLinkSent: 'A password-set link has been sent.',
   AccountPasswordSetLinkFailed: 'A password-set link could not be sent. Please try again later.',

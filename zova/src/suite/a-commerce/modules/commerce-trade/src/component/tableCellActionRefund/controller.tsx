@@ -421,10 +421,10 @@ export class ControllerTableCellActionRefund extends BeanControllerBase {
                     !this.recoveryError && (
                       <>
                         <p>
-                          {this.scope.locale.RefundRecoveryState({
-                            state: recoveryData.providerOperationState,
-                            attemptCount: recoveryData.attemptCount,
-                          })}
+                          {this.scope.locale.RefundRecoveryState(
+                            recoveryData.providerOperationState,
+                            recoveryData.attemptCount,
+                          )}
                         </p>
                         {recoveryData.providerRefundId && (
                           <p>

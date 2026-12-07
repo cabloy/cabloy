@@ -37,7 +37,7 @@ export default {
   AccountSetPasswordHelp: '为后续登录设置本地密码。',
   AccountSetPasswordEmail: '邮箱地址',
   AccountSetPasswordEmailHelp: '请输入接收密码设置链接的邮箱地址。',
-  AccountSetPasswordRecipient: (email: string) => `您的账户邮箱是 ${email}。`,
+  AccountSetPasswordRecipient: '您的账户邮箱是 %s。',
   AccountSendPasswordSetLink: '发送密码设置链接',
   AccountPasswordSetLinkSent: '密码设置链接已发送。',
   AccountPasswordSetLinkFailed: '无法发送密码设置链接，请稍后重试。',
