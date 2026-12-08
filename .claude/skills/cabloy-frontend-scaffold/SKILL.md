@@ -84,6 +84,8 @@ Typical examples:
 - `npm run zova :create:bean api ...`
 - `npm run zova :create:bean model ...`
 
+When adding a Zova application component or migrating a hand-written Vue component to Zova, start with `:create:component`, use `:refactor:componentProps` if it takes props, and use the generated `Z*` wrapper at call sites. Do not substitute a hand-written `defineComponent()` wrapper. See the [Component Guide](../../../repo-docs/frontend/component-guide.md#practical-implications-for-component-implementation) for the Vue interop boundary.
+
 ### Path B: add framework capabilities to an existing page or component
 
 Use `refactor:*` when the user is extending an existing Zova structure rather than creating a new one.

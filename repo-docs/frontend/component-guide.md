@@ -117,11 +117,6 @@ Inside one component, use direct `this.member` access for ordinary companion sta
 
 ## Practical implications for component implementation
 
-When working on Zova components, do not automatically fall back to generic Vue component habits.
+Use the Zova component generator for application components. Author the component as an `@Controller()` class extending `BeanControllerBase`, and use the generated `Z*` wrapper at call sites. The wrapper connects the component to Zova's props, controller lifecycle, and loading behavior. Use `controllerRef` when a caller needs access to the controller instance.
 
-A better default is:
-
-1. use the component generator
-2. preserve the wrapper-based usage model
-3. treat controller access as the primary instance-reference pattern
-4. remember that wrapper behavior and async loading are part of the framework design
+Do not hand-write a Vue `defineComponent()` wrapper as a substitute for a Zova application component. Zova's generated wrappers may use `defineComponent()` internally; leave those wrappers to the generator. A hand-written Vue component is appropriate at an interop boundary where a third-party API explicitly expects one.
