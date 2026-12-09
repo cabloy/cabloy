@@ -388,6 +388,10 @@ export default defineConfig({
           text: 'Security & Access',
           items: [
             { text: 'Auth Guide', link: '/backend/auth-guide' },
+            {
+              text: 'Terms of Service and Privacy Policy',
+              link: '/backend/legal-publication-guide',
+            },
             { text: 'Captcha Guide', link: '/backend/captcha-guide' },
             { text: 'Rate Limit Guide', link: '/backend/rate-limit-guide' },
             { text: 'Demonstration Mode Guide', link: '/backend/demonstration-mode-guide' },
