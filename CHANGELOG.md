@@ -1,5 +1,21 @@
 # Changelog
 
+## 5.1.312
+
+### Features
+
+- Add legal functionality.
+
+### Bug Fixes
+
+- Fix locale handling.
+
+### Improvements
+
+- Update `zova.ts`.
+- Document the Zova component.
+- Publish “The MCP Tools Field Guide: Nine Pitfalls, One Root Cause.”
+
 ## 5.1.311
 
 ### Features
