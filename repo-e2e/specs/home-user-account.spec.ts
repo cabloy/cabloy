@@ -19,6 +19,10 @@ const passportRegisterApiPath = '/api/home/user/passport/register';
 const passportActivateCurrentApiPath = '/api/home/user/passportTest/activateCurrent';
 const passportRemoveCurrentFixtureApiPath = '/api/home/user/passportTest/removeCurrentFixture';
 const accountProfileApiPath = '/api/home/user/account/profile';
+const legalPublicationApiPath = '/api/home/legal/publication';
+const legalDocumentApiPattern = /^\/api\/home\/legal\/(?:termsService|privacyPolicy)\//;
+const fixtureTerms = 'Fixture terms for the managed browser test.';
+const fixturePrivacy = 'Fixture privacy statement for the managed browser test.';
 const imageUploadApiPath = '/api/image/upload';
 const avatarFixturePath = path.resolve(
   import.meta.dirname,
@@ -64,10 +68,11 @@ async function loginAsAccount(
   request: APIRequestContext,
   username: string,
   password: string,
+  legalVersion?: string,
 ): Promise<RegisteredAccount> {
   const captcha = await createCaptcha(request);
   const response = await request.post(passportLoginApiPath, {
-    data: { username, password, captcha },
+    data: { username, password, captcha, legalVersion },
   });
   expect(response.ok()).toBeTruthy();
   const login = (await response.json()).data as PassportJwt;
@@ -248,6 +253,295 @@ test(
       expect(new URL(page.url()).searchParams.get('returnTo')).toBe(accountPath);
     } finally {
       if (account) await removeAccountFixture(request, account);
+    }
+  },
+);
+
+test(
+  'Home Legal: publication and localized document responses stay separate',
+  { tag: ['@account', '@web', '@ssr'] },
+  async ({ page, request }) => {
+    test.skip(process.env.CABLOY_HOME_LEGAL_E2E !== '1', 'Requires the managed legal publication');
+    const version = 'e2e-v1';
+    const publication = await request.get(legalPublicationApiPath, {
+      headers: { Accept: 'application/json' },
+    });
+    expect(publication.status()).toBe(200);
+    expect(publication.headers()['cache-control']).toBe('no-store');
+    expect((await publication.json()).data).toEqual({ publication: { version } });
+
+    for (const [kind, text, otherText] of [
+      ['termsService', fixtureTerms, fixturePrivacy],
+      ['privacyPolicy', fixturePrivacy, fixtureTerms],
+    ]) {
+      const response = await request.get(`/api/home/legal/${kind}/${version}/en-us`, {
+        headers: { 'Accept': 'application/json', 'Accept-Language': 'zh-CN' },
+      });
+      expect(response.status()).toBe(200);
+      expect(response.headers()['cache-control']).toBe('no-store');
+      expect((await response.json()).data).toEqual({ document: { version, text } });
+      const html = await request.get(`/home/legal?document=${kind}&version=${version}`, {
+        headers: { Accept: 'text/html' },
+      });
+      expect(html.status()).toBe(200);
+      const body = await html.text();
+      expect(body.includes(`>${text}</div>`)).toBe(true);
+      expect(body.includes(otherText)).toBe(false);
+    }
+
+    const browserRequests: string[] = [];
+    page.on('request', req => {
+      const url = new URL(req.url());
+      if (url.pathname.startsWith('/api/home/legal/')) browserRequests.push(url.pathname);
+    });
+    const pageErrors = collectPageErrors(page);
+    const consoleErrors = collectConsoleErrors(page, [/server responded with a status of 404/i]);
+    const termsPath = `/api/home/legal/termsService/${version}/en-us`;
+    const stalePath = '/api/home/legal/termsService/e2e-v0/en-us';
+    const stale = await request.get(stalePath, { headers: { Accept: 'application/json' } });
+    expect(stale.status()).toBe(404);
+    expect(stale.headers()['cache-control']).toBe('no-store');
+    expect((await stale.text()).includes(fixtureTerms)).toBe(false);
+
+    const staleResponse = await page.goto('/home/legal?document=termsService&version=e2e-v0');
+    expect(
+      (await staleResponse!.text()).includes('This document revision is no longer available.'),
+    ).toBe(true);
+    await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
+    await expect(
+      page.getByRole('heading', { name: 'This document revision is no longer available.' }),
+    ).toBeVisible();
+    expect(browserRequests).toEqual([]);
+    await page.getByRole('link', { name: 'View the current legal documents' }).click();
+    await expect(page.getByRole('heading', { name: 'Legal documents' })).toBeVisible();
+    expect(browserRequests).toEqual([legalPublicationApiPath]);
+
+    const termsLink = page.getByRole('link', { name: 'Terms of Service', exact: true });
+    const privacyLink = page.getByRole('link', { name: 'Privacy Policy', exact: true });
+    await expect(termsLink).toBeVisible();
+    await expect(privacyLink).toBeVisible();
+    await termsLink.click();
+    await expect(page.getByText(fixtureTerms, { exact: true })).toBeVisible();
+    await expect(termsLink).toHaveCount(0);
+    await expect(privacyLink).toHaveCount(0);
+    expect(browserRequests).toEqual([legalPublicationApiPath, termsPath]);
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Legal documents' })).toBeVisible();
+    // Simulate a revision change after warming this URL in the current browser runtime.
+    await page.route(
+      url => url.pathname === termsPath,
+      route =>
+        route.fulfill({
+          status: 404,
+          json: { code: 404, message: 'Not Found' },
+        }),
+    );
+    await page.getByRole('link', { name: 'Terms of Service', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'This document revision is no longer available.' }),
+    ).toBeVisible();
+    await expect(page.getByText(fixtureTerms, { exact: true })).toHaveCount(0);
+    expect(browserRequests).toEqual([legalPublicationApiPath, termsPath, termsPath]);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  },
+);
+
+test(
+  'Home Legal: registration records explicit consent and a different account must confirm',
+  { tag: ['@account', '@web', '@flow'] },
+  async ({ page, request }) => {
+    test.skip(process.env.CABLOY_HOME_LEGAL_E2E !== '1', 'Requires the managed legal publication');
+    const pageErrors = collectPageErrors(page);
+    const consoleErrors = collectConsoleErrors(page);
+    const version = 'e2e-v1';
+    const documentRequests: string[] = [];
+    page.on('request', req => {
+      const { pathname } = new URL(req.url());
+      if (legalDocumentApiPattern.test(pathname)) documentRequests.push(pathname);
+    });
+    const englishTermsPath = `/api/home/legal/termsService/${version}/en-us`;
+    const chineseTermsPath = `/api/home/legal/termsService/${version}/zh-cn`;
+    const privacyPath = `/api/home/legal/privacyPolicy/${version}/en-us`;
+    const consentText = 'I have read and agree to the Terms of Service and Privacy Policy.';
+    const consent = page.getByRole('checkbox', { name: consentText, exact: true });
+    const consentSentence = page.getByText(consentText, { exact: true });
+    const termsLink = consentSentence.getByRole('link', { name: 'Terms of Service', exact: true });
+    const privacyLink = consentSentence.getByRole('link', { name: 'Privacy Policy', exact: true });
+    const login = page.getByRole('button', { name: 'Login', exact: true });
+    const github = page.getByRole('button', { name: 'Sign in with GitHub' });
+    const register = page.getByRole('button', { name: 'Create account', exact: true });
+    const username = `e2e-fixture-home-legal-${crypto.randomUUID()}`;
+    const password = 'account-e2e-password';
+    let registration: PassportJwt | undefined;
+    try {
+      await page.goto(accountPath);
+      await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
+      await expect(consent).not.toBeChecked();
+      await expect(login).toBeDisabled();
+      await expect(github).toBeDisabled();
+      for (const [link, name, document] of [
+        [termsLink, 'Terms of Service', 'termsService'],
+        [privacyLink, 'Privacy Policy', 'privacyPolicy'],
+      ] as const) {
+        await expect(page.getByRole('link', { name, exact: true })).toHaveCount(1);
+        const url = new URL((await link.getAttribute('href'))!, page.url());
+        expect(url.pathname).toBe('/home/legal');
+        expect(url.searchParams.get('document')).toBe(document);
+        expect(url.searchParams.get('version')).toBe(version);
+      }
+      expect(documentRequests).toEqual([]);
+      const loginUrl = page.url();
+      await termsLink.click();
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('document'))
+        .toBe('termsService');
+      await expect(page.getByRole('heading', { name: 'Terms of Service' })).toBeVisible();
+      await expect(page.getByText(fixtureTerms, { exact: true })).toBeVisible();
+      expect(documentRequests).toEqual([englishTermsPath]);
+      const switchLanguage = async (name: string) => {
+        const menu = page.locator('details').filter({ has: page.getByLabel('Language') });
+        await menu.getByLabel('Language').click();
+        await menu.getByText(name, { exact: true }).click();
+      };
+      const documentUrl = page.url();
+      await switchLanguage('Chinese');
+      await expect(page.getByText('用于受管浏览器测试的服务条款。')).toBeVisible();
+      await expect(page.getByText(`版本：${version}`, { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(documentUrl);
+      await switchLanguage('英语');
+      await expect(page.getByText(fixtureTerms, { exact: true })).toBeVisible();
+      expect(documentRequests).toEqual([englishTermsPath, chineseTermsPath, englishTermsPath]);
+      await page.goBack();
+      await expect(page).toHaveURL(loginUrl);
+      await expect(consent).not.toBeChecked();
+      await expect(login).toBeDisabled();
+
+      await consent.check();
+      await switchLanguage('Chinese');
+      await expect(
+        page.getByRole('checkbox', { name: '我已阅读并同意服务条款和隐私政策。', exact: true }),
+      ).toBeChecked();
+      await expect(page).toHaveURL(loginUrl);
+      await switchLanguage('英语');
+      await expect(consent).toBeChecked();
+      await expect(login).toBeEnabled();
+      await expect(github).toBeEnabled();
+
+      await register.click();
+      await expect(termsLink).toBeVisible();
+      await expect(privacyLink).toBeVisible();
+      await expect(consent).not.toBeChecked();
+      await expect(register).toBeDisabled();
+      await page.getByRole('group', { name: 'User Name *' }).getByRole('textbox').fill(username);
+      await page
+        .getByRole('group', { name: 'Email *' })
+        .getByRole('textbox')
+        .fill(`${username}@example.test`);
+      await page.locator('input[name="password"]').fill(password);
+      await page.locator('input[name="passwordConfirm"]').fill(password);
+      await expect(page.getByPlaceholder('Please input captcha')).not.toHaveValue('');
+      await consent.check();
+      const registered = waitForApiResponse(page, 'POST', passportRegisterApiPath);
+      await register.click();
+      const response = await registered;
+      expect(response.ok()).toBeTruthy();
+      registration = (await response.json()).data;
+      expect((await response.json()).data.legalAcceptance?.legalVersion).toBe(version);
+      await expect(
+        page.getByText('Check your email to activate your account before signing in.'),
+      ).toBeVisible();
+      const activated = await request.post(passportActivateCurrentApiPath, {
+        headers: { Authorization: `Bearer ${registration!.jwt.accessToken}` },
+      });
+      expect(activated.ok()).toBeTruthy();
+
+      await page.getByRole('button', { name: 'Back to login', exact: true }).click();
+      await expect(consent).toBeChecked();
+      await expect(login).toBeEnabled();
+      await expect(github).toBeEnabled();
+      await consent.uncheck();
+      await expect(consent).not.toBeChecked();
+      await expect(login).toBeDisabled();
+      await expect(github).toBeDisabled();
+      await consent.check();
+      await expect(login).toBeEnabled();
+      await expect(github).toBeEnabled();
+      await register.click();
+      await expect(consent).not.toBeChecked();
+      await expect(register).toBeDisabled();
+      await page.goto(accountPath);
+      await loginAccountFromPage(
+        page,
+        {
+          id: registration!.passport.user.id,
+          username,
+          password,
+          accessToken: registration!.jwt.accessToken,
+          roles: registration!.passport.roles,
+        },
+        accountPath,
+      );
+      const userMenu = page
+        .locator('details')
+        .filter({ has: page.getByText('Logout', { exact: true }) });
+      await userMenu.locator('summary').click();
+      await userMenu.getByText('Logout', { exact: true }).click();
+      await expect(page).toHaveURL(/\/login(?:\?|$)/);
+
+      await page.goto(accountPath);
+      await expect(consent).toBeChecked();
+      await expect(login).toBeEnabled();
+      await expect(github).toBeEnabled();
+      // Use the fresh, managed-run bootstrap account for a different identity without a receipt.
+      await page.getByPlaceholder('Your Username').fill('admin');
+      await page.getByPlaceholder('Your Password').fill('123456');
+      await expect(page.getByPlaceholder('Please input captcha')).not.toHaveValue('');
+      const pending = waitForApiResponse(page, 'POST', passportLoginApiPath);
+      await login.click();
+      const pendingResponse = await pending;
+      expect(pendingResponse.ok()).toBeTruthy();
+      expect(pendingResponse.request().postDataJSON().legalVersion).toBeUndefined();
+      const data = (await pendingResponse.json()).data;
+      expect(data.version).toBe(version);
+      expect(Boolean(data.challenge) && !('jwt' in data) && !('passport' in data)).toBe(true);
+      const consentPath = '/home/legal/legalConsent';
+      await expect(page).toHaveURL(consentPath);
+      expect((await page.context().cookies()).some(cookie => cookie.name === 'token')).toBe(false);
+      await expect(consent).not.toBeChecked();
+      expect(documentRequests).toEqual([englishTermsPath, chineseTermsPath, englishTermsPath]);
+      await privacyLink.click();
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('document'))
+        .toBe('privacyPolicy');
+      await expect(page.getByRole('heading', { name: 'Privacy Policy' })).toBeVisible();
+      await expect(page.getByText(fixturePrivacy, { exact: true })).toBeVisible();
+      expect(documentRequests).toEqual([
+        englishTermsPath,
+        chineseTermsPath,
+        englishTermsPath,
+        privacyPath,
+      ]);
+      await page.goBack();
+      await expect(page).toHaveURL(consentPath);
+      await expect(consent).not.toBeChecked();
+      const continueButton = page.getByRole('button', { name: 'Accept and continue' });
+      await expect(continueButton).toBeDisabled();
+      await consent.check();
+      await continueButton.click();
+      await expect(page).toHaveURL(accountPath);
+      await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+      expect(pageErrors).toEqual([]);
+      expect(consoleErrors).toEqual([]);
+    } finally {
+      if (registration) {
+        const current = await loginAsAccount(request, username, password, version);
+        expect(String(current.id)).toBe(String(registration.passport.user.id));
+        const removed = await request.delete(passportRemoveCurrentFixtureApiPath, {
+          headers: { Authorization: `Bearer ${current.accessToken}` },
+        });
+        expect(removed.ok()).toBeTruthy();
+      }
     }
   },
 );

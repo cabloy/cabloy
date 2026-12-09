@@ -1,12 +1,17 @@
 import type { IJwtToken } from 'vona-module-a-jwt';
 
+import { createHash, randomBytes } from 'node:crypto';
 import { BeanBase } from 'vona';
 import { Bean } from 'vona-module-a-bean';
 import { $apiPath } from 'vona-module-a-openapiutils';
 
 import type { DtoAuth } from '../dto/auth.ts';
 import type { EntityAuth } from '../entity/auth.ts';
-import type { IAuthenticateOptions, IAuthenticateStrategyState } from '../types/auth.ts';
+import type {
+  IAuthenticateOptions,
+  IAuthenticateResult,
+  IAuthenticateStrategyState,
+} from '../types/auth.ts';
 import type {
   IAuthProviderRecord,
   IAuthProviderStrategy,
@@ -20,7 +25,30 @@ export class BeanAuth extends BeanBase {
     N extends keyof IAuthProviderRecord,
     T extends IAuthProviderRecord[N] = IAuthProviderRecord[N],
     K extends keyof NonNullable<T['clients']> = keyof NonNullable<T['clients']>,
-  >(authProviderName: N, options?: IAuthenticateOptions<T, K>): Promise<IJwtToken | undefined> {
+  >(
+    authProviderName: N,
+    options?: IAuthenticateOptions<T, K> & {
+      state?: { interactive?: false };
+    },
+  ): Promise<IJwtToken | undefined>;
+  async authenticate<
+    N extends keyof IAuthProviderRecord,
+    T extends IAuthProviderRecord[N] = IAuthProviderRecord[N],
+    K extends keyof NonNullable<T['clients']> = keyof NonNullable<T['clients']>,
+  >(
+    authProviderName: N,
+    options: IAuthenticateOptions<T, K> & {
+      state: { interactive: true };
+    },
+  ): Promise<IAuthenticateResult | undefined>;
+  async authenticate<
+    N extends keyof IAuthProviderRecord,
+    T extends IAuthProviderRecord[N] = IAuthProviderRecord[N],
+    K extends keyof NonNullable<T['clients']> = keyof NonNullable<T['clients']>,
+  >(
+    authProviderName: N,
+    options?: IAuthenticateOptions<T, K>,
+  ): Promise<IAuthenticateResult | undefined> {
     // clientName
     const clientName = options?.clientName ?? 'default';
     // stateIntention
@@ -41,6 +69,7 @@ export class BeanAuth extends BeanBase {
     );
     // strategy: no
     if (!beanAuthProvider.strategy) {
+      if (options?.requireStrategy) return this.app.throw(403);
       return await this.scope.service.auth.authenticateCallback(
         entityAuthProvider,
         beanAuthProvider,
@@ -57,8 +86,21 @@ export class BeanAuth extends BeanBase {
     const accessToken = ['login', 'register'].includes(stateIntention)
       ? undefined
       : await this.bean.passport.createOauthAuthToken();
+    const browserNonce = options?.state?.interactive ? randomBytes(32).toString('hex') : undefined;
+    if (browserNonce) {
+      this.ctx.cookies.set('vona-oauth-browser', browserNonce, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: this.ctx.secure,
+        signed: false,
+        maxAge: 5 * 60 * 1000,
+        overwrite: true,
+      });
+    }
     const strategyState: IAuthenticateStrategyState = Object.assign({}, options?.state, {
       accessToken,
+      browserNonceHash: browserNonce && createHash('sha256').update(browserNonce).digest('hex'),
+      callbackURL,
       authProviderId: entityAuthProvider.id,
       instanceName: this.ctx.instanceName!,
       locale: this.ctx.locale,

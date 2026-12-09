@@ -21,4 +21,10 @@ export class DtoLogin {
     ZovaRender.field('basic-captcha:formFieldCaptcha'),
   )
   captcha: DtoCaptchaVerify;
+
+  @Api.field(v.optional(), v.min(1), v.max(128))
+  legalVersion?: string;
+
+  @Api.field(v.optional(), v.regex(/^[a-f0-9]{64}$/))
+  browserProof?: string;
 }

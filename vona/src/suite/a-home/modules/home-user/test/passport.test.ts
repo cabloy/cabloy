@@ -144,6 +144,7 @@ describe('passport.test.ts', { concurrency: false }, () => {
               await controller.createPassportJwtFromOauthCode('response-code'),
             ];
             for (const response of responses) {
+              assert.ok('passport' in response);
               assert.equal(response.passport.instanceId, app.ctx.instance?.id ?? null);
               assert.ok(Object.hasOwn(response.passport, 'instanceId'));
               assert.equal(response.passport.user.id, 'passport-response-user');
@@ -307,6 +308,7 @@ describe('passport.test.ts', { concurrency: false }, () => {
         ['current', 'get'],
         ['register', 'post'],
         ['login', 'post'],
+        ['continueSignin', 'post'],
         ['associate', 'get'],
         ['migrate', 'get'],
         ['createPassportJwtFromOauthCode', 'post'],
@@ -330,7 +332,21 @@ describe('passport.test.ts', { concurrency: false }, () => {
         assert.ok(response && 'content' in response);
         const body = resolve(response.content?.['application/json']?.schema as SchemaObject);
         assert.ok(body.properties?.data);
-        const data = resolve(body.properties.data as SchemaObject);
+        let data = resolve(body.properties.data as SchemaObject);
+        if (action === 'login') {
+          const alternatives = (data.anyOf ?? data.oneOf)?.map(schema =>
+            resolve(schema as SchemaObject),
+          );
+          assert.equal(alternatives?.length, 2);
+          const pending = alternatives?.find(schema => schema.properties?.challenge);
+          assert.ok(pending);
+          assert.ok(pending.required?.includes('version'));
+          assert.equal(pending.properties?.jwt, undefined);
+          assert.equal(pending.properties?.passport, undefined);
+          const authenticated = alternatives?.find(schema => schema.properties?.passport);
+          assert.ok(authenticated);
+          data = authenticated;
+        }
         const passport =
           action === 'current' ? data : resolve(data.properties?.passport as SchemaObject);
         assert.ok(passport.required?.includes('instanceId'));

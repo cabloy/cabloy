@@ -48,5 +48,12 @@
       "exports.\\..import"
     ]
   },
-  "title": "home-login"
+  "title": "home-login",
+  "zovaModule": {
+    "dependencies": {
+      "basic-button": "5.0.0",
+      "home-legal": "5.0.0",
+      "home-passport": "5.0.0"
+    }
+  }
 }

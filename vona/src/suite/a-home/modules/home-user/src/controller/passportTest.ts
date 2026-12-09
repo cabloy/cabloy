@@ -42,6 +42,7 @@ export class ControllerPassportTest extends BeanBase {
     if (authSimpleIds.length) {
       await this.$scope.authSimple.model.authSimple.deleteBulk(authSimpleIds);
     }
+    await this.$scope.homeLegal.model.legalAcceptance.delete({ userId: user.id });
     await this.scope.model.roleUser.delete({ userId: user.id });
     await this.bean.user.removeById(user.id);
     this.ctx.db.commit(async () => {

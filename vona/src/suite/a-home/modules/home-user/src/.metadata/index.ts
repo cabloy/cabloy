@@ -286,10 +286,12 @@ export * from '../dto/accountPasswordSet.ts';
 export * from '../dto/accountPasswordSetIssue.ts';
 export * from '../dto/accountProfileUpdate.ts';
 export * from '../dto/accountRelogin.ts';
+export * from '../dto/continueSignin.tsx';
 export * from '../dto/login.ts';
 export * from '../dto/passport.ts';
 export * from '../dto/passportJwt.ts';
 export * from '../dto/passportUser.ts';
+export * from '../dto/pendingSignin.tsx';
 export * from '../dto/register.ts';
 import type { IDtoOptionsAccountActivation } from '../dto/accountActivation.ts';
 import type { IDtoOptionsAccountCurrent } from '../dto/accountCurrent.ts';
@@ -301,10 +303,12 @@ import type { IDtoOptionsAccountPasswordSet } from '../dto/accountPasswordSet.ts
 import type { IDtoOptionsAccountPasswordSetIssue } from '../dto/accountPasswordSetIssue.ts';
 import type { IDtoOptionsAccountProfileUpdate } from '../dto/accountProfileUpdate.ts';
 import type { IDtoOptionsAccountRelogin } from '../dto/accountRelogin.ts';
+import type { IDtoOptionsContinueSignin } from '../dto/continueSignin.tsx';
 import type { IDtoOptionsLogin } from '../dto/login.ts';
 import type { IDtoOptionsPassport } from '../dto/passport.ts';
 import type { IDtoOptionsPassportJwt } from '../dto/passportJwt.ts';
 import type { IDtoOptionsPassportUser } from '../dto/passportUser.ts';
+import type { IDtoOptionsPendingSignin } from '../dto/pendingSignin.tsx';
 import type { IDtoOptionsRegister } from '../dto/register.ts';
 import 'vona-module-a-web';
 declare module 'vona-module-a-web' {
@@ -320,10 +324,12 @@ declare module 'vona-module-a-web' {
 'home-user:accountPasswordSetIssue': IDtoOptionsAccountPasswordSetIssue;
 'home-user:accountProfileUpdate': IDtoOptionsAccountProfileUpdate;
 'home-user:accountRelogin': IDtoOptionsAccountRelogin;
+'home-user:continueSignin': IDtoOptionsContinueSignin;
 'home-user:login': IDtoOptionsLogin;
 'home-user:passport': IDtoOptionsPassport;
 'home-user:passportJwt': IDtoOptionsPassportJwt;
 'home-user:passportUser': IDtoOptionsPassportUser;
+'home-user:pendingSignin': IDtoOptionsPendingSignin;
 'home-user:register': IDtoOptionsRegister;
     }
 
@@ -344,10 +350,12 @@ import type { DtoAccountPasswordSet } from '../dto/accountPasswordSet.ts';
 import type { DtoAccountPasswordSetIssue } from '../dto/accountPasswordSetIssue.ts';
 import type { DtoAccountProfileUpdate } from '../dto/accountProfileUpdate.ts';
 import type { DtoAccountRelogin } from '../dto/accountRelogin.ts';
+import type { DtoContinueSignin } from '../dto/continueSignin.tsx';
 import type { DtoLogin } from '../dto/login.ts';
 import type { DtoPassport } from '../dto/passport.ts';
 import type { DtoPassportJwt } from '../dto/passportJwt.ts';
 import type { DtoPassportUser } from '../dto/passportUser.ts';
+import type { DtoPendingSignin } from '../dto/pendingSignin.tsx';
 import type { DtoRegister } from '../dto/register.ts';
 declare module 'vona-module-home-user' {
 
@@ -391,6 +399,10 @@ declare module 'vona-module-home-user' {
       fields?: TypeEntityOptionsFields<DtoAccountRelogin, IDtoOptionsAccountRelogin[TypeSymbolKeyFieldsMore]>;
     }
 
+    export interface IDtoOptionsContinueSignin {
+      fields?: TypeEntityOptionsFields<DtoContinueSignin, IDtoOptionsContinueSignin[TypeSymbolKeyFieldsMore]>;
+    }
+
     export interface IDtoOptionsLogin {
       fields?: TypeEntityOptionsFields<DtoLogin, IDtoOptionsLogin[TypeSymbolKeyFieldsMore]>;
     }
@@ -405,6 +417,10 @@ declare module 'vona-module-home-user' {
 
     export interface IDtoOptionsPassportUser {
       fields?: TypeEntityOptionsFields<DtoPassportUser, IDtoOptionsPassportUser[TypeSymbolKeyFieldsMore]>;
+    }
+
+    export interface IDtoOptionsPendingSignin {
+      fields?: TypeEntityOptionsFields<DtoPendingSignin, IDtoOptionsPendingSignin[TypeSymbolKeyFieldsMore]>;
     }
 
     export interface IDtoOptionsRegister {
@@ -491,7 +507,6 @@ declare module 'vona-module-a-web' {
   export interface IApiPathGetRecord{
         '/home/user/account/current': undefined;
 '/home/user/passport/current': undefined;
-'/home/user/passport/login/:module/:providerName/:clientName?': undefined;
 '/home/user/passport/associate/:module/:providerName/:clientName?': undefined;
 '/home/user/passport/migrate/:module/:providerName/:clientName?': undefined;
     }
@@ -508,6 +523,8 @@ export interface IApiPathPostRecord{
 '/home/user/passport/logout': undefined;
 '/home/user/passport/register': undefined;
 '/home/user/passport/login': undefined;
+'/home/user/passport/continueSignin': undefined;
+'/home/user/passport/login/:module/:providerName/:clientName?': undefined;
 '/home/user/passport/refreshAuthToken': undefined;
 '/home/user/passport/createPassportJwtFromOauthCode': undefined;
 '/home/user/passport/createTempAuthToken': undefined;

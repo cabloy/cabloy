@@ -1,12 +1,18 @@
 import { SchemaObject } from 'openapi3-ts/oas31';
-import { BeanControllerPageBase } from 'zova';
+import { BeanControllerPageBase, Use } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 import { TypeFormOnSubmitData, ZForm } from 'zova-module-a-form';
 import { $QueryEnsureLoaded } from 'zova-module-a-model';
+import { ZButton } from 'zova-module-basic-button';
 import { ApiApiHomeUserPassportregisterRequestBody } from 'zova-module-home-api';
+import { ModelLegal, ZLegalConsentControl } from 'zova-module-home-legal';
 
 @Controller()
 export class ControllerPageRegister extends BeanControllerPageBase {
+  @Use()
+  $$modelLegal: ModelLegal;
+
+  acceptedVersion?: string;
   submitted = false;
   schemaRegister?: SchemaObject;
   user: ApiApiHomeUserPassportregisterRequestBody = {
@@ -28,22 +34,78 @@ export class ControllerPageRegister extends BeanControllerPageBase {
   protected async __init__() {
     await $QueryEnsureLoaded(() => this.apiSchemasRegister.sdk);
     this.schemaRegister = this.$computed(() => {
-      return omitSchemaProperty(this.apiSchemasRegister.requestBody, 'consumerUrl');
+      return omitSchemaProperties(this.apiSchemasRegister.requestBody, [
+        'consumerUrl',
+        'legalVersion',
+      ]);
     });
   }
 
+  get publicationQuery() {
+    return this.$$modelLegal.usePublication();
+  }
+
+  get publication() {
+    return this.publicationQuery.data?.publication;
+  }
+
+  get registerDisabled() {
+    const query = this.publicationQuery;
+    if (!query.data || query.isError) return true;
+    const version = query.data.publication?.version;
+    return !!version && version !== this.acceptedVersion;
+  }
+
   async submitRegister(data: TypeFormOnSubmitData<ApiApiHomeUserPassportregisterRequestBody>) {
+    if (this.registerDisabled)
+      throw new Error('Review and accept the current legal documents first.');
     const consumerUrl = this.$router.getPagePath('/home/user/activation', undefined, true);
     if (!consumerUrl) throw new Error('activation consumer route is unavailable');
-    const result = await this.$api.homeUserPassport.register(
-      { ...data.value, consumerUrl },
-      { authToken: false },
-    );
-    if (this.$passport.isPassportSiteAdmitted(result.passport)) {
-      this.$passport.afterLogin(result);
-      return;
+    try {
+      const result = await this.$api.homeUserPassport.register(
+        { ...data.value, consumerUrl, legalVersion: this.publication?.version },
+        { authToken: false },
+      );
+      if (this.$passport.isPassportSiteAdmitted(result.passport)) {
+        await this.$passport.afterLogin(result);
+        return;
+      }
+      await this.$passport.rememberLegalSignin(result);
+      this.submitted = true;
+    } catch (error: any) {
+      if (error.code === 409) await this.refreshPublication();
+      throw error;
     }
-    this.submitted = true;
+  }
+
+  async refreshPublication() {
+    this.acceptedVersion = undefined;
+    await this.publicationQuery.refetch();
+  }
+
+  private _renderLegal(disabled: boolean) {
+    if (this.publicationQuery.isError) {
+      return (
+        <div role="alert">
+          Unable to load the legal documents.{' '}
+          <ZButton class="btn btn-sm" onPerform={() => this.refreshPublication()}>
+            Try again
+          </ZButton>
+        </div>
+      );
+    }
+    const publication = this.publication;
+    if (!publication) return;
+    return (
+      <ZLegalConsentControl
+        publication={publication}
+        acceptedVersion={this.acceptedVersion}
+        disabled={disabled}
+        onAcceptVersion={version => {
+          this.acceptedVersion = version;
+        }}
+      />
+    );
   }
 
   gotoLogin() {
@@ -88,13 +150,16 @@ export class ControllerPageRegister extends BeanControllerPageBase {
                   }}
                   slotFooter={$$form => {
                     return (
-                      <button
-                        disabled={$$form.formState.isSubmitting}
-                        type="submit"
-                        class="btn btn-primary w-full"
-                      >
-                        {this.scope.locale.Register()}
-                      </button>
+                      <div class="space-y-3">
+                        {this._renderLegal($$form.formState.isSubmitting)}
+                        <button
+                          disabled={$$form.formState.isSubmitting || this.registerDisabled}
+                          type="submit"
+                          class="btn btn-primary w-full"
+                        >
+                          {this.scope.locale.Register()}
+                        </button>
+                      </div>
                     );
                   }}
                 ></ZForm>
@@ -113,12 +178,13 @@ export class ControllerPageRegister extends BeanControllerPageBase {
   }
 }
 
-function omitSchemaProperty(schema: SchemaObject | undefined, property: string) {
+function omitSchemaProperties(schema: SchemaObject | undefined, omitted: string[]) {
   if (!schema) return;
-  const { [property]: _, ...properties } = schema.properties ?? {};
+  const properties = { ...schema.properties };
+  for (const name of omitted) delete properties[name];
   return {
     ...schema,
     properties,
-    required: schema.required?.filter(item => item !== property),
+    required: schema.required?.filter(item => !omitted.includes(item)),
   };
 }

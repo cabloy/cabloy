@@ -9,6 +9,7 @@
   "dependencies": {
     "vona-module-home-base": "workspace:^",
     "vona-module-home-index": "workspace:^",
+    "vona-module-home-legal": "^5.0.0",
     "vona-module-home-user": "workspace:^"
   },
   "title": "a-home"

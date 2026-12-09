@@ -202,182 +202,6 @@ declare module 'vona-module-a-orm' {
   }
 }
 /** model: end */
-/** bean: begin */
-export * from '../bean/bean.auth.ts';
-export * from '../bean/bean.authProvider.ts';
-
-import 'vona';
-declare module 'vona' {
-
-
-}
-declare module 'vona-module-a-auth' {
-
-        export interface BeanAuth {
-          /** @internal */
-          get scope(): ScopeModuleAAuth;
-        }
-
-        export interface BeanAuthProvider {
-          /** @internal */
-          get scope(): ScopeModuleAAuth;
-        }
-}
-/** bean: end */
-/** bean: begin */
-import type { BeanAuth } from '../bean/bean.auth.ts';
-import type { BeanAuthProvider } from '../bean/bean.authProvider.ts';
-import 'vona';
-declare module 'vona' {
-  export interface IBeanRecordGlobal {
-    'auth': BeanAuth;
-    'authProvider': BeanAuthProvider;
-  }
-}
-/** bean: end */
-/** service: begin */
-export * from '../service/auth.ts';
-
-import 'vona-module-a-bean';
-declare module 'vona-module-a-bean' {
-
-    export interface IServiceRecord {
-      'a-auth:auth': never;
-    }
-
-
-}
-declare module 'vona-module-a-auth' {
-
-        export interface ServiceAuth {
-          /** @internal */
-          get scope(): ScopeModuleAAuth;
-        }
-
-          export interface ServiceAuth {
-            get $beanFullName(): 'a-auth.service.auth';
-            get $onionName(): 'a-auth:auth';
-          }
-}
-/** service: end */
-/** service: begin */
-import type { ServiceAuth } from '../service/auth.ts';
-export interface IModuleService {
-  'auth': ServiceAuth;
-}
-/** service: end */
-/** service: begin */
-
-import 'vona';
-declare module 'vona' {
-  export interface IBeanRecordGeneral {
-    'a-auth.service.auth': ServiceAuth;
-  }
-}
-/** service: end */
-/** event: begin */
-export * from '../bean/event.accountMigration.ts';
-export * from '../bean/event.issuePassport.ts';
-
-import 'vona';
-declare module 'vona' {
-
-
-}
-declare module 'vona-module-a-auth' {
-
-        export interface EventAccountMigration {
-          /** @internal */
-          get scope(): ScopeModuleAAuth;
-        }
-
-          export interface EventAccountMigration {
-            get $beanFullName(): 'a-auth.event.accountMigration';
-            get $onionName(): 'a-auth:accountMigration';
-          }
-
-        export interface EventIssuePassport {
-          /** @internal */
-          get scope(): ScopeModuleAAuth;
-        }
-
-          export interface EventIssuePassport {
-            get $beanFullName(): 'a-auth.event.issuePassport';
-            get $onionName(): 'a-auth:issuePassport';
-          }
-}
-/** event: end */
-/** event: begin */
-import type { EventAccountMigration } from '../bean/event.accountMigration.ts';
-import type { EventIssuePassport } from '../bean/event.issuePassport.ts';
-export interface IModuleEvent {
-  'accountMigration': EventAccountMigration;
-'issuePassport': EventIssuePassport;
-}
-/** event: end */
-/** event: begin */
-import type { TypeEventAccountMigrationData, TypeEventAccountMigrationResult } from '../bean/event.accountMigration.ts';
-import type { TypeEventIssuePassportData, TypeEventIssuePassportResult } from '../bean/event.issuePassport.ts';
-import type { EventOn } from 'vona-module-a-event';
-declare module 'vona-module-a-event' {
-  export interface IEventRecord {
-    'a-auth:accountMigration': EventOn<TypeEventAccountMigrationData, TypeEventAccountMigrationResult>;
-'a-auth:issuePassport': EventOn<TypeEventIssuePassportData, TypeEventIssuePassportResult>;
-  }
-}
-/** event: end */
-/** meta: begin */
-export * from '../bean/meta.printTip.ts';
-export * from '../bean/meta.redlock.ts';
-export * from '../bean/meta.version.ts';
-
-import 'vona-module-a-meta';
-declare module 'vona-module-a-meta' {
-
-    export interface IMetaRecord {
-      'a-auth:printTip': never;
-'a-auth:redlock': never;
-'a-auth:version': never;
-    }
-
-
-}
-declare module 'vona-module-a-auth' {
-
-        export interface MetaPrintTip {
-          /** @internal */
-          get scope(): ScopeModuleAAuth;
-        }
-
-          export interface MetaPrintTip {
-            get $beanFullName(): 'a-auth.meta.printTip';
-            get $onionName(): 'a-auth:printTip';
-          }
-
-        export interface MetaRedlock {
-          /** @internal */
-          get scope(): ScopeModuleAAuth;
-        }
-
-          export interface MetaRedlock {
-            get $beanFullName(): 'a-auth.meta.redlock';
-            get $onionName(): 'a-auth:redlock';
-          }
-
-        export interface MetaVersion {
-          /** @internal */
-          get scope(): ScopeModuleAAuth;
-        }
-
-          export interface MetaVersion {
-            get $beanFullName(): 'a-auth.meta.version';
-            get $onionName(): 'a-auth:version';
-          }
-}
-/** meta: end */
-/** meta redlock: begin */
-import type { MetaRedlock } from '../bean/meta.redlock.ts';
-/** meta redlock: end */
 /** dto: begin */
 export * from '../dto/auth.ts';
 import type { IDtoOptionsAuth } from '../dto/auth.ts';
@@ -470,6 +294,197 @@ export interface IApiPathPostRecord{
 }
 
 /** controller: end */
+/** bean: begin */
+export * from '../bean/bean.auth.ts';
+export * from '../bean/bean.authProvider.ts';
+
+import 'vona';
+declare module 'vona' {
+
+
+}
+declare module 'vona-module-a-auth' {
+
+        export interface BeanAuth {
+          /** @internal */
+          get scope(): ScopeModuleAAuth;
+        }
+
+        export interface BeanAuthProvider {
+          /** @internal */
+          get scope(): ScopeModuleAAuth;
+        }
+}
+/** bean: end */
+/** bean: begin */
+import type { BeanAuth } from '../bean/bean.auth.ts';
+import type { BeanAuthProvider } from '../bean/bean.authProvider.ts';
+import 'vona';
+declare module 'vona' {
+  export interface IBeanRecordGlobal {
+    'auth': BeanAuth;
+    'authProvider': BeanAuthProvider;
+  }
+}
+/** bean: end */
+/** service: begin */
+export * from '../service/auth.ts';
+
+import 'vona-module-a-bean';
+declare module 'vona-module-a-bean' {
+
+    export interface IServiceRecord {
+      'a-auth:auth': never;
+    }
+
+
+}
+declare module 'vona-module-a-auth' {
+
+        export interface ServiceAuth {
+          /** @internal */
+          get scope(): ScopeModuleAAuth;
+        }
+
+          export interface ServiceAuth {
+            get $beanFullName(): 'a-auth.service.auth';
+            get $onionName(): 'a-auth:auth';
+          }
+}
+/** service: end */
+/** service: begin */
+import type { ServiceAuth } from '../service/auth.ts';
+export interface IModuleService {
+  'auth': ServiceAuth;
+}
+/** service: end */
+/** service: begin */
+
+import 'vona';
+declare module 'vona' {
+  export interface IBeanRecordGeneral {
+    'a-auth.service.auth': ServiceAuth;
+  }
+}
+/** service: end */
+/** event: begin */
+export * from '../bean/event.accountMigration.ts';
+export * from '../bean/event.issuePassport.ts';
+export * from '../bean/event.signinGate.ts';
+
+import 'vona';
+declare module 'vona' {
+
+
+}
+declare module 'vona-module-a-auth' {
+
+        export interface EventAccountMigration {
+          /** @internal */
+          get scope(): ScopeModuleAAuth;
+        }
+
+          export interface EventAccountMigration {
+            get $beanFullName(): 'a-auth.event.accountMigration';
+            get $onionName(): 'a-auth:accountMigration';
+          }
+
+        export interface EventIssuePassport {
+          /** @internal */
+          get scope(): ScopeModuleAAuth;
+        }
+
+          export interface EventIssuePassport {
+            get $beanFullName(): 'a-auth.event.issuePassport';
+            get $onionName(): 'a-auth:issuePassport';
+          }
+
+        export interface EventSigninGate {
+          /** @internal */
+          get scope(): ScopeModuleAAuth;
+        }
+
+          export interface EventSigninGate {
+            get $beanFullName(): 'a-auth.event.signinGate';
+            get $onionName(): 'a-auth:signinGate';
+          }
+}
+/** event: end */
+/** event: begin */
+import type { EventAccountMigration } from '../bean/event.accountMigration.ts';
+import type { EventIssuePassport } from '../bean/event.issuePassport.ts';
+import type { EventSigninGate } from '../bean/event.signinGate.ts';
+export interface IModuleEvent {
+  'accountMigration': EventAccountMigration;
+'issuePassport': EventIssuePassport;
+'signinGate': EventSigninGate;
+}
+/** event: end */
+/** event: begin */
+import type { TypeEventAccountMigrationData, TypeEventAccountMigrationResult } from '../bean/event.accountMigration.ts';
+import type { TypeEventIssuePassportData, TypeEventIssuePassportResult } from '../bean/event.issuePassport.ts';
+import type { TypeEventSigninGateData, TypeEventSigninGateResult } from '../bean/event.signinGate.ts';
+import type { EventOn } from 'vona-module-a-event';
+declare module 'vona-module-a-event' {
+  export interface IEventRecord {
+    'a-auth:accountMigration': EventOn<TypeEventAccountMigrationData, TypeEventAccountMigrationResult>;
+'a-auth:issuePassport': EventOn<TypeEventIssuePassportData, TypeEventIssuePassportResult>;
+'a-auth:signinGate': EventOn<TypeEventSigninGateData, TypeEventSigninGateResult>;
+  }
+}
+/** event: end */
+/** meta: begin */
+export * from '../bean/meta.printTip.ts';
+export * from '../bean/meta.redlock.ts';
+export * from '../bean/meta.version.ts';
+
+import 'vona-module-a-meta';
+declare module 'vona-module-a-meta' {
+
+    export interface IMetaRecord {
+      'a-auth:printTip': never;
+'a-auth:redlock': never;
+'a-auth:version': never;
+    }
+
+
+}
+declare module 'vona-module-a-auth' {
+
+        export interface MetaPrintTip {
+          /** @internal */
+          get scope(): ScopeModuleAAuth;
+        }
+
+          export interface MetaPrintTip {
+            get $beanFullName(): 'a-auth.meta.printTip';
+            get $onionName(): 'a-auth:printTip';
+          }
+
+        export interface MetaRedlock {
+          /** @internal */
+          get scope(): ScopeModuleAAuth;
+        }
+
+          export interface MetaRedlock {
+            get $beanFullName(): 'a-auth.meta.redlock';
+            get $onionName(): 'a-auth:redlock';
+          }
+
+        export interface MetaVersion {
+          /** @internal */
+          get scope(): ScopeModuleAAuth;
+        }
+
+          export interface MetaVersion {
+            get $beanFullName(): 'a-auth.meta.version';
+            get $onionName(): 'a-auth:version';
+          }
+}
+/** meta: end */
+/** meta redlock: begin */
+import type { MetaRedlock } from '../bean/meta.redlock.ts';
+/** meta redlock: end */
 /** config: begin */
 export * from '../config/config.ts';
 import type { config } from '../config/config.ts';

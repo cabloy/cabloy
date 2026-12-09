@@ -1,5 +1,6 @@
 import type { IDecoratorControllerOptions } from 'vona-module-a-web';
 
+import { createHash } from 'node:crypto';
 import { BeanBase } from 'vona';
 import { Aspect } from 'vona-module-a-aspect';
 import { Api } from 'vona-module-a-openapiutils';
@@ -21,6 +22,22 @@ export class ControllerPassport extends BeanBase {
     const strategyState: IAuthenticateStrategyState = (await this.bean.jwt
       .get('oauthstate')
       .verify(stateQuery)) as unknown as IAuthenticateStrategyState;
+    if (strategyState.interactive) {
+      const nonce = this.ctx.cookies.get('vona-oauth-browser', { signed: false });
+      if (
+        !nonce ||
+        createHash('sha256').update(nonce).digest('hex') !== strategyState.browserNonceHash
+      ) {
+        return this.app.throw(403);
+      }
+      this.ctx.cookies.set('vona-oauth-browser', null, {
+        httpOnly: true,
+        secure: this.ctx.secure,
+        sameSite: 'lax',
+        signed: false,
+        overwrite: true,
+      });
+    }
     return await this.bean.executor.newCtx(
       async () => {
         // this.ctx.request.query = { code, state: stateQuery };

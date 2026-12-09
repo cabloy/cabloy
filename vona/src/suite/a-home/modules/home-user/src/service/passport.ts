@@ -8,11 +8,17 @@ import type { DtoPassportJwt } from '../dto/passportJwt.ts';
 
 @Service()
 export class ServicePassport extends BeanBase {
-  async combineDtoPassportJwt(jwt?: IJwtToken): Promise<DtoPassportJwt> {
+  async combineDtoPassportJwt(
+    jwt?: IJwtToken,
+    includeLegalAcceptance = false,
+  ): Promise<DtoPassportJwt> {
     if (!jwt) this.app.throw(401);
     const passport = await this.combineDtoPassport();
     if (!passport) this.app.throw(401);
-    return { passport, jwt };
+    const legalAcceptance = includeLegalAcceptance
+      ? await this.$scope.homeLegal.service.legal.getAcceptance(passport.user.id)
+      : undefined;
+    return { passport, jwt, legalAcceptance };
   }
 
   async combineDtoPassport(): Promise<DtoPassport | undefined> {

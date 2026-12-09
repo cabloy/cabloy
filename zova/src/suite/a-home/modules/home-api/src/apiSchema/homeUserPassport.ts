@@ -8,6 +8,7 @@ import {
   ApiApiHomeUserPassportlogoutPath,
   ApiApiHomeUserPassportregisterPath,
   ApiApiHomeUserPassportloginPath,
+  ApiApiHomeUserPassportcontinueSigninPath,
   ApiApiHomeUserPassportloginOauthPath,
   ApiApiHomeUserPassportassociatePath,
   ApiApiHomeUserPassportmigratePath,
@@ -34,8 +35,12 @@ export class ApiSchemaHomeUserPassport extends BeanBase {
     return this.$sdk.createApiSchemas(ApiApiHomeUserPassportloginPath, 'post', options);
   }
 
+  continueSignin(options?: IApiSchemaOptions) {
+    return this.$sdk.createApiSchemas(ApiApiHomeUserPassportcontinueSigninPath, 'post', options);
+  }
+
   loginOauth(options?: IApiSchemaOptions) {
-    return this.$sdk.createApiSchemas(ApiApiHomeUserPassportloginOauthPath, 'get', options);
+    return this.$sdk.createApiSchemas(ApiApiHomeUserPassportloginOauthPath, 'post', options);
   }
 
   associate(options?: IApiSchemaOptions) {

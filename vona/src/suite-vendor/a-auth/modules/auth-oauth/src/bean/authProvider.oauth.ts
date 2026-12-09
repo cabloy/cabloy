@@ -7,7 +7,7 @@ import type {
 } from 'vona-module-a-auth';
 
 import StrategyGithub from 'passport-github';
-import { useApp } from 'vona';
+import { assertTestAppIdentity, useApp } from 'vona';
 import { AuthProvider, BeanAuthProviderOauth2Base } from 'vona-module-a-auth';
 
 export interface IAuthProviderOauthClientOptionsGithub extends IAuthProviderOauthClientOptions {
@@ -29,6 +29,15 @@ export interface IAuthProviderOptionsOauth extends IDecoratorAuthProviderOptions
 > {}
 
 const app = useApp();
+const fixturePort = process.env.CABLOY_LOCAL_OAUTH_CHECK_PORT;
+const fixtureOrigin =
+  app.meta.isTest &&
+  process.env.CABLOY_HOME_LEGAL_E2E === '1' &&
+  assertTestAppIdentity(app.meta.env.META_MODE, app.meta.env.VONA_TEST_RUN_ID, app.name) &&
+  fixturePort &&
+  /^\d{1,5}$/.test(fixturePort)
+    ? `http://127.0.0.1:${fixturePort}`
+    : undefined;
 
 @AuthProvider<IAuthProviderOptionsOauth>({
   base: {
@@ -39,8 +48,18 @@ const app = useApp();
   clients: {
     github: {
       Strategy: StrategyGithub,
-      clientID: app.meta.env.AUTH_GITHUB_CLIENTID || 'Shoule specify clientID',
-      clientSecret: app.meta.env.AUTH_GITHUB_CLIENTSECRET || 'Shoule specify clientSecret',
+      ...(fixtureOrigin
+        ? {
+            clientID: 'managed-test-client',
+            clientSecret: 'managed-test-secret',
+            authorizationURL: `${fixtureOrigin}/authorize`,
+            tokenURL: `${fixtureOrigin}/token`,
+            userProfileURL: `${fixtureOrigin}/profile`,
+          }
+        : {
+            clientID: app.meta.env.AUTH_GITHUB_CLIENTID || 'Shoule specify clientID',
+            clientSecret: app.meta.env.AUTH_GITHUB_CLIENTSECRET || 'Shoule specify clientSecret',
+          }),
     },
   },
   useMockForDev: app.meta.env.AUTH_USEMOCKFORDEV !== 'false',

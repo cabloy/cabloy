@@ -2,6 +2,8 @@ import { BeanRenderBase } from 'zova';
 import { Render } from 'zova-module-a-bean';
 import { ZForm, ZFormFieldBlank, ZFormFieldPreset } from 'zova-module-a-form';
 import { ZIcon } from 'zova-module-a-icon';
+import { ZButton } from 'zova-module-basic-button';
+import { ZLegalConsentControl } from 'zova-module-home-legal';
 
 @Render()
 export class RenderPageLogin extends BeanRenderBase {
@@ -76,17 +78,18 @@ export class RenderPageLogin extends BeanRenderBase {
           layout={{ iconPrefix: ':editor:code-block' }}
         ></ZFormFieldPreset>
         <ZFormFieldBlank
-          slotDefault={$$form => {
-            return (
+          slotDefault={$$form => (
+            <>
+              {this._renderLegal($$form.formState.isSubmitting)}
               <button
-                disabled={$$form.formState.isSubmitting}
+                disabled={$$form.formState.isSubmitting || this.signinDisabled}
                 type="submit"
                 class="btn mt-2 w-full btn-primary"
               >
                 {this.scope.locale.Login()}
               </button>
-            );
-          }}
+            </>
+          )}
         ></ZFormFieldBlank>
       </ZForm>
     );
@@ -105,17 +108,40 @@ export class RenderPageLogin extends BeanRenderBase {
     );
   }
 
+  _renderLegal(disabled: boolean) {
+    const query = this.publicationQuery;
+    if (query.isError) {
+      return (
+        <div role="alert">
+          Unable to load the legal documents.{' '}
+          <ZButton class="btn btn-sm" onPerform={() => this.refreshPublication()}>
+            Try again
+          </ZButton>
+        </div>
+      );
+    }
+    const publication = this.publication;
+    if (!publication) return;
+    return (
+      <ZLegalConsentControl
+        publication={publication}
+        acceptedVersion={this.checkedVersion}
+        disabled={disabled}
+        onAcceptVersion={version => this.updateConsent(version)}
+      />
+    );
+  }
+
   _renderGithub() {
     return (
-      <button
+      <ZButton
         class="btn mt-2 w-full btn-default"
-        onClick={() => {
-          this.loginGitHub();
-        }}
+        disabled={this.signinDisabled}
+        onPerform={() => this.loginGitHub()}
       >
         <ZIcon name=":auth:github" width={24}></ZIcon>
         {this.scope.locale.LoginGitHub()}
-      </button>
+      </ZButton>
     );
   }
 }

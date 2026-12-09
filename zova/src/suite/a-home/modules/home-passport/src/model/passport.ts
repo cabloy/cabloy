@@ -1,13 +1,15 @@
 import type { IJwtInfo } from 'zova-module-a-interceptor';
 import type { IDecoratorModelOptions } from 'zova-module-a-model';
 import type {
+  ApiApiHomeUserPassportcontinueSigninRequestBody,
   ApiApiHomeUserPassportcreatePassportJwtFromOauthCodeRequestBody,
   ApiApiHomeUserPassportcreatePassportJwtFromOauthCodeResponseBody,
   ApiApiHomeUserPassportloginRequestBody,
   ApiApiHomeUserPassportloginResponseBody,
 } from 'zova-module-home-api';
+import type { ModelLegal } from 'zova-module-home-legal';
 
-import { combineQueries, isNil } from '@cabloy/utils';
+import { isNil } from '@cabloy/utils';
 import { SchemaObject } from 'openapi3-ts/oas31';
 import { $QueryEnsureFresh, $QueryGetFresh, BeanModelBase, Model } from 'zova-module-a-model';
 import { IPermissionHintGeneral, TypeOpenapiPermissions } from 'zova-module-a-openapi';
@@ -18,10 +20,12 @@ import { matchPermissionAction } from '../lib/permissionActionMatcher.ts';
 
 export interface IModelOptionsPassport extends IDecoratorModelOptions {}
 
+type PassportJwt = ApiApiHomeUserPassportcreatePassportJwtFromOauthCodeResponseBody;
+
 @Model<IModelOptionsPassport>()
 export class ModelPassport extends BeanModelBase {
-  passport?: ApiApiHomeUserPassportloginResponseBody['passport'];
-  jwt?: ApiApiHomeUserPassportloginResponseBody['jwt'];
+  passport?: PassportJwt['passport'];
+  jwt?: PassportJwt['jwt'];
   accessToken?: string;
   expireTime?: number;
   schemaLogin?: SchemaObject;
@@ -82,10 +86,26 @@ export class ModelPassport extends BeanModelBase {
       mutationFn: async params => {
         return this.$api.homeUserPassport.login(params, { authToken: false });
       },
-      onSuccess: data => {
-        this.afterLogin(data);
+      onSuccess: async data => {
+        if ('challenge' in data) {
+          await this.beginLegalSignin(data);
+          return;
+        }
+        await this.afterLogin(data);
       },
     });
+  }
+
+  async beginLegalSignin(pending: { challenge: string; version?: string }) {
+    await (await this._getModelLegal()).beginConsent(pending, this.app.$getReturnTo());
+  }
+
+  async completeLegalSignin(
+    data: ApiApiHomeUserPassportcontinueSigninRequestBody,
+    returnTo?: string,
+  ) {
+    const result = await this.$api.homeUserPassport.continueSignin(data, { authToken: false });
+    await this.afterLogin(result, returnTo);
   }
 
   loginByOauthCode() {
@@ -99,9 +119,7 @@ export class ModelPassport extends BeanModelBase {
           authToken: false,
         });
       },
-      onSuccess: data => {
-        this.afterLogin(data);
-      },
+      onSuccess: data => this.afterLogin(data),
     });
   }
 
@@ -140,29 +158,61 @@ export class ModelPassport extends BeanModelBase {
     );
   }
 
-  getOauthLoginUrl(module: string, providerName: string, clientName?: string): string {
+  startOauthLogin(
+    module: string,
+    providerName: string,
+    clientName: string,
+    input: { legalVersion?: string; browserProof?: string },
+  ) {
     const apiPath = this.sys.util.apiActionPathTranslate(ApiApiHomeUserPassportloginOauthPath, {
       module,
       providerName,
       clientName,
     });
-    const returnTo = this.app.$getReturnTo();
     const redirect = this.$router.getPagePath(
       '/home/base/authCallback',
-      { query: { returnTo } },
+      { query: { returnTo: this.app.$getReturnTo() } },
       true,
     );
-    return combineQueries(`${OpenApiBaseURL(this.sys)}${apiPath}`, { redirect });
+    // Navigate via POST so the browser proof never enters the URL or OAuth provider state.
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `${OpenApiBaseURL(this.sys)}${apiPath}`;
+    form.hidden = true;
+    for (const [name, value] of Object.entries({ redirect, ...input })) {
+      if (!value) continue;
+      const field = document.createElement('input');
+      field.type = 'hidden';
+      field.name = name;
+      field.value = value;
+      form.append(field);
+    }
+    document.body.append(form);
+    try {
+      form.submit();
+    } finally {
+      form.remove();
+    }
   }
 
-  afterLogin(data?: ApiApiHomeUserPassportloginResponseBody) {
-    // save
+  async afterLogin(data?: PassportJwt, returnTo?: string) {
+    await this.rememberLegalSignin(data);
     this._setPassportJwt(data);
-    // page: returnTo
-    this.app.$gotoReturnTo();
+    await this.app.$gotoReturnTo(returnTo);
   }
 
-  isPassportSiteAdmitted(passport?: ApiApiHomeUserPassportloginResponseBody['passport']) {
+  async rememberLegalSignin(data?: PassportJwt) {
+    if (!data || !process.env.CLIENT) return;
+    const legal = await this._getModelLegal();
+    legal.rememberAcceptance(data.legalAcceptance);
+    legal.clearSignin();
+  }
+
+  private async _getModelLegal(): Promise<ModelLegal> {
+    return await this.app.bean._getBean('home-legal.model.legal', true);
+  }
+
+  isPassportSiteAdmitted(passport?: PassportJwt['passport']) {
     return isRoleSiteAdmitted(this.sys.env.SITE_ID, passport?.roles);
   }
 
@@ -274,10 +324,7 @@ export class ModelPassport extends BeanModelBase {
     }
   }
 
-  private _setPassportJwt(
-    data?: ApiApiHomeUserPassportloginResponseBody,
-    options: { refetchActive?: boolean } = {},
-  ) {
+  private _setPassportJwt(data?: PassportJwt, options: { refetchActive?: boolean } = {}) {
     this._identityUpdating = true;
     try {
       this._setPassport(data?.passport);
@@ -288,13 +335,13 @@ export class ModelPassport extends BeanModelBase {
     }
   }
 
-  private _setPassport(passport?: ApiApiHomeUserPassportloginResponseBody['passport']) {
+  private _setPassport(passport?: PassportJwt['passport']) {
     ++this._passportRevision;
     this.passport = passport;
     if (!this._identityUpdating) this._syncPersistenceIdentity();
   }
 
-  private _setJwt(jwt?: ApiApiHomeUserPassportloginResponseBody['jwt']) {
+  private _setJwt(jwt?: PassportJwt['jwt']) {
     if (jwt) {
       this.jwt = jwt;
       this.expireTime =

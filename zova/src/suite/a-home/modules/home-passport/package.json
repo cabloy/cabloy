@@ -55,7 +55,8 @@
     },
     "dependencies": {
       "a-zova": "5.0.0",
-      "home-base": "5.0.0"
+      "home-base": "5.0.0",
+      "home-legal": "5.0.0"
     }
   }
 }

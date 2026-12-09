@@ -1,5 +1,4 @@
 import type { Constructable } from 'vona';
-import type { IJwtToken } from 'vona-module-a-jwt';
 import type { IAuthUserProfile, IPassport, IUser } from 'vona-module-a-user';
 
 import { combineQueries, isNil } from '@cabloy/utils';
@@ -10,7 +9,7 @@ import { Core } from 'vona-module-a-core';
 
 import type { EntityAuthProvider } from '../entity/authProvider.ts';
 import type { StrategyBase } from '../lib/strategyBase.ts';
-import type { IAuthenticateStrategyState } from '../types/auth.ts';
+import type { IAuthenticateResult, IAuthenticateStrategyState } from '../types/auth.ts';
 import type {
   IAuthProviderClientOptions,
   IAuthProviderStrategy,
@@ -22,6 +21,7 @@ import type {
 
 import { StrategyMock } from '../lib/strategyMock.ts';
 import { getOauthRedirectDiagnostic } from '../lib/utils.ts';
+import { isSigninGateChallenge } from '../types/auth.ts';
 
 @Service()
 export class ServiceAuth extends BeanBase {
@@ -32,27 +32,47 @@ export class ServiceAuth extends BeanBase {
     onionOptions: IDecoratorAuthProviderOptions,
     state?: IAuthenticateStrategyState,
     strategyVerifyArgs?: TypeStrategyVerifyArgs,
-  ) {
-    const profileUser = await beanAuthProvider.verify(
-      strategyVerifyArgs ?? [],
-      clientOptions,
-      onionOptions,
-      state,
-    );
-    // confirmed
-    if (isNil(profileUser.confirmed)) profileUser.confirmed = clientOptions.confirmed;
-    // issuePassport
-    const passport = await this.issuePassport(
-      profileUser,
-      entityAuthProvider,
-      clientOptions,
-      state,
-    );
-    // signin
-    const jwtToken = await this.bean.passport.signin(passport, {
-      authToken: clientOptions.authTokenOptions,
-    });
-    return jwtToken;
+  ): Promise<IAuthenticateResult> {
+    const verifyAndIssue = async () => {
+      const profileUser = await beanAuthProvider.verify(
+        strategyVerifyArgs ?? [],
+        clientOptions,
+        onionOptions,
+        state,
+      );
+      if (isNil(profileUser.confirmed)) profileUser.confirmed = clientOptions.confirmed;
+      return await this.issuePassport(profileUser, entityAuthProvider, clientOptions, state);
+    };
+    const checkGate = async (passport: IPassport) => {
+      this.bean.passport.ensureAccountActive(passport);
+      if (!state?.interactive) return;
+      return await this.scope.event.signinGate.emit({
+        passport,
+        state,
+        viaStrategy: strategyVerifyArgs !== undefined,
+        authToken: clientOptions.authTokenOptions,
+      });
+    };
+    let passport: IPassport;
+    if (state?.interactive && state.intention === 'register') {
+      // A required registration acceptance belongs to the credential/account transaction.
+      passport = await this.registerInteractive(verifyAndIssue, checkGate);
+    } else {
+      passport = await verifyAndIssue();
+      const challenge = await checkGate(passport);
+      if (challenge) return challenge;
+    }
+    return await this.bean.passport.signin(passport, { authToken: clientOptions.authTokenOptions });
+  }
+
+  @Core.transaction()
+  async registerInteractive(
+    verifyAndIssue: () => Promise<IPassport>,
+    checkGate: (passport: IPassport) => Promise<unknown>,
+  ): Promise<IPassport> {
+    const passport = await verifyAndIssue();
+    if (await checkGate(passport)) this.app.throw(409, 'Current legal acceptance is required');
+    return passport;
   }
 
   @Core.transaction()
@@ -213,7 +233,9 @@ export class ServiceAuth extends BeanBase {
     await this.bean.user.removeById(userIdFrom);
   }
 
-  public async authCallback(strategyState: IAuthenticateStrategyState): Promise<IJwtToken> {
+  public async authCallback(
+    strategyState: IAuthenticateStrategyState,
+  ): Promise<IAuthenticateResult> {
     // clientOptions
     const { entityAuthProvider, disabled, beanFullName, onionOptions, clientOptions } =
       await this.bean.authProvider.getClientOptions(
@@ -229,7 +251,10 @@ export class ServiceAuth extends BeanBase {
     );
     // strategy
     if (!beanAuthProvider.strategy) return this.app.throw(401);
-    const strategyOptions: TypeStrategyOptions = clientOptions;
+    const strategyOptions: TypeStrategyOptions = {
+      ...clientOptions,
+      callbackURL: strategyState.callbackURL,
+    };
     const Strategy = await this.getStrategyConstructable(
       beanAuthProvider,
       clientOptions,
@@ -239,7 +264,17 @@ export class ServiceAuth extends BeanBase {
     return new Promise((resolve, reject) => {
       const strategy = new Strategy(strategyOptions, async (...args: TypeStrategyVerifyArgs) => {
         try {
-          const jwt = await this.scope.service.auth.authenticateCallback(
+          // Validate the target before provisioning or signing in.
+          if (!clientOptions.mockUsername && !strategyState.redirect) {
+            this._logOauthRedirectRejected(entityAuthProvider, strategyState, 'redirect_missing');
+            return reject(new Error('redirect not specified'));
+          }
+          const redirect = strategyState.redirect;
+          if (redirect && !this._isOauthRedirectAllowed(redirect)) {
+            this._logOauthRedirectRejected(entityAuthProvider, strategyState, 'origin_disallowed');
+            return this.app.throw(403);
+          }
+          const result = await this.scope.service.auth.authenticateCallback(
             entityAuthProvider,
             beanAuthProvider,
             clientOptions,
@@ -247,34 +282,19 @@ export class ServiceAuth extends BeanBase {
             strategyState,
             args,
           );
-          if (clientOptions.mockUsername) {
-            return resolve(jwt);
-          }
-          // redirect
-          if (!strategyState.redirect) {
-            this._logOauthRedirectRejected(entityAuthProvider, strategyState, 'redirect_missing');
-            return reject(new Error('redirect not specified'));
-          }
-          if (!strategyState.redirect.startsWith('/')) {
-            const redirectAllowed = !!this.bean.security.checkOrigin(
-              strategyState.redirect,
-              this.app.util.host,
+          if (clientOptions.mockUsername || !redirect) return resolve(result);
+          if (isSigninGateChallenge(result)) {
+            this.ctx.set('Cache-Control', 'no-store');
+            return this.ctx.redirect(
+              `${redirect.split('#')[0]}#x-vona-signin-challenge=${encodeURIComponent(result.challenge)}`,
             );
-            if (!redirectAllowed) {
-              this._logOauthRedirectRejected(
-                entityAuthProvider,
-                strategyState,
-                'origin_disallowed',
-              );
-              return this.app.throw(403);
-            }
           }
-          // code
-          const code = await this.bean.passport.createOauthCodeFromOauthAuthToken(jwt.accessToken);
-          const redirectUrl = combineQueries(strategyState.redirect, {
-            [this.scope.config.oauthCodeField]: code,
-          });
-          return this.ctx.redirect(redirectUrl);
+          const code = await this.bean.passport.createOauthCodeFromOauthAuthToken(
+            result.accessToken,
+          );
+          return this.ctx.redirect(
+            combineQueries(redirect, { [this.scope.config.oauthCodeField]: code }),
+          );
         } catch (err) {
           reject(err);
         }
@@ -284,6 +304,14 @@ export class ServiceAuth extends BeanBase {
       };
       strategy.authenticate(this.ctx.request, strategyOptions);
     });
+  }
+
+  private _isOauthRedirectAllowed(redirect: string): boolean {
+    // Reject characters a URL parser may discard or normalize before validating the origin.
+    // oxlint-disable-next-line eslint/no-control-regex
+    if (/[\\\x00-\x20\x7F]/.test(redirect)) return false;
+    if (redirect.startsWith('/')) return !redirect.startsWith('//');
+    return !!this.bean.security.checkOrigin(redirect, this.app.util.host);
   }
 
   private _logOauthRedirectRejected(

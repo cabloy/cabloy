@@ -60,4 +60,7 @@ export class DtoRegister {
     ZovaRender.field('basic-captcha:formFieldCaptcha'),
   )
   captcha: DtoCaptchaVerify;
+
+  @Api.field(v.optional(), v.min(1), v.max(128))
+  legalVersion?: string;
 }

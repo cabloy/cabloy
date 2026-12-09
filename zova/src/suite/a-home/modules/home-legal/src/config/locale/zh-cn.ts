@@ -1,0 +1,18 @@
+export default {
+  LegalDocuments: '法律文件',
+  TermsOfService: '服务条款',
+  PrivacyPolicy: '隐私政策',
+  LegalRevision: '版本：%s',
+  LegalLoading: '正在加载法律文件…',
+  LegalLoadFailed: '无法加载法律文件。',
+  LegalNoPublication: '目前没有已发布的法律文件。',
+  LegalRevisionUnavailable: '此版本的文件已不可用。',
+  LegalOpenCurrent: '查看当前版本的法律文件',
+  LegalAccept: '我已阅读并同意{termsService}和{privacyPolicy}。',
+  LegalContinueTitle: '请查看法律文件后继续',
+  LegalContinue: '同意并继续',
+  LegalRestartSignin: '返回登录',
+  LegalSigninUnavailable: '此登录请求已失效，请重新登录。',
+  LegalSigninStorageUnavailable: '无法开始登录。请允许浏览器存储，然后在此标签页重试。',
+  LegalTryAgain: '重试',
+};

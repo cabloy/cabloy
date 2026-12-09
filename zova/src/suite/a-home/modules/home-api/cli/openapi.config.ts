@@ -4,7 +4,7 @@ export default function (): ZovaOpenapiConfigModule {
   return {
     operations: {
       match: [
-        /^Home_*/,
+        /^Home(?!Legal_)/,
         /^HomeBaseMenu_*/,
         /^HomeBasePermission_*/,
         /^HomeUserPassport_*/,

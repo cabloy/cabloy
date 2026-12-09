@@ -37,16 +37,28 @@ export type ApiApiHomeUserPassportloginRequestBody = components['schemas']['home
 export type ApiApiHomeUserPassportloginResponseBody =
   paths[ApiApiHomeUserPassportloginPath][ApiApiHomeUserPassportloginMethod]['responses']['200']['content']['application/json']['data'];
 
+/** HomeUserPassport_continueSignin */
+export const ApiApiHomeUserPassportcontinueSigninPath = '/api/home/user/passport/continueSignin';
+export type ApiApiHomeUserPassportcontinueSigninPath = '/api/home/user/passport/continueSignin';
+export type ApiApiHomeUserPassportcontinueSigninMethod = 'post';
+export type ApiApiHomeUserPassportcontinueSigninRequestBody =
+  components['schemas']['home-user.dto.continueSignin'];
+export type ApiApiHomeUserPassportcontinueSigninResponseBody =
+  paths[ApiApiHomeUserPassportcontinueSigninPath][ApiApiHomeUserPassportcontinueSigninMethod]['responses']['200']['content']['application/json']['data'];
+
 /** HomeUserPassport_loginOauth */
 export const ApiApiHomeUserPassportloginOauthPath =
   '/api/home/user/passport/login/{module}/{providerName}/{clientName?}';
 export type ApiApiHomeUserPassportloginOauthPath =
   '/api/home/user/passport/login/{module}/{providerName}/{clientName?}';
-export type ApiApiHomeUserPassportloginOauthMethod = 'get';
+export type ApiApiHomeUserPassportloginOauthMethod = 'post';
 export type ApiApiHomeUserPassportloginOauthRequestParams =
   paths[ApiApiHomeUserPassportloginOauthPath][ApiApiHomeUserPassportloginOauthMethod]['parameters']['path'];
-export type ApiApiHomeUserPassportloginOauthRequestQuery =
-  paths[ApiApiHomeUserPassportloginOauthPath][ApiApiHomeUserPassportloginOauthMethod]['parameters']['query'];
+export type ApiApiHomeUserPassportloginOauthRequestBody = {
+  redirect: string;
+  legalVersion?: string | undefined;
+  browserProof?: string | undefined;
+};
 export type ApiApiHomeUserPassportloginOauthResponseBody =
   paths[ApiApiHomeUserPassportloginOauthPath][ApiApiHomeUserPassportloginOauthMethod]['responses']['200']['content']['application/json']['data'];
 
@@ -143,14 +155,26 @@ export class ApiHomeUserPassport extends BeanApiBase {
     );
   }
 
+  continueSignin(
+    body: ApiApiHomeUserPassportcontinueSigninRequestBody,
+    options?: IApiActionOptions,
+  ) {
+    return this.$fetch.post<any, ApiApiHomeUserPassportcontinueSigninResponseBody>(
+      ApiApiHomeUserPassportcontinueSigninPath,
+      body,
+      this.$configPrepare(OpenApiBaseURL(this.sys), options),
+    );
+  }
+
   loginOauth(
+    body: ApiApiHomeUserPassportloginOauthRequestBody,
     options: {
       params: ApiApiHomeUserPassportloginOauthRequestParams;
-      query?: ApiApiHomeUserPassportloginOauthRequestQuery;
     } & IApiActionOptions,
   ) {
-    return this.$fetch.get<any, ApiApiHomeUserPassportloginOauthResponseBody>(
+    return this.$fetch.post<any, ApiApiHomeUserPassportloginOauthResponseBody>(
       this.$pathTranslate(ApiApiHomeUserPassportloginOauthPath, options.params),
+      body,
       this.$configPrepare(OpenApiBaseURL(this.sys), options),
     );
   }
