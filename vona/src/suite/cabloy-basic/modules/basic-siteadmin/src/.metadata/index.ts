@@ -53,12 +53,15 @@ declare module 'vona-module-basic-siteadmin' {
 /** ssrMenu: end */
 /** ssrMenuGroup: begin */
 export * from '../bean/ssrMenuGroup.management.ts';
+export * from '../bean/ssrMenuGroup.systemManagement.ts';
 import type { ISsrMenuGroupOptionsManagement } from '../bean/ssrMenuGroup.management.ts';
+import type { ISsrMenuGroupOptionsSystemManagement } from '../bean/ssrMenuGroup.systemManagement.ts';
 import 'vona-module-a-ssr';
 declare module 'vona-module-a-ssr' {
 
     export interface ISsrMenuGroupRecord {
       'basic-siteadmin:management': ISsrMenuGroupOptionsManagement;
+'basic-siteadmin:systemManagement': ISsrMenuGroupOptionsSystemManagement;
     }
 
 
@@ -74,6 +77,17 @@ declare module 'vona-module-basic-siteadmin' {
             get $beanFullName(): 'basic-siteadmin.ssrMenuGroup.management';
             get $onionName(): 'basic-siteadmin:management';
             get $onionOptions(): ISsrMenuGroupOptionsManagement;
+          }
+
+        export interface SsrMenuGroupSystemManagement {
+          /** @internal */
+          get scope(): ScopeModuleBasicSiteadmin;
+        }
+
+          export interface SsrMenuGroupSystemManagement {
+            get $beanFullName(): 'basic-siteadmin.ssrMenuGroup.systemManagement';
+            get $onionName(): 'basic-siteadmin:systemManagement';
+            get $onionOptions(): ISsrMenuGroupOptionsSystemManagement;
           }
 }
 /** ssrMenuGroup: end */
