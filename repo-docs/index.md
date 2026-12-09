@@ -36,7 +36,11 @@ features:
 
 [![CabloyJS Codex MCP video](./assets/img/cabloy-codex-en-cover.jpg)](https://youtu.be/ONufhNiMcC8)
 
-### 2. AI Coding in Action: One Prompt for CRUD, SSR & Multitasking (Duration: 3:50)
+### 2. Automating Multi-Level Business Records with AI Chat (Duration: 2:02)
+
+[![CabloyJS AI Chat video](./assets/img/cabloy-ai-chat-cover-en.png)](https://youtu.be/yeoBOB1ZsS8)
+
+### 3. AI Coding in Action: One Prompt for CRUD, SSR & Multitasking (Duration: 3:50)
 
 [![CabloyJS AI CRUD video](./assets/img/cabloy-ai-crud-cover-en.png)](https://youtu.be/PV9_By08hDM)
 
