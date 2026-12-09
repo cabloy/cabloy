@@ -1960,7 +1960,7 @@ importers:
         specifier: workspace:^
         version: link:modules/a-auth
       vona-module-auth-oauth:
-        specifier: ^5.0.15
+        specifier: ^5.0.16
         version: link:modules/auth-oauth
       vona-module-auth-simple:
         specifier: workspace:^
@@ -2403,7 +2403,7 @@ importers:
   src/suite-vendor/a-test:
     dependencies:
       vona-module-test-ai:
-        specifier: ^5.0.10
+        specifier: ^5.0.11
         version: link:modules/test-ai
       vona-module-test-file:
         specifier: ^5.0.12

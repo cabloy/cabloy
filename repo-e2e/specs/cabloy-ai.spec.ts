@@ -456,6 +456,63 @@ async function goBackFromChat(page: Page, homeUrl: string) {
   await expect(page.getByTestId('ai-chat')).toBeHidden();
 }
 
+function suspendHistoryReceipts(page: Page) {
+  return page.locator('#q-app').evaluateHandle(async element => {
+    // Keep the model alive across navigation so the Passport change, not page disposal,
+    // is what makes the queued work stale.
+    const app = (element as any).__vue_app__?.zova;
+    if (!app) throw new Error('Mounted Zova application not found');
+    const chat = await app.bean._getBean('cabloy-ai.model.chat', true);
+    const bean = chat.bean;
+    const getBeanSelector = bean._getBeanSelector;
+    const lookupStarted = Promise.withResolvers<void>();
+    const releaseLookup = Promise.withResolvers<void>();
+    const invalidated: string[] = [];
+    const observe = (id: string) =>
+      chat._observeHistoryMutations('fixture-conversation', {
+        messages: [{ id, resourceMutation: { resource: `ai-e2e:${id}`, operation: 'update' } }],
+      });
+    bean._getBeanSelector = async function (name: string, reactive: boolean, selector: string) {
+      if (name !== 'rest-resource.model.resource' || !selector?.startsWith('ai-e2e:')) {
+        return getBeanSelector.call(this, name, reactive, selector);
+      }
+      const receipt = selector.slice('ai-e2e:'.length);
+      if (receipt === 'old-resolving') {
+        lookupStarted.resolve();
+        await releaseLookup.promise;
+      }
+      return { invalidateResourceMutation: () => invalidated.push(receipt) };
+    };
+    await observe('old-history');
+    const resolving = observe('old-resolving');
+    const queued = observe('old-queued');
+    const originalGeneration = chat.accountGeneration;
+    await lookupStarted.promise;
+    return {
+      async afterRelogin() {
+        releaseLookup.resolve();
+        await Promise.all([resolving, queued]);
+        await observe('new-history');
+        await observe('new-receipt');
+        await observe('new-receipt');
+        return {
+          accountChanged: chat.accountGeneration !== originalGeneration,
+          canUseChat: chat.canUseChat,
+          invalidated,
+        };
+      },
+      async dispose() {
+        releaseLookup.resolve();
+        try {
+          await Promise.all([resolving, queued]);
+        } finally {
+          bean._getBeanSelector = getBeanSelector;
+        }
+      },
+    };
+  });
+}
+
 for (const site of sites) {
   test(
     `AI chat: ${site.id} keeps the original SSE on same-document navigation without a visible tab`,
@@ -939,20 +996,31 @@ test(
       expect(history.messages).toEqual([]);
 
       // Logout while Chat is hidden. Re-enter as the same user in the same document:
-      // the persisted conversation may return, but its previous composer cannot.
-      await goBackFromChat(page, homeUrl);
-      const logout = page.getByText('Logout', { exact: true });
-      const userMenu = page.locator('details').filter({ has: logout });
-      await userMenu.locator('summary').click();
-      const loggedOut = waitForApiResponse(page, '/api/home/user/passport/logout');
-      attemptedLogout = true;
-      await logout.click();
-      expect((await loggedOut).ok()).toBe(true);
-      await expect(page).toHaveURL(url => url.pathname === '/login');
-      await expect(page.getByTestId('ai-chat-nav')).toHaveCount(0);
-      await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
-      await submitLogin(page, account);
-      await expect(page.getByTestId('ai-chat-nav')).toBeVisible();
+      // the persisted conversation may return, but its previous composer and queued receipts cannot.
+      const receipts = await suspendHistoryReceipts(page);
+      try {
+        await goBackFromChat(page, homeUrl);
+        const logout = page.getByText('Logout', { exact: true });
+        const userMenu = page.locator('details').filter({ has: logout });
+        await userMenu.locator('summary').click();
+        const loggedOut = waitForApiResponse(page, '/api/home/user/passport/logout');
+        attemptedLogout = true;
+        await logout.click();
+        expect((await loggedOut).ok()).toBe(true);
+        await expect(page).toHaveURL(url => url.pathname === '/login');
+        await expect(page.getByTestId('ai-chat-nav')).toHaveCount(0);
+        await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
+        await submitLogin(page, account);
+        await expect(page.getByTestId('ai-chat-nav')).toBeVisible();
+        expect(await receipts.evaluate(state => state.afterRelogin())).toEqual({
+          accountChanged: true,
+          canUseChat: true,
+          invalidated: ['new-receipt'],
+        });
+      } finally {
+        await receipts.evaluate(state => state.dispose());
+        await receipts.dispose();
+      }
       await enterChat(page, site);
       await expect(documentMarker).toHaveAttribute('data-ai-e2e-document', 'original');
       await expect(input).not.toHaveAttribute('data-ai-e2e-composer', 'original');

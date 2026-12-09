@@ -390,8 +390,9 @@ export class ModelChat extends BeanModelBase {
 
   private _observeHistoryMutations(conversationId: ConversationId, data: ChatHistoryData) {
     const key = String(conversationId);
+    const account = this.accountGeneration;
     const previous = this._historyMutationQueues.get(key) ?? Promise.resolve();
-    const current = previous.then(() => this._consumeHistoryMutations(key, data));
+    const current = previous.then(() => this._consumeHistoryMutations(key, data, account));
     const tracked = current.finally(() => {
       if (this._historyMutationQueues.get(key) === tracked) {
         this._historyMutationQueues.delete(key);
@@ -401,7 +402,8 @@ export class ModelChat extends BeanModelBase {
     return tracked;
   }
 
-  private async _consumeHistoryMutations(key: string, data: ChatHistoryData) {
+  private async _consumeHistoryMutations(key: string, data: ChatHistoryData, account: number) {
+    if (!this._isCurrentAccount(account)) return;
     const seen = this._historyMutationSeen.get(key) ?? new Set<string>();
     this._historyMutationSeen.set(key, seen);
     const messages = data.messages as ChatMutationMessage[];
@@ -411,6 +413,7 @@ export class ModelChat extends BeanModelBase {
       return;
     }
     for (const message of messages) {
+      if (!this._isCurrentAccount(account)) return;
       const mutation = message.resourceMutation;
       const messageKey = String(message.id);
       if (!mutation || seen.has(messageKey)) continue;
@@ -420,10 +423,13 @@ export class ModelChat extends BeanModelBase {
           true,
           mutation.resource,
         )) as ModelResource;
+        if (!this._isCurrentAccount(account)) return;
         await modelResource.invalidateResourceMutation(mutation.operation, mutation.ids);
+        if (!this._isCurrentAccount(account)) return;
         seen.add(messageKey);
         this.$logger.debug('ai.chat.resource mutation invalidated');
       } catch {
+        if (!this._isCurrentAccount(account)) return;
         this.$logger.debug('ai.chat.resource mutation invalidation failed');
       }
     }
