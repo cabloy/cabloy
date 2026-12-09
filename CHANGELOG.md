@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.1.313
+
+### Features
+
+- Introduce three feature updates (details not specified in the commits).
+
+### Improvements
+
+- Update the system management SSR menu group.
+- Update the persistence identity tests.
+
 ## 5.1.312
 
 ### Features
