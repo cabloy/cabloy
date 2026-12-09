@@ -10,6 +10,21 @@ Selected articles on Cabloy, Vona, Zova, and the architectural questions that sh
 
 <div class="cabloy-blog-grid">
   <article class="cabloy-blog-card">
+    <a class="cabloy-blog-card__cover" href="/blogs/cabloy-mcp-tool-contract/" aria-label="Read The MCP Tools Field Guide: Nine Pitfalls, One Root Cause">
+      <img src="/blogs/cabloy-mcp-tool-contract/cover-en-v1.png" alt="The MCP Tools Field Guide: Nine Pitfalls, One Root Cause" />
+    </a>
+    <div class="cabloy-blog-card__content">
+      <p class="cabloy-blog-card__date">December 7, 2026</p>
+      <h2><a href="/blogs/cabloy-mcp-tool-contract/">The MCP Tools Field Guide: Nine Pitfalls, One Root Cause</a></h2>
+      <p>See why Cabloy separates compact tool discovery, exact contract lookup, and guarded execution when MCP schemas grow too large for the catalog.</p>
+      <div class="cabloy-blog-card__tags" aria-label="Article topics">
+        <span>MCP</span><span>Cabloy</span><span>Vona</span><span>Tool Contract</span>
+      </div>
+      <a class="cabloy-blog-card__read" href="/blogs/cabloy-mcp-tool-contract/">Read article <span aria-hidden="true">→</span></a>
+    </div>
+  </article>
+
+  <article class="cabloy-blog-card">
     <a class="cabloy-blog-card__cover" href="/blogs/cabloy-zova-nextjs-layout-components/" aria-label="Read Cabloy/Zova and Next.js Layouts: From Directory Nesting to Route Shells">
       <img src="/blogs/cabloy-zova-nextjs-layout-components/cover-en-v1.png" alt="Cabloy/Zova and Next.js Layouts: From Directory Nesting to Route Shells" />
     </a>

@@ -25,6 +25,7 @@ interface IArticleGeometry {
 }
 
 const blogArticlePaths = [
+  '/blogs/cabloy-mcp-tool-contract/',
   '/blogs/cabloy-zova-nextjs-layout-components/',
   '/blogs/zova-frontend-cache-vs-nextjs/',
   '/blogs/zova-nextjs-ssr-hydration-differences/',
@@ -129,17 +130,19 @@ test(
       await expect(cards.nth(index)).toBeVisible();
       await expect(cards.nth(index).locator('.cabloy-blog-card__cover img')).toBeVisible();
     }
+    const latestCard = cards.first();
     await expect(
-      cards.nth(0).getByRole('link', {
-        name: 'Cabloy/Zova and Next.js Layouts: From Directory Nesting to Route Shells',
+      latestCard.getByRole('link', {
+        name: 'The MCP Tools Field Guide: Nine Pitfalls, One Root Cause',
         exact: true,
       }),
     ).toBeVisible();
-    await expect(cards.nth(0).locator('.cabloy-blog-card__date')).toHaveText('November 27, 2026');
-    await expect(cards.nth(0).locator('.cabloy-blog-card__cover')).toHaveAttribute(
-      'href',
-      '/blogs/cabloy-zova-nextjs-layout-components/',
-    );
+    await expect(latestCard.locator('.cabloy-blog-card__date')).toHaveText('December 7, 2026');
+    const latestCover = latestCard.locator('.cabloy-blog-card__cover');
+    await expect(latestCover).toHaveAttribute('href', blogArticlePaths[0]);
+    await expect
+      .poll(() => latestCover.locator('img').evaluate(image => image.naturalWidth))
+      .toBeGreaterThan(0);
 
     const geometry = await getBlogsGeometry(page);
     expect(geometry.grid.display).toBe('grid');
