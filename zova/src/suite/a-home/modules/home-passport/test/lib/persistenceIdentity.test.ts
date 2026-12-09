@@ -123,7 +123,7 @@ test('Passport initial identity is adopted and login publishes only after instal
     assert.deepEqual(runtime.updates[0].identity, { instanceId: 2, siteId: 'admin', userId: 1 });
     runtime.updates.length = 0;
     runtime.calls.length = 0;
-    runtime.passport.afterLogin(loginData(3, 4));
+    await runtime.passport.afterLogin(loginData(3, 4));
     assert.deepEqual(runtime.updates, [
       {
         identity: { instanceId: 4, siteId: 'admin', userId: 3 },
@@ -183,7 +183,7 @@ test('requireRelogin immediately publishes anonymous identity without refetch be
     await relogin;
     assert.deepEqual(runtime.calls, ['scope', 'login', 'clear']);
 
-    runtime.passport.afterLogin(loginData(3, 4));
+    await runtime.passport.afterLogin(loginData(3, 4));
     assert.equal(runtime.updates.at(-1)!.token, 'token-3');
     assert.notEqual(runtime.updates.at(-1)!.options.refetchActive, false);
     runtime.passport.passport = identity(3, 8);
@@ -207,7 +207,7 @@ test('refreshCurrent updates identity but a late response cannot undo login or l
     const pending = deferred();
     runtime.setCurrent(() => pending.promise);
     const refreshing = runtime.passport.refreshCurrent();
-    runtime.passport.afterLogin(loginData(3, 4));
+    await runtime.passport.afterLogin(loginData(3, 4));
     pending.resolve(identity(1, 7));
     await refreshing;
     assert.equal(runtime.passport.user.id, 3);
