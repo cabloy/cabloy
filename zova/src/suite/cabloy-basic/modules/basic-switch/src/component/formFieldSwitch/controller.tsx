@@ -13,8 +13,20 @@ declare module 'zova-module-a-openapi' {
   }
 }
 
+const switchColorClasses = {
+  primary: 'toggle-primary',
+  secondary: 'toggle-secondary',
+  accent: 'toggle-accent',
+  neutral: 'toggle-neutral',
+  info: 'toggle-info',
+  success: 'toggle-success',
+  warning: 'toggle-warning',
+  error: 'toggle-error',
+};
+
 export interface IResourceFormFieldSwitchOptions extends IResourceFormFieldOptionsBase {
   ariaLabel?: string;
+  color?: keyof typeof switchColorClasses;
   disabled?: boolean;
 }
 
@@ -39,16 +51,13 @@ export class ControllerFormFieldSwitch extends BeanControllerBase {
           const { layout } = propsBucket;
           const options: IResourceFormFieldSwitchOptions | undefined = propsBucket.options;
           const invalid = !field.state.meta.isValid;
+          const color = invalid ? 'error' : (options?.color ?? 'secondary');
           const input = (
             <input
               name={props.name}
               type="checkbox"
               role="switch"
-              class={this.$cssMerge(
-                'toggle toggle-secondary',
-                invalid && 'toggle-error',
-                props.class,
-              )}
+              class={this.$cssMerge('toggle', switchColorClasses[color], props.class)}
               checked={Boolean(field.state.value)}
               disabled={props.readonly || options?.disabled}
               aria-label={options?.ariaLabel ?? (layout?.label || props.name)}
