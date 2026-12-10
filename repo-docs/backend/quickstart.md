@@ -27,8 +27,8 @@ Use this page when you are contributing backend work in the framework repository
 
 Notes:
 
-- Redis underpins capabilities such as queue, startup, election-adjacent distributed coordination, schedule, broadcast, caching, two-layer cache, and redlock.
-- If you use Sqlite3, make sure the node-gyp toolchain is ready so native dependencies can compile correctly.
+- `Redis`: powers queue, schedule, startup, broadcast, caching, two-layer cache, and redlock
+- `SQLite3`: if you use `better-sqlite3`, set up `node-gyp` before installing dependencies
 
 ## Framework repository entrypoint
 
