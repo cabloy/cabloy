@@ -27,6 +27,7 @@
     "zova-module-basic-pay": "^5.0.0",
     "zova-module-basic-resource": "^5.0.0",
     "zova-module-basic-select": "^5.0.4",
+    "zova-module-basic-switch": "^5.0.0",
     "zova-module-basic-table": "^5.0.6",
     "zova-module-basic-text": "^5.0.3",
     "zova-module-basic-username": "^5.0.0",
