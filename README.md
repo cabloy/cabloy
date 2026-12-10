@@ -175,6 +175,7 @@ To report bugs or propose changes, use [GitHub Issues](https://github.com/cabloy
 - [GitHub Issues](https://github.com/cabloy/cabloy/issues)
 - [X / Twitter](https://x.com/zhennann2024)
 - [Bilibili](https://space.bilibili.com/454737998)
+- Wechat: yangjian2025
 
 ## License
 
