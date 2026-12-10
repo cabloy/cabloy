@@ -27,8 +27,9 @@ Use this page when you are contributing backend work in the framework repository
 
 Notes:
 
-- `Redis`: powers queue, schedule, startup, broadcast, caching, two-layer cache, and redlock
-- `SQLite3`: if you use `better-sqlite3`, set up `node-gyp` before installing dependencies
+- `Redis`: required for every workflow. It powers queue, schedule, startup, broadcast, caching, two-layer cache, and redlock, and it must be running and reachable at the configured endpoint before `npm run dev` or `npm run db:reset`. The development default is `127.0.0.1:6379` without a password. On Windows, Redis has no official build; see [Redis Guide](/backend/redis-guide#redis-on-windows) for Docker, WSL2, and native-port options.
+- `SQLite3`: the default development database client. If you use `better-sqlite3`, set up `node-gyp` before installing dependencies.
+- `MySQL` and `PostgreSQL`: only required if you change `DATABASE_DEFAULT_CLIENT`; the default development setup does not use them.
 
 ## Framework repository entrypoint
 
