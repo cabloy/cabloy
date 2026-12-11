@@ -56,7 +56,7 @@ The highest-value current Basic source path is:
 4. `zova/src/suite-vendor/a-zova/modules/a-router/src/lib/routerViewBase.tsx` provides the default no-op host behavior
 5. `zova/src/suite-vendor/a-zova/modules/a-routertabs/src/component/routerViewTabs/controller.tsx` overrides `setPageMeta(...)` and delegates to `ModelTabs`
 6. `zova/src/suite-vendor/a-zova/modules/a-routertabs/src/model/tabs.ts` stores and merges `pageMeta` on the routed work item
-7. `zova/src/suite/cabloy-basic/modules/basic-pageentry/src/component/blockPageEntry/controller.tsx` shows the clearest current authoring path
+7. `src/component/blockPageEntry/controller.tsx` in the [Resource page-entry module for your edition](#resource-page-entry-by-edition) shows how the form controller writes page meta
 8. `zova/src/suite/a-home/modules/home-indexadmin/src/page/dashboard/controller.tsx` shows a current custom-render page-meta call site
 9. `zova/src/suite/a-home/modules/home-layoutadmin/src/component/layoutAdmin/render.tabs.tsx` shows the clearest current visible shell consumer
 
@@ -119,13 +119,20 @@ These callbacks are currently consumed by the Admin layout's tabs renderer. Do n
 
 `pageTitle` is the task-level title for the current routed work item.
 
-In the current Basic source, this is typically what the Admin layout uses for the level-2 item label instead of the broader menu-backed workspace title.
+In the Admin tabs layout, this is the level-2 work item label, distinct from the broader menu-backed workspace title.
+
+### Resource page entry by edition
+
+| Edition      | Page-entry block key             | Page-entry module directory                            |
+| ------------ | -------------------------------- | ------------------------------------------------------ |
+| Cabloy Basic | `basic-pageentry:blockPageEntry` | `zova/src/suite/cabloy-basic/modules/basic-pageentry/` |
+| Cabloy Start | `start-pageentry:blockPageEntry` | `zova/src/suite/cabloy-start/modules/start-pageentry/` |
 
 ### Resource entry `pageTitleKey`
 
-For schema-driven Resource entry pages, `basic-pageentry:blockPageEntry` derives `pageTitle` from the current form data. By default, it tries `name`, `title`, and `code` in that order, using the first non-blank string. A resource with only `code` needs no extra configuration, and a populated `title` still takes precedence over `code`.
+In both editions, the Resource page-entry block derives `pageTitle` from the current form data. By default, it tries `name`, `title`, and `code` in that order, using the first non-blank string. A resource with only `code` needs no extra configuration, and a populated `title` still takes precedence over `code`.
 
-Set `pageTitleKey` on the page-entry block in the DTO to override the default. A string tries just that field (for example, `pageTitleKey: 'orderNo'`). An array tries the listed fields in order and does not append the defaults:
+Set `pageTitleKey` on the page-entry block in the DTO to override the default. A string tries just that field (for example, `pageTitleKey: 'orderNo'`). An array tries the listed fields in order and does not append the defaults. The following example uses the Basic block key; in Start, use `start-pageentry:blockPageEntry` instead:
 
 ```typescript
 @Dto({
@@ -220,10 +227,10 @@ That means page-meta authoring is mainly a `routerViewTabs` concern.
 
 ### 1. Page code calls `$router.setPageMeta(...)`
 
-Representative source-confirmed usage in the current Basic repo:
+In the [page-entry module for your edition](#resource-page-entry-by-edition), see:
 
-- `zova/src/suite/cabloy-basic/modules/basic-pageentry/src/component/blockPageEntry/controller.tsx`
-- `zova/src/suite/cabloy-basic/modules/basic-pageentry/src/component/blockForm/controller.tsx`
+- `src/component/blockPageEntry/controller.tsx`
+- `src/component/blockForm/controller.tsx`
 
 After resolving the [Resource entry title](#resource-entry-pagetitlekey), the page-entry controller forwards it with the current dirty state and form scene:
 
@@ -300,7 +307,7 @@ When tabs caching is enabled, this renderer wraps the custom shell output in `Cl
 
 ## The most important authoring pattern
 
-The current Basic `basic-pageentry` code shows the most important pattern.
+The Resource page-entry controller follows this pattern in both editions.
 
 ### Initialize task presentation from loaded data
 
@@ -493,9 +500,7 @@ That means contributors should treat `pageDirty` as a live task-state presentati
 
 ## Edition note
 
-This guide describes the shared routed-host contract and the current public Cabloy Basic consumers.
-
-The same architectural role applies across editions where the shared router-view host and router-tabs model are reused, but visible shell presentation can still differ by edition, layout, or UI layer.
+This guide describes the shared routed-host contract. Use the [page-entry module for your edition](#resource-page-entry-by-edition) when following the Resource examples. Visible shell presentation can still differ by edition, layout, or UI layer; Basic-specific examples are labeled as such.
 
 ## Suggested reading order when debugging page-meta behavior
 
