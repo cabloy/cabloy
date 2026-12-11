@@ -2,6 +2,24 @@
 
 This guide explains the fastest way to start a Cabloy fullstack project.
 
+## Create a project with AI
+
+Open a coding assistant with terminal access in the directory where you want to create your project. Copy the prompt for your edition and replace the example project name. The prompts point to this guide so the prerequisite checks and setup steps stay in one place. Not sure which edition to choose? See [Cabloy Editions](/editions/overview).
+
+### Prompt for Cabloy Basic
+
+```text
+Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Basic project named my-cabloy-app in the current directory. Check and prepare the prerequisites first, then create and initialize the project. Start the local Vona integrated SSR server, verify it responds, and give me the URL to open. Ask me before running npm run db:reset or changing an existing target directory.
+```
+
+### Prompt for Cabloy Start
+
+```text
+Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Start project named my-cabloy-start-app in the current directory. Check and prepare the prerequisites first, then create and initialize the project. Start the local Vona integrated SSR server, verify it responds, and give me the URL to open. Ask me before running npm run db:reset or changing an existing target directory.
+```
+
+To set up the project manually, start with [Prerequisites](#_1-prerequisites) and then [Create a new project](#_2-create-a-new-project).
+
 ## 1. Prerequisites
 
 Before creating a new Cabloy project, make sure your environment has:
@@ -21,6 +39,8 @@ Before creating a new Cabloy project, make sure your environment has:
 
 ## 2. Create a new project
 
+### Cabloy Basic
+
 ```bash
 npm create cabloy@latest my-cabloy-app
 ```
@@ -33,11 +53,15 @@ The generated project includes `repo-agent-governance/` plus committed adapters 
 
 ### Cabloy Start
 
-Cabloy Start is the public MIT-licensed edition maintained in its own repository. Instead of `npm create cabloy`, clone its public repository directly and run `npm run init`. Then use the frontend commands provided by that edition. Do not assume the Cabloy Basic flavor names apply to Cabloy Start.
+Cabloy Start is the public MIT-licensed edition maintained in its own repository. With Git installed, clone the repository instead of running `npm create cabloy`, then initialize the project from its root:
 
-For the Start onboarding distinction, read [Cabloy Editions: Cabloy Start](/editions/overview#cabloy-start).
+```bash
+git clone https://github.com/cabloy/cabloy-start.git my-cabloy-start-app
+cd my-cabloy-start-app
+npm run init
+```
 
-If you are not sure which edition you are using or which one to choose, read [Cabloy Editions](/editions/overview).
+For more about this edition, see [Cabloy Editions: Cabloy Start](/editions/overview#cabloy-start).
 
 ### pnpm 12 supply-chain protection note
 
@@ -66,7 +90,7 @@ pnpm_config_minimum_release_age=0 npm create cabloy@latest my-cabloy-app
 
 ## 3. Start Vona integrated SSR
 
-Before the first start, run the root command below to prepare the development databases and seed data:
+From the initialized project's root, run the command below before the first start to prepare the development databases and seed data:
 
 ```bash
 npm run db:reset
@@ -93,7 +117,7 @@ In the Cabloy Basic default environment, Vona listens on `7102` and serves the f
 
 ## 4. Start Zova standalone SSR
 
-Run one of the root CLI commands below to start the Zova development server. Zova standalone SSR is typically used for frontend development, hot reload, and isolated debugging:
+Zova standalone SSR is typically used for frontend development, hot reload, and isolated debugging. The commands and URLs below are Cabloy Basic examples. In Cabloy Start, use the frontend commands listed in your project's root `package.json`.
 
 ```bash
 npm run dev:zova:web             # http://localhost:9000/
