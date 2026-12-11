@@ -24,10 +24,10 @@ Learn more about [Vona + Zova Integration](https://cabloy.com/fullstack/vona-zov
 
 ## Get Started
 
-Create a new Cabloy Basic project:
+Create a new Cabloy Basic project, replacing `my-cabloy-app` with your project directory name:
 
 ```bash
-npm create cabloy@latest
+npm create cabloy@latest my-cabloy-app
 ```
 
 For Cabloy Start, clone the [Cabloy Start repository](https://github.com/cabloy/cabloy-start) and run `npm run init` from its root. See the [Fullstack Quickstart](https://cabloy.com/fullstack/quickstart) for prerequisites and development commands.

@@ -22,12 +22,14 @@ Before creating a new Cabloy project, make sure your environment has:
 ## 2. Create a new project
 
 ```bash
-npm create cabloy@latest
+npm create cabloy@latest my-cabloy-app
 ```
+
+Replace `my-cabloy-app` with the name of the directory you want to create in your current directory. If you omit the project name, `create-cabloy` prompts for it interactively.
 
 The generated project includes `repo-agent-governance/` plus committed adapters for Claude Code, Codex, and Cursor. This path creates a Cabloy Basic project baseline. Open it in a supported coding agent and start with the project-specific guidance; regenerate adapters from the canonical governance source rather than editing generated files directly.
 
-`npm create cabloy` automatically runs `npm run init` after creating the project. If you later need to reinstall the project's frontend and backend dependencies, you can run `npm run init` directly.
+`npm create cabloy@latest` automatically runs `npm run init` after creating the project. If you later need to reinstall the project's frontend and backend dependencies, you can run `npm run init` directly.
 
 ### Cabloy Start
 
@@ -41,25 +43,25 @@ If you are not sure which edition you are using or which one to choose, read [Ca
 
 `pnpm` 12 enables the `minimumReleaseAge` supply-chain protection by default. Newly published packages may be blocked for a short time window before `pnpm` allows installation.
 
-This matters for `npm create cabloy` because the command downloads Cabloy from npm and then automatically runs `npm run init`. If your environment blocks newly published packages during that flow, temporarily set `pnpm_config_minimum_release_age=0` for the current shell session and rerun the command.
+This matters for `npm create cabloy@latest` because the command downloads Cabloy from npm and then automatically runs `npm run init`. If your environment blocks newly published packages during that flow, temporarily set `pnpm_config_minimum_release_age=0` for the current shell session and rerun the command.
 
 #### Windows PowerShell
 
 ```powershell
 $env:pnpm_config_minimum_release_age = "0"
-npm create cabloy@latest
+npm create cabloy@latest my-cabloy-app
 ```
 
 #### Windows Command Prompt
 
 ```cmd
-set pnpm_config_minimum_release_age=0 && npm create cabloy@latest
+set pnpm_config_minimum_release_age=0 && npm create cabloy@latest my-cabloy-app
 ```
 
 #### macOS / Linux
 
 ```bash
-pnpm_config_minimum_release_age=0 npm create cabloy@latest
+pnpm_config_minimum_release_age=0 npm create cabloy@latest my-cabloy-app
 ```
 
 ## 3. Start Vona integrated SSR
