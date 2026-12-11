@@ -22,6 +22,12 @@ Cabloy connects Vona and Zova in two ways:
 
 Learn more about [Vona + Zova Integration](https://cabloy.com/fullstack/vona-zova-integration) and the [Contract Loop](https://cabloy.com/fullstack/contract-loop-playbook).
 
+## Get Started with AI
+
+Open a coding assistant with terminal access and pick the prompt for Cabloy Basic or Cabloy Start in the [Fullstack Quickstart](https://cabloy.com/fullstack/quickstart.html#create-a-project-with-ai). The prompt guides your assistant through setup, starts the local server, and asks it to report the URL.
+
+Once your project is running, try the [library management example](https://cabloy.com/fullstack/quickstart.html#prompt-for-your-first-business-example) to build your first Cabloy feature with AI.
+
 ## Get Started
 
 Create a new Cabloy Basic project, replacing `my-cabloy-app` with your project directory name:
