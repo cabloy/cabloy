@@ -24,7 +24,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Avoid the Ubuntu 26.04 runner apt source regression (actions/runner-images#15501).
+    runs-on: ubuntu-24.04
     env:
       PNPM_CONFIG_MINIMUM_RELEASE_AGE: 0
     steps:

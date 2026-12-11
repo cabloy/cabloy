@@ -8,14 +8,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Avoid the Ubuntu 26.04 runner apt source regression (actions/runner-images#15501).
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     env:
       DATABASE_DEFAULT_CLIENT: sqlite3
       PNPM_CONFIG_MINIMUM_RELEASE_AGE: 0
     services:
       redis:
-        image: ${{ matrix.os == 'ubuntu-latest' && 'redis:latest' || '' }}
+        image: ${{ matrix.os == 'ubuntu-24.04' && 'redis:latest' || '' }}
         ports:
           - 6379:6379
         options: >-
@@ -148,14 +149,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Avoid the Ubuntu 26.04 runner apt source regression (actions/runner-images#15501).
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     env:
       DATABASE_DEFAULT_CLIENT: sqlite3
       PNPM_CONFIG_MINIMUM_RELEASE_AGE: 0
     services:
       redis:
-        image: ${{ matrix.os == 'ubuntu-latest' && 'redis:latest' || '' }}
+        image: ${{ matrix.os == 'ubuntu-24.04' && 'redis:latest' || '' }}
         ports:
           - 6379:6379
         options: >-
