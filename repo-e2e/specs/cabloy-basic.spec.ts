@@ -3722,6 +3722,46 @@ test(
 );
 
 test(
+  'Resource task tab defaults to the record title when name is absent',
+  { tag: ['@admin', '@flow'] },
+  async ({ page }) => {
+    await loginAsAdmin(page);
+    await withDraftStudents(page, 1, async ([student]) => {
+      const title = 'Record title without a name';
+      // Exercise a title-only view response without changing the shared Student DTO.
+      const detailPath = `/api/training/student/${student.id}`;
+      await page.route(
+        url => url.pathname === detailPath,
+        async route => {
+          const request = route.request();
+          if (request.method() !== 'GET' || request.headers()['x-vona-openapi-schema']) {
+            await route.continue();
+            return;
+          }
+          const response = await route.fetch();
+          expect(response.ok()).toBeTruthy();
+          const body = await response.json();
+          expect(body.data.name).toBe(student.name);
+          delete body.data.name;
+          body.data.title = title;
+          await route.fulfill({ response, json: body });
+        },
+      );
+
+      await page.getByRole('link', { name: 'Student', exact: true }).click();
+      await page.getByLabel('Student Name').fill(student.name);
+      const select = waitForStudentSelect(page);
+      await page.getByRole('button', { name: 'Search', exact: true }).click();
+      await select;
+      await page.getByRole('link', { name: student.name, exact: true }).click();
+      await expect(
+        page.getByTestId('tab-items').getByRole('tab', { name: title, exact: true }),
+      ).toBeVisible();
+    });
+  },
+);
+
+test(
   'resource detail Edit stays hidden when record update permission is denied',
   { tag: ['@admin', '@flow'] },
   async ({ page }) => {

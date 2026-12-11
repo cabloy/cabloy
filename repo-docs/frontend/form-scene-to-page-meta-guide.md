@@ -157,14 +157,10 @@ Representative behavior:
 - clear dirty after submit
 - include `formMeta` in each page-meta write
 
-Representative pattern:
+After resolving the [Resource entry title](/frontend/page-meta-guide#resource-entry-pagetitlekey), the page-entry controller forwards it with the current dirty state and form scene:
 
 ```typescript
-setPageMeta(data: any | undefined, pageDirty?: boolean) {
-  if (!this.$pageRoute) return;
-  const pageTitle = data?.[this.$props.pageTitleKey];
-  this.$router.setPageMeta(this.$pageRoute, { pageTitle, pageDirty, formMeta: this.formMeta });
-}
+this.$router.setPageMeta(this.$pageRoute, { pageTitle, pageDirty, formMeta: this.formMeta });
 ```
 
 This is the most important transition point in the whole chain:

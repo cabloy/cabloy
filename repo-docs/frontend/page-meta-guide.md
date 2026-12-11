@@ -123,15 +123,15 @@ In the current Basic source, this is typically what the Admin layout uses for th
 
 ### Resource entry `pageTitleKey`
 
-For schema-driven Resource entry pages, `basic-pageentry:blockPageEntry` derives `pageTitle` from the current form data. Its default `pageTitleKey` is `name`.
+For schema-driven Resource entry pages, `basic-pageentry:blockPageEntry` derives `pageTitle` from the current form data. By default, it tries `name`, then `title`, and uses the first non-blank string. A resource with only `title` needs no extra configuration.
 
-When the resource's human-readable identifier uses another top-level field, configure that field explicitly on the page-entry block in the DTO:
+Set `pageTitleKey` on the page-entry block in the DTO to override the default. A string tries just that field (for example, `pageTitleKey: 'orderNo'`). An array tries the listed fields in order and does not append the defaults:
 
 ```typescript
 @Dto({
   blocks: [
     ZovaRender.block('basic-pageentry:blockPageEntry', {
-      pageTitleKey: 'title',
+      pageTitleKey: ['code', 'title'],
       blocks: [
         // form and toolbar blocks
       ],
@@ -140,13 +140,13 @@ When the resource's human-readable identifier uses another top-level field, conf
 })
 ```
 
-Use the same key in the create, update, and view DTOs when those scenes should show a consistent task title. Common choices include `title` and `code`; do not add a synthetic `name` field merely to satisfy the default.
+Use the same configuration in the create, update, and view DTOs when those scenes should show a consistent task title. Do not add a synthetic `name` field just for the tab label.
 
 Keep these boundaries in mind:
 
-- `pageTitleKey` controls the routed-shell level-2 task title, not the resource or OpenAPI schema title and not the browser document title.
-- The current implementation reads one exact top-level form-data key. It is not a dotted-path resolver or a formatter.
-- When the source field is `null` or `undefined`, the current page-entry runtime falls back to the resolved form DTO schema's OpenAPI `title`. Give the create DTO an operation-specific title such as `openapi: { title: $locale('CreateProduct') }` when it needs an initial task label; a populated source field takes precedence. The fallback is not used for an empty string.
+- `pageTitleKey` controls the routed-shell level-2 task title, not the OpenAPI schema title or the browser document title.
+- Each candidate is an exact top-level form-data key, not a dotted path or a formatter. Missing values, non-string values, and empty or whitespace-only strings are skipped.
+- If no candidate matches, the runtime falls back to the resolved form DTO schema's OpenAPI `title`. Pass `[]` to use that fallback directly. A create DTO can set an operation-specific title such as `openapi: { title: $locale('CreateProduct') }` for its initial task label.
 
 ### `pageDirty`
 
@@ -225,17 +225,11 @@ Representative source-confirmed usage in the current Basic repo:
 - `zova/src/suite/cabloy-basic/modules/basic-pageentry/src/component/blockPageEntry/controller.tsx`
 - `zova/src/suite/cabloy-basic/modules/basic-pageentry/src/component/blockForm/controller.tsx`
 
-Representative pattern:
+After resolving the [Resource entry title](#resource-entry-pagetitlekey), the page-entry controller forwards it with the current dirty state and form scene:
 
 ```typescript
-setPageMeta(data: any | undefined, pageDirty?: boolean) {
-  if (!this.$pageRoute) return;
-  const pageTitle = data?.[this.$props.pageTitleKey];
-  this.$router.setPageMeta(this.$pageRoute, { pageTitle, pageDirty, formMeta: this.formMeta });
-}
+this.$router.setPageMeta(this.$pageRoute, { pageTitle, pageDirty, formMeta: this.formMeta });
 ```
-
-This is the authoring entrypoint most page contributors care about.
 
 ### 2. `BeanRouter` forwards the update to registered hosts
 
@@ -448,9 +442,8 @@ When a page repeatedly updates title, dirty state, and form scene together, keep
 Representative pattern:
 
 ```typescript
-setPageMeta(data: any | undefined, pageDirty?: boolean) {
+setPageMeta(pageTitle: string | undefined, pageDirty?: boolean) {
   if (!this.$pageRoute) return;
-  const pageTitle = data?.[this.$props.pageTitleKey];
   this.$router.setPageMeta(this.$pageRoute, { pageTitle, pageDirty, formMeta: this.formMeta });
 }
 ```

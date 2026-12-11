@@ -47,13 +47,13 @@ export interface ControllerBlockPageEntryProps extends IResourceBlockOptionsBase
   resource?: string;
   id?: TableIdentity;
   formScene?: TypeFormScene;
-  pageTitleKey?: string;
+  pageTitleKey?: string | readonly string[];
   draft?: boolean;
 }
 
 @Controller()
 export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControllerBase {
-  static $propsDefault = { pageTitleKey: 'name' };
+  static $propsDefault = { pageTitleKey: ['name', 'title'] };
   static $componentOptions: IComponentOptions = {
     inheritAttrs: false,
     deepExtendDefault: true,
@@ -526,7 +526,17 @@ export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControl
 
   setPageMeta(data: any | undefined, pageDirty?: boolean) {
     if (!this.$pageRoute) return;
-    const pageTitle = data?.[this.$props.pageTitleKey] || this.formSchema?.title;
+    const key = this.$props.pageTitleKey;
+    const keys = typeof key === 'string' ? [key] : key;
+    let pageTitle: string | undefined;
+    for (const key of keys) {
+      const value = data?.[key];
+      if (typeof value === 'string' && value.trim()) {
+        pageTitle = value;
+        break;
+      }
+    }
+    pageTitle ??= this.formSchema?.title;
     this.$router.setPageMeta(this.$pageRoute, { pageTitle, pageDirty, formMeta: this.formMeta });
   }
 
