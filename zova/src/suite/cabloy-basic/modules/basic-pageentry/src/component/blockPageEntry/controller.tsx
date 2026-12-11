@@ -53,7 +53,7 @@ export interface ControllerBlockPageEntryProps extends IResourceBlockOptionsBase
 
 @Controller()
 export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControllerBase {
-  static $propsDefault = { pageTitleKey: ['name', 'title'] };
+  static $propsDefault = { pageTitleKey: ['name', 'title', 'code'] };
   static $componentOptions: IComponentOptions = {
     inheritAttrs: false,
     deepExtendDefault: true,

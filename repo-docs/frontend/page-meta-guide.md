@@ -123,7 +123,7 @@ In the current Basic source, this is typically what the Admin layout uses for th
 
 ### Resource entry `pageTitleKey`
 
-For schema-driven Resource entry pages, `basic-pageentry:blockPageEntry` derives `pageTitle` from the current form data. By default, it tries `name`, then `title`, and uses the first non-blank string. A resource with only `title` needs no extra configuration.
+For schema-driven Resource entry pages, `basic-pageentry:blockPageEntry` derives `pageTitle` from the current form data. By default, it tries `name`, `title`, and `code` in that order, using the first non-blank string. A resource with only `code` needs no extra configuration, and a populated `title` still takes precedence over `code`.
 
 Set `pageTitleKey` on the page-entry block in the DTO to override the default. A string tries just that field (for example, `pageTitleKey: 'orderNo'`). An array tries the listed fields in order and does not append the defaults:
 

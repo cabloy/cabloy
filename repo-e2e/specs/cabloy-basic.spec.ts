@@ -3721,14 +3721,27 @@ test(
   },
 );
 
-test(
-  'Resource task tab defaults to the record title when name is absent',
-  { tag: ['@admin', '@flow'] },
-  async ({ page }) => {
+for (const { scenario, fields, expected } of [
+  {
+    scenario: 'defaults to the record title when name is absent',
+    fields: { title: 'Record title without a name' },
+    expected: 'Record title without a name',
+  },
+  {
+    scenario: 'falls back to the record code when name and title are absent',
+    fields: { code: 'STUDENT-001' },
+    expected: 'STUDENT-001',
+  },
+  {
+    scenario: 'prefers the record title over the code when name is absent',
+    fields: { title: 'Record title with a code', code: 'STUDENT-002' },
+    expected: 'Record title with a code',
+  },
+]) {
+  test(`Resource task tab ${scenario}`, { tag: ['@admin', '@flow'] }, async ({ page }) => {
     await loginAsAdmin(page);
     await withDraftStudents(page, 1, async ([student]) => {
-      const title = 'Record title without a name';
-      // Exercise a title-only view response without changing the shared Student DTO.
+      // Exercise different view response fields without changing the shared Student DTO.
       const detailPath = `/api/training/student/${student.id}`;
       await page.route(
         url => url.pathname === detailPath,
@@ -3743,7 +3756,7 @@ test(
           const body = await response.json();
           expect(body.data.name).toBe(student.name);
           delete body.data.name;
-          body.data.title = title;
+          Object.assign(body.data, fields);
           await route.fulfill({ response, json: body });
         },
       );
@@ -3755,11 +3768,11 @@ test(
       await select;
       await page.getByRole('link', { name: student.name, exact: true }).click();
       await expect(
-        page.getByTestId('tab-items').getByRole('tab', { name: title, exact: true }),
+        page.getByTestId('tab-items').getByRole('tab', { name: expected, exact: true }),
       ).toBeVisible();
     });
-  },
-);
+  });
+}
 
 test(
   'resource detail Edit stays hidden when record update permission is denied',
