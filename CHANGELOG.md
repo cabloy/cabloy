@@ -2,6 +2,17 @@
 
 ## 5.1.314 (2026-12-11)
 
+### Features
+
+- Add a boolean switch form field and table cell to Cabloy Basic.
+- Let resource pages configure an ordered list of task-tab title fields; default to the first non-blank value in `name`, `title`, or `code`, then fall back to the form schema title.
+
+### Improvements
+
+- Raise the Admin layout's per-tab item limit from three to six.
+- Clarify the `create-cabloy` error when the target directory is not empty.
+- Expand the quickstart and documentation for page metadata, Redis on Windows, and publishing Terms of Service and Privacy Policy pages.
+
 ## 5.1.313
 
 ### Features
