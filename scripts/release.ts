@@ -1,16 +1,10 @@
 import minimist from 'minimist';
 import { execSync } from 'node:child_process';
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { seedVonaZovaRestWorkspaceDependencies } from './seedVonaZovaRestWorkspaceDependencies.ts';
 
 // --- Constants ---
 const TAG_PREFIX = 'cabloy@';
@@ -23,7 +17,6 @@ const VONA_PACKAGE_ORIGINAL_JSON_PATH = resolve(VONA_DIR, 'package.original.json
 const VONA_WORKSPACE_PATH = resolve(VONA_DIR, 'pnpm-workspace.yaml');
 const VONA_LOCKFILE_PATH = resolve(VONA_DIR, 'pnpm-lock.yaml');
 const VONA_PATCHES_DIR = resolve(VONA_DIR, 'patches');
-const VONA_ZOVA_REST_DIR = resolve(VONA_DIR, '.zova-rest');
 const ZOVA_DIR = resolve(ROOT_DIR, 'zova');
 const ZOVA_PACKAGE_JSON_PATH = resolve(ZOVA_DIR, 'package.json');
 const ZOVA_PACKAGE_ORIGINAL_JSON_PATH = resolve(ZOVA_DIR, 'package.original.json');
@@ -289,25 +282,6 @@ function createFileSnapshot(filePath: string): FileSnapshot {
   };
 }
 
-function seedVonaZovaRestWorkspaceDependencies(): void {
-  if (!existsSync(VONA_ZOVA_REST_DIR)) return;
-  const pkg = readJson(VONA_PACKAGE_JSON_PATH) as {
-    dependencies?: Record<string, string>;
-  };
-  pkg.dependencies ??= {};
-  let changed = false;
-  for (const entry of readdirSync(VONA_ZOVA_REST_DIR, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const depName = `zova-rest-${entry.name}`;
-    const depValue = 'workspace:^';
-    if (pkg.dependencies[depName] === depValue) continue;
-    pkg.dependencies[depName] = depValue;
-    changed = true;
-  }
-  if (!changed) return;
-  writeFileSync(VONA_PACKAGE_JSON_PATH, `${JSON.stringify(pkg, null, 2)}\n`);
-}
-
 function refreshZovaDependencyGraph(resumeSubprojects: boolean): void {
   copyFileSync(ZOVA_PACKAGE_ORIGINAL_JSON_PATH, ZOVA_PACKAGE_JSON_PATH);
   execInherited('pnpm install', false, { cwd: ZOVA_DIR });
@@ -324,7 +298,7 @@ function refreshZovaDependencyGraph(resumeSubprojects: boolean): void {
 
 function prepareVonaBootstrapManifest(): void {
   copyFileSync(VONA_PACKAGE_ORIGINAL_JSON_PATH, VONA_PACKAGE_JSON_PATH);
-  seedVonaZovaRestWorkspaceDependencies();
+  seedVonaZovaRestWorkspaceDependencies(VONA_DIR);
 }
 
 function refreshVonaDependencyGraph(): void {

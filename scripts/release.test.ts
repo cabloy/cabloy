@@ -86,7 +86,9 @@ function fixture(
   write('vona/pnpm-lock.yaml', 'zova-core@5.1.96:\n');
   if (!options.missingPatch) write('vona/patches/zova-core@5.1.96.patch', patch);
   mkdirSync(join(dir, 'scripts'));
-  copyFileSync(join(root, 'scripts/release.ts'), join(dir, 'scripts/release.ts'));
+  for (const file of ['release.ts', 'seedVonaZovaRestWorkspaceDependencies.ts']) {
+    copyFileSync(join(root, 'scripts', file), join(dir, 'scripts', file));
+  }
   symlinkSync(
     join(root, 'node_modules'),
     join(dir, 'node_modules'),

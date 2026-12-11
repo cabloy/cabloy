@@ -13,6 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { updateBaseAppName } from './initAppName.ts';
+import { seedVonaZovaRestWorkspaceDependencies } from './seedVonaZovaRestWorkspaceDependencies.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(__dirname, '..');
@@ -130,32 +131,6 @@ function writeVersionMarker(): void {
   console.log(`[init] Marked Cabloy version: ${version}`);
 }
 
-function seedVonaZovaRestWorkspaceDependencies(pkgPath: string): void {
-  // `package.original.json` intentionally keeps Vona close to a minimal bootstrap state.
-  // During `npm run init`, seed the generated `.zova-rest/*` workspace dependencies back into
-  // `vona/package.json` before the first install so pnpm sees the `zova -> zova-core`
-  // dependency chain and applies the workspace patch instead of reporting it as unused.
-  const zovaRestWorkspaceDir = resolve(VONA_DIR, '.zova-rest');
-  if (!existsSync(zovaRestWorkspaceDir)) return;
-  const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8')) as {
-    dependencies?: Record<string, string>;
-  };
-  pkg.dependencies ??= {};
-  let changed = false;
-  for (const entry of readdirSync(zovaRestWorkspaceDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const depName = `zova-rest-${entry.name}`;
-    const depValue = 'workspace:^';
-    if (pkg.dependencies[depName] === depValue) continue;
-    pkg.dependencies[depName] = depValue;
-    changed = true;
-  }
-  if (!changed) return;
-  writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
-  // eslint-disable-next-line
-  console.log('[init] Seeded Vona .zova-rest dependencies');
-}
-
 // --- Step 0: Set APP_NAME in base .env files ---
 
 function setAppName(): void {
@@ -250,7 +225,11 @@ function initVona(): void {
   const pkgPath = resolve(VONA_DIR, 'package.json');
   // if (!existsSync(pkgPath)) {
   copyFileSync(resolve(VONA_DIR, 'package.original.json'), pkgPath);
-  seedVonaZovaRestWorkspaceDependencies(pkgPath);
+  // Seed REST dependencies before the first install so pnpm sees the zova-core patch in use.
+  if (seedVonaZovaRestWorkspaceDependencies(VONA_DIR)) {
+    // eslint-disable-next-line
+    console.log('[init] Seeded Vona .zova-rest dependencies');
+  }
   pnpmInstall(VONA_DIR, { frozenLockfile: false });
   // }
   exec('npm run vona :tools:deps');
