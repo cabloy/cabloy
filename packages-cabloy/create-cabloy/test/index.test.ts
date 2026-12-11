@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 const entrypointUrl = new URL('../src/index.ts', import.meta.url).href;
 
-function runEntrypoint(initExitCode: number | null) {
+function runEntrypoint(initExitCode: number | null, existingProject = false) {
   const cwd = mkdtempSync(join(tmpdir(), 'create-cabloy-test-'));
   try {
+    if (existingProject) {
+      const targetDir = join(cwd, 'cabloy-app');
+      mkdirSync(targetDir);
+      writeFileSync(join(targetDir, 'README.md'), 'Existing project');
+    }
     const promptsSource = `
       export async function runPrompts() {
         return { projectName: 'cabloy-app', force: false };
@@ -63,6 +68,15 @@ function runEntrypoint(initExitCode: number | null) {
     rmSync(cwd, { recursive: true, force: true });
   }
 }
+
+test('an existing non-empty directory suggests choosing a project name without overwriting', () => {
+  const result = runEntrypoint(0, true);
+  const output = result.stdout + result.stderr;
+  assert.equal(result.status, 1, output);
+  assert.match(output, /Directory "cabloy-app" already exists and is not empty\./);
+  assert.match(output, /Replace "cabloy-app" with your project directory name\./);
+  assert.doesNotMatch(output, /--force|Downloading cabloy|Running npm run init/);
+});
 
 for (const initExitCode of [7, null]) {
   test(`init exit code ${initExitCode} fails without success output`, () => {

@@ -62,7 +62,7 @@ async function main() {
     if (files.length > 0 && !result.force) {
       p.log.error(
         pc.red(
-          `Directory "${result.projectName}" already exists and is not empty. Use --force to overwrite.`,
+          `Directory "${result.projectName}" already exists and is not empty. Replace "${result.projectName}" with your project directory name.`,
         ),
       );
       process.exit(1);
