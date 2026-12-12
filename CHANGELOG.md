@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.316
+
+### Improvements
+
+- Update `upgrade.ts`.
+
 ## 5.1.315
 
 ### Features
