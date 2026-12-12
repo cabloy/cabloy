@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.1.317
+
+### Features
+
+- Reload server-side rendering (SSR) when the Zova bundle changes.
+
+### Improvements
+
+- Update the Playwright end-to-end test workflow.
+
 ## 5.1.316
 
 ### Improvements
