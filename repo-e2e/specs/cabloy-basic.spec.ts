@@ -63,27 +63,29 @@ function collectConsoleErrors(page: Page) {
   return errors;
 }
 
+async function submitAdminLogin(page: Page) {
+  await expect(page.getByPlaceholder('Please input captcha')).not.toHaveValue('');
+  const usernameInput = page.getByPlaceholder('Your Username');
+  const passwordInput = page.getByPlaceholder('Your Password');
+  await usernameInput.fill('admin');
+  await passwordInput.fill('123456');
+  await expect(usernameInput).toHaveValue('admin');
+  await expect(passwordInput).toHaveValue('123456');
+  const loginResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return (
+      response.request().method() === 'POST' && url.pathname === '/api/home/user/passport/login'
+    );
+  });
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  expect((await loginResponse).ok()).toBeTruthy();
+  await expect(page).not.toHaveURL(/\/admin\/login(?:\?|$)/);
+}
+
 async function loginAsAdmin(page: Page) {
   await page.goto('/admin/', { waitUntil: 'load' });
   await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
-  if (page.url().includes('/admin/login')) {
-    const usernameInput = page.getByPlaceholder('Your Username');
-    const passwordInput = page.getByPlaceholder('Your Password');
-    await usernameInput.fill('admin');
-    await passwordInput.fill('123456');
-    await expect(usernameInput).toHaveValue('admin');
-    await expect(passwordInput).toHaveValue('123456');
-    await expect(page.getByPlaceholder('Please input captcha')).not.toHaveValue('');
-    const loginResponse = page.waitForResponse(response => {
-      const url = new URL(response.url());
-      return (
-        response.request().method() === 'POST' && url.pathname === '/api/home/user/passport/login'
-      );
-    });
-    await page.getByRole('button', { name: 'Login', exact: true }).click();
-    expect((await loginResponse).ok()).toBeTruthy();
-    await expect(page).not.toHaveURL(/\/admin\/login(?:\?|$)/);
-  }
+  if (page.url().includes('/admin/login')) await submitAdminLogin(page);
 
   await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
   const dashboardResponse = await page.goto('/admin/', { waitUntil: 'load' });
@@ -1953,6 +1955,83 @@ test(
     } finally {
       await context.close();
     }
+  },
+);
+
+test(
+  'Admin automatic refresh 401 recovers even when background queries handle the rejection',
+  { tag: ['@admin', '@flow'] },
+  async ({ page }) => {
+    await loginAsAdmin(page);
+    const initialSelect = waitForStudentSelect(page);
+    await page.getByRole('link', { name: 'Student', exact: true }).click();
+    await initialSelect;
+    await expect(page.getByLabel('Student Name')).toBeVisible();
+    const returnTo = new URL(page.url()).pathname.slice('/admin'.length);
+
+    const refreshPath = '/api/home/user/passport/refreshAuthToken';
+    let refreshes = 0;
+    await page.route(`**${refreshPath}`, async route => {
+      const request = route.request();
+      if (request.method() !== 'POST' || request.headers()['x-vona-openapi-schema']) {
+        await route.fallback();
+        return;
+      }
+      refreshes++;
+      await route.fulfill({ status: 401, json: { code: 401, message: 'Unauthorized' } });
+    });
+    const protectedRequests: string[] = [];
+    const collectProtectedRequest = (request: Request) => {
+      const path = new URL(request.url()).pathname;
+      if (path === '/api/training/student' || path.startsWith('/api/home/base/permission/')) {
+        protectedRequests.push(path);
+      }
+    };
+    page.on('request', collectProtectedRequest);
+
+    const refetched = await page.evaluate(async () => {
+      const root = Array.from(document.querySelectorAll('*')).find(
+        element => (element as any).__vue_app__?.zova,
+      ) as any;
+      const app = root?.__vue_app__?.zova;
+      if (!app) throw new Error('Mounted Zova application not found');
+      const passport = await app.bean._getBean('home-passport.model.passport', true);
+      // Expire only the browser's deadline; leave the test session's credentials intact.
+      passport.expireTime = Date.now() - 60_000;
+      const resource = 'training-student:student';
+      const filters = {
+        predicate: ({ queryKey }: { queryKey: readonly unknown[] }) =>
+          queryKey.includes(resource) &&
+          ((queryKey[0] === 'rest-resource.model.resource' && queryKey[2] === 'select') ||
+            (queryKey[0] === 'a-openapi.model.sdk' && queryKey[2] === 'permissions')),
+      };
+      const queries = passport.$queryClient.getQueryCache().findAll(filters);
+      // TanStack refetchQueries handles individual query rejections by default.
+      await passport.$queryClient.refetchQueries(filters);
+      return Array.from(new Set(queries.map(({ queryKey }) => queryKey[2]))).toSorted();
+    });
+    expect(refetched).toEqual(['permissions', 'select']);
+    await expect(page).toHaveURL(
+      url => url.pathname === '/admin/login' && url.searchParams.get('returnTo') === returnTo,
+    );
+    expect(refreshes).toBe(1);
+    expect(protectedRequests).toEqual([]);
+    page.off('request', collectProtectedRequest);
+    await expect
+      .poll(async () => (await page.context().cookies()).some(cookie => cookie.name === 'token'))
+      .toBe(false);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          ['jwt', 'passport', 'expireTime'].every(key => localStorage.getItem(key) === null),
+        ),
+      )
+      .toBe(true);
+
+    await Promise.all([waitForStudentSelect(page), submitAdminLogin(page)]);
+    await expect(page).toHaveURL(url => url.pathname === `/admin${returnTo}`);
+    await expect(page.getByLabel('Student Name')).toBeVisible();
+    expect(refreshes).toBe(1);
   },
 );
 

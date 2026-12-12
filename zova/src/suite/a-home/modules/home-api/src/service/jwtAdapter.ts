@@ -14,4 +14,10 @@ export class ServiceJwtAdapter extends BeanBase implements IJwtAdapter {
   async refreshAuthToken(refreshToken: string): Promise<IJwtInfo> {
     return await this.$passport.refreshAuthToken(refreshToken);
   }
+
+  async onRefreshUnauthorized(refreshToken: string): Promise<void> {
+    // A late failure must not clear a session installed after this refresh started.
+    if (this.$passport.jwt?.refreshToken !== refreshToken) return;
+    await this.$passport.requireRelogin();
+  }
 }

@@ -110,10 +110,23 @@ export class InterceptorJwt
     try {
       return await this._beanJwtAdapter.refreshAuthToken(refreshToken);
     } catch (error: any) {
-      if (process.env.CLIENT && Number(error?.code) === 401 && checkErrorJwtExpired(error)) {
-        // Report once for the shared automatic refresh, even if callers catch the rejection.
-        this.$logger.debug('auth.jwt.automaticRefresh expired');
-        this.$errorHandler(error);
+      if (process.env.CLIENT && Number(error?.code) === 401) {
+        // Recover once for the shared automatic refresh, even if callers catch the rejection.
+        if (checkErrorJwtExpired(error)) {
+          this.$logger.debug('auth.jwt.automaticRefresh expired');
+          this.$errorHandler(error);
+        } else {
+          this.$logger.debug('auth.jwt.automaticRefresh unauthorized');
+          if (this._beanJwtAdapter.onRefreshUnauthorized) {
+            try {
+              await this._beanJwtAdapter.onRefreshUnauthorized(refreshToken);
+            } catch (recoveryError) {
+              this.$errorHandler(recoveryError, 'auth.jwt.automaticRefresh recovery');
+            }
+          } else {
+            this.$errorHandler(error);
+          }
+        }
       }
       throw error;
     } finally {
