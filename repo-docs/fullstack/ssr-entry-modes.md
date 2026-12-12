@@ -72,6 +72,12 @@ Isolated builds consume live prepared `zova/` source/dependencies with owned sib
 
 Source, dependencies and generated metadata remain shared: run `npm run deps:zova` explicitly when preparation is needed, then keep these inputs stable throughout the build. Application builds do not run `prerun`, install dependencies or regenerate shared metadata; dev/typecheck preparation and module/library publication are unchanged. Only one application-build invocation is supported per checkout; coordinate shared preparation/publication. Paired builds publish neither artifact until both compile; explicitly selected single-artifact operations publish only their output. This shared handoff is not hot deployment of a live Vona integrated SSR consumer, nor a sandbox for arbitrary hooks. Run `npm run deps:vona` separately when needed, then verify the Vona entry. See [Frontend build isolation](/reference/repo-scripts#frontend-build-isolation) for preparation, disk cost, process ownership, failure handling and scope.
 
+### Reload a rebuilt site in Vona dev
+
+When a build publishes an SSR bundle into a Vona module's `assets/site/` directory, Vona dev detects the changed `quasar.manifest.json` and restarts its runtime child. The build stages complete directories and replaces Vona site targets after the other targets for that flavor. Vona dev checks the final manifest paths every 500 ms and debounces SSR-triggered restarts by 500 ms. Publication staging directories are ignored, and the ordinary source watcher is unchanged.
+
+This is a process restart, not HMR or a zero-downtime handoff. A multi-flavor build can restart Vona more than once because flavors publish separately. Runtime restarts do not rerun `deps:vona`; run it separately when the Vona dependency closure needs updating, such as when introducing a new REST workspace package.
+
 ## Do not confuse an entry mode with an SSR site
 
 “Standalone” here describes **direct access to the Zova development server**. It does not mean an independently deployable SSR application. An **SSR Site/flavor** identifies an application surface that Vona can mount and serve, such as Web or Admin. Adding a new deployable site requires its own aligned flavor, SSR/REST output, and Vona registration; it is not accomplished by starting another standalone development listener. See [Independent SSR Site and Flavor Setup](/fullstack/ssr-site-and-flavor-setup).

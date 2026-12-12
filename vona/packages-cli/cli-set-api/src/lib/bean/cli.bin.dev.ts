@@ -3,6 +3,8 @@ import type { VonaConfigMeta, VonaMetaFlavor, VonaMetaMode } from '@cabloy/modul
 
 import { BeanCliBase } from '@cabloy/cli';
 import { spawn } from 'node:child_process';
+import { globSync, statSync } from 'node:fs';
+import path from 'node:path';
 import nodemon from 'nodemon';
 import { rimraf } from 'rimraf';
 import { requiresFreshTestResources, resolveVonaLocalPaths } from 'vona-core';
@@ -11,6 +13,11 @@ import type { VonaBinConfigOptions } from './toolsBin/types.ts';
 
 import { getImportEsm } from '../utils.ts';
 import { generateVonaMeta } from './toolsBin/generateVonaMeta.ts';
+
+const ssrManifestPatterns = [
+  'src/{module,module-vendor}/*/assets/site/*/quasar.manifest.json',
+  'src/{suite,suite-vendor}/*/modules/*/assets/site/*/quasar.manifest.json',
+];
 
 export function resolveDevMode(mode: unknown): 'dev' | 'test' {
   if (mode === undefined || mode === 'dev') return 'dev';
@@ -108,6 +115,7 @@ export class CliBinDev extends BeanCliBase {
   async _run(projectPath: string, _modulesMeta: Awaited<ReturnType<typeof glob>>) {
     let closed = false;
     let crashError: Error | undefined;
+    const stopWatchingSsrManifests = this._watchSsrManifests(projectPath);
     return new Promise((resolve, reject) => {
       (nodemon as any)({
         script: '.vona/bootstrap.ts',
@@ -121,6 +129,8 @@ export class CliBinDev extends BeanCliBase {
         ignore: [
           '**/node_modules/**',
           '**/dist/**',
+          '**/.zova-publish-*/**',
+          ...ssrManifestPatterns.map(pattern => `**/${pattern}`),
           '**/test/**/*.test.ts',
           'src/backend/play/**',
           'src/backend/typing/**',
@@ -148,6 +158,7 @@ export class CliBinDev extends BeanCliBase {
         })
         .on('quit', () => {
           closed = true;
+          stopWatchingSsrManifests();
           if (crashError) {
             // The programmatic quit event does not close watchers; reset before propagating
             // the failure to the CLI's error handler, which exits the process immediately.
@@ -164,6 +175,47 @@ export class CliBinDev extends BeanCliBase {
           // eslint-disable-next-line
           console.log('App restarted due to: ', files);
         });
-    });
+    }).finally(stopWatchingSsrManifests);
+  }
+
+  _watchSsrManifests(projectPath: string) {
+    const snapshot = () => {
+      const files = new Map<string, string>();
+      for (const file of globSync(ssrManifestPatterns, {
+        cwd: projectPath,
+        exclude: ['**/.zova-publish-*'],
+      })) {
+        const stats = statSync(path.join(projectPath, file), {
+          throwIfNoEntry: false,
+          bigint: true,
+        });
+        if (stats?.isFile()) files.set(file, `${stats.ino}:${stats.mtimeNs}:${stats.ctimeNs}`);
+      }
+      return files;
+    };
+    // The publisher replaces the site directory. Native file watches can miss subsequent swaps.
+    const seen = snapshot();
+    const changed = new Set<string>();
+    let restartTimer: NodeJS.Timeout | undefined;
+    const poll = setInterval(() => {
+      let dirty = false;
+      for (const [file, identity] of snapshot()) {
+        if (seen.get(file) === identity) continue;
+        seen.set(file, identity);
+        changed.add(file);
+        dirty = true;
+      }
+      if (!dirty) return;
+      clearTimeout(restartTimer);
+      restartTimer = setTimeout(() => {
+        const files = [...changed];
+        changed.clear();
+        nodemon.emit('restart', files);
+      }, 500);
+    }, 500).unref();
+    return () => {
+      clearInterval(poll);
+      clearTimeout(restartTimer);
+    };
   }
 }

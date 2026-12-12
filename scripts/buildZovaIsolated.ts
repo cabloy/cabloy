@@ -370,7 +370,7 @@ async function canonical(file: string): Promise<string> {
 export async function validateBuildTargets(
   targets: BuildTarget[],
   options: TargetOptions,
-): Promise<void> {
+): Promise<{ vonaSiteTargets: Set<BuildTarget> }> {
   const root = await realpath(options.rootDir);
   const zova = await realpath(options.zovaDir);
   const run = await realpath(options.runDir);
@@ -384,6 +384,7 @@ export async function validateBuildTargets(
     await assertBuildArtifactOwnership(run, artifactRoot);
   }
   const destinations: string[] = [];
+  const vonaSiteTargets = new Set<BuildTarget>();
   for (const target of targets) {
     validateOutputPath(target.destination);
     const destination = await canonical(target.destination);
@@ -414,22 +415,26 @@ export async function validateBuildTargets(
     if (within(root, destination)) {
       // These are artifact surfaces, not permission to replace arbitrary source.
       const rel = pathComponent(path.relative(root, destination).split(path.sep).join('/'));
+      const site =
+        /^(vona|zova)\/src\/(?:module(?:-vendor)?\/[^/]+|suite(?:-vendor)?\/[^/]+\/modules\/[^/]+)\/assets\/site\/[^/]+(?:\/.*)?$/.exec(
+          rel,
+        );
       const artifact =
         (within(path.join(zova, 'dist'), destination) &&
           !samePath(destination, path.join(zova, 'dist'))) ||
         (within(path.join(zova, 'dist-releases'), destination) &&
           !samePath(destination, path.join(zova, 'dist-releases'))) ||
         /^vona\/\.zova-rest\/[^/]+(?:\/.*)?$/.test(rel) ||
-        /^(?:vona|zova)\/src\/(?:module(?:-vendor)?\/[^/]+|suite(?:-vendor)?\/[^/]+\/modules\/[^/]+)\/assets\/site\/[^/]+(?:\/.*)?$/.test(
-          rel,
-        );
+        site !== null;
       if (!artifact)
         throw failure('Build target overlaps checkout source or an unsupported artifact surface');
+      if (site?.[1] === 'vona') vonaSiteTargets.add(target);
     }
     if (destinations.some(other => overlaps(other, destination)))
       throw failure('Build destinations overlap');
     destinations.push(destination);
   }
+  return { vonaSiteTargets };
 }
 
 /** Stage all artifacts first, then replace with same-parent backups and rollback. */
@@ -448,6 +453,7 @@ export async function publishBuildTargets(
     moved: boolean;
     installed: boolean;
   }[] = [];
+  let replacementOrder = staged;
   let preserveBackups = false;
   try {
     for (const target of targets) {
@@ -469,8 +475,11 @@ export async function publishBuildTargets(
       staged.push(item);
       await copySnapshotTree(target.source, item.replacement);
     }
-    await validateBuildTargets(targets, options);
-    for (const [index, item] of staged.entries()) {
+    const { vonaSiteTargets } = await validateBuildTargets(targets, options);
+    // Vona dev can restart on a site manifest change, so publish the other targets first.
+    replacementOrder = staged.filter(item => !vonaSiteTargets.has(item.target));
+    replacementOrder.push(...staged.filter(item => vonaSiteTargets.has(item.target)));
+    for (const [index, item] of replacementOrder.entries()) {
       await options.beforeReplace?.(item.target, index);
       if (await exists(item.target.destination)) {
         await rename(item.target.destination, item.backup);
@@ -481,7 +490,7 @@ export async function publishBuildTargets(
     }
   } catch (cause) {
     const rollbackErrors: unknown[] = [];
-    for (const item of staged.toReversed()) {
+    for (const item of replacementOrder.toReversed()) {
       try {
         if (item.installed) await rm(item.target.destination, { recursive: true, force: true });
         if (item.moved) await rename(item.backup, item.target.destination);

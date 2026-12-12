@@ -880,6 +880,57 @@ test('artifact targets preserve output names, reject unsafe destinations and rol
   }
 });
 
+test('publish Vona SSR sites after the other targets in the flavor', async () => {
+  const dir = fixture();
+  try {
+    const rootDir = path.join(dir, 'checkout');
+    const zovaDir = path.join(rootDir, 'zova');
+    const runDir = path.join(rootDir, 'run');
+    const sources = { ssr: path.join(runDir, 'ssr'), rest: path.join(runDir, 'rest') };
+    const siteDir = '../vona/src/suite/cabloy-basic/modules/basic-siteweb/assets/site';
+    const destinations = {
+      site: path.resolve(zovaDir, siteDir, 'ssr-cabloyBasicWeb-9.8.7'),
+      rest: path.join(rootDir, 'vona/.zova-rest/cabloy-basic-web'),
+    };
+    const options = { rootDir, zovaDir, runDir };
+    mkdirSync(zovaDir, { recursive: true });
+    write(path.join(sources.ssr, 'quasar.manifest.json'), 'new SSR');
+    write(path.join(sources.rest, 'index.mjs'), 'new REST');
+    write(path.join(destinations.site, 'quasar.manifest.json'), 'previous SSR');
+    write(path.join(destinations.rest, 'index.mjs'), 'previous REST');
+    const targets = createBuildTargets(
+      zovaDir,
+      'cabloyBasicWeb',
+      {
+        appVersion: '9.8.7',
+        buildOutDir: '',
+        buildCopyDist: '',
+        buildCopyRelease: siteDir,
+        buildRestCopyDist: '../vona/.zova-rest',
+      },
+      sources,
+    );
+    await publishBuildTargets(targets, {
+      ...options,
+      beforeReplace: async (target, index) => {
+        if (target.destination !== destinations.site) return;
+        assert.equal(index, targets.length - 1);
+        assert.equal(readFileSync(path.join(destinations.rest, 'index.mjs'), 'utf8'), 'new REST');
+        assert.equal(
+          readFileSync(path.join(destinations.site, 'quasar.manifest.json'), 'utf8'),
+          'previous SSR',
+        );
+      },
+    });
+    assert.equal(
+      readFileSync(path.join(destinations.site, 'quasar.manifest.json'), 'utf8'),
+      'new SSR',
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test(
   'Windows destinations reject protected case aliases, namespace paths and duplicate identities',
   { skip: process.platform !== 'win32' },
