@@ -1,0 +1,29 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index ad494902f7085fd4e02d013a36128d7156a60ace..5cf9a3d7afa34f2260184676c21ba14accdde4d3 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1715,6 +1715,8 @@ function vuePlugin(rawOptions = {}) {
+ 		return typeof customElement === "boolean" ? () => customElement : createFilter(customElement);
+ 	});
+ 	let transformCachedModule = false;
++	let typeCacheWatcher;
++	const invalidateTypeCache = (file) => options.value.compiler?.invalidateTypeCache?.(file);
+ 	const plugin = {
+ 		name: "vite:vue",
+ 		api: {
+@@ -1810,9 +1812,12 @@ function vuePlugin(rawOptions = {}) {
+ 		},
+ 		buildStart() {
+ 			const compiler = options.value.compiler = options.value.compiler || resolveCompiler(options.value.root);
+-			if (compiler.invalidateTypeCache) options.value.devServer?.watcher.on("unlink", (file) => {
+-				compiler.invalidateTypeCache(file);
+-			});
++			const watcher = compiler.invalidateTypeCache ? options.value.devServer?.watcher : void 0;
++			if (watcher !== typeCacheWatcher) {
++				typeCacheWatcher?.off("unlink", invalidateTypeCache);
++				typeCacheWatcher = watcher;
++				watcher?.on("unlink", invalidateTypeCache);
++			}
+ 		},
+ 		resolveId: {
+ 			filter: { id: [exactRegex(EXPORT_HELPER_ID), /[?&]vue\b/] },

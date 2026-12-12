@@ -39,7 +39,11 @@ publicHoistPattern:
   - 'zod'
 
 overrides:
+  # Keep the Inspector versions aligned with the sourcemap patches below.
+  '@code-inspector/core': '2.0.9'
+  '@code-inspector/vite': '2.0.9'
   '@quasar/app-vite': 'npm:@cabloy/quasar-app-vite@^2.5.12'
+  '@vitejs/plugin-vue': '6.1.1'
   '@vue/babel-plugin-jsx': 'npm:@cabloy/vue-babel-plugin-jsx@^2.0.1'
   '@vue/compiler-dom': '3.5.13'
   '@vue/compiler-sfc': 'npm:@cabloy/vue-compiler-sfc@^3.5.14'
@@ -58,3 +62,7 @@ allowBuilds:
   micromark: true
   node-pty: false
   vue-demi: true
+patchedDependencies:
+  '@code-inspector/core@2.0.9': patches/@code-inspector__core@2.0.9.patch
+  '@code-inspector/vite@2.0.9': patches/@code-inspector__vite@2.0.9.patch
+  '@vitejs/plugin-vue@6.1.1': patches/@vitejs__plugin-vue@6.1.1.patch

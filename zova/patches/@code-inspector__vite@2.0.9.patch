@@ -1,0 +1,67 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index fc7f77caf8487ce4355767057a538b42c5b97471..efc92815ab2cf0c06e0bd7c76bcf40ee6212d483 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -26,7 +26,7 @@ var o = (e, n, a) => new Promise((t, i) => {
+   }, u = (c) => c.done ? t(c.value) : Promise.resolve(c.value).then(l, s);
+   u((a = a.apply(e, n)).next());
+ });
+-import { isDev as b, isExcludedFile as x, normalizePath as y, getMappingFilePath as k, transformCode as w, isAstroToolbarFile as D, getCodeWithWebComponent as P, isJsTypeFile as R } from "@code-inspector/core";
++import { isDev as b, isExcludedFile as x, normalizePath as y, getMappingFilePath as k, transformCode as w, isAstroToolbarFile as D, getCodeWithWebComponent as P, isJsTypeFile as R, mergeInspectorSourceMaps } from "@code-inspector/core";
+ import d from "chalk";
+ import L from "fs";
+ const j = "@code-inspector/vite", N = [
+@@ -136,28 +136,41 @@ function G(e) {
+     transform(t, i) {
+       return o(this, null, function* () {
+         if (x(i, e) && !D(i))
+-          return t;
+-        t = yield P({
++          return null;
++        const { escapeTags: l = [], mappings: s } = e, { completePath: u, query: c } = T(i);
++        const sourceMapId = y(u);
++        const injected = yield P({
+           options: e,
+           file: i,
+           code: t,
+-          record: n
++          record: n,
++          sourceMapId
+         });
+-        const { escapeTags: l = [], mappings: s } = e, { completePath: u, query: c } = T(i);
+-        let r = y(u);
+-        r = k(r, s);
+-        const p = new URLSearchParams(c);
++        const code = typeof injected === "string" ? injected : injected.code;
++        const injectionResult = code === t ? null : injected;
++        const r = k(sourceMapId, s);
+         if (e.match && !e.match.test(r))
+-          return t;
++          return injectionResult;
++        const p = new URLSearchParams(c);
+         let g = "";
+-        return R(r) || r.endsWith(".vue") && (_.some((W) => p.get(W) !== null) || p.get("lang") === "tsx" || p.get("lang") === "jsx") ? g = "jsx" : r.endsWith(".html") && p.get("type") === "template" && p.has("vue") || r.endsWith(".vue") && p.get("type") !== "style" && p.get("raw") === null ? g = "vue" : r.endsWith(".svelte") && (g = "svelte"), g ? yield w({
+-          content: t,
++        R(r) || r.endsWith(".vue") && (_.some((W) => p.get(W) !== null) || p.get("lang") === "tsx" || p.get("lang") === "jsx") ? g = "jsx" : r.endsWith(".html") && p.get("type") === "template" && p.has("vue") || r.endsWith(".vue") && p.get("type") !== "style" && p.get("raw") === null ? g = "vue" : r.endsWith(".svelte") && (g = "svelte");
++        if (!g)
++          return injectionResult;
++        const instrumented = yield w({
++          content: code,
+           filePath: r,
+           fileType: g,
+           escapeTags: l,
+           pathType: e.pathType,
+-          mdx: e.mdx
+-        }) : t;
++          mdx: e.mdx,
++          sourceMapId
++        });
++        if (typeof instrumented === "string")
++          return instrumented === code ? injectionResult : instrumented;
++        return typeof injected === "string" ? instrumented : {
++          code: instrumented.code,
++          map: mergeInspectorSourceMaps(instrumented.map, injected.map)
++        };
+       });
+     },
+     // 追加到 html 中，适配 MPA 项目

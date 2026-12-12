@@ -259,7 +259,6 @@ export class ControllerPageChat extends BeanControllerPageBase {
     this._sendButton = undefined;
     this._imageInput = undefined;
     this._proposalImageInput = undefined;
-    this.$$modelChat.clearImage();
     this._messagesMounted = false;
     this._disconnectMessages();
     this._messagesElement = undefined;

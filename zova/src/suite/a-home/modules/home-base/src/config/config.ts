@@ -1,6 +1,7 @@
 import type { ZovaSys } from 'zova';
 
-import AvatarUser from '../../assets/img/avatar_user.png';
+// Keep the avatar URL identical in the SSR renderer and the bundled dev client.
+import AvatarUser from '../../assets/img/avatar_user.png?inline';
 
 export const config = (_sys: ZovaSys) => {
   return {

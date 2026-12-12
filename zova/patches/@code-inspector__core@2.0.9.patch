@@ -1,0 +1,141 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index b25fef84a7b6182c805044e03e29fd8fb63df181..0c01faedcd335f4be2d50848c79d37a9de7cdbf8 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -148338,7 +148338,16 @@ var u2 = DU.default = void 0, v$t = Lh, Ite = AS, kte = obe, T$t = l2, S$t = BU,
+ });
+ u2 = DU.default = x$t;
+ const Ote = "__codeInspectorPath", SB = "__codeInspectorProps";
+-function E$t(e, t, r) {
++function inspectorTransformResult(edits, sourceMapId) {
++  const code = edits.toString();
++  return sourceMapId && code !== edits.original
++    ? { code, map: edits.generateMap({ source: sourceMapId, includeContent: true, hires: true }) }
++    : code;
++}
++function mergeInspectorSourceMaps(instrumentationMap, injectionMap) {
++  return DAt([instrumentationMap, injectionMap], () => null);
++}
++function E$t(e, t, r, sourceMapId) {
+   const i = new Fc(e), n = fg.parse(e, {
+     babelrc: !1,
+     comments: !0,
+@@ -148426,7 +148435,7 @@ function E$t(e, t, r) {
+         r
+       );
+     }
+-  }), i.toString();
++  }), inspectorTransformResult(i, sourceMapId);
+ }
+ function xB(e, t, r, i, n, s, a) {
+   var u;
+@@ -201413,7 +201422,7 @@ function gSr(e) {
+     const o = [...the, ...n], l = r;
+     r = cEe(r, s);
+     try {
+-      return i === "vue" ? yield X0r(t, r, o) : i === "jsx" ? E$t(t, r, o) : i === "svelte" ? gcr(t, r, o) : i === "astro" ? kLe(
++      return i === "vue" ? yield X0r(t, r, o) : i === "jsx" ? E$t(t, r, o, e.sourceMapId) : i === "svelte" ? gcr(t, r, o) : i === "astro" ? kLe(
+         t,
+         r,
+         o,
+@@ -201432,10 +201441,10 @@ function gSr(e) {
+ const v1e = Ut.dirname(C1e(import.meta.url)), rbr = Ut.resolve(v1e, "./client.umd.js"), ibr = Ht.readFileSync(rbr, "utf-8"), nbr = Ut.resolve(v1e, "./client.iife.js"), sbr = Ht.readFileSync(nbr, "utf-8");
+ function abr(e, t, r) {
+   var n, s;
+-  let i = "'use client';";
++  let i = (e == null ? void 0 : e.bundler) === "vite" && !r ? "" : "'use client';";
+   return (s = (n = e == null ? void 0 : e.skipSnippets) == null ? void 0 : n.includes) != null && s.call(n, "console") || (i += pbr()), e != null && e.hideDomPathAttr && (i += fbr()), i += cbr(e, t), i = "/* eslint-disable */ " + i.replace(/\n/g, ""), r && (i += "\n    export default function ".concat(tT, "() {\n      return null;\n    }\n    ")), i;
+ }
+-function T1e(e) {
++function T1e(e, sourceMapId) {
+   let t = !1;
+   const r = new Fc(e), i = fg.parse(e, {
+     babelrc: !1,
+@@ -201452,7 +201461,7 @@ function T1e(e) {
+       var s;
+       t || n.type === "JSXElement" && ((s = n.closingElement) != null && s.start) && (r.prependLeft(n.closingElement.start, "<".concat(tT, " />")), t = !0);
+     }
+-  }), r.toString();
++  }), inspectorTransformResult(r, sourceMapId);
+ }
+ function obr(e) {
+   try {
+@@ -201461,7 +201470,7 @@ function obr(e) {
+     return e;
+   }
+ }
+-function lbr(e, t) {
++function lbr(e, t, sourceMapId) {
+   let r = !1;
+   const i = new Fc(e), n = fg.parse(e, {
+     babelrc: !1,
+@@ -201480,13 +201489,21 @@ function lbr(e, t) {
+         ";import ".concat(tT, " from '").concat(t, "';")
+       ), r = !0);
+     }
+-  }), r ? i.toString() : "import ".concat(tT, " from '").concat(t, "';").concat(i.toString());
++  });
++  if (!r)
++    i.prepend("import ".concat(tT, " from '").concat(t, "';"));
++  return inspectorTransformResult(i, sourceMapId);
+ }
+-function ubr(e, t) {
++function ubr(e, t, sourceMapId) {
+   try {
+-    return T1e(
+-      lbr(e, t)
+-    );
++    const imported = lbr(e, t, sourceMapId);
++    if (typeof imported === "string")
++      return T1e(imported, sourceMapId);
++    const injected = T1e(imported.code, sourceMapId);
++    return typeof injected === "string" ? imported : {
++      code: injected.code,
++      map: mergeInspectorSourceMaps(injected.map, imported.map)
++    };
+   } catch (r) {
+     return e;
+   }
+@@ -201572,6 +201589,11 @@ function mbr(e, t) {
+     );
+   }
+ }
++function prependInspectorCode(code, snippet, sourceMapId) {
++  return sourceMapId
++    ? inspectorTransformResult(new Fc(code).prepend(snippet), sourceMapId)
++    : snippet + code;
++}
+ function bSr(a) {
+   return Wt(this, arguments, function* ({
+     options: e,
+@@ -201579,7 +201601,8 @@ function bSr(a) {
+     file: r,
+     code: i,
+     inject: n = !1,
+-    server: s = !1
++    server: s = !1,
++    sourceMapId
+   }) {
+     var u, c;
+     if (!Ht.existsSync(r) && !r.startsWith("virtual:nuxt:") && !ihe(r))
+@@ -201603,10 +201626,10 @@ function bSr(a) {
+           const y = RT(
+             Ut.relative(Ut.dirname(r), h)
+           );
+-          o ? i = ubr(i, y) : i = "import '".concat(y, "';").concat(i);
++          return o ? ubr(i, y, sourceMapId) : prependInspectorCode(i, "import '".concat(y, "';"), sourceMapId);
+         }
+       } else
+-        i = "".concat(f, ";").concat(i);
++        return prependInspectorCode(i, "".concat(f, ";"), sourceMapId);
+     }
+     return i;
+   });
+@@ -201717,6 +201740,7 @@ export {
+   cbr as getWebComponentCode,
+   TLe as hasWritePermission,
+   ihe as isAstroToolbarFile,
++  mergeInspectorSourceMaps,
+   $vr as isDev,
+   ia as isEscapeTags,
+   Uvr as isExcludedFile,

@@ -88,20 +88,20 @@ export class ZovaSys {
   }
 
   private _hookClose(viteHot: ViteHotContext) {
-    if (process.env.DEV && viteHot) {
-      const hook = _payload => {
-        this.close();
-        viteHot.off('vite:beforeFullReload', hook);
-      };
-      viteHot.on('vite:beforeFullReload', hook);
-    }
     if (process.env.CLIENT && typeof window !== 'undefined') {
+      // Vite can announce a reload before the current document stops rendering.
       const hook = (event: PageTransitionEvent) => {
         if (event.persisted) return;
         this.close();
         window.removeEventListener('pagehide', hook);
       };
       window.addEventListener('pagehide', hook);
+    } else if (process.env.DEV && viteHot) {
+      const hook = _payload => {
+        this.close();
+        viteHot.off('vite:beforeFullReload', hook);
+      };
+      viteHot.on('vite:beforeFullReload', hook);
     }
   }
 

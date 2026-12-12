@@ -961,6 +961,13 @@ test(
     let attemptedLogout = false;
     const sends: Send[] = [];
     const errors = observeBrowser(page, sends);
+    let imageCleanupErrors = 0;
+    // Zova reports teardown errors to the console rather than as uncaught page errors.
+    page.on('console', message => {
+      if (message.type() === 'error' && message.text().includes("reading 'clearImage'")) {
+        imageCleanupErrors++;
+      }
+    });
     const site = sites[1];
     try {
       account = await registerAccount(request, new URL(baseURL).origin, value => (account = value));
@@ -1028,6 +1035,7 @@ test(
       await expect(row).toBeVisible();
       expect(sends).toEqual([]);
       expect(errors).toEqual({ page: 0, hydration: 0 });
+      expect(imageCleanupErrors, 'chat image cleanup console errors').toBe(0);
       completed = true;
     } finally {
       await finishTest(page, completed, async () => {

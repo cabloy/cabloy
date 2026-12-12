@@ -117,7 +117,8 @@ export class Monkey
   _patchStyle(beanInstance: BeanBase, props, ...args) {
     // undefined/null/false
     if (!props) return undefined;
-    if (this.sys.env.META_MODE === 'development') {
+    // Keep generated SSR class names independent of FreeStyle's NODE_ENV check on both sides.
+    if (!this._styleInstance && this.sys.env.META_MODE === 'development') {
       if (props && typeof props === 'object') {
         props = Object.assign(
           { $debugName: beanInstance[SymbolBeanFullName].replaceAll('.', '_') },
