@@ -1,8 +1,11 @@
+import type { InputHTMLAttributes } from 'vue';
+
 import { BeanControllerBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 
 import type { TypeDateInputType } from '../../types/date.ts';
 
+import { DatePicker } from '../../lib/datePicker.tsx';
 import { dateFromInputValue, dateToInputValue } from '../../lib/utils.ts';
 
 export interface ControllerDateProps {
@@ -25,11 +28,43 @@ export class ControllerDate extends BeanControllerBase {
   }
 
   protected render() {
-    const { type, onBlur } = this.$props as ControllerDateProps;
+    const { type, onBlur } = this.$props;
+    if (type === 'date') {
+      const {
+        disabled,
+        readonly,
+        min,
+        max,
+        name,
+        'aria-label': label,
+        'aria-invalid': invalid,
+        'aria-describedby': description,
+      } = this.$props as ControllerDateProps & InputHTMLAttributes;
+      return (
+        <DatePicker
+          getValue={() => dateToInputValue(this.modelValue)}
+          onValue={value => {
+            this.modelValue = dateFromInputValue(value);
+          }}
+          onFieldBlur={onBlur}
+          label={label || this.scope.locale.SelectDate()}
+          clearLabel={this.scope.locale.ClearDate()}
+          inputAttrs={{
+            disabled,
+            readonly,
+            min,
+            max,
+            name,
+            'aria-invalid': invalid,
+            'aria-describedby': description,
+          }}
+        />
+      );
+    }
     return (
       <input
         type={type}
-        step={type === 'date' ? undefined : 1}
+        step={1}
         value={dateToInputValue(this.modelValue, type)}
         onInput={e => {
           const value = (e.target as HTMLInputElement).value;

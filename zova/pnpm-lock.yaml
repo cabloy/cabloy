@@ -1045,7 +1045,7 @@ importers:
         specifier: ^5.1.109
         version: link:../zova-core
       zova-suite-a-zova:
-        specifier: ^5.1.204
+        specifier: ^5.1.205
         version: link:../../src/suite-vendor/a-zova
     devDependencies:
       clean-package:
@@ -1266,7 +1266,7 @@ importers:
         specifier: ^5.1.30
         version: link:modules/a-icon
       zova-module-a-interceptor:
-        specifier: ^5.1.35
+        specifier: ^5.1.36
         version: link:modules/a-interceptor
       zova-module-a-logger:
         specifier: ^5.1.31
@@ -2318,6 +2318,13 @@ importers:
         version: 6.1.3
 
   src/suite/cabloy-basic/modules/basic-date:
+    dependencies:
+      cally:
+        specifier: ^0.10.1
+        version: 0.10.1
+      zova-module-basic-button:
+        specifier: ^5.0.0
+        version: link:../basic-button
     devDependencies:
       clean-package:
         specifier: ^2.2.0
@@ -5554,6 +5561,9 @@ packages:
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
 
+  atomico@1.79.2:
+    resolution: {integrity: sha512-mshhLRMeIltNYbnQnqgnrvJ/uDa8XDfTQcjw3ymOygQqwHIQ4Sp0LcNYMCbACkV3DtV+eDXb9szwU4qMUuGwYQ==}
+
   autoprefixer@10.6.0:
     resolution: {integrity: sha512-A26d6qs9kqGgkmImIXMYvXTzqb4Qv7AVgpY1NXzr9Y659J8qHHnLOO/zE8ewIGFMprOolAoRAQYDgNryXIJKBw==}
     engines: {node: ^10 || ^12 || >=14}
@@ -5727,6 +5737,9 @@ packages:
   call-bound@1.0.4:
     resolution: {integrity: sha512-+ys997U96po4Kx/ABpBCqhA9EuxJaQWDQg7295H4hBphv3IZg0boBKuwYpt4YXp6MZ5AmZQnU/tyMTlRpaSejg==}
     engines: {node: '>= 0.4'}
+
+  cally@0.10.1:
+    resolution: {integrity: sha512-zBz8ygOnVpkkuaGq0RKa4/j8ZAkrePonivLhuXmm7Qu9bbK2+MXJCGeZX7rlUDWPnd+5GDyoudwjE5uQz/meaA==}
 
   camel-case@4.1.2:
     resolution: {integrity: sha512-gxGWBrTT1JuMx6R+o5PTXMmUnhnVzLQ9SNutD4YqKtI6ap897t3tKECYla6gCWEkplXnlNybEkZg9GEGxKFCgw==}
@@ -11661,6 +11674,8 @@ snapshots:
 
   asynckit@0.4.0: {}
 
+  atomico@1.79.2: {}
+
   autoprefixer@10.6.0(postcss@8.5.28):
     dependencies:
       browserslist: 4.28.9
@@ -11848,6 +11863,10 @@ snapshots:
     dependencies:
       call-bind-apply-helpers: 1.0.2
       get-intrinsic: 1.3.0
+
+  cally@0.10.1:
+    dependencies:
+      atomico: 1.79.2
 
   camel-case@4.1.2:
     dependencies:

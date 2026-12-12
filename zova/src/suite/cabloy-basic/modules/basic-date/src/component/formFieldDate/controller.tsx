@@ -53,11 +53,16 @@ export class ControllerFormFieldDate extends BeanControllerBase {
     return (
       <ZFormField
         {...this.$props}
+        layout={
+          this.dateInputType === 'date'
+            ? { ...this.$props.layout, inlineGroup: true }
+            : this.$props.layout
+        }
         slotDefault={({ propsBucket, props }, $$formField) => {
           const className = !propsBucket.needHandleBorder
             ? props.class
             : classes(props.class, 'input', !$$formField.field.state.meta.isValid && 'input-error');
-          const propsNew: Omit<IResourceFormFieldDateOptions, 'style'> = {
+          const propsNew = {
             'type': this.dateInputType,
             'placeholder': undefined,
             'modelValue': propsBucket.value,
@@ -67,17 +72,32 @@ export class ControllerFormFieldDate extends BeanControllerBase {
             'onBlur': () => {
               $$formField.handleBlur();
             },
-            'onInput': (e: Event) => {
-              $$formField.setValue(
-                (e.target as HTMLInputElement).value,
-                propsBucket.disableNotifyChanged,
-              );
-            },
             ...propsBucket.options,
             ...props,
             'class': className,
           };
-          return <ZDate {...propsNew}></ZDate>;
+          if (propsNew.type === 'date') {
+            return (
+              <ZDate
+                {...propsNew}
+                aria-label={propsBucket.layout?.label || props.name}
+                aria-invalid={!$$formField.field.state.meta.isValid || undefined}
+              />
+            );
+          }
+          return (
+            <ZDate
+              {...propsNew}
+              {...{
+                onInput: (e: Event) => {
+                  $$formField.setValue(
+                    (e.target as HTMLInputElement).value,
+                    propsBucket.disableNotifyChanged,
+                  );
+                },
+              }}
+            />
+          );
         }}
       ></ZFormField>
     );

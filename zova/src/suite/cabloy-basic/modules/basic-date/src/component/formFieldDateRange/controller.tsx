@@ -49,7 +49,11 @@ export class ControllerFormFieldDateRange extends BeanControllerBase {
     return (
       <ZFormField
         {...this.$props}
-        layout={{ class: this.cContainer }}
+        layout={{
+          ...this.$props.layout,
+          class: this.$cssMerge(this.cContainer, this.$props.layout?.class),
+          inlineGroup: true,
+        }}
         slotDefault={({ propsBucket }, $$formField) => {
           return (
             <ZDateRange

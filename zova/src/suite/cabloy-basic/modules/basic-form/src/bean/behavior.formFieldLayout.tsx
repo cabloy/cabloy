@@ -24,6 +24,7 @@ declare module 'zova-module-a-openapi' {
 export interface IBehaviorResourceFormFieldLayoutOptions {
   label?: string | false;
   inline?: boolean;
+  inlineGroup?: boolean;
   bordered?: boolean;
   floating?: boolean;
   iconPrefix?: keyof IIconRecord;
@@ -93,8 +94,13 @@ export class BehaviorFormFieldLayout extends BeanBehaviorBase<
     const layout = renderContext.propsBucket.layout;
     const label = layout?.label;
     const className = classes('input', layout?.class, !field.state.meta.isValid && 'input-error');
+    const Tag = layout?.inlineGroup ? 'div' : 'label';
     return (
-      <label class={className}>
+      <Tag
+        class={className}
+        role={layout?.inlineGroup ? 'group' : undefined}
+        aria-label={layout?.inlineGroup ? label || renderContext.props.name : undefined}
+      >
         {label}
         {vnode}
         {!field.state.meta.isValid && (
@@ -102,7 +108,7 @@ export class BehaviorFormFieldLayout extends BeanBehaviorBase<
             <span class="label-text-alt text-error">{error?.message}</span>
           </div>
         )}
-      </label>
+      </Tag>
     );
   }
 

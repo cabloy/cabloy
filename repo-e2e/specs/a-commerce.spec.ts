@@ -8,6 +8,7 @@ import type {
   TestInfo,
 } from '@playwright/test';
 
+import { selectCalendarDay } from '../scripts/datePicker.ts';
 import { expect, test } from '../scripts/managedTest.ts';
 
 const privateQueryOwners = [
@@ -2307,6 +2308,7 @@ test(
     const adminContext = await browser.newContext();
     const adminPage = await adminContext.newPage();
     const adminPageErrors = collectPageErrors(adminPage);
+    const adminConsoleErrors = collectConsoleErrors(adminPage);
     try {
       await adminPage.setViewportSize({ width: 1440, height: 900 });
       await login(adminPage, '/commerce-admin/', 'admin', '123456', 'commerceAdmin');
@@ -2382,26 +2384,22 @@ test(
       await minSpendInput.fill('45.67');
       await expect(discountInput).toHaveValue('12.34');
       await expect(minSpendInput).toHaveValue('45.67');
-      await expect(
-        adminPage.getByRole('group', { name: 'Valid From *' }).locator('input[type="date"]'),
-      ).toBeVisible();
-      await expect(
-        adminPage.getByRole('group', { name: 'Valid Until *' }).locator('input[type="date"]'),
-      ).toBeVisible();
+      const validFrom = adminPage
+        .getByRole('group', { name: 'Valid From *' })
+        .getByRole('button', { name: /^Valid From(?:, |$)/ });
+      const validUntil = adminPage
+        .getByRole('group', { name: 'Valid Until *' })
+        .getByRole('button', { name: /^Valid Until(?:, |$)/ });
+      await expect(validFrom).toBeVisible();
+      await expect(validUntil).toBeVisible();
 
       await adminPage
         .getByRole('group', { name: 'Name *' })
         .getByRole('textbox')
         .fill('E2E Coupon Template');
       await adminPage.getByRole('group', { name: 'Currency *' }).getByRole('textbox').fill('USD');
-      await adminPage
-        .getByRole('group', { name: 'Valid From *' })
-        .getByRole('textbox')
-        .fill('2026-08-04');
-      await adminPage
-        .getByRole('group', { name: 'Valid Until *' })
-        .getByRole('textbox')
-        .fill('2026-12-31');
+      await selectCalendarDay(validFrom, '2026-08-04');
+      await selectCalendarDay(validUntil, '2026-12-31');
       await adminPage
         .getByRole('group', { name: 'Total Issue Limit' })
         .getByRole('textbox')
@@ -2418,6 +2416,7 @@ test(
       await expect(adminPage.getByRole('button', { name: 'Submit', exact: true })).toBeVisible();
       await expect(adminPage.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
       expect(adminPageErrors).toEqual([]);
+      expect(adminConsoleErrors.filter(message => /hydration/i.test(message))).toEqual([]);
     } finally {
       await adminContext.close().catch(() => {});
     }

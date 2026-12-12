@@ -1,5 +1,6 @@
 import type { Locator, Page, Request, Route } from '@playwright/test';
 
+import { clearCalendarDay, openDatePicker, selectCalendarDay } from '../scripts/datePicker.ts';
 import { expect, test } from '../scripts/managedTest.ts';
 
 const studentResourceUrl =
@@ -331,14 +332,14 @@ function studentDraftTrainingRow(page: Page, name: string) {
     .filter({ has: page.getByRole('link', { name, exact: true }) });
 }
 
-function trainingTimeInput(dialog: Locator) {
+function trainingTimePicker(dialog: Locator) {
   return dialog
     .getByRole('group', { name: 'Training Time', exact: true })
-    .locator('input[type="date"]');
+    .getByRole('button', { name: /^Training Time(?:, |$)/ });
 }
 
 async function browserLocalDateIso(page: Page, value: string) {
-  // Basic Date interprets a native date input as midnight in the browser's timezone.
+  // Basic Date interprets the selected day as midnight in the browser's timezone.
   return page.evaluate(date => new Date(`${date}T00:00:00`).toISOString(), value);
 }
 
@@ -449,7 +450,7 @@ async function withDraftStudents(
 
 async function getFieldGeometry(locator: Locator): Promise<IFieldGeometry> {
   return locator.evaluate(element => {
-    const field = element.closest('label')?.parentElement;
+    const field = element.closest('label, div[role="group"]')?.parentElement;
     const container = field?.parentElement;
     if (!field || !container) throw new Error('Could not resolve the filter field layout');
 
@@ -2102,16 +2103,16 @@ test(
 
     const name = page.getByLabel('Student Name');
     const level = page.getByRole('combobox', { name: 'Training Stage' });
-    const createdAt = page.locator('label').filter({ hasText: /^Created At/ });
-    const dates = createdAt.locator('input[type="date"]');
-    const createdAtStart = dates.nth(0);
-    const createdAtEnd = dates.nth(1);
+    const createdAt = page.getByRole('group', { name: 'Created At', exact: true });
+    const createdAtStart = createdAt.getByRole('button', { name: /^Start date\b/ });
+    const createdAtEnd = createdAt.getByRole('button', { name: /^End date\b/ });
     const search = page.getByRole('button', { name: 'Search', exact: true });
     const reset = page.getByRole('button', { name: 'Reset', exact: true });
 
     await expect(name).toBeVisible();
     await expect(level).toBeVisible();
-    await expect(dates).toHaveCount(2);
+    await expect(createdAtStart).toBeVisible();
+    await expect(createdAtEnd).toBeVisible();
     await expect(search).toHaveCount(1);
     await expect(reset).toHaveCount(1);
     await expect(search).toBeVisible();
@@ -2164,14 +2165,30 @@ test(
     expect(createdAtEndBox!.x + createdAtEndBox!.width).toBeLessThanOrEqual(viewport.width + 1);
     await expect.poll(() => getDocumentHorizontalOverflow(page)).toBeLessThanOrEqual(1);
 
+    const startPopup = await openDatePicker(createdAtStart);
+    const popupBox = (await startPopup.boundingBox())!;
+    expect(popupBox.x).toBeGreaterThanOrEqual(-1);
+    expect(popupBox.x + popupBox.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(popupBox.y).toBeGreaterThanOrEqual(-1);
+    expect(popupBox.y + popupBox.height).toBeLessThanOrEqual(viewport.height + 1);
+    await page.keyboard.press('Escape');
+    await expect(startPopup).toBeHidden();
+    await expect(createdAtStart).toBeFocused();
+
+    const endPopup = await openDatePicker(createdAtEnd);
+    await expect(startPopup).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(endPopup).toBeHidden();
+    await expect(createdAtEnd).toBeFocused();
+
     await page.setViewportSize({ width: 1024, height: 900 });
     await expect(drawer).toHaveClass(/\bdrawer-open\b/);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await name.fill('Flow E2E');
     await level.selectOption('2');
-    await createdAtStart.fill('2026-01-10');
-    await createdAtEnd.fill('2026-01-20');
+    await selectCalendarDay(createdAtStart, '2026-01-10');
+    await selectCalendarDay(createdAtEnd, '2026-01-20');
 
     const searchResponse = waitForStudentSelect(page);
     await search.click();
@@ -2185,11 +2202,33 @@ test(
     await expect(name).toHaveValue('Flow E2E');
     await expect(level).toHaveValue('2');
 
+    await clearCalendarDay(createdAtStart);
+    await expect(createdAtStart).toHaveText('Start date');
+    await expect(createdAtStart).toBeFocused();
+    await expect(createdAtEnd).toHaveText('2026-01-20');
+    const partialResponse = waitForStudentSelect(page);
+    await search.click();
+    const partial = await partialResponse;
+    expect(partial.ok()).toBeTruthy();
+    expect((await partial.json()).code).toBe(0);
+    expect(new URL(partial.url()).searchParams.get('createdAt')).toBe('~2026-01-20');
+
     await reset.click();
     await expect(name).toHaveValue('');
     await expect(level).toHaveValue('');
-    await expect(createdAtStart).toHaveValue('');
-    await expect(createdAtEnd).toHaveValue('');
+    await expect(createdAtStart).toHaveText('Start date');
+    await expect(createdAtEnd).toHaveText('End date');
+
+    const localeMenu = page
+      .locator('details')
+      .filter({ has: page.getByText('Chinese', { exact: true }) });
+    await localeMenu.locator('summary').click();
+    await localeMenu.getByText('Chinese', { exact: true }).click();
+    const chinesePopup = await openDatePicker(
+      page.getByRole('button', { name: '开始日期', exact: true }),
+    );
+    await expect(chinesePopup.getByRole('button', { name: '上月', exact: true })).toBeVisible();
+    await expect(chinesePopup.getByRole('button', { name: '下月', exact: true })).toBeVisible();
     expect(pageErrors).toEqual([]);
   },
 );
@@ -3987,7 +4026,7 @@ test(
         .getByRole('button', { name: 'Add Detail', exact: true })
         .click();
       const detailDialog = page.getByRole('dialog');
-      await expect(trainingTimeInput(detailDialog)).toBeVisible();
+      await expect(trainingTimePicker(detailDialog)).toBeVisible();
       await detailDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(detailDialog).toHaveCount(0);
       await expect(
@@ -4438,8 +4477,13 @@ test(
         .getByRole('group', { name: 'Training Record Name *', exact: true })
         .getByRole('textbox')
         .fill(recordName);
-      await trainingTimeInput(dialog).fill(date);
-      await expect(trainingTimeInput(dialog)).toHaveValue(date);
+      const trainingTime = trainingTimePicker(dialog);
+      const calendarPopup = await openDatePicker(trainingTime);
+      await page.keyboard.press('Escape');
+      await expect(calendarPopup).toBeHidden();
+      await expect(dialog).toHaveCount(1);
+      await expect(trainingTime).toBeFocused();
+      await selectCalendarDay(trainingTime, date);
       // The child form is not part of the parent draft until its own OK boundary.
       expect((await readStudentTrainingDraft(page)).rows ?? []).toEqual([]);
       await dialog.getByRole('button', { name: 'OK', exact: true }).click();
@@ -4477,7 +4521,7 @@ test(
       await row.locator('button.btn-outline.btn-primary').click();
       await expect(dialog).toHaveCount(1);
       // Recovery intentionally supplies ISO strings; Basic Date accepts them without Date revival.
-      await expect(trainingTimeInput(dialog)).toHaveValue(date);
+      await expect(trainingTimePicker(dialog)).toHaveText(date);
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(dialog).toHaveCount(0);
       await expectDateDraft();
@@ -4579,8 +4623,8 @@ test(
       await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
       await expect(studentDraftNameInput(page)).toHaveValue(student.name);
       await openRecord();
-      await expect(trainingTimeInput(dialog)).toHaveValue(baselineDate);
-      await trainingTimeInput(dialog).fill(changedDate);
+      await expect(trainingTimePicker(dialog)).toHaveText(baselineDate);
+      await selectCalendarDay(trainingTimePicker(dialog), changedDate);
       await expectNoStudentDraft(page, student.id);
       await dialog.getByRole('button', { name: 'OK', exact: true }).click();
       await expect(dialog).toHaveCount(0);
@@ -4590,15 +4634,15 @@ test(
 
       await reloadStudentDraft(page);
       await openRecord();
-      await expect(trainingTimeInput(dialog)).toHaveValue(baselineDate);
+      await expect(trainingTimePicker(dialog)).toHaveText(baselineDate);
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(dialog).toHaveCount(0);
       await recoverStudentDraft(page);
       await openRecord();
-      await expect(trainingTimeInput(dialog)).toHaveValue(changedDate);
+      await expect(trainingTimePicker(dialog)).toHaveText(changedDate);
       await expectServerBaseline();
-      await trainingTimeInput(dialog).fill('');
-      await expect(trainingTimeInput(dialog)).toHaveValue('');
+      await clearCalendarDay(trainingTimePicker(dialog));
+      await expect(trainingTimePicker(dialog)).toHaveText('Training Time');
       // Clearing the optional date is committed to the parent only on dialog OK.
       await expectDateDraft(changedIso);
       await dialog.getByRole('button', { name: 'OK', exact: true }).click();
@@ -4607,12 +4651,12 @@ test(
 
       await reloadStudentDraft(page);
       await openRecord();
-      await expect(trainingTimeInput(dialog)).toHaveValue(baselineDate);
+      await expect(trainingTimePicker(dialog)).toHaveText(baselineDate);
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(dialog).toHaveCount(0);
       await recoverStudentDraft(page);
       await openRecord();
-      await expect(trainingTimeInput(dialog)).toHaveValue('');
+      await expect(trainingTimePicker(dialog)).toHaveText('Training Time');
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(dialog).toHaveCount(0);
       await expectDateDraft(undefined);
@@ -4620,7 +4664,7 @@ test(
 
       await reloadStudentDraft(page);
       await openRecord();
-      await expect(trainingTimeInput(dialog)).toHaveValue(baselineDate);
+      await expect(trainingTimePicker(dialog)).toHaveText(baselineDate);
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(dialog).toHaveCount(0);
       await studentDraftBanner(page)
@@ -4628,7 +4672,7 @@ test(
         .click();
       await expectNoStudentDraft(page, student.id);
       await openRecord();
-      await expect(trainingTimeInput(dialog)).toHaveValue(baselineDate);
+      await expect(trainingTimePicker(dialog)).toHaveText(baselineDate);
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(dialog).toHaveCount(0);
       await expectNoStudentDraft(page, student.id);

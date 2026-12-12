@@ -1,6 +1,8 @@
 import { BeanControllerBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 
+import { DatePicker } from '../../lib/datePicker.tsx';
+
 export interface ControllerDateRangeProps {
   separator?: string;
 }
@@ -28,26 +30,26 @@ export class ControllerDateRange extends BeanControllerBase {
   }
 
   protected render() {
-    const [dateStartStr, dateEndStr] = this._parseValue(this.modelValue);
+    const locale = this.scope.locale;
     return (
       <div class="inline-flex min-w-0 max-w-full items-center">
-        <input
-          style={{ width: '130px', minWidth: 0 }}
-          type="date"
-          value={dateStartStr}
-          onInput={e => {
-            const value = (e.target as HTMLInputElement).value;
-            this.modelValue = this._combineValue(value, dateEndStr);
+        <DatePicker
+          class="w-[130px] min-w-0"
+          label={locale.StartDate()}
+          clearLabel={locale.ClearDate()}
+          getValue={() => this._parseValue(this.modelValue)[0]}
+          onValue={value => {
+            this.modelValue = this._combineValue(value, this._parseValue(this.modelValue)[1]);
           }}
         />
         <div class={this.cSeparator}>{this.$props.separator}</div>
-        <input
-          style={{ width: '130px', minWidth: 0 }}
-          type="date"
-          value={dateEndStr}
-          onInput={e => {
-            const value = (e.target as HTMLInputElement).value;
-            this.modelValue = this._combineValue(dateStartStr, value);
+        <DatePicker
+          class="w-[130px] min-w-0"
+          label={locale.EndDate()}
+          clearLabel={locale.ClearDate()}
+          getValue={() => this._parseValue(this.modelValue)[1]}
+          onValue={value => {
+            this.modelValue = this._combineValue(this._parseValue(this.modelValue)[0], value);
           }}
         />
       </div>
