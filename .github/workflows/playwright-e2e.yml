@@ -122,11 +122,12 @@ jobs:
       - name: install Chromium with Linux dependencies
         if: runner.os == 'Linux'
         working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
-        run: npx playwright install --with-deps chromium
+        run: node ./node_modules/@playwright/test/cli.js install --with-deps chromium
       - name: install Chromium on Windows and macOS
         if: runner.os != 'Linux'
         working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
-        run: npx playwright install chromium
+        # Run the installed CLI directly to avoid Windows .bin shim resolution.
+        run: node ./node_modules/@playwright/test/cli.js install chromium
       - name: run focused managed E2E regression gate
         working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         # Bound concurrent PowerShell/Add-Type cold starts on Windows runners.
@@ -238,11 +239,12 @@ jobs:
       - name: install Chromium with Linux dependencies
         if: runner.os == 'Linux'
         working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
-        run: npx playwright install --with-deps chromium
+        run: node ./node_modules/@playwright/test/cli.js install --with-deps chromium
       - name: install Chromium on Windows and macOS
         if: runner.os != 'Linux'
         working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
-        run: npx playwright install chromium
+        # Run the installed CLI directly to avoid Windows .bin shim resolution.
+        run: node ./node_modules/@playwright/test/cli.js install chromium
       - name: run focused managed E2E regression gate
         working-directory: ${{ steps.checkout_root.outputs.root || github.workspace }}
         # Bound concurrent PowerShell/Add-Type cold starts on Windows runners.
