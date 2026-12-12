@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.1.315
+
+### Features
+
+- Add server-side rendering (SSR) support.
+
+### Improvements
+
+- Synchronize Vona dependencies.
+- Complete the Cabloy 5.1.314 release notes.
+
 ## 5.1.314 (2026-12-11)
 
 ### Features
