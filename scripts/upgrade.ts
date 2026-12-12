@@ -80,6 +80,8 @@ const MERGE_DIRS: string[] = [
   // Zova Claude project assets
   'zova/.claude/commands',
   'zova/.claude/skills',
+  // Zova workspace patches; preserve project-owned files.
+  'zova/patches',
 ];
 
 const BLACKLIST_DIRS: string[] = [
