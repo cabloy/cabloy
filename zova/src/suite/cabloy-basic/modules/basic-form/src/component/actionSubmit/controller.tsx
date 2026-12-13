@@ -5,10 +5,10 @@ import type {
 } from 'zova-module-a-openapi';
 
 import { isNil } from '@cabloy/utils';
-import { classes } from 'typestyle';
 import { BeanControllerBase, cast, Use } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 import { BeanControllerFormBase } from 'zova-module-a-form';
+import { ZButton } from 'zova-module-basic-button';
 
 declare module 'zova-module-a-openapi' {
   export interface IResourceFormActionRowRecord {
@@ -31,22 +31,19 @@ export class ControllerActionSubmit extends BeanControllerBase {
   protected render() {
     const { $$pageEntry } = this.$$renderContext;
     const formRef: BeanControllerFormBase = $$pageEntry.formRef;
-    const isSubmitting = formRef?.formState.isSubmitting;
     return (
-      <>
-        {isSubmitting && <span class="loading loading-spinner text-primary"></span>}
-        <button
-          class={classes(this.$props.class, isSubmitting && 'btn-disabled')}
-          type="submit"
-          onClick={async (e: Event) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.onClick(e);
-          }}
-        >
-          {this.scope.locale.Submit()}
-        </button>
-      </>
+      <ZButton
+        class={this.$props.class}
+        type="submit"
+        loading={formRef?.formState.isSubmitting}
+        onClick={e => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onPerform={e => this.onClick(e)}
+      >
+        {this.scope.locale.Submit()}
+      </ZButton>
     );
   }
 

@@ -127,10 +127,12 @@ export class ControllerLayoutWeb extends BeanControllerBase {
   }
 
   onHeaderActionsFocusout(event: FocusEvent) {
+    // Safari can blur a summary before clicking a button in its submenu.
+    // Outside pointer presses are handled separately; only dismiss here on a known focus move.
     if (
       this.headerActionsOpen &&
-      (!(event.relatedTarget instanceof Node) ||
-        !this._headerActionsElement?.contains(event.relatedTarget))
+      event.relatedTarget instanceof Node &&
+      !this._headerActionsElement?.contains(event.relatedTarget)
     ) {
       this.closeHeaderActions();
     }

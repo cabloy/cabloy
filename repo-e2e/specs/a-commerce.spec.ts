@@ -902,6 +902,27 @@ test(
         await expect(orders).toHaveAttribute('aria-current', 'page');
         await addresses.click();
         await expect(coldCard).toContainText(fixture.addressLine1);
+
+        const more = layout.getByRole('button', { name: 'More actions', exact: true });
+        const panel = layout.locator('.header-actions-panel');
+        await expect(panel).toBeHidden();
+        await more.click();
+        await expect(panel).toBeVisible();
+        const language = panel.getByLabel('Language', { exact: true });
+        await language.click();
+        await language.focus();
+        await expect(language).toBeFocused();
+        await panel.getByRole('button', { name: 'Chinese', exact: true }).click();
+        await expect(panel).toBeHidden();
+        const moreChinese = layout.getByRole('button', { name: '更多操作', exact: true });
+        await expect(moreChinese).toHaveAttribute('aria-expanded', 'false');
+        await expect(coldPage.getByRole('heading', { name: '地址', exact: true })).toBeVisible();
+        await moreChinese.click();
+        await panel.getByLabel('语言', { exact: true }).click();
+        await panel.getByRole('button', { name: '英语', exact: true }).click();
+        await expect(
+          coldPage.getByRole('heading', { name: 'Addresses', exact: true }),
+        ).toBeVisible();
         expect(coldPageErrors).toEqual([]);
         expect(consoleErrors).toEqual([]);
       } finally {

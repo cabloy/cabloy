@@ -83,7 +83,11 @@ export class BehaviorPerform extends BeanBehaviorBase<
       'disabled':
         props.disabled === true || props.disabled === '' || props.disabled === 'true' || isLoading,
       'aria-busy': isLoading || props['aria-busy'],
-      'onClick': e => this._handleClick(e, props.onClick),
+      // Without an action handler, leave native activation (such as popovertarget) alone.
+      'onClick':
+        props.onClick || this.$options.onPerform
+          ? e => this._handleClick(e, props.onClick)
+          : undefined,
     };
     const vnode = next(propsPatch);
     if (!isLoading) return vnode;

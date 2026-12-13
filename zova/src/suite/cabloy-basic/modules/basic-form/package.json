@@ -48,5 +48,10 @@
       "exports.\\..import"
     ]
   },
-  "title": "basic-form"
+  "title": "basic-form",
+  "zovaModule": {
+    "dependencies": {
+      "basic-button": "5.0.0"
+    }
+  }
 }

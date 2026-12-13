@@ -956,10 +956,25 @@ test(
     };
     const choose = async (menu: Locator, label: string, keyboard = false) => {
       await openActions();
-      await menu.locator('summary').click();
-      const leaf = menu.getByText(label, { exact: true });
-      if (keyboard) await menu.getByRole('button', { name: label, exact: true }).press('Enter');
-      else await leaf.click();
+      const summary = menu.locator('summary');
+      if (keyboard) {
+        await summary.press('Enter');
+        const button = menu.getByRole('button', { name: label, exact: true });
+        await expect(button).toBeVisible();
+        // WebKit can report the button as visible before the disclosure transition allows focus.
+        await expect
+          .poll(() =>
+            button.evaluate(element => {
+              element.focus();
+              return element === document.activeElement;
+            }),
+          )
+          .toBe(true);
+        await page.keyboard.press('Enter');
+      } else {
+        await summary.click();
+        await menu.getByText(label, { exact: true }).click();
+      }
       await expect(panel).toBeHidden();
       await expect(more).toHaveAttribute('aria-expanded', 'false');
       await expect(details.locator('ul:visible')).toHaveCount(0);
@@ -1020,10 +1035,11 @@ test(
       .click({ position: { x: 1, y: 1 } });
     await expect(panel).toBeHidden();
     await openActions();
+    await more.focus();
     await page.locator('.navbar').first().locator('button').first().focus();
     await expect(panel).toBeHidden();
 
-    await choose(locale, 'Chinese', true);
+    await choose(locale, 'Chinese');
     await expect(more).toHaveAccessibleName('更多操作');
     await openActions();
     await expect(labels).toHaveText(['语言', '明暗模式', '主题']);
@@ -1037,7 +1053,7 @@ test(
     }
     if (initialMode !== 'Light') await choose(dark, initialMode);
     const alternateTheme = initialTheme === 'Blue' ? 'Orange' : 'Blue';
-    await choose(theme, alternateTheme);
+    await choose(theme, alternateTheme, true);
     await expect(theme.locator('li.disabled')).toHaveText(alternateTheme);
     await expect
       .poll(() =>
@@ -1347,10 +1363,25 @@ test(
     };
     const choose = async (menu: Locator, label: string, keyboard = false) => {
       await openActions();
-      await menu.locator('summary').click();
-      const leaf = menu.getByText(label, { exact: true });
-      if (keyboard) await menu.getByRole('button', { name: label, exact: true }).press('Enter');
-      else await leaf.click();
+      const summary = menu.locator('summary');
+      if (keyboard) {
+        await summary.press('Enter');
+        const button = menu.getByRole('button', { name: label, exact: true });
+        await expect(button).toBeVisible();
+        await expect
+          .poll(() =>
+            button.evaluate(element => {
+              element.focus();
+              return element === document.activeElement;
+            }),
+          )
+          .toBe(true);
+        await page.keyboard.press('Enter');
+      } else {
+        await summary.click();
+        await summary.focus();
+        await menu.getByRole('button', { name: label, exact: true }).click();
+      }
       await expect(panel).toBeHidden();
       await expect(more).toHaveAttribute('aria-expanded', 'false');
       await expect(details.locator('ul:visible')).toHaveCount(0);
@@ -1400,6 +1431,7 @@ test(
     await header.click({ position: { x: 1, y: 1 } });
     await expect(panel).toBeHidden();
     await openActions();
+    await more.focus();
     await header.locator('button').first().focus();
     await expect(panel).toBeHidden();
 
@@ -2385,9 +2417,11 @@ test(
 test(
   'ATP-BASIC-TABLE-04: container resizing compacts row actions and narrow SSR reloads hydrate cleanly',
   { tag: ['@admin', '@flow', '@ssr'] },
-  async ({ page }) => {
+  async ({ page, browserName }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
+    // Scope diagnostics to the table flow; the login helper itself navigates away from the dashboard.
+    await loginAsAdmin(page);
     const pageErrors = collectPageErrors(page);
     const consoleErrors = collectConsoleErrors(page);
     const consoleWarnings: string[] = [];
@@ -2399,7 +2433,6 @@ test(
         consoleWarnings.push(message.text());
       }
     });
-    await loginAsAdmin(page);
     await withDraftStudents(page, 1, async ([student]) => {
       const initialSelect = waitForStudentSelect(page);
       await page.getByRole('link', { name: 'Student', exact: true }).click();
@@ -2567,7 +2600,10 @@ test(
         await editAction.hover();
         await expect(editAction).not.toHaveCSS('background-color', restingBackground);
         await expect(editAction).toHaveCSS('border-width', '0px');
-        await editAction.press('Tab');
+        // WebKit on macOS uses Option+Tab to include buttons in sequential focus.
+        await editAction.press(
+          browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab',
+        );
         const deleteAction = actions.getByRole('button', { name: 'Delete', exact: true });
         await expect(deleteAction).toBeFocused();
         await expect(deleteAction).toHaveCSS('outline-style', 'solid');
@@ -3815,14 +3851,45 @@ test(
       await expect(studentDraftNameInput(page)).toHaveValue(student.name);
       const updatedName = `${student.name} edited from detail`;
       await studentDraftNameInput(page).fill(updatedName);
-      const update = page.waitForResponse(
-        response =>
-          response.request().method() === 'PATCH' &&
-          new URL(response.url()).pathname === `/api/training/student/${student.id}` &&
-          !response.request().headers()['x-vona-openapi-schema'],
-      );
-      await page.getByRole('button', { name: 'Submit', exact: true }).click();
-      expect((await update).ok()).toBeTruthy();
+      const updatePath = (url: URL) => url.pathname === `/api/training/student/${student.id}`;
+      const isUpdate = (request: Request) =>
+        request.method() === 'PATCH' && !request.headers()['x-vona-openapi-schema'];
+      const { promise: updateHeld, resolve: releaseUpdate } = Promise.withResolvers<void>();
+      let pendingUpdate: Promise<void> | undefined;
+      const holdUpdate = (route: Route) => {
+        if (!isUpdate(route.request())) return route.continue();
+        pendingUpdate = updateHeld.then(() => route.continue());
+        return pendingUpdate;
+      };
+      await page.route(updatePath, holdUpdate);
+      try {
+        const submit = page.getByRole('button', { name: 'Submit', exact: true });
+        await submit.click();
+        await expect.poll(() => !!pendingUpdate).toBe(true);
+        const spinner = submit.locator(':scope > .loading.loading-spinner');
+        await expect(spinner).toBeVisible();
+        await expect(submit).toBeDisabled();
+        await expect(submit).toHaveAttribute('aria-busy', 'true');
+        const buttonBox = (await submit.boundingBox())!;
+        const spinnerBox = (await spinner.boundingBox())!;
+        expect(spinnerBox.x + spinnerBox.width / 2).toBeCloseTo(
+          buttonBox.x + buttonBox.width / 2,
+          0,
+        );
+        expect(spinnerBox.y + spinnerBox.height / 2).toBeCloseTo(
+          buttonBox.y + buttonBox.height / 2,
+          0,
+        );
+        const update = page.waitForResponse(
+          response => updatePath(new URL(response.url())) && isUpdate(response.request()),
+        );
+        releaseUpdate();
+        expect((await update).ok()).toBeTruthy();
+      } finally {
+        releaseUpdate();
+        await pendingUpdate;
+        await page.unroute(updatePath, holdUpdate);
+      }
       await expect(page).toHaveURL(new RegExp(`/training-student(?:%3A|:)student/${student.id}$`));
       await expect(studentDraftNameInput(page).and(page.locator('[readonly]'))).toHaveValue(
         updatedName,
