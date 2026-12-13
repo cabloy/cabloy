@@ -25,7 +25,7 @@ To set up the project manually, start with [Prerequisites](#_1-prerequisites) an
 Once your project is running, open your coding assistant in the project root and try this prompt:
 
 ```text
-Build a simple library management system in this Cabloy project. For the MVP, let administrators list, add, edit, and delete books with a title, author, and publication year. Leave borrowing and returns out of scope. Follow the project's development guidance, verify the book management workflow, and tell me the URL to open.
+Build a simple library management system in this Cabloy project. For the MVP, let administrators list, add, edit, and delete books with a title, author, and publication year. Leave borrowing and returns out of scope.
 ```
 
 ## 1. Prerequisites
