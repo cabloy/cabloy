@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.1.318
+
+### Features
+- Add `SymbolMiddlewareSystemPassesStatic`.
+
+### Improvements
+- Refactor the date picker.
+- Update the Quasar configuration.
+- Update the WBS MCP execution dossier.
+
 ## 5.1.317
 
 ### Features
