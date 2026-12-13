@@ -1,13 +1,13 @@
 {
   "name": "vona-suite-cabloy-mcp",
-  "version": "5.0.21",
+  "version": "5.0.22",
   "description": "",
   "author": "",
   "files": [],
   "type": "module",
   "dependencies": {
     "vona-module-cabloy-mcp": "workspace:^",
-    "vona-module-mcp-auth": "^5.0.9"
+    "vona-module-mcp-auth": "^5.0.10"
   },
   "title": "cabloy-mcp"
 }
