@@ -196,7 +196,11 @@ export class BeanRbacScope extends BeanBase {
       decision.action.actionInheritKey === action.actionInheritKey &&
       decision.action.controllerBeanFullName === action.controllerBeanFullName &&
       decision.action.action === action.action &&
-      this.isValidTerms(decision.terms),
+      (this.isValidTerms(decision.terms) ||
+        // Admission-only grants may omit terms, but do not confer row access.
+        (decision.terms === undefined &&
+          !action.options.dataScope &&
+          !decision.action.options.dataScope)),
     );
   }
 

@@ -1,7 +1,7 @@
 import type { TestContext } from 'node:test';
 import type { TableIdentity } from 'table-identity';
 import type { VonaApplication } from 'vona';
-import type { IAiSceneRecord } from 'vona-module-cabloy-ai';
+import type { IAiModelDefinition, IAiSceneRecord } from 'vona-module-cabloy-ai';
 
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateText, isStepCount, simulateReadableStream, streamText, tool } from 'ai';
@@ -12,7 +12,7 @@ import { describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { deepExtend, runWithZodQueryCoercion } from 'vona';
 import { acquireTestLock, app } from 'vona-mock';
-import { AiInvocation, config as createConfig } from 'vona-module-cabloy-ai';
+import { aiAdminDisplayBaseURL, AiInvocation, config as createConfig } from 'vona-module-cabloy-ai';
 import {
   assertAiDatabaseDocument,
   registerResponsesTestFetch,
@@ -26,6 +26,38 @@ import { z } from 'zod';
 async function lockSharedConfiguration(t: TestContext) {
   t.after(await acquireTestLock('cabloy-ai:shareTest:configuration'));
 }
+
+function modelResetContext(
+  aiModels: Record<string, IAiModelDefinition>,
+  baseModel: IAiModelDefinition = { enabled: true, request: { maxRetries: 0 } },
+) {
+  return <T>(run: () => Promise<T>, instanceName: '' | 'shareTest' = 'shareTest') =>
+    app.bean.executor.mockCtx(
+      async () => {
+        const config = app.ctx.config;
+        const ai = config.modules['cabloy-ai'];
+        Object.defineProperty(app.ctx, 'config', {
+          configurable: true,
+          value: {
+            ...config,
+            modules: {
+              ...config.modules,
+              'cabloy-ai': {
+                ...ai,
+                base: { ...ai.base, aiModels: baseModel },
+                aiModels: { ...ai.aiModels, ...aiModels },
+              },
+            },
+          },
+        });
+        return await run();
+      },
+      { instanceName: instanceName as never },
+    );
+}
+
+const freshResetRead = { disableCacheEntity: true, disableCacheQuery: true };
+const physicalResetRead = { ...freshResetRead, disableDeleted: true };
 
 describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
   it('keeps unset environment fields sparse so base connection and model values can inherit', () => {
@@ -247,6 +279,910 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
       },
       { instanceName: 'shareTest' as never },
     );
+  });
+
+  it('manages sparse scoped configuration by its exact name without returning credentials', async () => {
+    const name = `Admin-${randomUUID()}`;
+    const disabledProvider = `${name}-disabled`;
+    const overrideKey = randomUUID();
+    const replacementKey = randomUUID();
+    const inheritedKey = randomUUID();
+    const instance = { instanceName: 'shareTest' as never };
+    const defineConfig = () => {
+      Object.defineProperty(app.ctx, 'config', {
+        configurable: true,
+        value: deepExtend({}, app.ctx.config, {
+          modules: {
+            'cabloy-ai': {
+              aiProviders: {
+                [name]: { factory: 'test', options: { apiKey: inheritedKey } },
+                [disabledProvider]: { enabled: false },
+              },
+              aiModels: {
+                [name]: { provider: name, modelId: 'fixture', generation: { temperature: 0.75 } },
+              },
+            },
+          },
+        }),
+      });
+    };
+    try {
+      await app.bean.executor.mockCtx(async () => {
+        defineConfig();
+        const scope = app.scope('cabloy-ai');
+        const config = scope.service.configuration;
+        const provider = {
+          id: name,
+          factory: 'test',
+          apiKeyMasked: `${inheritedKey.slice(0, 6)}...${inheritedKey.slice(-4)}`,
+          enabled: true,
+          status: 'configured',
+          canReset: false,
+        };
+        const providerFactories = [
+          'alibaba',
+          'anthropic',
+          'deepseek',
+          'google',
+          'openai',
+          'openaiCompatible',
+          'test',
+          'xai',
+        ];
+        assert.deepEqual(await config.viewProviderForAdmin(name), {
+          ...provider,
+          providerFactories,
+        });
+        assert.ok((await config.listProvidersForAdmin()).some(row => row.id === name));
+        assert.ok(!(await config.listProvidersForAdmin()).some(row => row.id === 'base'));
+        assert.equal(await scope.model.aiProvider.count({ where: { name } }), '0');
+        assert.equal(await config.updateProviderForAdmin(name, {}), true);
+        assert.equal(await scope.model.aiProvider.count({ where: { name } }), '0');
+        assert.equal(
+          await config.updateProviderForAdmin(name, { keyIntent: 'set', apiKey: overrideKey }),
+          true,
+        );
+        assert.equal(await config.viewProviderForAdmin(name.toLowerCase()), undefined);
+        assert.equal(
+          await config.updateProviderForAdmin(name.toLowerCase(), { keyIntent: 'clear' }),
+          false,
+        );
+        const updated = {
+          ...provider,
+          apiKeyMasked: `${overrideKey.slice(0, 6)}...${overrideKey.slice(-4)}`,
+          canReset: true,
+        };
+        const listed = (await config.listProvidersForAdmin()).find(row => row.id === name);
+        const viewed = await config.viewProviderForAdmin(name);
+        assert.deepEqual(listed, { ...updated, databaseOnly: false });
+        assert.deepEqual(viewed, { ...updated, providerFactories });
+        const projected = JSON.stringify({ listed, viewed });
+        assert.ok(!projected.includes(overrideKey) && !projected.includes(inheritedKey));
+        const unsafe = {
+          keyIntent: 'set' as const,
+          apiKey: overrideKey,
+          options: { baseURL: 'https://fixture.invalid' },
+        };
+        await assert.rejects(() => config.updateProviderForAdmin(name, unsafe), {
+          message: 'AI_CONFIGURATION_UPDATE_FAILED',
+        });
+        assert.equal((await config.resolveProvider(name)).options?.apiKey === overrideKey, true);
+        const options = await config.listModelProviderOptionsForAdmin(name);
+        assert.ok(options);
+        assert.ok(options.includes(name));
+        assert.ok(options.includes(disabledProvider));
+        assert.ok(options.every(option => typeof option === 'string'));
+
+        assert.equal(await config.updateModelForAdmin(name, {}), true);
+        assert.equal(await config.updateModelForAdmin(name, { temperature: null }), true);
+        assert.equal(await scope.model.aiModel.get({ name }), undefined);
+        assert.equal(await config.updateModelForAdmin(name.toLowerCase(), {}), false);
+        assert.equal(
+          await config.updateModelForAdmin(name, { temperature: 0, maxRetries: 0 }),
+          true,
+        );
+        const readStored = async () => (await scope.model.aiModel.get({ name }))?.overrides;
+        let model = await config.viewModelForAdmin(name);
+        assert.equal(model?.id, name);
+        assert.equal(model?.provider, name);
+        assert.equal(model?.modelId, 'fixture');
+        assert.equal(model?.temperature, 0);
+        assert.equal(model?.effectiveTemperature, 0);
+        assert.equal(model?.maxRetries, 0);
+        assert.deepEqual(await readStored(), {
+          generation: { temperature: 0 },
+          request: { maxRetries: 0 },
+        });
+        const trusted = { enabled: false, generation: { stopSequences: ['trusted'] } };
+        await config.saveModel(name, trusted);
+
+        const modelId = 'Vendor/Model-v2';
+        assert.equal(await config.updateModelForAdmin(name, { modelId, maxRetries: 0 }), true);
+        assert.deepEqual(await readStored(), { ...trusted, modelId, request: { maxRetries: 0 } });
+        assert.equal(await config.updateModelForAdmin(name, { provider: disabledProvider }), true);
+        const updatedModel = { ...trusted, provider: disabledProvider, modelId };
+        const withRetries = { ...updatedModel, request: { maxRetries: 0 } };
+        assert.deepEqual(await readStored(), withRetries);
+        assert.equal(await config.updateModelForAdmin(name, {}), true);
+        assert.deepEqual(await readStored(), withRetries);
+        assert.equal(await config.updateModelForAdmin(name, { temperature: 0 }), true);
+        assert.deepEqual(await readStored(), {
+          ...withRetries,
+          generation: { ...trusted.generation, temperature: 0 },
+        });
+        assert.equal(await config.updateModelForAdmin(name, { temperature: null }), true);
+        assert.deepEqual(await readStored(), withRetries);
+        assert.equal(await config.updateModelForAdmin(name, { maxRetries: null }), true);
+        assert.deepEqual(await readStored(), updatedModel);
+
+        model = await config.viewModelForAdmin(name);
+        assert.equal(model?.id, name);
+        assert.equal(model?.provider, disabledProvider);
+        assert.equal(model?.modelId, modelId);
+        assert.equal(model?.status, 'disabled');
+        assert.equal(model?.temperature, undefined);
+        assert.equal(model?.maxRetries, undefined);
+        assert.equal(model?.effectiveTemperature, 0.75);
+        await assert.rejects(
+          () => config.updateModelForAdmin(name, { provider: name, modelId: '  ' }),
+          { message: 'AI_CONFIGURATION_UPDATE_FAILED' },
+        );
+        assert.deepEqual(await readStored(), updatedModel);
+      }, instance);
+      await Promise.all([
+        app.bean.executor.mockCtx(async () => {
+          defineConfig();
+          await app.scope('cabloy-ai').service.configuration.saveProvider(name, {
+            options: { apiKey: replacementKey, headers: { accept: 'fixture' } },
+          });
+        }, instance),
+        app.bean.executor.mockCtx(async () => {
+          defineConfig();
+          await app
+            .scope('cabloy-ai')
+            .service.configuration.updateProviderForAdmin(name, { keyIntent: 'keep' });
+        }, instance),
+      ]);
+      await app.bean.executor.mockCtx(async () => {
+        defineConfig();
+        const config = app.scope('cabloy-ai').service.configuration;
+        assert.equal((await config.resolveProvider(name)).options?.apiKey === replacementKey, true);
+        assert.equal(await config.updateProviderForAdmin(name, { keyIntent: 'clear' }), true);
+        const cleared = await config.viewProviderForAdmin(name);
+        assert.equal(
+          cleared?.apiKeyMasked,
+          `${inheritedKey.slice(0, 6)}...${inheritedKey.slice(-4)}`,
+        );
+        assert.equal(cleared?.canReset, true);
+        const effective = await config.resolveProvider(name);
+        assert.equal(effective.options?.apiKey === inheritedKey, true);
+        assert.equal(effective.options?.headers?.accept, 'fixture');
+        await config.updateProviderForAdmin(name, { keyIntent: 'set', apiKey: '1234567890' });
+        assert.equal((await config.viewProviderForAdmin(name))?.apiKeyMasked, '••••••••');
+        assert.ok((await config.listScenesForAdmin()).some(row => row.id === 'cabloy-ai:default'));
+        assert.equal(
+          await config.updateSceneForAdmin(`unregistered:${name}`, { maxRetries: 0 }),
+          false,
+        );
+        for (const reservedName of ['.', '..', 'create', 'PICKER', 'constructor', '__proto__']) {
+          await assert.rejects(() => config.viewSceneForAdmin(reservedName));
+        }
+      }, instance);
+      await app.bean.executor.mockCtx(
+        async () => {
+          const config = app.scope('cabloy-ai').service.configuration;
+          assert.equal(await config.viewProviderForAdmin(name), undefined);
+          assert.equal(await config.viewModelForAdmin(name), undefined);
+          assert.equal(await config.updateProviderForAdmin(name, { keyIntent: 'clear' }), false);
+        },
+        { instanceName: '' },
+      );
+    } finally {
+      await app.bean.executor.mockCtx(async () => {
+        const { aiModel, aiProvider } = app.scope('cabloy-ai').model;
+        const model = await aiModel.get({ name });
+        if (model?.name === name) await aiModel.delete({ id: model.id });
+        const provider = await aiProvider.get({ name });
+        if (provider?.name === name) await aiProvider.delete({ id: provider.id });
+      }, instance);
+    }
+  });
+
+  it('discloses valid Provider URLs without credential-bearing components', () => {
+    const baseURL = 'https://fixture.invalid/v1';
+    assert.equal(aiAdminDisplayBaseURL(baseURL), baseURL);
+    for (const url of [
+      'mailto:fixture@example.invalid',
+      'https://user:fixture@example.invalid/v1',
+      'https://fixture.invalid/v1?token=fixture',
+      'https://fixture.invalid/v1#fixture',
+      'https://fixture.invalid/v1\t',
+    ]) {
+      assert.equal(aiAdminDisplayBaseURL(url), undefined);
+    }
+  });
+
+  it('restores a configured Provider under the shared write lock without removing its identity', async () => {
+    const name = `Reset-${randomUUID()}`;
+    const databaseOnly = `${name}-db`;
+    const incomplete = `${name}-incomplete`;
+    const baseURL = 'https://inherited.invalid/v1';
+    const overrideURL = 'https://override.invalid/v1';
+    const instance = { instanceName: 'shareTest' as never };
+    const peer = { instanceName: '' as const };
+    const defineConfig = () => {
+      Object.defineProperty(app.ctx, 'config', {
+        configurable: true,
+        value: deepExtend({}, app.ctx.config, {
+          modules: {
+            'cabloy-ai': {
+              aiProviders: {
+                [name]: { factory: 'openaiCompatible', options: { baseURL } },
+                [incomplete]: {},
+              },
+            },
+          },
+        }),
+      });
+    };
+    const inContext = <T>(
+      run: () => Promise<T>,
+      options: typeof instance | typeof peer = instance,
+    ) =>
+      app.bean.executor.mockCtx(async () => {
+        defineConfig();
+        return await run();
+      }, options);
+    const inherited = {
+      id: name,
+      factory: 'openaiCompatible',
+      baseURL,
+      enabled: true,
+      status: 'configured',
+      canReset: false,
+    };
+    const peerOverride = { enabled: false, options: { baseURL: overrideURL } };
+    try {
+      await inContext(async () => {
+        await app.scope('cabloy-ai').service.configuration.saveProvider(name, peerOverride);
+      }, peer);
+      await inContext(async () => {
+        const scope = app.scope('cabloy-ai');
+        const config = scope.service.configuration;
+        const view = async () => {
+          const { providerFactories: _providerFactories, ...item } =
+            (await config.viewProviderForAdmin(name))!;
+          return item;
+        };
+        assert.deepEqual(await view(), inherited);
+        await config.saveModel(name, { provider: name, modelId: 'fixture' });
+        await config.saveProvider(name, { enabled: false, options: { baseURL: overrideURL } });
+        const disabled = await view();
+        assert.deepEqual(disabled, {
+          ...inherited,
+          baseURL: overrideURL,
+          enabled: false,
+          status: 'disabled',
+          canReset: true,
+        });
+        assert.deepEqual(
+          (await config.listProvidersForAdmin()).find(item => item.id === name),
+          { ...disabled, databaseOnly: false },
+        );
+        assert.equal(await config.resetProviderForAdmin(name), 'reset');
+        assert.equal(await scope.model.aiProvider.count({ where: { name } }), '0');
+        assert.deepEqual(await view(), inherited);
+        assert.equal((await config.resolveModel(name)).provider, name);
+
+        for (const id of [databaseOnly, incomplete]) {
+          await config.saveProvider(id, { factory: 'test' });
+          assert.equal((await config.viewProviderForAdmin(id))?.canReset, false);
+          assert.equal(await config.resetProviderForAdmin(id), 'unavailable');
+          assert.equal((await config.viewProviderForAdmin(id))?.factory, 'test');
+        }
+        assert.equal(await config.resetProviderForAdmin(`${name}-missing`), 'notFound');
+        await config.saveProvider(name, { options: { baseURL: overrideURL } });
+      });
+      const replacement = { enabled: true, options: { headers: { accept: 'fixture' } } };
+      const [resetResult] = await Promise.all([
+        inContext(() => app.scope('cabloy-ai').service.configuration.resetProviderForAdmin(name)),
+        inContext(() =>
+          app.scope('cabloy-ai').service.configuration.saveProvider(name, replacement),
+        ),
+      ]);
+      assert.equal(resetResult, 'reset');
+      await inContext(async () => {
+        const scope = app.scope('cabloy-ai');
+        const row = await scope.model.aiProvider.get({ name });
+        if (row) assert.deepEqual(row.overrides, replacement);
+        assert.equal(await scope.model.aiProvider.count({ where: { name } }), row ? '1' : '0');
+        assert.equal((await scope.service.configuration.resolveModel(name)).provider, name);
+        assert.equal(
+          (await scope.service.configuration.resolveProvider(name)).options?.baseURL,
+          baseURL,
+        );
+      });
+      await inContext(async () => {
+        const row = await app.scope('cabloy-ai').model.aiProvider.get({ name });
+        assert.deepEqual(row?.overrides, peerOverride);
+      }, peer);
+    } finally {
+      const cleanup = async (ids: string[], includeModel: boolean) => {
+        const { aiModel, aiProvider } = app.scope('cabloy-ai').model;
+        if (includeModel) {
+          const model = await aiModel.get({ name });
+          if (model?.name === name) await aiModel.delete({ id: model.id });
+        }
+        for (const id of ids) {
+          const provider = await aiProvider.get({ name: id });
+          if (provider?.name === id) await aiProvider.delete({ id: provider.id });
+        }
+      };
+      try {
+        await inContext(() => cleanup([name, incomplete, databaseOnly], true));
+      } finally {
+        await inContext(() => cleanup([name], false), peer);
+      }
+    }
+  });
+
+  it('resets the entire active Model override, refreshes warmed reads, and preserves Scene and invocation bindings', async t => {
+    await lockSharedConfiguration(t);
+    const name = `Reset-Model:${randomUUID()}`;
+    const provider = `${name}:provider`;
+    const scene = 'cabloy-ai:default';
+    const inherited = { provider, modelId: 'Vendor/Inherited' };
+    const base = { enabled: true, provider, request: { maxRetries: 0 } };
+    const inContext = modelResetContext({ [name]: { modelId: inherited.modelId } }, base);
+    const override = {
+      provider: 'default',
+      modelId: 'Vendor/Override',
+      generation: { temperature: 1, stopSequences: ['override-only'] },
+      request: { maxRetries: 2 },
+    };
+    const peerOverride = { provider: 'default', modelId: 'Vendor/Peer' };
+    let sceneId: TableIdentity | undefined;
+    try {
+      const peerBefore = await inContext(async () => {
+        const {
+          model,
+          service: { configuration },
+        } = app.scope('cabloy-ai');
+        const { id } = await configuration.saveModel(name, peerOverride);
+        return await model.aiModel.get({ id }, freshResetRead);
+      }, '');
+      const removedId = await inContext(async () => {
+        const {
+          model,
+          service: { configuration },
+        } = app.scope('cabloy-ai');
+        const { aiModel, aiProvider, aiScene } = model;
+        const { id: providerId } = await configuration.saveProvider(provider, { factory: 'test' });
+        const providerBefore = await aiProvider.get({ id: providerId }, freshResetRead);
+        assert.equal((await configuration.viewModelForAdmin(name))?.canReset, false);
+        assert.equal(await configuration.resetModelForAdmin(name), 'reset');
+        assert.deepEqual(await aiModel.select({ where: { name } }, physicalResetRead), []);
+
+        const { id } = await configuration.saveModel(name, override);
+        assert.equal(await aiScene.get({ name: scene }, freshResetRead), undefined);
+        sceneId = (await configuration.saveScene(scene, { aiModel: name })).id;
+        const sceneBefore = await aiScene.get({ id: sceneId }, freshResetRead);
+        const bind = () => app.bean.ai.create(scene);
+        const bound = await bind();
+        const oldIdentity = {
+          aiScene: scene,
+          aiModel: name,
+          aiProvider: 'default',
+          modelId: override.modelId,
+        };
+        assert.deepEqual(bound.identity, oldIdentity);
+
+        // Warm the ordinary entity, exact Model, list and Scene resolution paths before Reset.
+        assert.deepEqual((await aiModel.get({ id }))?.overrides, override);
+        const view = await configuration.viewModelForAdmin(name);
+        assert.equal(view?.canReset, true);
+        assert.equal(view.effectiveTemperature, 1);
+        const listed = async () =>
+          (await configuration.listModelsForAdmin()).find(row => row.id === name);
+        assert.equal((await listed())?.effectiveMaxRetries, 2);
+        assert.equal((await configuration.viewSceneForAdmin(scene))?.effectiveMaxRetries, 2);
+
+        assert.equal(await configuration.resetModelForAdmin(name), 'reset');
+        assert.equal(await aiModel.get({ id }), undefined);
+        const restored = await configuration.viewModelForAdmin(name);
+        assert.equal(restored?.canReset, false);
+        assert.equal(restored.hasOverride, false);
+        assert.equal(restored.status, 'configured');
+        assert.equal(restored.provider, provider);
+        assert.equal(restored.modelId, inherited.modelId);
+        assert.equal(restored.effectiveTemperature, undefined);
+        assert.equal(restored.effectiveMaxRetries, 0);
+        assert.equal((await listed())?.effectiveMaxRetries, 0);
+        assert.deepEqual(await configuration.resolveModel(name), { ...base, ...inherited });
+        assert.deepEqual(await aiProvider.get({ id: providerId }, freshResetRead), providerBefore);
+        assert.deepEqual(await aiScene.get({ id: sceneId }, freshResetRead), sceneBefore);
+        const restoredScene = await configuration.viewSceneForAdmin(scene);
+        assert.equal(restoredScene?.aiModel, name);
+        assert.equal(restoredScene.effectiveMaxRetries, 0);
+        assert.deepEqual((await bind()).identity, {
+          ...oldIdentity,
+          aiProvider: provider,
+          modelId: inherited.modelId,
+        });
+        assert.deepEqual(bound.identity, oldIdentity);
+        // The pre-Reset invocation still runs with its original options using the synthetic factory.
+        const seen: unknown[] = [];
+        const result = await bound.generateText({
+          prompt: 'old Model snapshot',
+          onLanguageModelCallStart: ({ temperature, stopSequences }) => {
+            seen.push({ temperature, stopSequences });
+          },
+        });
+        assert.equal(result.text, 'AI test response: old Model snapshot');
+        assert.deepEqual(seen, [override.generation]);
+        return id;
+      });
+      await inContext(async () => {
+        const {
+          model: { aiModel },
+          service: { configuration },
+        } = app.scope('cabloy-ai');
+        assert.deepEqual(await aiModel.select({ where: { name } }, freshResetRead), []);
+        const tombstone = await aiModel.get({ id: removedId }, physicalResetRead);
+        assert.ok(tombstone?.deleted);
+        assert.deepEqual(tombstone.overrides, override);
+        assert.equal(await configuration.resetModelForAdmin(name), 'reset');
+        assert.deepEqual(await aiModel.select({ where: { name } }, physicalResetRead), [tombstone]);
+      });
+      await inContext(async () => {
+        const {
+          model: { aiModel },
+          service: { configuration },
+        } = app.scope('cabloy-ai');
+        assert.ok(peerBefore);
+        assert.deepEqual(await aiModel.get({ id: peerBefore.id }, freshResetRead), peerBefore);
+        assert.equal((await configuration.resolveModel(name)).modelId, peerOverride.modelId);
+      }, '');
+    } finally {
+      try {
+        await inContext(async () => {
+          const { aiScene, aiModel, aiProvider } = app.scope('cabloy-ai').model;
+          if (sceneId !== undefined)
+            await aiScene.delete({ id: sceneId }, { disableDeleted: true });
+          await aiModel.delete({ name }, { disableDeleted: true });
+          await aiProvider.delete({ name: provider }, { disableDeleted: true });
+        });
+      } finally {
+        await inContext(async () => {
+          await app.scope('cabloy-ai').model.aiModel.delete({ name }, { disableDeleted: true });
+        }, '');
+      }
+    }
+  });
+
+  it('rejects absent or nonrestorable Models without writing and removes a sole malformed override', async () => {
+    const prefix = `Reset-Eligibility:${randomUUID()}`;
+    const repairable = `${prefix}:repairable`;
+    const blocked = `${prefix}:blocked`;
+    const databaseOnly = `${prefix}:db`;
+    const peerOnly = `${prefix}:peer`;
+    const wrongCase = repairable.toLowerCase();
+    const fallback = `${prefix}:Provider`;
+    const localVariant = fallback.toLowerCase();
+    const stored = { provider: 'default', modelId: 'Vendor/Override' };
+    const malformed = { generation: { temperature: -1 } };
+    const inContext = modelResetContext({
+      [repairable]: { provider: 'default', modelId: 'Vendor/Inherited' },
+      [blocked]: { provider: fallback, modelId: 'Vendor/Inherited' },
+    });
+    try {
+      await inContext(async () => {
+        const { configuration } = app.scope('cabloy-ai').service;
+        await configuration.saveModel(peerOnly, stored);
+        await configuration.saveProvider(fallback, { factory: 'test' });
+      }, '');
+      await inContext(async () => {
+        const {
+          model: { aiModel },
+          service: { configuration },
+        } = app.scope('cabloy-ai');
+        await configuration.saveProvider(localVariant, { factory: 'test' });
+        await configuration.saveModel(blocked, stored);
+        await configuration.saveModel(databaseOnly, stored);
+        await aiModel.insert({ name: repairable, overrides: malformed });
+        const { id: duplicate } = await aiModel.insert({ name: repairable, overrides: stored });
+        for (const name of [blocked, databaseOnly, repairable]) {
+          const rows = () =>
+            aiModel.select({ where: { name }, orders: [['id', 'asc']] }, physicalResetRead);
+          const before = await rows();
+          assert.equal((await configuration.viewModelForAdmin(name))?.canReset, false);
+          assert.equal(await configuration.resetModelForAdmin(name), 'unavailable');
+          assert.deepEqual(await rows(), before);
+        }
+        for (const name of [peerOnly, wrongCase]) {
+          assert.equal(await configuration.viewModelForAdmin(name), undefined);
+          assert.equal(await configuration.resetModelForAdmin(name), 'notFound');
+        }
+        await aiModel.delete({ id: duplicate }, { disableDeleted: true });
+        const damaged = await configuration.viewModelForAdmin(repairable);
+        assert.equal(damaged?.status, 'invalid');
+        assert.equal(damaged.canReset, true);
+        await aiModel.db.transaction.begin(async () => {
+          await assert.rejects(() => configuration.resetModelForAdmin(repairable), {
+            message: 'AI_CONFIGURATION_RESET_FAILED',
+          });
+        });
+        assert.equal(await configuration.resetModelForAdmin(repairable), 'reset');
+      });
+      await inContext(async () => {
+        const {
+          model: { aiModel },
+          service: { configuration },
+        } = app.scope('cabloy-ai');
+        assert.equal(await aiModel.get({ name: repairable }, freshResetRead), undefined);
+        assert.equal(
+          (await configuration.viewModelForAdmin(repairable))?.modelId,
+          'Vendor/Inherited',
+        );
+      });
+    } finally {
+      try {
+        await inContext(async () => {
+          const { aiModel, aiProvider } = app.scope('cabloy-ai').model;
+          for (const name of [repairable, blocked, databaseOnly, peerOnly]) {
+            await aiModel.delete({ name }, { disableDeleted: true });
+          }
+          await aiProvider.delete({ name: localVariant }, { disableDeleted: true });
+        });
+      } finally {
+        await inContext(async () => {
+          const { aiModel, aiProvider } = app.scope('cabloy-ai').model;
+          await aiModel.delete({ name: peerOnly }, { disableDeleted: true });
+          await aiProvider.delete({ name: fallback }, { disableDeleted: true });
+        }, '');
+      }
+    }
+  });
+
+  it('resets a whole Scene override, refreshes warmed reads, and leaves the peer untouched', async t => {
+    await lockSharedConfiguration(t);
+    const scene = 'cabloy-ai:default';
+    const alias = `reset-scene-${randomUUID()}`;
+    const override = {
+      aiModel: alias,
+      generation: { temperature: 1, stopSequences: ['scene-only'] },
+      request: { maxRetries: 2 },
+      instructions: 'Stored Scene instructions',
+      limits: { maxSteps: 3 },
+    };
+    const peerOverride = { request: { maxRetries: 0 } };
+    const inContext = <T>(run: () => Promise<T>, instanceName = 'shareTest') =>
+      app.bean.executor.mockCtx(run, { instanceName: instanceName as never });
+    let sceneId: TableIdentity | undefined;
+    let modelId: TableIdentity | undefined;
+    let peerId: TableIdentity | undefined;
+    try {
+      const peerBefore = await inContext(async () => {
+        const scope = app.scope('cabloy-ai');
+        assert.equal(await scope.model.aiScene.get({ name: scene }, freshResetRead), undefined);
+        peerId = (await scope.service.configuration.saveScene(scene, peerOverride)).id;
+        return await scope.model.aiScene.get({ id: peerId }, freshResetRead);
+      }, 'isolateTest');
+      await inContext(async () => {
+        const {
+          model: { aiScene, aiModel },
+          service: { configuration },
+        } = app.scope('cabloy-ai');
+        assert.equal(await aiScene.get({ name: scene }, freshResetRead), undefined);
+        const view = () => configuration.viewSceneForAdmin(scene);
+        const listed = async () =>
+          (await configuration.listScenesForAdmin()).find(row => row.id === scene);
+        const inherited = await configuration.resolveScene(scene);
+        const inheritedView = await view();
+        const inheritedList = await listed();
+        assert.equal(inheritedView?.canReset, false);
+        assert.equal(inheritedView.effectiveMaxRetries, 0);
+
+        modelId = (await configuration.saveModel(alias, { provider: 'default', modelId: alias }))
+          .id;
+        const modelBefore = await aiModel.get({ id: modelId }, freshResetRead);
+        sceneId = (await configuration.saveScene(scene, override)).id;
+        assert.deepEqual((await aiScene.get({ id: sceneId }))?.overrides, override);
+        assert.equal((await view())?.canReset, true);
+        const storedList = await listed();
+        assert.ok(storedList);
+        assert.equal(storedList.effectiveMaxRetries, 2);
+        assert.equal('canReset' in storedList, false);
+        assert.equal((await configuration.resolveScene(scene)).aiModel, alias);
+
+        assert.equal(await configuration.resetSceneForAdmin(scene), 'reset');
+        assert.equal(await aiScene.get({ id: sceneId }), undefined);
+        assert.deepEqual(await view(), inheritedView);
+        assert.deepEqual(await listed(), inheritedList);
+        assert.deepEqual(await configuration.resolveScene(scene), inherited);
+        assert.deepEqual(await aiModel.get({ id: modelId }, freshResetRead), modelBefore);
+      });
+      await inContext(async () => {
+        const {
+          model: { aiScene },
+          service: { configuration },
+        } = app.scope('cabloy-ai');
+        assert.ok(sceneId !== undefined);
+        assert.deepEqual(await aiScene.select({ where: { name: scene } }, freshResetRead), []);
+        const tombstone = await aiScene.get({ id: sceneId }, physicalResetRead);
+        assert.ok(tombstone?.deleted);
+        assert.deepEqual(tombstone.overrides, override);
+        const rows = () =>
+          aiScene.select({ where: { name: scene }, orders: [['id', 'asc']] }, physicalResetRead);
+        const before = await rows();
+        assert.equal(await configuration.resetSceneForAdmin(scene), 'reset');
+        assert.deepEqual(await rows(), before);
+      });
+      await inContext(async () => {
+        assert.ok(peerBefore);
+        const scope = app.scope('cabloy-ai');
+        assert.deepEqual(
+          await scope.model.aiScene.get({ id: peerBefore.id }, freshResetRead),
+          peerBefore,
+        );
+        assert.equal(
+          (await scope.service.configuration.viewSceneForAdmin(scene))?.hasOverride,
+          true,
+        );
+      }, 'isolateTest');
+    } finally {
+      try {
+        await inContext(async () => {
+          const { aiModel, aiScene } = app.scope('cabloy-ai').model;
+          if (sceneId !== undefined)
+            await aiScene.delete({ id: sceneId }, { disableDeleted: true });
+          if (modelId !== undefined)
+            await aiModel.delete({ id: modelId }, { disableDeleted: true });
+        });
+      } finally {
+        if (peerId !== undefined) {
+          await inContext(async () => {
+            await app
+              .scope('cabloy-ai')
+              .model.aiScene.delete({ id: peerId }, { disableDeleted: true });
+          }, 'isolateTest');
+        }
+      }
+    }
+  });
+
+  it('rejects a Scene reset without an exact unambiguous fallback Model identity', async t => {
+    await lockSharedConfiguration(t);
+    const scene = 'cabloy-ai:default';
+    const fallback = `Reset-Scene:${randomUUID()}`;
+    await app.bean.executor.mockCtx(
+      async () => {
+        const config = deepExtend({}, app.ctx.config);
+        const inherited = { aiModel: fallback, enabled: true, generation: { temperature: 0 } };
+        config.onions.aiScene = { ...config.onions.aiScene, [scene]: inherited };
+        Object.defineProperty(app.ctx, 'config', { configurable: true, value: config });
+        const {
+          model: { aiModel, aiScene },
+          service: { configuration },
+        } = app.scope('cabloy-ai');
+        const modelIds: TableIdentity[] = [];
+        const sceneIds: TableIdentity[] = [];
+        const rows = () =>
+          aiScene.select({ where: { name: scene }, orders: [['id', 'asc']] }, physicalResetRead);
+        const assertUnchanged = async () => {
+          const before = await rows();
+          assert.equal((await configuration.viewSceneForAdmin(scene))?.canReset, false);
+          assert.equal(await configuration.resetSceneForAdmin(scene), 'unavailable');
+          assert.deepEqual(await rows(), before);
+        };
+        try {
+          assert.equal(await aiScene.get({ name: scene }, freshResetRead), undefined);
+          const { id } = await configuration.saveScene(scene, { aiModel: 'default' });
+          assert.ok(id !== undefined);
+          sceneIds.push(id);
+          const before = await rows();
+          assert.equal(await configuration.resetSceneForAdmin('cabloy-ai:Default'), 'notFound');
+          assert.deepEqual(await rows(), before);
+
+          // A spelling variant is not the inherited identity, even on case-insensitive SQL.
+          const absentModel = { enabled: false };
+          modelIds.push(
+            (await aiModel.insert({ name: fallback.toLowerCase(), overrides: absentModel })).id,
+          );
+          await assertUnchanged();
+          modelIds.push((await aiModel.insert({ name: fallback, overrides: absentModel })).id);
+          const ambiguous = (await aiModel.insert({ name: fallback, overrides: absentModel })).id;
+          modelIds.push(ambiguous);
+          await assertUnchanged();
+          await aiModel.delete({ id: ambiguous }, { disableDeleted: true });
+
+          const duplicateScene = (await aiScene.insert({ name: scene, overrides: {} })).id;
+          sceneIds.push(duplicateScene);
+          await assertUnchanged();
+          await aiScene.delete({ id: duplicateScene }, { disableDeleted: true });
+
+          inherited.generation.temperature = -1;
+          await assertUnchanged();
+          inherited.generation.temperature = 0;
+          inherited.enabled = false;
+
+          // A sole malformed override can be removed. The inherited Model is an identity, not a readiness check.
+          await aiScene.update({ id, overrides: { generation: { temperature: -1 } } });
+          await assert.rejects(() => configuration.resolveModel(fallback), /AI_MODEL_INCOMPLETE/);
+          assert.equal((await configuration.viewSceneForAdmin(scene))?.canReset, true);
+          assert.equal(await configuration.resetSceneForAdmin(scene), 'reset');
+          assert.equal(await aiScene.get({ id }, freshResetRead), undefined);
+          assert.deepEqual(await configuration.viewSceneForAdmin(scene), {
+            id: scene,
+            aiModel: fallback,
+            hasOverride: false,
+            status: 'disabled',
+            supportsModelOverride: true,
+            canReset: false,
+            effectiveTemperature: 0,
+            effectiveMaxRetries: 0,
+            temperature: undefined,
+            maxRetries: undefined,
+          });
+          await assert.rejects(() => configuration.resolveScene(scene), /AI_SCENE_DISABLED/);
+        } finally {
+          for (const id of sceneIds.toReversed())
+            await aiScene.delete({ id }, { disableDeleted: true });
+          for (const id of modelIds.toReversed())
+            await aiModel.delete({ id }, { disableDeleted: true });
+        }
+      },
+      { instanceName: 'shareTest' as never },
+    );
+  });
+
+  it('resets the title Scene to its native settings without requiring a Model', async t => {
+    await lockSharedConfiguration(t);
+    await app.bean.executor.mockCtx(
+      async () => {
+        const scene = 'cabloy-ai:generateTitle';
+        const scope = app.scope('cabloy-ai');
+        const { configuration } = scope.service;
+        let id: TableIdentity | undefined;
+        try {
+          assert.equal(await scope.model.aiScene.get({ name: scene }, freshResetRead), undefined);
+          const inherited = await configuration.resolveScene(scene);
+          assert.equal(inherited.aiModel, undefined);
+          assert.equal(inherited.request?.maxRetries, 0);
+          assert.deepEqual(inherited.limits, { maxOutputTokens: 256, stepTimeoutMs: 20_000 });
+          const inheritedView = await configuration.viewSceneForAdmin(scene);
+          assert.equal(inheritedView?.canReset, false);
+          assert.equal(inheritedView.supportsModelOverride, false);
+
+          id = (
+            await configuration.saveScene(scene, {
+              generation: { temperature: 1 },
+              request: { maxRetries: 3 },
+              limits: { maxOutputTokens: 100 },
+            })
+          ).id;
+          const stored = await configuration.viewSceneForAdmin(scene);
+          assert.equal(stored?.canReset, true);
+          assert.equal(stored.aiModel, undefined);
+          assert.equal(stored.effectiveMaxRetries, 3);
+          assert.equal(await configuration.resetSceneForAdmin(scene), 'reset');
+          assert.equal(await scope.model.aiScene.get({ id }, freshResetRead), undefined);
+          assert.deepEqual(await configuration.resolveScene(scene), inherited);
+          assert.deepEqual(await configuration.viewSceneForAdmin(scene), inheritedView);
+        } finally {
+          if (id !== undefined) await scope.model.aiScene.delete({ id }, { disableDeleted: true });
+        }
+      },
+      { instanceName: 'shareTest' as never },
+    );
+  });
+
+  it('derives model binding rules from a non-title Scene declaration', async () => {
+    await app.bean.executor.mockCtx(async () => {
+      const name = 'test-ai:invocationFixture';
+      const {
+        model,
+        service: { configuration },
+      } = app.scope('cabloy-ai');
+      assert.deepEqual(await configuration.resolveScene(name), { request: { maxRetries: 0 } });
+      assert.equal((await configuration.viewSceneForAdmin(name))?.supportsModelOverride, false);
+      assert.equal(
+        (await configuration.listScenesForAdmin()).find(row => row.id === name)?.status,
+        'configured',
+      );
+      assert.deepEqual(await configuration.listSceneModelOptionsForAdmin(name), []);
+      assert.equal(
+        await configuration.updateSceneForAdmin(name, { aiModel: 'default' }),
+        'invalidModel',
+      );
+      await assert.rejects(() => configuration.saveScene(name, { aiModel: 'default' }));
+      await assert.rejects(() => configuration.resolveScene(name, { aiModel: 'default' }));
+      await assert.rejects(() => app.bean.ai.create(name), /AI_SCENE_MODEL_REQUIRED/);
+
+      const { id } = await configuration.saveScene(name, { request: { maxRetries: 2 } });
+      try {
+        assert.equal(await configuration.updateSceneForAdmin(name, { temperature: 0 }), true);
+        const view = await configuration.viewSceneForAdmin(name);
+        assert.equal(view?.effectiveTemperature, 0);
+        assert.equal(view?.effectiveMaxRetries, 2);
+        assert.equal(view?.canReset, true);
+        // A persisted modelSource cannot turn the Scene into a standalone binding.
+        await model.aiScene.update({ id, overrides: { modelSource: 'scene' } as never });
+        const invalid = await configuration.viewSceneForAdmin(name);
+        assert.equal(invalid?.supportsModelOverride, false);
+        assert.equal(invalid?.status, 'invalid');
+        await assert.rejects(() => configuration.resolveScene(name));
+        assert.equal(await configuration.resetSceneForAdmin(name), 'reset');
+        assert.deepEqual(await configuration.resolveScene(name), { request: { maxRetries: 0 } });
+      } finally {
+        await model.aiScene.delete({ id }, { disableDeleted: true });
+      }
+    });
+  });
+
+  it('serializes Scene reset with same-name trusted save and Admin PATCH', async t => {
+    await lockSharedConfiguration(t);
+    const scene = 'cabloy-ai:default';
+    const overrides = { generation: { stopSequences: ['old'] }, limits: { maxSteps: 3 } };
+    const replacement = { request: { maxRetries: 2 } };
+    const inContext = <T>(run: () => Promise<T>) =>
+      app.bean.executor.mockCtx(run, { instanceName: 'shareTest' as never });
+    const scope = () => app.scope('cabloy-ai');
+    const physicalRows = async () =>
+      await scope().model.aiScene.select({ where: { name: scene } }, physicalResetRead);
+    for (const writer of ['save', 'patch'] as const) {
+      const existing = await inContext(async () => {
+        const rows = await physicalRows();
+        assert.ok(rows.every(row => row.deleted));
+        return new Set(rows.map(row => row.id));
+      });
+      try {
+        const initialId = await inContext(
+          async () => (await scope().service.configuration.saveScene(scene, overrides)).id,
+        );
+        const [reset, write] = await Promise.allSettled([
+          inContext(() => scope().service.configuration.resetSceneForAdmin(scene)),
+          inContext(async () => {
+            const { configuration } = scope().service;
+            if (writer === 'save') return (await configuration.saveScene(scene, replacement)).id;
+            return await configuration.updateSceneForAdmin(scene, { maxRetries: 2 });
+          }),
+        ]);
+        assert.deepEqual(reset, { status: 'fulfilled', value: 'reset' });
+        assert.equal(write.status, 'fulfilled');
+        if (writer === 'patch') assert.equal(write.value, true);
+        await inContext(async () => {
+          const rows = (await physicalRows()).filter(row => !existing.has(row.id));
+          const tombstone = rows.find(row => row.id === initialId);
+          assert.ok(tombstone?.deleted);
+          const active = rows.filter(row => !row.deleted);
+          if (active.length) {
+            // Reset won first: the writer creates one fresh document and cannot revive old fields.
+            assert.equal(rows.length, 2);
+            assert.deepEqual(tombstone.overrides, overrides);
+            assert.deepEqual(
+              active.map(row => row.overrides),
+              [replacement],
+            );
+            if (writer === 'save') assert.equal(write.value, active[0].id);
+          } else {
+            // The writer won first: reset removes the entire document it left on the original row.
+            assert.equal(rows.length, 1);
+            assert.deepEqual(
+              tombstone.overrides,
+              writer === 'save' ? replacement : { ...overrides, ...replacement },
+            );
+            if (writer === 'save') assert.equal(write.value, initialId);
+          }
+        });
+      } finally {
+        await inContext(async () => {
+          for (const { id } of (await physicalRows()).filter(row => !existing.has(row.id))) {
+            await scope().model.aiScene.delete({ id }, { disableDeleted: true });
+          }
+        });
+      }
+    }
   });
 
   it('uses registered openaiCompatible chat generation and streaming with optional credentials', async () => {
@@ -688,6 +1624,40 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     });
   });
 
+  it('requires a configured API key for each new built-in provider', async () => {
+    for (const factory of ['alibaba', 'deepseek', 'google', 'xai']) {
+      const name = `provider-${factory}-${randomUUID()}`;
+      const modelId = 'fixture-model';
+      for (const apiKey of [undefined, '   ', testApiKey]) {
+        await app.bean.executor.mockCtx(async () => {
+          Object.defineProperty(app.ctx, 'config', {
+            configurable: true,
+            value: deepExtend({}, app.ctx.config, {
+              modules: {
+                'cabloy-ai': {
+                  aiProviders: { [name]: { factory, options: { apiKey } } },
+                  aiModels: { [name]: { provider: name, modelId } },
+                },
+              },
+            }),
+          });
+          const config = app.scope('cabloy-ai').service.configuration;
+          const view = await config.viewProviderForAdmin(name);
+          const create = () => app.bean.ai.create('cabloy-ai:default', { aiModel: name });
+          if (apiKey === testApiKey) {
+            assert.equal(view?.status, 'configured', factory);
+            const invocation = await create();
+            assert.equal(invocation.identity.aiProvider, name);
+            assert.equal(invocation.identity.modelId, modelId);
+          } else {
+            assert.equal(view?.status, 'incomplete', factory);
+            await assert.rejects(create, { message: 'AI_CREDENTIAL_REQUIRED' }, factory);
+          }
+        });
+      }
+    }
+  });
+
   it('requires an explicit compatible baseURL and keeps facade factory errors safe', async t => {
     await lockSharedConfiguration(t);
     await app.bean.executor.mockCtx(
@@ -736,6 +1706,8 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
       async () => {
         const scope = app.scope('cabloy-ai');
         const configuration = scope.service.configuration;
+        const scene = 'cabloy-ai:default';
+        const ambiguousModel = `${name}:ambiguous`;
         try {
           providerId = (
             await configuration.saveProvider(name, {
@@ -765,12 +1737,48 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
           ).id;
           const original = await app.bean.ai.create();
           sceneId = (
-            await configuration.saveScene('cabloy-ai:default', {
-              aiModel: name,
+            await configuration.saveScene(scene, {
               generation: { stopSequences: ['replacement'] },
+              request: { maxRetries: 3 },
               limits: { maxOutputTokens: 100, maxSteps: 6, confirmationWindowMs: 60_000 },
             })
           ).id;
+          for (let i = 0; i < 2; i++) {
+            await scope.model.aiModel.insert({ name: ambiguousModel, overrides: {} });
+          }
+          const options = await configuration.listSceneModelOptionsForAdmin(scene);
+          assert.ok(options);
+          assert.ok(options.includes(name));
+          assert.ok(options.includes('default'));
+          assert.ok(!options.includes(ambiguousModel));
+          const before = await configuration.viewSceneForAdmin(scene);
+          assert.equal(before?.aiModel, 'default');
+          assert.equal(
+            await configuration.updateSceneForAdmin(scene, { aiModel: ambiguousModel }),
+            'invalidModel',
+          );
+          assert.deepEqual(await configuration.viewSceneForAdmin(scene), before);
+          assert.equal(await configuration.updateSceneForAdmin(scene, { aiModel: name }), true);
+          const rebound = await configuration.viewSceneForAdmin(scene);
+          assert.equal(rebound?.aiModel, name);
+          assert.equal(rebound.effectiveTemperature, 0);
+          assert.equal(rebound.effectiveMaxRetries, 3);
+          assert.equal(await configuration.updateSceneForAdmin(scene, { maxRetries: null }), true);
+          assert.equal((await configuration.viewSceneForAdmin(scene))?.effectiveMaxRetries, 0);
+          assert.equal(await configuration.updateSceneForAdmin(scene, { temperature: 1 }), true);
+          assert.equal(
+            (await configuration.resolveScene('cabloy-ai:default')).generation?.temperature,
+            1,
+          );
+          assert.equal(
+            await configuration.updateSceneForAdmin('cabloy-ai:default', { temperature: null }),
+            true,
+          );
+          assert.deepEqual((await scope.model.aiScene.get({ id: sceneId }))?.overrides, {
+            aiModel: name,
+            generation: { stopSequences: ['replacement'] },
+            limits: { maxOutputTokens: 100, maxSteps: 6, confirmationWindowMs: 60_000 },
+          });
           const bound = await app.bean.ai.create();
           const calls: {
             temperature?: number;
@@ -876,6 +1884,12 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
           );
         } finally {
           if (sceneId) await scope.model.aiScene.delete({ id: sceneId });
+          for (const row of await scope.model.aiModel.select(
+            { where: { name: ambiguousModel } },
+            { disableCacheEntity: true, disableCacheQuery: true },
+          )) {
+            await scope.model.aiModel.delete({ id: row.id });
+          }
           if (modelId) await scope.model.aiModel.delete({ id: modelId });
           if (providerId) await scope.model.aiProvider.delete({ id: providerId });
         }

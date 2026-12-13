@@ -17,7 +17,9 @@ declare module 'zova-module-a-openapi' {
 }
 
 export interface IResourceFormFieldSelectOptions
-  extends IResourceFormFieldOptionsBase, ZSelectProps {}
+  extends IResourceFormFieldOptionsBase, ZSelectProps {
+  readonlyAsSelect?: boolean;
+}
 
 export interface ControllerFormFieldSelectProps extends IFormFieldComponentOptions {
   options?: IResourceFormFieldSelectOptions;
@@ -37,7 +39,7 @@ export class ControllerFormFieldSelect extends BeanControllerBase {
   protected async __init__() {}
 
   protected render() {
-    if (this.$props.readonly) {
+    if (this.$props.readonly && !this.$props.options.readonlyAsSelect) {
       return (
         <ZFormFieldPreset
           {...this.$props}
@@ -50,6 +52,9 @@ export class ControllerFormFieldSelect extends BeanControllerBase {
       <ZFormField
         {...this.$props}
         slotDefault={({ propsBucket, props }, $$formField) => {
+          const { readonlyAsSelect: _readonlyAsSelect, ...options } =
+            propsBucket.options as IResourceFormFieldSelectOptions;
+          const readonly = props.readonly;
           const needClearableEmptyOption = !propsBucket.needHandleBorder;
           const className = needClearableEmptyOption
             ? classes(
@@ -61,7 +66,7 @@ export class ControllerFormFieldSelect extends BeanControllerBase {
                 'select',
                 !$$formField.field.state.meta.isValid && 'select-error',
               );
-          const propsNew: ZSelectProps = {
+          const propsNew = {
             'modelValue': propsBucket.value,
             'onUpdate:modelValue': (value: any) => {
               $$formField.setValue(value, propsBucket.disableNotifyChanged);
@@ -69,9 +74,14 @@ export class ControllerFormFieldSelect extends BeanControllerBase {
             'onBlur': () => {
               $$formField.handleBlur();
             },
-            ...propsBucket.options,
+            ...options,
             ...props,
             'class': className,
+            ...(readonly && {
+              'disabled': true,
+              'onUpdate:modelValue': undefined,
+              'onBlur': undefined,
+            }),
           };
           if (needClearableEmptyOption) {
             propsNew.items = this._ensureEmptyItemFallback(

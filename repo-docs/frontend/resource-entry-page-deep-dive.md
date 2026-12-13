@@ -31,7 +31,7 @@ A practical mental model is:
 1. `rest-resource` declares generic resource entry routes
 2. generated page wrappers bind those routes to `ControllerPageEntry`
 3. `ControllerPageEntry` is a thin shell that resolves `resource`, `id`, and `formScene`
-4. that shell derives `formMeta`, loads `formSchema`, and renders `formSchema.rest.blocks`
+4. that shell derives `formMeta`, checks the required permission for Create or Edit, then loads `formSchema` and renders `formSchema.rest.blocks`
 5. those blocks usually enter `basic-pageentry:blockPageEntry`
 6. `blockPageEntry` becomes the deeper runtime owner for `ModelResource`, `formData`, submit flow, and page-meta updates
 7. `blockForm` bridges into `ZForm`
@@ -108,6 +108,7 @@ Its main jobs are:
 - resolve `entryId`
 - resolve `formScene`
 - derive `formMeta`
+- wait for Resource permissions on Create (`create`) and Edit (`update`) before loading the form schema
 - resolve `formProvider`
 - resolve `formSchema`
 - ensure form API schemas are loaded
@@ -119,6 +120,8 @@ This is the first key architectural boundary:
 - it does not own the whole entry runtime by itself
 
 Its role is to interpret route context, resolve resource/form schema state, and let schema-defined blocks take over the deeper behavior.
+
+On a denied Create or Edit entry, session SSR and the hydrated page stay on the requested URL and show the shared localized message, **You do not have permission to create.** or **You do not have permission to update.** The shell does not load the requested form schema or mount its blocks. An Edit denial does not fall back to View; a regular detail URL still follows the View path. The entry check covers the Resource action only and does not replace row-level checks or backend authorization.
 
 ### 4. `basic-pageentry` block registry
 

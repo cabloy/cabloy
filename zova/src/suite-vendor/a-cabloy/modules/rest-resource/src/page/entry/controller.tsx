@@ -31,6 +31,7 @@ export class ControllerPageEntry extends BeanControllerPageBase {
   formSchema?: ISchemaObjectExtensionField;
   jsxZova: ZovaJsx;
   private _blocks?: IResourceRenderBlockOptionsBlock[];
+  private _canEnter?: boolean;
 
   @Use({ beanFullName: 'rest-resource.model.resource' })
   get $$modelResource(): ModelResource {
@@ -56,16 +57,28 @@ export class ControllerPageEntry extends BeanControllerPageBase {
     this.formMeta = this.$computed(() => {
       return formMetaFromFormScene(this.formScene);
     });
+    const action = this.formMeta.editMode;
+    if (action) {
+      await $QueryEnsureLoaded(() => this.$sdk.getPermissions(this.resource));
+    }
+    this._canEnter = this.$computed<boolean | undefined>(previous => {
+      const action = this.formMeta.editMode;
+      if (!action) return true;
+      const permissions = this.$$modelResource.permissions;
+      // A cold locale query must not discard an already mounted editor.
+      if (permissions === undefined) return previous;
+      return this.$passport.checkPermission(permissions, action);
+    });
     this.formProvider = this.$computed(() => {
       return this.$$modelResource.formProvider;
     });
     this.formSchema = this.$computed(() => {
       return this.$$modelResource.getFormSchema(this.formMeta);
     });
-    // jsx
     this._prepareJsx();
-    // load schema
-    await $QueryEnsureLoaded(() => this.$$modelResource.getFormApiSchemas(this.formMeta)?.sdk);
+    if (this._canEnter) {
+      await $QueryEnsureLoaded(() => this.$$modelResource.getFormApiSchemas(this.formMeta)?.sdk);
+    }
   }
 
   private _prepareJsx() {
@@ -73,6 +86,17 @@ export class ControllerPageEntry extends BeanControllerPageBase {
   }
 
   protected render() {
+    if (this._canEnter === undefined) return;
+    if (!this._canEnter) {
+      const locale = this.scope.locale;
+      return (
+        <ZPage>
+          <div role="status">
+            {this.formMeta.editMode === 'create' ? locale.CreateDenied() : locale.UpdateDenied()}
+          </div>
+        </ZPage>
+      );
+    }
     const schema = this.formSchema;
     // Keep the mounted editor while the current locale's schema is loading.
     if (schema) this._blocks = schema.rest?.blocks;

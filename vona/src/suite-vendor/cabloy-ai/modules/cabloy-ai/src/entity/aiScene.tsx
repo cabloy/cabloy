@@ -4,7 +4,7 @@ import { Api } from 'vona-module-a-openapiutils';
 import { Entity, EntityBase } from 'vona-module-a-orm';
 import z from 'zod';
 
-import type { IDecoratorAiSceneOptions } from '../types/aiScene.ts';
+import type { IAiSceneOptions } from '../types/aiScene.ts';
 
 import { aiSceneSchema } from '../lib/configuration.ts';
 
@@ -16,5 +16,5 @@ export class EntityAiScene extends EntityBase {
   name: string;
 
   @Api.field(aiSceneSchema)
-  overrides: IDecoratorAiSceneOptions;
+  overrides: IAiSceneOptions;
 }

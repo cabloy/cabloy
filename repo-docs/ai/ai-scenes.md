@@ -20,6 +20,26 @@ export class AiSceneSummary extends BeanBase {}
 
 Declare the owning module's dependency on `cabloy-ai`. Scene identity is the full registered onion name; a database row cannot register this class on its behalf. `cabloy-ai:default` is provided for the built-in chat.
 
+`@AiScene` defaults to `modelSource: 'scene'`, which uses the Scene's own `aiModel` binding. Declare `modelSource: 'invocation'` for a Scene whose caller already has a bound `AiInvocation`, such as the built-in title Scene. This Scene cannot set `aiModel` or be opened with `ai.create()`; the caller resolves the Scene's settings and applies them to its existing invocation. Invocation-backed Scenes support `enabled`, generation and request settings, and the `maxOutputTokens` and `stepTimeoutMs` limits. `modelSource` is declared on the decorator only, not in runtime configuration or overrides.
+
+## Choose a Model and tune a Scene in Admin
+
+In Cabloy Basic Admin, open **AI Management → AI Scenes**. For a Scene with its own binding, the list and detail show the effective **AI Model** by its configuration name, not by the Provider's **Model ID**. Invocation-backed Scenes have no Model field in detail and no Model selector on edit. For example, `cabloy-ai:generateTitle` reuses the Model from the Chat reply. The **Configuration** JSON on detail and edit shows the saved effective `aiModel`, `generation.temperature`, and `request.maxRetries` when present. It preserves `0`, omits missing values, and does not reflect unsaved edits. Scene status remains in the read API but is not shown in Admin.
+
+With the Scene update permission, use **Edit** and choose an existing Model for a Scene with its own binding. The dropdown starts with the saved effective Model and offers unambiguous names available in the active instance. An unavailable current binding is shown without automatically replacing it. A disabled or incomplete Model can still be selected; saving does not check connectivity or guarantee the Scene can run.
+
+**Temperature** and **Maximum retries** start with their saved effective values. Clear either numeric field to restore inheritance for that field. **Save** submits only changes, stays on the page, and refreshes the saved values. Changing the Model can change inherited tuning without storing new tuning overrides. Unchanged Save sends no request. Opening the edit URL without update permission shows **You do not have permission to update.** Use the detail page to inspect a Scene if you have view permission. Admin lists only registered Scenes and does not offer Create or Delete.
+
+**Reset to system configuration** appears beside **Save**, not on the list or detail page. It requires edit access, the separate Scene Reset permission, and a stored override that can be removed safely. Confirming removes the entire override in the active instance, including settings not shown in the editor. The form and saved Configuration refresh in place, and the old draft is cleared. Canceling leaves the form and draft intact.
+
+For a Scene with its own binding, Reset restores the system's Model binding and tuning. The inherited Model must exist under its exact name, but need not be enabled or ready to run. A system-disabled Scene remains disabled. For an invocation-backed Scene, Reset restores system settings without adding a Model binding. Neither action contacts a Provider or changes an invocation that has already been bound.
+
+### Update existing Scene PATCH callers
+
+The Admin Scene PATCH body accepts `aiModel`, `temperature`, and `maxRetries`. Omission preserves the stored override, and `{}` does nothing. `aiModel` accepts an exact logical configuration name, not `null`; there is no clear-to-inherit command for the Model binding. For numeric tuning, `null` clears only that field's override, and a valid number (including `0`) sets it. To clear both tuning overrides, send `{ "temperature": null, "maxRetries": null }`. Deploy the updated Admin frontend and API together.
+
+This change does not affect trusted backend `configuration.saveScene()`, which still replaces the entire stored override document.
+
 ## Generate and stream text
 
 The business call sequence is:

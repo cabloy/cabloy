@@ -622,6 +622,7 @@ export * from '../dto/chatPin.tsx';
 export * from '../dto/chatProposal.tsx';
 export * from '../dto/chatRename.tsx';
 export * from '../dto/chatRun.tsx';
+export * from '../dto/chatSealImage.tsx';
 export * from '../dto/chatSend.tsx';
 export * from '../dto/chatStatusRequest.tsx';
 import type { IDtoOptionsChatConversation } from '../dto/chatConversation.tsx';
@@ -635,6 +636,7 @@ import type { IDtoOptionsChatPin } from '../dto/chatPin.tsx';
 import type { IDtoOptionsChatProposal } from '../dto/chatProposal.tsx';
 import type { IDtoOptionsChatRename } from '../dto/chatRename.tsx';
 import type { IDtoOptionsChatRun } from '../dto/chatRun.tsx';
+import type { IDtoOptionsChatSealImage } from '../dto/chatSealImage.tsx';
 import type { IDtoOptionsChatSend } from '../dto/chatSend.tsx';
 import type { IDtoOptionsChatStatusRequest } from '../dto/chatStatusRequest.tsx';
 import 'vona-module-a-web';
@@ -652,6 +654,7 @@ declare module 'vona-module-a-web' {
 'cabloy-ai:chatProposal': IDtoOptionsChatProposal;
 'cabloy-ai:chatRename': IDtoOptionsChatRename;
 'cabloy-ai:chatRun': IDtoOptionsChatRun;
+'cabloy-ai:chatSealImage': IDtoOptionsChatSealImage;
 'cabloy-ai:chatSend': IDtoOptionsChatSend;
 'cabloy-ai:chatStatusRequest': IDtoOptionsChatStatusRequest;
     }
@@ -674,6 +677,7 @@ import type { DtoChatPin } from '../dto/chatPin.tsx';
 import type { DtoChatProposal } from '../dto/chatProposal.tsx';
 import type { DtoChatRename } from '../dto/chatRename.tsx';
 import type { DtoChatRun } from '../dto/chatRun.tsx';
+import type { DtoChatSealImage } from '../dto/chatSealImage.tsx';
 import type { DtoChatSend } from '../dto/chatSend.tsx';
 import type { DtoChatStatusRequest } from '../dto/chatStatusRequest.tsx';
 declare module 'vona-module-cabloy-ai' {
@@ -720,6 +724,10 @@ declare module 'vona-module-cabloy-ai' {
 
     export interface IDtoOptionsChatRun {
       fields?: TypeEntityOptionsFields<DtoChatRun, IDtoOptionsChatRun[TypeSymbolKeyFieldsMore]>;
+    }
+
+    export interface IDtoOptionsChatSealImage {
+      fields?: TypeEntityOptionsFields<DtoChatSealImage, IDtoOptionsChatSealImage[TypeSymbolKeyFieldsMore]>;
     }
 
     export interface IDtoOptionsChatSend {
@@ -773,6 +781,8 @@ declare module 'vona-module-a-web' {
 '/cabloy/ai/chat/history': undefined;
 '/cabloy/ai/chat/status': undefined;
 '/cabloy/ai/chat/decision': undefined;
+'/cabloy/ai/chat/seal-image': undefined;
+'/cabloy/ai/chat/confirm-image': undefined;
 '/cabloy/ai/chat/remove': undefined;
 '/cabloy/ai/chat/rename': undefined;
 '/cabloy/ai/chat/pin': undefined;
@@ -975,12 +985,12 @@ declare module 'vona-module-cabloy-ai' {
 export * from '../bean/aiScene.default.ts';
 export * from '../bean/aiScene.generateTitle.ts';
 
-import { type IDecoratorAiSceneOptions } from 'vona-module-cabloy-ai';
+import { type IAiSceneOptions } from 'vona-module-cabloy-ai';
 declare module 'vona-module-cabloy-ai' {
 
     export interface IAiSceneRecord {
-      'cabloy-ai:default': IDecoratorAiSceneOptions;
-'cabloy-ai:generateTitle': IDecoratorAiSceneOptions;
+      'cabloy-ai:default': IAiSceneOptions;
+'cabloy-ai:generateTitle': IAiSceneOptions;
     }
 
 
@@ -995,7 +1005,7 @@ declare module 'vona-module-cabloy-ai' {
           export interface AiSceneDefault {
             get $beanFullName(): 'cabloy-ai.aiScene.default';
             get $onionName(): 'cabloy-ai:default';
-            get $onionOptions(): IDecoratorAiSceneOptions;
+            get $onionOptions(): IAiSceneOptions;
           }
 
         export interface AiSceneGenerateTitle {
@@ -1006,7 +1016,7 @@ declare module 'vona-module-cabloy-ai' {
           export interface AiSceneGenerateTitle {
             get $beanFullName(): 'cabloy-ai.aiScene.generateTitle';
             get $onionName(): 'cabloy-ai:generateTitle';
-            get $onionOptions(): IDecoratorAiSceneOptions;
+            get $onionOptions(): IAiSceneOptions;
           }
 }
 /** aiScene: end */

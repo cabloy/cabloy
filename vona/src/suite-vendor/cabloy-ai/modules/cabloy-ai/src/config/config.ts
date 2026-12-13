@@ -1,7 +1,11 @@
 import type { VonaApplication } from 'vona';
 
+import { createAlibaba } from '@ai-sdk/alibaba';
 import { createAnthropic } from '@ai-sdk/anthropic';
+import { createDeepSeek } from '@ai-sdk/deepseek';
+import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
+import { createXai } from '@ai-sdk/xai';
 import { deepExtend } from 'vona';
 
 import type { IAiConfig } from '../types/config.ts';
@@ -23,9 +27,13 @@ export function config(app: VonaApplication): IAiConfig {
       },
     },
     providerFactories: {
-      openai: createOpenAI,
+      alibaba: createAlibaba,
       anthropic: createAnthropic,
+      deepseek: createDeepSeek,
+      google: createGoogle,
+      openai: createOpenAI,
       openaiCompatible: openaiCompatibleFactory,
+      xai: createXai,
     },
     // Deployment chooses its own model ID and supplies a credential through configuration.
     aiProviders: {

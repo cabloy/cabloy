@@ -11,12 +11,17 @@ export interface IAiLimits {
   stepTimeoutMs: number;
   confirmationWindowMs?: number;
 }
-export interface IDecoratorAiSceneOptions extends Omit<IAiModelDefinition, 'provider' | 'modelId'> {
+export interface IAiSceneOptions extends Omit<IAiModelDefinition, 'provider' | 'modelId'> {
   aiModel?: string;
   instructions?: string;
   limits?: Partial<IAiLimits>;
 }
-export type TypeAiSceneOverrides = Omit<IDecoratorAiSceneOptions, 'enabled' | 'limits'>;
+export type TypeAiSceneModelSource = 'scene' | 'invocation';
+export interface IDecoratorAiSceneOptions extends IAiSceneOptions {
+  /** Defaults to 'scene'. Use 'invocation' to reuse a model already bound by the caller. */
+  modelSource?: TypeAiSceneModelSource;
+}
+export type TypeAiSceneOverrides = Omit<IAiSceneOptions, 'enabled' | 'limits'>;
 
 declare module 'vona-module-a-onion' {
   export interface BeanOnion {

@@ -181,6 +181,34 @@ describe('rbacScopeCurrent.test.ts', { concurrency: false }, () => {
     );
   });
 
+  it('projects an admission-only decision without granting row access', async () => {
+    const action = { ...createAction('create'), options: {} };
+    const { scope, ctx } = createScope(action);
+    setRbacDecision(ctx, { allowed: true, actionKey: action.actionKey, action });
+
+    const access = await scope.current();
+    assert.deepEqual(access.permissionProjection(), {
+      key: action.actionKey,
+      allowed: true,
+      matcher: { mode: 'all' },
+    });
+    assert.equal(access.unrestricted, false);
+    assert.throws(() => access.where(), { code: 403 });
+    assert.throws(() => access.checkEntry({}), { code: 403 });
+
+    const scoped = createAction('create');
+    const scopedContext = createScope(scoped);
+    setRbacDecision(scopedContext.ctx, {
+      allowed: true,
+      actionKey: scoped.actionKey,
+      action: scoped,
+    });
+    await assertForbidden(() => scopedContext.scope.current());
+
+    setRbacDecision(ctx, { allowed: true, actionKey: action.actionKey, action: scoped });
+    await assertForbidden(() => scope.current());
+  });
+
   it('derives create ownership from the system admin when no adapter is configured', async () => {
     const action = {
       ...createAction('create'),

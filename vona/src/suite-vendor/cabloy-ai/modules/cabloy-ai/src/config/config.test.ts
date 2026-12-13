@@ -232,7 +232,15 @@ export function testConfig(app: VonaApplication): Partial<IAiConfig> {
       }),
     },
     aiProviders: {
-      default: { factory: 'test', options: { apiKey: testApiKey } },
+      'admin-routing-test': {
+        factory: 'openai',
+        options: {
+          baseURL: 'https://admin-routing.invalid/v1',
+          apiKey: testApiKey,
+          fetch: responsesTestFetch,
+        },
+      },
+      'default': { factory: 'test', options: { apiKey: testApiKey } },
       [compatibleTestProvider]: {
         factory: 'openaiCompatible',
         options: { baseURL: compatibleBaseURL, fetch: compatibleFetch, includeUsage: true },
@@ -243,9 +251,14 @@ export function testConfig(app: VonaApplication): Partial<IAiConfig> {
       },
     },
     aiModels: {
-      default: {
+      'default': {
         provider: 'default',
         modelId: 'test-model',
+      },
+      // This unused mock Model owns the managed Admin tuning acceptance writes.
+      'e2e-fixture:admin-model': {
+        provider: 'default',
+        modelId: 'test-admin-model',
       },
     },
   };

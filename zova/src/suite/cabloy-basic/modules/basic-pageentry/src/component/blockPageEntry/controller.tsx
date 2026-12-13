@@ -49,6 +49,7 @@ export interface ControllerBlockPageEntryProps extends IResourceBlockOptionsBase
   formScene?: TypeFormScene;
   pageTitleKey?: string | readonly string[];
   draft?: boolean;
+  nativeSubmit?: boolean;
 }
 
 @Controller()
@@ -75,6 +76,7 @@ export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControl
   private _baseline?: TData;
   private _dirty = false;
   private _draftStarted = false;
+  private _draftStart?: Promise<void>;
   private _draftDisposed = false;
   private _draftSession = 0;
   private _draftInputRevision = 0;
@@ -238,7 +240,7 @@ export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControl
     );
   }
 
-  private async _startDraft() {
+  private _startDraft() {
     if (
       !process.env.CLIENT ||
       this._draftDisposed ||
@@ -246,9 +248,13 @@ export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControl
       !this._draftEnabled ||
       !this.$pageRoute
     ) {
-      return;
+      return this._draftStart;
     }
     this._draftStarted = true;
+    return (this._draftStart = this._discoverDraft(this.$pageRoute.fullPath));
+  }
+
+  private async _discoverDraft(fullPath: string) {
     const session = ++this._draftSession;
     try {
       const coordinator = await this.app.bean._getBean(
@@ -257,7 +263,7 @@ export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControl
       );
       const identity = coordinator.identity(
         this.$router,
-        this.$pageRoute.fullPath,
+        fullPath,
         this.resource,
         this.formMeta.editMode === 'create' ? 'create' : 'edit',
         this.entryId,
@@ -281,7 +287,7 @@ export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControl
       });
       this.draftError = editor.owner.failed ? 'storage' : undefined;
       // Input that arrived during discovery owns the draft, not the late snapshot.
-      if (this._draftInputRevision > 0) {
+      if (this._draftInputRevision > 0 && this._dirty) {
         if (this.formRef) await this._saveDraft(this.formRef.formState.values as TData);
         return;
       }
@@ -420,12 +426,26 @@ export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControl
     if (!(await this._removeDraft())) return;
     this._draftDiscardState = undefined;
     if (!state.candidate && state.inputRevision === this._draftInputRevision && this._baseline) {
-      this.formRef?.reset(this._baseline);
-      this._dirty = false;
-      this.setPageMeta(this._baseline, false);
+      this._resetEditorToBaseline();
     } else if (this._dirty && this.formRef) {
       await this._saveDraft(this.formRef.formState.values as TData);
     }
+  }
+
+  async finishUnchangedEdit() {
+    if (!this._dirty || this.draftCandidate || !this._baseline) return;
+    // If discovery is still pending, leave any stored candidate for it to surface.
+    if (this._draftEditor || this._draftRemovalPending) {
+      await this.discardDraft();
+    } else {
+      this._resetEditorToBaseline();
+    }
+  }
+
+  private _resetEditorToBaseline() {
+    this.formRef?.reset(this._baseline);
+    this._dirty = false;
+    this.setPageMeta(this._baseline, false);
   }
 
   private async _removeDraft() {
@@ -514,14 +534,40 @@ export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControl
     };
   }
 
-  async submitData(data: TypeFormOnSubmitData<TData>) {
+  async submitData(data: TypeFormOnSubmitData<TData>, submitValue: object = data.value) {
     const mutationSubmit = this.$$modelResource.getFormMutationSubmit(this.formMeta, this.entryId);
     if (!mutationSubmit) throw new Error('Resource form has no submit mutation');
-    const payload = this.$$modelResource.projectFormSubmitData(this.formMeta, data.value);
+    const payload = this.$$modelResource.projectFormSubmitData(this.formMeta, submitValue);
     this.entryIdCreated = (await mutationSubmit.mutateAsync(payload as any)) as TableIdentity;
     this._dirty = false;
     await this._removeDraft();
     this.setPageMeta(data.value, false);
+  }
+
+  refreshSavedEditorBaseline() {
+    // The query can finish refreshing while the editor is still marked dirty.
+    if (this._dirty || !this.queryData?.isSuccess || !this.formData) return;
+    this._setEditorBaseline(this.formData);
+    this.formRef?.reset(this.editorData);
+  }
+
+  async refreshEditorAfterExternalWrite() {
+    const query = this.queryData;
+    if (!query) return false;
+    // Invalidation may resolve even when the View refresh fails and leaves cached data behind.
+    const result = await query.refetch({ throwOnError: true });
+    if (!result.isSuccess || !result.data || !this.formData || this._draftDisposed) return false;
+    await this._startDraft();
+    if (!this.formData || this._draftDisposed) return false;
+    this._dirty = false;
+    this.draftCandidate = undefined;
+    this.draftActive = false;
+    this._draftDiscardState = undefined;
+    this._setEditorBaseline(this.formData);
+    this.formRef?.reset(this.editorData);
+    // Storage errors remain retryable through the existing PageEntry draft controls.
+    await this._removeDraft();
+    return true;
   }
 
   setPageMeta(data: any | undefined, pageDirty?: boolean) {
@@ -633,11 +679,13 @@ export class ControllerBlockPageEntry<TData extends {} = {}> extends BeanControl
         onSubmit={(e: Event) => {
           e.preventDefault();
           e.stopPropagation();
-          this.formRef?.submit();
+          if (this.$props.nativeSubmit !== false) return this.formRef?.submit();
         }}
       >
         {this._renderBlocks()}
-        <button type="submit" style={{ display: 'none' }}></button>
+        {this.$props.nativeSubmit !== false && (
+          <button type="submit" style={{ display: 'none' }}></button>
+        )}
       </form>
     );
   }

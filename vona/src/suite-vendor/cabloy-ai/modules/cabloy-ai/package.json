@@ -37,9 +37,13 @@
     "postpack": "clean-package restore"
   },
   "dependencies": {
+    "@ai-sdk/alibaba": "2.0.90",
     "@ai-sdk/anthropic": "4.0.105",
+    "@ai-sdk/deepseek": "3.0.86",
+    "@ai-sdk/google": "4.0.120",
     "@ai-sdk/openai": "4.0.118",
     "@ai-sdk/openai-compatible": "3.0.92",
+    "@ai-sdk/xai": "5.0.45",
     "ai": "7.0.173",
     "sharp": "^0.35.2",
     "vona-module-a-image": "workspace:*",
@@ -82,7 +86,7 @@
     },
     "onions": {
       "aiScene": {
-        "optionsGlobalInterfaceName": "IDecoratorAiSceneOptions",
+        "optionsGlobalInterfaceName": "IAiSceneOptions",
         "optionsGlobalInterfaceFrom": "vona-module-cabloy-ai",
         "boilerplate": "aiScene/boilerplate"
       }

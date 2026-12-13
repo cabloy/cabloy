@@ -8,6 +8,8 @@ import type { BodyParserOptions } from '../types/bodyParser.ts';
 
 export interface IInterceptorOptionsBodyReq extends IDecoratorInterceptorOptionsGlobal {
   parser: BodyParserOptions;
+  /** Do not retain the raw body or propagate parser details from this action. */
+  sensitive?: boolean;
 }
 
 @Interceptor<IInterceptorOptionsBodyReq>({
@@ -29,8 +31,16 @@ export interface IInterceptorOptionsBodyReq extends IDecoratorInterceptorOptions
 export class InterceptorBodyReq extends BeanBase implements IInterceptorExecute {
   async execute(options: IInterceptorOptionsBodyReq, next: Next) {
     // parse
-    await this.bean.bodyReq.parse(options.parser);
-    // next
-    return next();
+    if (!options.sensitive) {
+      await this.bean.bodyReq.parse(options.parser);
+      return next();
+    }
+    try {
+      await this.bean.bodyReq.parse(options.parser, true);
+      return await next();
+    } finally {
+      Reflect.deleteProperty(this.ctx.request, 'body');
+      Reflect.deleteProperty(this.ctx.request, 'rawBody');
+    }
   }
 }

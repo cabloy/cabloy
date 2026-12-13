@@ -43,6 +43,9 @@ export const aiProviderSchema = z
     options: options.optional(),
   })
   .strict();
+export const aiProviderStoredSchema = aiProviderSchema.extend({
+  adminRoute: z.literal(true).optional(),
+});
 export const aiModelSchema = z
   .object({
     provider: z.string().min(1).optional(),
@@ -68,7 +71,7 @@ export const aiSceneSchema = aiModelSchema
     limits: limits.optional(),
   })
   .strict();
-export const aiTitleSceneSchema = aiSceneSchema
+export const aiInvocationSceneSchema = aiSceneSchema
   .pick({ enabled: true, generation: true, request: true })
   .extend({ limits: limits.pick({ maxOutputTokens: true, stepTimeoutMs: true }).optional() });
 export const aiCallOverridesSchema = aiSceneSchema.omit({ enabled: true, limits: true });

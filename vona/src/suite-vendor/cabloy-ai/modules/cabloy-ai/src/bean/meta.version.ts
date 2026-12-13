@@ -1,10 +1,26 @@
-import type { IMetaVersionUpdate, IMetaVersionUpdateOptions } from 'vona-module-a-version';
+import type {
+  IMetaVersionSeed,
+  IMetaVersionSeedOptions,
+  IMetaVersionUpdate,
+  IMetaVersionUpdateOptions,
+} from 'vona-module-a-version';
 
 import { BeanBase } from 'vona';
 import { Meta } from 'vona-module-a-meta';
 
 @Meta()
-export class MetaVersion extends BeanBase implements IMetaVersionUpdate {
+export class MetaVersion extends BeanBase implements IMetaVersionSeed, IMetaVersionUpdate {
+  async seed({ instanceName }: IMetaVersionSeedOptions) {
+    if (!this.app.meta.isTest || !this.app.meta.env.VONA_TEST_RUN_ID || instanceName !== '') return;
+    // Read-only fixture for Admin's referenced Provider conflict in a managed test database.
+    const name = 'e2e-fixture:referenced-provider';
+    await this.scope.model.aiProvider.insert({ name, overrides: { factory: 'test' } });
+    await this.scope.model.aiModel.insert({
+      name,
+      overrides: { provider: name, modelId: 'test-model' },
+    });
+  }
+
   async update(options: IMetaVersionUpdateOptions) {
     if (options.version !== 1) return;
 
