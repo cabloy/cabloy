@@ -3625,15 +3625,27 @@ importers:
 
   src/suite-vendor/cabloy-ai/modules/cabloy-ai:
     dependencies:
+      '@ai-sdk/alibaba':
+        specifier: 2.0.90
+        version: 2.0.90(@cabloy/zod@4.3.8)
       '@ai-sdk/anthropic':
         specifier: 4.0.105
         version: 4.0.105(@cabloy/zod@4.3.8)
+      '@ai-sdk/deepseek':
+        specifier: 3.0.86
+        version: 3.0.86(@cabloy/zod@4.3.8)
+      '@ai-sdk/google':
+        specifier: 4.0.120
+        version: 4.0.120(@cabloy/zod@4.3.8)
       '@ai-sdk/openai':
         specifier: 4.0.118
         version: 4.0.118(@cabloy/zod@4.3.8)
       '@ai-sdk/openai-compatible':
         specifier: 3.0.92
         version: 3.0.92(@cabloy/zod@4.3.8)
+      '@ai-sdk/xai':
+        specifier: 5.0.45
+        version: 5.0.45(@cabloy/zod@4.3.8)
       ai:
         specifier: 7.0.173
         version: 7.0.173(@cabloy/zod@4.3.8)
@@ -3975,14 +3987,32 @@ importers:
 
 packages:
 
+  '@ai-sdk/alibaba@2.0.90':
+    resolution: {integrity: sha512-5ogjM08UXY4pnjDX9WgATTRw1uMq0ySMyeBFGeciGfVwyP4GFPOHoNU2IUGNXmWeiqaLJ07tuOlzDiB7Ozmf3Q==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
   '@ai-sdk/anthropic@4.0.105':
     resolution: {integrity: sha512-i6kmv6y+FGTBxOPtLRrb5I+92WcFFGubhd33CD0JeaSyFOnLJ8my4a9olkAgyR9fACHMzxFBmoEHd0uO4i72bA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
+  '@ai-sdk/deepseek@3.0.86':
+    resolution: {integrity: sha512-QtkTSY1ugev+ZP8uFwqD2334w+FfdheWcr7qxZ/jI50gQbLCc4tE0KSD+d8WxPdqzBnqNBkTcFqVaiOJAB7orQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
   '@ai-sdk/gateway@4.0.146':
     resolution: {integrity: sha512-rJ5NQSyjnpo6HSBEYc9Ff6k1EROUuB7KeAfHYVbVDsk68ynY0Eb8JeWflZKXlT6NhYgqyCiBDxE5blXWACXMKQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/google@4.0.120':
+    resolution: {integrity: sha512-x3xxRbHtL076DKGMECyQeA9768KLVtpg4bQ9dE+NbRajVY/DqiBbnXfTdWGYqcl3DQ+oVXo3JXlgMJT3jEBFFQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -4008,6 +4038,12 @@ packages:
   '@ai-sdk/provider@4.0.38':
     resolution: {integrity: sha512-GElz70UUCuDFFyD6m6aQJFgRY0HEABQzB5otzgkrisYaF5mnss7o0upAmbBTSD6KWiM9h7lZm1ls2c7xzHR8CA==}
     engines: {node: '>=22'}
+
+  '@ai-sdk/xai@5.0.45':
+    resolution: {integrity: sha512-6ZPt65wnDbboC8Aseu4OdVYrO1mvM7QIoEefWQ7+TP/s6GhQxurn56kGsBmVkvQ2FXWG+/ZLl6fEG7nQZOo07Q==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
 
   '@apimatic/authentication-adapters@0.5.14':
     resolution: {integrity: sha512-V7nhHShPrU8LfjKKHoVJNS50SveSL77CexVuS4aeQyXx99HwdQVJwl2MK0KAYM6/b2ufQbJ7Eee2fzQT0TVXSQ==}
@@ -9485,7 +9521,19 @@ packages:
 
 snapshots:
 
+  '@ai-sdk/alibaba@2.0.90(@cabloy/zod@4.3.8)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.38
+      '@ai-sdk/provider-utils': 5.0.81(@cabloy/zod@4.3.8)
+      zod: '@cabloy/zod@4.3.8'
+
   '@ai-sdk/anthropic@4.0.105(@cabloy/zod@4.3.8)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.38
+      '@ai-sdk/provider-utils': 5.0.81(@cabloy/zod@4.3.8)
+      zod: '@cabloy/zod@4.3.8'
+
+  '@ai-sdk/deepseek@3.0.86(@cabloy/zod@4.3.8)':
     dependencies:
       '@ai-sdk/provider': 4.0.38
       '@ai-sdk/provider-utils': 5.0.81(@cabloy/zod@4.3.8)
@@ -9496,6 +9544,12 @@ snapshots:
       '@ai-sdk/provider': 4.0.38
       '@ai-sdk/provider-utils': 5.0.81(@cabloy/zod@4.3.8)
       '@vercel/oidc': 3.2.0
+      zod: '@cabloy/zod@4.3.8'
+
+  '@ai-sdk/google@4.0.120(@cabloy/zod@4.3.8)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.38
+      '@ai-sdk/provider-utils': 5.0.81(@cabloy/zod@4.3.8)
       zod: '@cabloy/zod@4.3.8'
 
   '@ai-sdk/openai-compatible@3.0.92(@cabloy/zod@4.3.8)':
@@ -9521,6 +9575,12 @@ snapshots:
   '@ai-sdk/provider@4.0.38':
     dependencies:
       json-schema: 0.4.0
+
+  '@ai-sdk/xai@5.0.45(@cabloy/zod@4.3.8)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.38
+      '@ai-sdk/provider-utils': 5.0.81(@cabloy/zod@4.3.8)
+      zod: '@cabloy/zod@4.3.8'
 
   '@apimatic/authentication-adapters@0.5.14':
     dependencies:
