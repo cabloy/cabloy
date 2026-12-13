@@ -9,13 +9,13 @@ Open a coding assistant with terminal access in the directory where you want to 
 ### Prompt for Cabloy Basic
 
 ```text
-Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Basic project named my-cabloy-app in the current directory. Check and prepare the prerequisites first, then create and initialize the project. Start the local Vona integrated SSR server, verify it responds, and give me the URL to open. Ask me to confirm the project name and target directory first.
+Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Basic project. Check and prepare the prerequisites first. Then propose the current directory as the parent directory and my-cabloy-app as the project name. Show me both values and the resulting absolute project path, and ask me to confirm or change either value. If I make a change, show me the updated path and ask for confirmation again. Do not create or initialize the project until I explicitly confirm the final name and location. After confirmation, follow the guide to create and initialize the project, start the local Vona integrated SSR server, verify that it responds, and give me the URL to open.
 ```
 
 ### Prompt for Cabloy Start
 
 ```text
-Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Start project named my-cabloy-start-app in the current directory. Check and prepare the prerequisites first, then create and initialize the project. Start the local Vona integrated SSR server, verify it responds, and give me the URL to open. Ask me to confirm the project name and target directory first.
+Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Start project. Check and prepare the prerequisites first. Then propose the current directory as the parent directory and my-cabloy-start-app as the project name. Show me both values and the resulting absolute project path, and ask me to confirm or change either value. If I make a change, show me the updated path and ask for confirmation again. Do not create or initialize the project until I explicitly confirm the final name and location. After confirmation, follow the guide to create and initialize the project, start the local Vona integrated SSR server, verify that it responds, and give me the URL to open.
 ```
 
 To set up the project manually, start with [Prerequisites](#_1-prerequisites) and then [Create a new project](#_2-create-a-new-project).
