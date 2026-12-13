@@ -1179,7 +1179,6 @@ test(
           element.querySelector('button')!,
           ...details.map(detail => detail.querySelector('summary')!),
           account.querySelector('img')!,
-          account.querySelector('span')!,
         ];
         return {
           shape: {
@@ -1263,7 +1262,7 @@ test(
             for (const label of await labels.all()) await expect(label).toBeHidden();
             await expect(account.locator('summary > img')).toHaveCSS('width', '24px');
             await expect(account.locator('summary > img')).toHaveCSS('height', '24px');
-            await expect(account.locator('summary > span')).toHaveCSS('width', '128px');
+            await expect(account.locator('summary > :not(img)')).toHaveCount(0);
           }
           const before = await readGeometry();
           expect(before.shape).toEqual({
@@ -1279,7 +1278,9 @@ test(
           releaseScripts();
           await page.waitForLoadState('load');
           await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
-          await expect(account.locator('summary')).toHaveText(
+          await expect(account.locator('summary')).toHaveText('');
+          await expect(account.locator('summary > :not(img)')).toHaveCount(0);
+          await expect(account.locator(':scope > ul > li:first-child')).toHaveText(
             authenticated ? displayName : 'Not logged in',
           );
           await expect(account.locator('summary')).toHaveAttribute('aria-label', 'Account');

@@ -36,20 +36,14 @@ export class RenderUser extends BeanRenderBase {
                 ),
               }}
             />
-            <span class="h-lh min-w-0 flex-1 truncate lg:w-32 lg:flex-none">
-              <ClientOnly
-                v-slots={{
-                  placeholder: () => '',
-                  default: () =>
-                    this.$passport.isAuthenticated
-                      ? this.$passport.displayName
-                      : this.scope.locale.NotLoggedIn(),
-                }}
-              />
-            </span>
           </summary>
           <ClientOnly>
             <ul class="bg-base-100 rounded-t-none p-2 w-40">
+              <li class="menu-title mb-1 border-b border-base-content/15 whitespace-normal wrap-anywhere">
+                {this.$passport.isAuthenticated
+                  ? this.$passport.displayName
+                  : this.scope.locale.NotLoggedIn()}
+              </li>
               {this.$passport.isAuthenticated ? (
                 <>
                   <li>
