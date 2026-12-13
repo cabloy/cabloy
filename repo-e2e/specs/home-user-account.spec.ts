@@ -801,8 +801,12 @@ test(
         .locator('details')
         .filter({ has: page.getByText('Logout', { exact: true }) });
       await expect(userMenu).toHaveCount(1);
-      await expect(userMenu.locator('summary')).toContainText(profileName);
+      const accountLabel = userMenu.locator('summary > span');
+      const menuTitle = userMenu.locator(':scope > ul > li.menu-title');
+      await expect(accountLabel).toBeHidden();
       await userMenu.locator('summary').click();
+      await expect(menuTitle).toBeVisible();
+      await expect(menuTitle).toHaveText(profileName);
       const actions = userMenu.locator('ul > li > a, ul > li > button');
       await expect(actions).toHaveText(['Account Settings', 'Logout']);
       await userMenu.getByText('Account Settings', { exact: true }).click();

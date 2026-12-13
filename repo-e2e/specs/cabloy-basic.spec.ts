@@ -1164,6 +1164,8 @@ test(
     const more = actions.locator('button').first();
     const details = panel.locator(':scope > ul > li > details');
     const account = details.nth(2);
+    const accountSummary = account.locator('summary');
+    const accountLabel = accountSummary.locator('span');
     const readGeometry = async () => {
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       return actions.evaluate(async element => {
@@ -1248,11 +1250,11 @@ test(
           for (const [index, title] of ['Language', 'Color mode', 'Account'].entries()) {
             await expect(summaries.nth(index)).toHaveAttribute('title', title);
           }
-          await expect(account.locator('summary')).toHaveAttribute('aria-label', 'Account');
-          await expect(account.locator('summary')).toHaveText('');
+          await expect(accountSummary).toHaveAttribute('aria-label', 'Account');
+          await expect(accountSummary).toHaveText('');
           await expect(details.locator(':scope > ul')).toHaveCount(0);
           const labels = details.locator('summary > span.lg\\:hidden');
-          await expect(labels).toHaveText(['Language', 'Color mode']);
+          await expect(labels).toHaveText(['Language', 'Color mode', '']);
           if (width < 1024) {
             await expect(more).toBeVisible();
             await expect(panel).toBeHidden();
@@ -1262,7 +1264,6 @@ test(
             for (const label of await labels.all()) await expect(label).toBeHidden();
             await expect(account.locator('summary > img')).toHaveCSS('width', '24px');
             await expect(account.locator('summary > img')).toHaveCSS('height', '24px');
-            await expect(account.locator('summary > :not(img)')).toHaveCount(0);
           }
           const before = await readGeometry();
           expect(before.shape).toEqual({
@@ -1278,13 +1279,11 @@ test(
           releaseScripts();
           await page.waitForLoadState('load');
           await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
-          await expect(account.locator('summary')).toHaveText('');
-          await expect(account.locator('summary > :not(img)')).toHaveCount(0);
-          await expect(account.locator(':scope > ul > li:first-child')).toHaveText(
-            authenticated ? displayName : 'Not logged in',
-          );
-          await expect(account.locator('summary')).toHaveAttribute('aria-label', 'Account');
-          await expect(account.locator('summary')).toHaveAttribute('title', 'Account');
+          const accountName = authenticated ? displayName : 'Not logged in';
+          await expect(accountLabel).toHaveText(accountName);
+          await expect(account.locator(':scope > ul > li:first-child')).toHaveText(accountName);
+          await expect(accountSummary).toHaveAttribute('aria-label', 'Account');
+          await expect(accountSummary).toHaveAttribute('title', 'Account');
           await expect(account.getByText('Login', { exact: true })).toHaveCount(
             authenticated ? 0 : 1,
           );
@@ -1314,6 +1313,14 @@ test(
                 ).toBeLessThanOrEqual(1);
               }
             }
+          }
+          if (width < 1024) {
+            await more.click();
+            await expect(account).not.toHaveAttribute('open');
+            await expect(accountLabel).toBeVisible();
+            await expect(accountSummary.locator('img')).toBeVisible();
+          } else {
+            await expect(accountLabel).toBeHidden();
           }
           await expect.poll(() => getDocumentHorizontalOverflow(page)).toBeLessThanOrEqual(1);
         } finally {
@@ -1393,7 +1400,7 @@ test(
     await expect(panel).toBeHidden();
     await openActions();
     await expect(details).toHaveCount(3);
-    await expect(labels).toHaveText(['Language', 'Color mode']);
+    await expect(labels).toHaveText(['Language', 'Color mode', 'Not logged in']);
     for (const label of await labels.all()) await expect(label).toBeVisible();
     await expect(panel).toHaveCSS('position', 'absolute');
     await expect(panel).toHaveCSS('width', '256px');
@@ -1445,7 +1452,7 @@ test(
     ]);
     await expect(more).toHaveAccessibleName('更多操作');
     await openActions();
-    await expect(labels).toHaveText(['语言', '明暗模式']);
+    await expect(labels).toHaveText(['语言', '明暗模式', '未登录']);
     for (const label of await labels.all()) await expect(label).toBeVisible();
     await choose(locale, '英语');
     await expect(page).toHaveURL(url => url.pathname === '/');

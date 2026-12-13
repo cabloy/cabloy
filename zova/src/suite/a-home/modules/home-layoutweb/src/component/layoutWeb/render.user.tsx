@@ -9,6 +9,8 @@ import { closeNearestDetails } from 'zova-module-home-base';
 @Render()
 export class RenderUser extends BeanRenderBase {
   public render() {
+    const accountName = () =>
+      this.$passport.isAuthenticated ? this.$passport.displayName : this.scope.locale.NotLoggedIn();
     return (
       <li class="min-w-0">
         <details>
@@ -36,13 +38,14 @@ export class RenderUser extends BeanRenderBase {
                 ),
               }}
             />
+            <span class="min-w-0 truncate lg:hidden">
+              <ClientOnly v-slots={{ default: accountName }} />
+            </span>
           </summary>
           <ClientOnly>
             <ul class="bg-base-100 rounded-t-none p-2 w-40">
               <li class="menu-title mb-1 border-b border-base-content/15 whitespace-normal wrap-anywhere">
-                {this.$passport.isAuthenticated
-                  ? this.$passport.displayName
-                  : this.scope.locale.NotLoggedIn()}
+                {accountName()}
               </li>
               {this.$passport.isAuthenticated ? (
                 <>
