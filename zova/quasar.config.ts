@@ -13,8 +13,10 @@ export default defineConfig(ctx => {
     build: {
       async afterBuild({ quasarConf }) {
         if (ctx.modeName !== 'ssr') return;
+        const distDir = quasarConf.build?.distDir;
+        if (!distDir) throw new Error('Missing Quasar SSR build output directory');
         // Vona can resolve built client files without starting the SSR handler.
-        await writeFile(path.join(quasarConf.build.distDir, '.zova-static-client-v1'), 'client\n');
+        await writeFile(path.join(distDir, '.zova-static-client-v1'), 'client\n');
       },
       extendViteConf(viteConf, { isClient }) {
         if (!ctx.dev) return;
