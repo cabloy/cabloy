@@ -917,7 +917,9 @@ All following API names are **new proposed additions**, not currently runnable/e
 
 ```ts
 export type RequestBoundaryFailure =
-  'observer_failed' | 'diagnostic_failed' | 'late_callback_failed';
+  | 'observer_failed'
+  | 'diagnostic_failed'
+  | 'late_callback_failed';
 export type VonaScopeOutcome = 'not_created' | 'disposed' | 'dispose_failed';
 export type VonaScopeOutcomeObserver = (outcome: VonaScopeOutcome) => void;
 
