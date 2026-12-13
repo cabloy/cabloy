@@ -1,6 +1,6 @@
 {
   "name": "zova-suite-a-cabloy",
-  "version": "5.1.70",
+  "version": "5.1.71",
   "gitHead": "4dece229b6d3f4735930e833afcb4b95ec51bf86",
   "description": "",
   "author": "",
@@ -9,7 +9,7 @@
   "dependencies": {
     "zova-module-a-layoutprofile": "^5.0.12",
     "zova-module-a-rbac": "^5.0.4",
-    "zova-module-rest-resource": "^5.1.64"
+    "zova-module-rest-resource": "^5.1.65"
   },
   "title": "a-cabloy"
 }
