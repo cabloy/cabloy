@@ -5,7 +5,7 @@ import type {
 } from 'vona-module-a-aspect';
 
 import { BeanBase } from 'vona';
-import { MiddlewareSystem } from 'vona-module-a-aspect';
+import { MiddlewareSystem, SymbolMiddlewareSystemPassesStatic } from 'vona-module-a-aspect';
 
 export interface IMiddlewareSystemOptionsNotfound extends IDecoratorMiddlewareSystemOptions {
   pageUrl?: string;
@@ -13,6 +13,10 @@ export interface IMiddlewareSystemOptionsNotfound extends IDecoratorMiddlewareSy
 
 @MiddlewareSystem<IMiddlewareSystemOptionsNotfound>({ dependencies: 'a-logger:httpLog' })
 export class MiddlewareSystemNotfound extends BeanBase implements IMiddlewareSystemExecute {
+  static [SymbolMiddlewareSystemPassesStatic]() {
+    return true;
+  }
+
   async execute(options: IMiddlewareSystemOptionsNotfound, next: Next) {
     const ctx = this.ctx;
 

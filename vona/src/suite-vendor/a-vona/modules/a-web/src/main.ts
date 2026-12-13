@@ -1,10 +1,20 @@
 import type { IModuleMain, Next, VonaApplication, VonaContext } from 'vona';
-import type { IMiddlewareSystemExecute, IMiddlewareSystemRecord } from 'vona-module-a-aspect';
+import type {
+  IDecoratorMiddlewareSystemOptions,
+  IMiddlewareSystemExecute,
+  IMiddlewareSystemStaticChain,
+  IMiddlewareSystemRecord,
+  TypeMiddlewareSystemPassesStatic,
+} from 'vona-module-a-aspect';
 import type { IOnionSlice } from 'vona-module-a-onion';
 
 import Router from 'find-my-way';
 import { BeanSimple, compose } from 'vona';
-import { SymbolCacheComposeMiddlewareSystems } from 'vona-module-a-aspect';
+import {
+  SymbolCacheComposeMiddlewareSystems,
+  SymbolMiddlewareSystemPassesStatic,
+  SymbolMiddlewareSystemStaticChain,
+} from 'vona-module-a-aspect';
 import { SymbolRouterMiddleware } from 'vona-module-a-executor';
 
 import { __ThisModule__ } from './.metadata/this.ts';
@@ -33,7 +43,12 @@ export class Main extends BeanSimple implements IModuleMain {
     }
     // middleware: system
     this.app.use((ctx, next) => {
-      return _composeMiddlewareSystems(this.app)(ctx, next);
+      const app = this.app;
+      const chain = (app.meta[SymbolCacheComposeMiddlewareSystems] ??= composeMiddlewareSystems(
+        app,
+        app.bean.onion.middlewareSystem.getOnionsEnabled(),
+      ));
+      return chain(ctx, next);
     });
     // middleware: router
     this.app[SymbolRouterMiddleware] = routerMiddleware(this[SymbolRouter]);
@@ -54,15 +69,62 @@ function routerMiddleware(router: Router.Instance<Router.HTTPVersion.V1>) {
   };
 }
 
-function _composeMiddlewareSystems(app: VonaApplication) {
-  // compose
-  if (!app.meta[SymbolCacheComposeMiddlewareSystems]) {
-    const middlewares = app.bean.onion.middlewareSystem.getOnionsEnabledWrapped(item => {
-      return _wrapOnion(app, item);
-    });
-    app.meta[SymbolCacheComposeMiddlewareSystems] = compose(middlewares);
+/** @internal Compose the effective, ordered system middleware list. */
+export function composeMiddlewareSystems(
+  app: VonaApplication,
+  items: IOnionSlice<IMiddlewareSystemRecord, keyof IMiddlewareSystemRecord>[],
+) {
+  const chain = compose(items.map(item => _wrapOnion(app, item)));
+  if (!items.some(item => item.name === 'a-ratelimit:aggregate')) return chain;
+  return async (ctx: VonaContext, next: Next) => {
+    const boundary: IMiddlewareSystemStaticChain = {
+      findTarget: (from, name) => _findStaticTarget(app, ctx, items, from, name),
+    };
+    ctx[SymbolMiddlewareSystemStaticChain] = boundary;
+    try {
+      return await chain(ctx, async () => {
+        if (boundary.admitFallback && !(await boundary.admitFallback())) return;
+        return next();
+      });
+    } finally {
+      delete ctx[SymbolMiddlewareSystemStaticChain];
+    }
+  };
+}
+
+function _findStaticTarget<T extends keyof IMiddlewareSystemRecord>(
+  app: VonaApplication,
+  ctx: VonaContext,
+  items: IOnionSlice<IMiddlewareSystemRecord, keyof IMiddlewareSystemRecord>[],
+  from: keyof IMiddlewareSystemRecord,
+  name: T,
+) {
+  const source = items.findIndex(item => item.name === from);
+  const target = items.findIndex(item => item.name === name);
+  if (source < 0 || target <= source) return;
+  for (let index = source + 1; index <= target; index++) {
+    const { beanOptions } = items[index];
+    const options = beanOptions.options as IDecoratorMiddlewareSystemOptions;
+    // Do not pre-run user selectors (including stateful regular expressions).
+    if (options.match != null || options.ignore != null || options.meta != null) return;
+    const beanClass = app.bean._getBeanClassForLookup(beanOptions.beanFullName);
+    if (!beanClass || beanClass !== beanOptions.beanClass) return;
+    if (index === target) {
+      return {
+        options: options as IMiddlewareSystemRecord[T],
+        beanClass,
+        getBean: () => _getMiddleware(app, beanOptions.beanFullName),
+      };
+    }
+    if (
+      !Object.hasOwn(beanClass, SymbolMiddlewareSystemPassesStatic) ||
+      (beanClass as { [SymbolMiddlewareSystemPassesStatic]?: TypeMiddlewareSystemPassesStatic })[
+        SymbolMiddlewareSystemPassesStatic
+      ]?.(ctx, options) !== true
+    ) {
+      return;
+    }
   }
-  return app.meta[SymbolCacheComposeMiddlewareSystems];
 }
 
 function _wrapOnion<T extends keyof IMiddlewareSystemRecord>(
@@ -75,13 +137,14 @@ function _wrapOnion<T extends keyof IMiddlewareSystemRecord>(
       return next();
     }
     // execute
-    const beanFullName = item.beanOptions.beanFullName;
-    const beanInstance = app.bean._getBean<IMiddlewareSystemExecute>(beanFullName as any);
-    if (!beanInstance) {
-      throw new Error(`middlewareSystem bean not found: ${beanFullName}`);
-    }
-    return beanInstance.execute(options, next);
+    return _getMiddleware(app, item.beanOptions.beanFullName).execute(options, next);
   };
   fn._name = item.name;
   return fn;
+}
+
+function _getMiddleware(app: VonaApplication, beanFullName: string) {
+  const beanInstance = app.bean._getBean<IMiddlewareSystemExecute>(beanFullName as any);
+  if (!beanInstance) throw new Error(`middlewareSystem bean not found: ${beanFullName}`);
+  return beanInstance;
 }

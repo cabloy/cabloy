@@ -30,6 +30,9 @@
     "prepack": "clean-package",
     "postpack": "clean-package restore"
   },
+  "dependencies": {
+    "vona-module-a-static": "workspace:^"
+  },
   "devDependencies": {
     "clean-package": "^2.2.0",
     "rimraf": "^6.1.3"
@@ -43,6 +46,8 @@
   },
   "title": "a-ratelimit",
   "vonaModule": {
-    "dependencies": {}
+    "dependencies": {
+      "a-static": "5.0.0"
+    }
   }
 }

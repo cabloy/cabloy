@@ -20,7 +20,8 @@ const hooks = registerHooks({
     if (context.parentURL === healthUrl) {
       const source = {
         'vona': `export class BeanBase {} export { assertTestAppIdentity } from ${JSON.stringify(identityUrl)}; export function closeProcessWorker() { globalThis[Symbol.for('vona.health.test.close')](); }`,
-        'vona-module-a-aspect': 'export function MiddlewareSystem() { return () => {}; }',
+        'vona-module-a-aspect':
+          'export function MiddlewareSystem() { return () => {}; } export const SymbolMiddlewareSystemPassesStatic = Symbol();',
       }[specifier];
       if (source)
         return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };

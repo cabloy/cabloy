@@ -17,7 +17,8 @@ async function loadMiddleware(platform: 'posix' | 'win32' | 'native') {
       if (context.parentURL === middlewareUrl) {
         const source = {
           'vona': 'export class BeanBase {} export function compose() {}',
-          'vona-module-a-aspect': 'export function MiddlewareSystem() { return () => {}; }',
+          'vona-module-a-aspect':
+            'export function MiddlewareSystem() { return () => {}; } export const SymbolMiddlewareSystemStaticChain = Symbol();',
           'node:path':
             platform === 'native'
               ? undefined

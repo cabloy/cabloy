@@ -9,13 +9,13 @@ Open a coding assistant with terminal access in the directory where you want to 
 ### Prompt for Cabloy Basic
 
 ```text
-Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Basic project named my-cabloy-app in the current directory. Check and prepare the prerequisites first, then create and initialize the project. Start the local Vona integrated SSR server, verify it responds, and give me the URL to open. Ask me before running npm run db:reset or changing an existing target directory.
+Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Basic project named my-cabloy-app in the current directory. Check and prepare the prerequisites first, then create and initialize the project. Start the local Vona integrated SSR server, verify it responds, and give me the URL to open.
 ```
 
 ### Prompt for Cabloy Start
 
 ```text
-Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Start project named my-cabloy-start-app in the current directory. Check and prepare the prerequisites first, then create and initialize the project. Start the local Vona integrated SSR server, verify it responds, and give me the URL to open. Ask me before running npm run db:reset or changing an existing target directory.
+Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Start project named my-cabloy-start-app in the current directory. Check and prepare the prerequisites first, then create and initialize the project. Start the local Vona integrated SSR server, verify it responds, and give me the URL to open.
 ```
 
 To set up the project manually, start with [Prerequisites](#_1-prerequisites) and then [Create a new project](#_2-create-a-new-project).

@@ -132,6 +132,21 @@ export class BeanContainer {
     return this[SymbolBeanContainerInstances][key] as T;
   }
 
+  /** @internal Resolve a bean class for preflight without constructing or invoking the bean. */
+  _getBeanClassForLookup(beanFullName: string): Constructable | undefined {
+    const beanClass = appResource.getBean(beanFullName)?.beanClass;
+    if (!beanClass) return;
+    // An in-flight reload can leave the old instance behind the new registration.
+    const instance = this._peekBean(beanFullName);
+    if (instance && Object.getPrototypeOf(instance) !== beanClass.prototype) return;
+    return beanClass;
+  }
+
+  /** @internal Read an existing unselected bean without constructing it. */
+  _peekBean<T = object>(beanFullName: string): T | undefined {
+    return this[SymbolBeanContainerInstances][beanFullName] as T | undefined;
+  }
+
   _newBean<T>(A: Constructable<T>, ...args): T;
   _newBean<K extends keyof IBeanRecord>(beanFullName: K, ...args): IBeanRecord[K];
   // _newBean<T>(beanFullName: string, ...args): T;

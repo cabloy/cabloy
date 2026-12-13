@@ -1,4 +1,4 @@
-import type { Next } from 'vona';
+import type { Next, VonaContext } from 'vona';
 import type {
   IDecoratorMiddlewareSystemOptions,
   IMiddlewareSystemExecute,
@@ -6,7 +6,7 @@ import type {
 import type { BeanSsrSiteBase, IDecoratorSsrSiteOptions } from 'vona-module-a-ssr';
 
 import { BeanBase } from 'vona';
-import { MiddlewareSystem } from 'vona-module-a-aspect';
+import { MiddlewareSystem, SymbolMiddlewareSystemPassesStatic } from 'vona-module-a-aspect';
 
 import type { IMcpAuthRegistrationRequest } from '../types/index.ts';
 
@@ -34,8 +34,12 @@ const paths = new Set([
   dependents: ['a-logger:httpLog', 'a-instance:app', 'a-instance:instance'],
 })
 export class MiddlewareSystemAuthorization extends BeanBase implements IMiddlewareSystemExecute {
+  static [SymbolMiddlewareSystemPassesStatic](ctx: VonaContext) {
+    return !paths.has(ctx.path);
+  }
+
   async execute(_options: IMiddlewareSystemOptionsAuthorization, next: Next) {
-    if (!paths.has(this.ctx.path)) return next();
+    if (MiddlewareSystemAuthorization[SymbolMiddlewareSystemPassesStatic](this.ctx)) return next();
     this.ctx.set('Cache-Control', 'no-store');
     this.ctx.set('Referrer-Policy', 'no-referrer');
     this.ctx.set('X-Content-Type-Options', 'nosniff');

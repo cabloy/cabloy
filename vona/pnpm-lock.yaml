@@ -3340,6 +3340,10 @@ importers:
         version: 6.1.4
 
   src/suite-vendor/a-vona/modules/a-ratelimit:
+    dependencies:
+      vona-module-a-static:
+        specifier: workspace:^
+        version: link:../a-static
     devDependencies:
       clean-package:
         specifier: ^2.2.0
@@ -3447,14 +3451,14 @@ importers:
   src/suite-vendor/a-vona/modules/a-static:
     dependencies:
       '@cabloy/koa-static-cache':
-        specifier: ^6.0.1
+        specifier: 6.0.1
         version: 6.0.1(supports-color@7.2.0)
       koa-range:
         specifier: ^0.3.0
         version: 0.3.0
-      ylru:
-        specifier: ^2.0.0
-        version: 2.0.0
+      lru-cache:
+        specifier: ^11.3.3
+        version: 11.5.3
     devDependencies:
       clean-package:
         specifier: ^2.2.0

@@ -7,6 +7,7 @@ import type { ContextRouteBase } from 'vona-module-a-web';
 
 import { swapDeps } from '@cabloy/deps';
 import { getOnionScenesMeta } from '@cabloy/module-info';
+import { StringPrefixCel, StringPrefixRegexp } from '@cabloy/utils';
 import { isRegExp } from 'node:util/types';
 import {
   appMetadata,
@@ -98,6 +99,19 @@ export class ServiceOnion<ONIONRECORD> extends BeanBase {
       return message;
     });
     return onions;
+  }
+
+  hasOnlyLiteralSelectors() {
+    const literal = (rule: unknown): boolean =>
+      rule == null ||
+      (typeof rule === 'string' &&
+        !rule.startsWith(StringPrefixCel) &&
+        !rule.startsWith(StringPrefixRegexp)) ||
+      (Array.isArray(rule) && rule.every(literal));
+    return this.onionsGlobal.every(({ beanOptions }) => {
+      const options = beanOptions.options as IOnionOptionsEnable & IOnionOptionsMatch<unknown>;
+      return options.enable === false || (literal(options.match) && literal(options.ignore));
+    });
   }
 
   getOnionsEnabledCached(_selector?: string | boolean, matchThis?: any, ...matchArgs: any[]) {

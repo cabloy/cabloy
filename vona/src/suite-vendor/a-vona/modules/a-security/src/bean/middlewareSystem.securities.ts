@@ -7,7 +7,7 @@ import type {
 import { pathMatching } from 'egg-path-matching';
 import assert from 'node:assert';
 import { BeanBase, compose } from 'vona';
-import { MiddlewareSystem } from 'vona-module-a-aspect';
+import { MiddlewareSystem, SymbolMiddlewareSystemPassesStatic } from 'vona-module-a-aspect';
 
 import securityMiddlewares from '../lib/middlewares/index.ts';
 
@@ -177,6 +177,10 @@ export interface IMiddlewareSystemOptionsSecurities extends IDecoratorMiddleware
   },
 })
 export class MiddlewareSystemSecurities extends BeanBase implements IMiddlewareSystemExecute {
+  static [SymbolMiddlewareSystemPassesStatic]() {
+    return true;
+  }
+
   private _composer: any;
 
   async execute(options: IMiddlewareSystemOptionsSecurities, next: Next) {

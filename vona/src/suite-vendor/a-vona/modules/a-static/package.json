@@ -33,9 +33,9 @@
     "postpack": "clean-package restore"
   },
   "dependencies": {
-    "@cabloy/koa-static-cache": "^6.0.1",
+    "@cabloy/koa-static-cache": "6.0.1",
     "koa-range": "^0.3.0",
-    "ylru": "^2.0.0"
+    "lru-cache": "^11.3.3"
   },
   "devDependencies": {
     "clean-package": "^2.2.0",

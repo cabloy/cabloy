@@ -11,6 +11,17 @@ import { resolveSsrMenuCatalog, resolveSsrMenuEligibility } from '../lib/ssrMenu
 
 @Service()
 export class ServiceSsr extends BeanBase {
+  public getSitesForStaticLookup() {
+    const cacheKey = `${this.ctx.instanceName}:${this.ctx.host}`;
+    if (
+      !this.app.meta[SymbolCacheSites]?.[cacheKey] &&
+      !this.bean.onion.ssrSite.hasOnlyLiteralSelectors()
+    ) {
+      return;
+    }
+    return this.getSitesEnabled();
+  }
+
   public getSitesEnabled(
     instanceName = this.ctx.instanceName,
     host = this.ctx.host,

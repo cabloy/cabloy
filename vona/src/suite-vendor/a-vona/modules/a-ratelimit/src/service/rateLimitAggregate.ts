@@ -2,7 +2,11 @@ import { BeanBase } from 'vona';
 import { Service } from 'vona-module-a-bean';
 
 import type { IMiddlewareSystemOptionsAggregate } from '../bean/middlewareSystem.aggregate.ts';
-import type { IRateLimitResult, RateLimitAggregateDenial } from '../types/rateLimit.ts';
+import type {
+  IRateLimitAggregatePolicy,
+  IRateLimitResult,
+  RateLimitAggregateDenial,
+} from '../types/rateLimit.ts';
 
 @Service()
 export class ServiceRateLimitAggregate extends BeanBase {
@@ -15,15 +19,19 @@ export class ServiceRateLimitAggregate extends BeanBase {
   async admit(
     options: IMiddlewareSystemOptionsAggregate,
   ): Promise<RateLimitAggregateDenial | undefined> {
-    const policy = options.rateLimit;
-    if (!policy) {
-      throw new Error('rate-limit aggregate policy is required when enabled');
-    }
-    // Validation is synchronous; only Redis admission failures enter the catch below.
-    const admission = this.scope.service.rateLimit.admitAggregate(policy);
+    return this.admitPolicy(this.validate(options));
+  }
+
+  validate(options: IMiddlewareSystemOptionsAggregate): IRateLimitAggregatePolicy {
+    return this.scope.service.rateLimit.validateAggregatePolicy(options.rateLimit);
+  }
+
+  async admitPolicy(
+    policy: IRateLimitAggregatePolicy,
+  ): Promise<RateLimitAggregateDenial | undefined> {
     let result: IRateLimitResult;
     try {
-      result = await admission;
+      result = await this.scope.service.rateLimit.admitAggregate(policy);
     } catch (error) {
       this.$logger.warn({
         event: 'rate_limit.redis_error',

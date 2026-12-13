@@ -6,7 +6,7 @@ import type {
 
 import koaCors from '@koa/cors';
 import { BeanBase, useApp } from 'vona';
-import { MiddlewareSystem } from 'vona-module-a-aspect';
+import { MiddlewareSystem, SymbolMiddlewareSystemPassesStatic } from 'vona-module-a-aspect';
 
 const app = useApp();
 
@@ -37,6 +37,10 @@ export interface IMiddlewareSystemOptionsCors extends IDecoratorMiddlewareSystem
   privateNetworkAccess: false,
 })
 export class MiddlewareSystemCors extends BeanBase implements IMiddlewareSystemExecute {
+  static [SymbolMiddlewareSystemPassesStatic]() {
+    return true;
+  }
+
   private _cors: any;
   async execute(options: IMiddlewareSystemOptionsCors, next: Next) {
     if (!this._cors) {

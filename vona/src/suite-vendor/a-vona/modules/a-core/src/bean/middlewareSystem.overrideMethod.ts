@@ -1,4 +1,4 @@
-import type { Next } from 'vona';
+import type { Next, VonaContext } from 'vona';
 import type {
   IDecoratorMiddlewareSystemOptions,
   IMiddlewareSystemExecute,
@@ -6,7 +6,7 @@ import type {
 
 import overrideMethodImport from 'koa-override';
 import { BeanBase } from 'vona';
-import { MiddlewareSystem } from 'vona-module-a-aspect';
+import { MiddlewareSystem, SymbolMiddlewareSystemPassesStatic } from 'vona-module-a-aspect';
 
 const overrideMethod = overrideMethodImport as any;
 
@@ -20,6 +20,13 @@ export interface IMiddlewareSystemOptionsOverrideMethod extends IDecoratorMiddle
 })
 export class MiddlewareSystemOverrideMethod extends BeanBase implements IMiddlewareSystemExecute {
   private _overrideMethod: any;
+
+  static [SymbolMiddlewareSystemPassesStatic](
+    ctx: VonaContext,
+    options: IMiddlewareSystemOptionsOverrideMethod,
+  ) {
+    return !(options.allowedMethods ?? ['POST']).includes(ctx.method);
+  }
 
   async execute(options: IMiddlewareSystemOptionsOverrideMethod, next: Next) {
     if (!this._overrideMethod) {

@@ -5,12 +5,16 @@ import type {
 } from 'vona-module-a-aspect';
 
 import { BeanBase } from 'vona';
-import { MiddlewareSystem } from 'vona-module-a-aspect';
+import { MiddlewareSystem, SymbolMiddlewareSystemPassesStatic } from 'vona-module-a-aspect';
 
 export interface IMiddlewareSystemOptionsMetrics extends IDecoratorMiddlewareSystemOptions {}
 
 @MiddlewareSystem<IMiddlewareSystemOptionsMetrics>()
 export class MiddlewareSystemMetrics extends BeanBase implements IMiddlewareSystemExecute {
+  static [SymbolMiddlewareSystemPassesStatic]() {
+    return true;
+  }
+
   async execute(_options: IMiddlewareSystemOptionsMetrics, next: Next) {
     const metrics = this.$scope.metrics.service.metrics;
     if (

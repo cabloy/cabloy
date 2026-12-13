@@ -21,13 +21,22 @@ export class ServiceRateLimit extends BeanBase {
     return this._admit(key, policy.limit, policy.windowMs);
   }
 
-  admitAggregate(policy: IRateLimitAggregatePolicy): Promise<IRateLimitResult> {
+  validateAggregatePolicy(
+    policy: IRateLimitAggregatePolicy | undefined,
+  ): IRateLimitAggregatePolicy {
+    if (!policy) {
+      throw new Error('rate-limit aggregate policy is required when enabled');
+    }
     if (!['observe', 'enforce'].includes(policy.mode)) {
       throw new Error('rate-limit aggregate mode must be observe or enforce');
     }
     if (!Number.isSafeInteger(policy.limit) || policy.limit < 1) {
       throw new Error('rate-limit aggregate limit must be a positive safe integer');
     }
+    return policy;
+  }
+
+  async admitAggregate(policy: IRateLimitAggregatePolicy): Promise<IRateLimitResult> {
     const windowMs = 1_000;
     const windowStart = Math.floor(Date.now() / windowMs) * windowMs;
     return this._admit(`rate-limit:aggregate:v1:${windowStart}`, policy.limit, windowMs);

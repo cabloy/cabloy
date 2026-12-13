@@ -11,7 +11,6 @@ import {
   combineQueries,
   defaultPathSerializer,
 } from '@cabloy/utils';
-import path from 'node:path';
 import { BeanBase, cast, deepExtend, SymbolModuleName } from 'vona';
 import { checkErrorJwtExpiredAndThrow } from 'vona-module-a-jwt';
 
@@ -35,6 +34,7 @@ import type {
 import { ServiceDevProxy } from '../service/devProxy.ts';
 import { ServiceSsrHandler } from '../service/ssrHandler.ts';
 import { SymbolCacheMenus } from './const.ts';
+import { getSsrBundleDir, lookupSsrClientFile } from './ssrClientFile.ts';
 import { checkSsrBinding } from './ssrMenuEligibility.ts';
 import { validateSsrMenuSite } from './ssrMenuSite.ts';
 import {
@@ -43,6 +43,8 @@ import {
   resolveSsrMenuVisibilityDefault,
   resolveVisibleSsrMenuGroups,
 } from './ssrMenuVisibility.ts';
+
+export const SymbolSsrSiteOptionsSnapshot = Symbol('SymbolSsrSiteOptionsSnapshot');
 
 export class BeanSsrSiteBase<
   SsrSiteOptions extends IDecoratorSsrSiteOptions = IDecoratorSsrSiteOptions,
@@ -60,17 +62,22 @@ export class BeanSsrSiteBase<
     }
   }
 
-  async resolvePath(data: TypeEventResolvePathData): Promise<TypeEventResolvePathResult> {
+  async resolvePath(
+    data: TypeEventResolvePathData,
+    onForward?: () => void,
+  ): Promise<TypeEventResolvePathResult> {
     const { req, res } = this.ctx;
     // dev proxy
     if (this.siteOptions.apiType === 'dev') {
-      return await this.devProxy.web(req, res);
+      return await this.devProxy.web(req, res, onForward);
     }
-    // ssr handler
-    await this.ssrHandler.ensureReady();
-    // static
-    const fileAsset = await this.ssrHandler.resolvePath(data.filename);
-    if (fileAsset) return fileAsset;
+    const client = await lookupSsrClientFile(this._getBundleDir(), data.filename);
+    if (client?.file) return client.file;
+    // Older bundles retain their handler-owned file resolution.
+    if (!client) {
+      const fileAsset = await this.ssrHandler.resolvePath(data.filename);
+      if (fileAsset) return fileAsset;
+    }
     // render
     return await this.render(undefined, undefined, { req, res });
   }
@@ -181,6 +188,11 @@ export class BeanSsrSiteBase<
     };
   }
 
+  /** @internal Read memoized options without initializing them during preflight. */
+  get [SymbolSsrSiteOptionsSnapshot](): SsrSiteOptions | undefined {
+    return this._siteOptions;
+  }
+
   public get siteOptions() {
     if (!this._siteOptions) {
       const onionOptions = this.bean.onion.ssrSite.getOnionOptionsDynamic(
@@ -245,18 +257,14 @@ export class BeanSsrSiteBase<
       this._ssrHandler = this.bean._newBean(
         ServiceSsrHandler,
         this.siteOptions,
-        this._getAssetPathPhysical(''),
+        this._getBundleDir(),
       );
     }
     return this._ssrHandler;
   }
 
-  private _getAssetPathPhysical(filePath: string) {
-    return this.app.util.getAssetPathPhysical(
-      this[SymbolModuleName] as any,
-      'site',
-      path.join(this.siteOptions.bundlePath, filePath),
-    );
+  private _getBundleDir() {
+    return getSsrBundleDir(this.app, this[SymbolModuleName]!, this.siteOptions.bundlePath);
   }
 
   private async _createPerformAction() {

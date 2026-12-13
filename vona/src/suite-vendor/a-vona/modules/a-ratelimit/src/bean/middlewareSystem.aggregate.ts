@@ -5,9 +5,10 @@ import type {
 } from 'vona-module-a-aspect';
 
 import { BeanBase } from 'vona';
-import { MiddlewareSystem } from 'vona-module-a-aspect';
+import { MiddlewareSystem, SymbolMiddlewareSystemStaticChain } from 'vona-module-a-aspect';
+import { MiddlewareSystemStatic } from 'vona-module-a-static';
 
-import type { IRateLimitAggregatePolicy } from '../types/rateLimit.ts';
+import type { IRateLimitAggregatePolicy, RateLimitAggregateDenial } from '../types/rateLimit.ts';
 
 export interface IMiddlewareSystemOptionsAggregate extends IDecoratorMiddlewareSystemOptions {
   rateLimit?: IRateLimitAggregatePolicy;
@@ -20,8 +21,32 @@ export interface IMiddlewareSystemOptionsAggregate extends IDecoratorMiddlewareS
 })
 export class MiddlewareSystemAggregate extends BeanBase implements IMiddlewareSystemExecute {
   async execute(options: IMiddlewareSystemOptionsAggregate, next: Next) {
-    const denial = await this.scope.service.rateLimitAggregate.admit(options);
-    if (!denial) return next();
+    const service = this.scope.service.rateLimitAggregate;
+    const policy = service.validate(options);
+    const ctx = this.ctx;
+    const admit = async () => {
+      const denial = await service.admitPolicy(policy);
+      if (!denial) return true;
+      this._rejectDenial(denial);
+      return false;
+    };
+    const chain = ctx[SymbolMiddlewareSystemStaticChain];
+    const target = chain?.findTarget('a-ratelimit:aggregate', 'a-static:static');
+    if (chain && target?.beanClass === MiddlewareSystemStatic) {
+      const staticMiddleware = target.getBean();
+      if (
+        staticMiddleware instanceof MiddlewareSystemStatic &&
+        (await staticMiddleware.prepareStaticProof(ctx, target.options))
+      ) {
+        let admission: Promise<boolean> | undefined;
+        chain.admitFallback = () => (admission ??= admit());
+        return next();
+      }
+    }
+    if (await admit()) return next();
+  }
+
+  private _rejectDenial(denial: RateLimitAggregateDenial) {
     if (denial.status === 429) {
       this.ctx.set('Retry-After', String(denial.retryAfterSeconds));
     }

@@ -1,4 +1,5 @@
 import type http from 'node:http';
+import type { VonaContext } from 'vona';
 
 import Server from 'http-proxy';
 import web_outgoing from 'http-proxy/lib/http-proxy/passes/web-outgoing.js';
@@ -15,6 +16,16 @@ interface IDevProxyRecord {
 }
 
 const SymbolDevProxyRecordId = Symbol('SymbolDevProxyRecordId');
+
+export async function isDevProxyClaimedLocally(
+  ctx: VonaContext,
+  req: http.IncomingMessage,
+  getLocalPath = ctx[SymbolStaticGetFullPathInner],
+) {
+  if (req.url === '/') return false;
+  if (await getLocalPath?.()) return true;
+  return ctx.app.router.find(ctx.req.method as any, ctx.url) !== null;
+}
 
 @Service()
 export class ServiceDevProxy extends BeanBase {
@@ -74,10 +85,10 @@ export class ServiceDevProxy extends BeanBase {
   public async web(
     req: http.IncomingMessage,
     res: http.ServerResponse<http.IncomingMessage>,
+    onForward?: () => void,
   ): Promise<true | undefined> {
-    // need not check _devProxyNotRunning
-    // if (this._devProxyNotRunning) return undefined;
-    if (await this._routerLookup(req)) return undefined;
+    if (await isDevProxyClaimedLocally(this.ctx, req)) return undefined;
+    onForward?.();
     return new Promise((resolve, reject) => {
       const options = {
         target: this._siteOptions.dev.host,
@@ -88,19 +99,5 @@ export class ServiceDevProxy extends BeanBase {
       this._devProxyPromises[req[SymbolDevProxyRecordId]] = { resolve, reject, options };
       this._devProxy.web(req, res, options);
     });
-  }
-
-  private async _routerLookup(req: http.IncomingMessage) {
-    if (req.url === '/') return false;
-    // static
-    const staticFile = await this.ctx[SymbolStaticGetFullPathInner]?.();
-    if (staticFile) return true;
-    // route
-    const route = this.app.router.find(this.ctx.req.method as any, this.ctx.url);
-    return !!route;
-    // should not check static & route
-    // if (req.url?.startsWith(this.app.config.server.globalPrefix)) return true;
-    // if (req.url?.startsWith('/swagger/json')) return true;
-    // return false;
   }
 }

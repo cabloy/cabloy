@@ -28,6 +28,11 @@ export class BeanEventBase<DATA = unknown, RESULT = unknown> extends BeanBase {
     return beanEventListener.composer(data, next);
   }
 
+  getListenersWithoutRuntimeHandlers() {
+    const beanEventListener = this.bean._getBeanSelector(ServiceEventListener, this.$onionName);
+    return beanEventListener.getListenersWithoutRuntimeHandlers();
+  }
+
   on(fn: EventOn<DATA, RESULT>): TypeEventOff {
     const beanEventListener = this.bean._getBeanSelector(ServiceEventListener, this.$onionName);
     return beanEventListener.on(fn);

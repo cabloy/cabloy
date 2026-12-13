@@ -21,15 +21,33 @@ export class ServiceEventListener extends BeanBase {
     this._composer = undefined;
   }
 
+  private _listenerItems?: IOnionSlice<IEventListenerRecord>[];
+
   get composer() {
     if (!this._composer) {
-      const eventListeners = this.bean.onion.eventListener.getOnionsEnabledWrapped(item => {
-        return _wrapOnion(this.app, item);
-      }, this._eventName);
-      const eventHandlers = [...eventListeners, ...this._eventHandlers];
-      this._composer = compose(eventHandlers);
+      const listeners = this.bean.onion.eventListener.getOnionsEnabled(this._eventName);
+      const eventHandlers = listeners.map(item => _wrapOnion(this.app, item));
+      this._composer = compose([...eventHandlers, ...this._eventHandlers]);
+      this._listenerItems = listeners;
     }
     return this._composer;
+  }
+
+  getListenersWithoutRuntimeHandlers(): readonly IOnionSlice<IEventListenerRecord>[] | undefined {
+    if (this._eventHandlers.length) return;
+    if (this._composer) return this._listenerItems;
+    // Do not run custom selectors or prime a request-dependent composer during preflight.
+    const onion = this.bean.onion.eventListener;
+    if (
+      !onion.hasOnlyLiteralSelectors() ||
+      onion.onionsGlobal.some(({ beanOptions }) => {
+        const options = beanOptions.options as { enable?: boolean; meta?: unknown };
+        return options.enable !== false && options.meta != null;
+      })
+    ) {
+      return;
+    }
+    return onion.getOnionsEnabled(this._eventName);
   }
 
   on(fn: Function): TypeEventOff {

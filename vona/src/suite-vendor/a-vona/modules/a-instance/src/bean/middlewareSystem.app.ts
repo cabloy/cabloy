@@ -5,7 +5,7 @@ import type {
 } from 'vona-module-a-aspect';
 
 import { BeanBase } from 'vona';
-import { MiddlewareSystem } from 'vona-module-a-aspect';
+import { MiddlewareSystem, SymbolMiddlewareSystemPassesStatic } from 'vona-module-a-aspect';
 
 export interface IMiddlewareSystemOptionsApp extends IDecoratorMiddlewareSystemOptions {}
 
@@ -13,6 +13,10 @@ export interface IMiddlewareSystemOptionsApp extends IDecoratorMiddlewareSystemO
   dependencies: 'a-core:overrideMethod',
 })
 export class MiddlewareSystemApp extends BeanBase implements IMiddlewareSystemExecute {
+  static [SymbolMiddlewareSystemPassesStatic]() {
+    return true;
+  }
+
   async execute(_options: IMiddlewareSystemOptionsApp, next: Next) {
     // health probes must stay outside instance readiness and tenant resolution
     if (this.ctx.path.startsWith('/health/')) return next();

@@ -1,4 +1,4 @@
-import type { Next } from 'vona';
+import type { Next, VonaContext } from 'vona';
 import type {
   IDecoratorMiddlewareSystemOptions,
   IMiddlewareSystemExecute,
@@ -6,12 +6,13 @@ import type {
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { assertTestAppIdentity, BeanBase, closeProcessWorker } from 'vona';
-import { MiddlewareSystem } from 'vona-module-a-aspect';
+import { MiddlewareSystem, SymbolMiddlewareSystemPassesStatic } from 'vona-module-a-aspect';
 
 // An accepted shutdown consumes this app's authorization before yielding. This also
 // rejects concurrent/replayed requests across request-scoped middleware instances.
 const stoppingApps = new WeakSet<object>();
 const STOP_PATH = '/health/test-stop';
+const probePaths = ['/health/live', '/health/ready', '/health/startup'];
 
 export interface IMiddlewareSystemOptionsHealth extends IDecoratorMiddlewareSystemOptions {}
 
@@ -19,13 +20,17 @@ export interface IMiddlewareSystemOptionsHealth extends IDecoratorMiddlewareSyst
   dependents: 'a-instance:app',
 })
 export class MiddlewareSystemHealth extends BeanBase implements IMiddlewareSystemExecute {
+  static [SymbolMiddlewareSystemPassesStatic](ctx: VonaContext) {
+    return ctx.path !== STOP_PATH && !probePaths.includes(ctx.path);
+  }
+
   async execute(_options: IMiddlewareSystemOptionsHealth, next: Next) {
     const path = this.ctx.path;
+    if (MiddlewareSystemHealth[SymbolMiddlewareSystemPassesStatic](this.ctx)) return next();
     if (path === STOP_PATH) {
       this._testStop();
       return;
     }
-    if (!['/health/live', '/health/ready', '/health/startup'].includes(path)) return next();
     const health = await this.$scope.metrics.service.health.status(path);
     this.ctx.status = health.code;
     this.ctx.type = 'application/json';
