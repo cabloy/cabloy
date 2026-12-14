@@ -1,6 +1,6 @@
 {
   "name": "zova-cli-set-front",
-  "version": "1.2.130",
+  "version": "1.2.131",
   "gitHead": "6f675a8cc46d596142c591c28a40cc4d82fcc6cc",
   "description": "zova cli-set-front",
   "keywords": [
@@ -69,7 +69,7 @@
     "urllib": "^4.6.11",
     "vite": "^8.3.4",
     "yaml": "^2.8.3",
-    "zova-openapi": "^1.1.17",
+    "zova-openapi": "^1.1.18",
     "zova-vite": "^1.1.58"
   },
   "devDependencies": {
