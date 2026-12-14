@@ -77,7 +77,7 @@
   },
   "devDependencies": {
     "@cabloy/lint": "^5.1.35",
-    "@cabloy/openapi-typescript": "^7.9.2",
+    "@cabloy/openapi-typescript": "^7.9.3",
     "@quasar/app-vite": "npm:@cabloy/quasar-app-vite@^2.5.12",
     "@types/node": "^22.19.17",
     "@vitejs/plugin-vue": "6.1.1",

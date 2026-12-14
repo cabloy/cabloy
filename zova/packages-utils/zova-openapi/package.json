@@ -45,7 +45,7 @@
     "postpack": "clean-package restore"
   },
   "dependencies": {
-    "@cabloy/openapi-typescript": "^7.9.2"
+    "@cabloy/openapi-typescript": "^7.9.3"
   },
   "devDependencies": {
     "clean-package": "^2.2.0",
