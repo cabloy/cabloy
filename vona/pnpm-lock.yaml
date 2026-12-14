@@ -842,8 +842,8 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5
       zova-module-rest-resource:
-        specifier: ^5.1.64
-        version: 5.1.64
+        specifier: ^5.1.65
+        version: 5.1.65
 
   .zova-rest/cabloy-basic-web:
     dependencies:
@@ -977,8 +977,8 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5
       zova-module-rest-resource:
-        specifier: ^5.1.64
-        version: 5.1.64
+        specifier: ^5.1.65
+        version: 5.1.65
 
   .zova-rest/cabloy-commerce:
     dependencies:
@@ -1112,8 +1112,8 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5
       zova-module-rest-resource:
-        specifier: ^5.1.64
-        version: 5.1.64
+        specifier: ^5.1.65
+        version: 5.1.65
 
   .zova-rest/cabloy-commerce-admin:
     dependencies:
@@ -1247,8 +1247,8 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5
       zova-module-rest-resource:
-        specifier: ^5.1.64
-        version: 5.1.64
+        specifier: ^5.1.65
+        version: 5.1.65
 
   packages-cli/cabloy-cli:
     dependencies:
@@ -8151,6 +8151,7 @@ packages:
 
   node-abort-controller@3.1.1:
     resolution: {integrity: sha512-AGK2yQKIjRuqnc6VkX2Xj5d+QW8xZ87pa1UK6yA6ouUyuxfHuMP6umE5QK7UmTeOAymo+Zx1Fxiuw9rVx8taHQ==}
+    deprecated: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
 
   node-gyp-build-optional-packages@5.2.2:
     resolution: {integrity: sha512-s+w+rBWnpTMwSFbaE0UXsRlg7hU4FjekKU4eyAih5T8nJuNZT1nNsskXpxmeqSK9UzkBl6UgRlnKc8hz8IEqOw==}
@@ -9507,8 +9508,8 @@ packages:
   zova-module-pay-stripe@5.0.5:
     resolution: {integrity: sha512-ShoG8zh4Harsjak2qzVPMEjEtBqGA+JCKw/qyWidnYAPf6iKWBZq0gpSammqco9vi2jmYDe5FbWNI17UAxfMWA==}
 
-  zova-module-rest-resource@5.1.64:
-    resolution: {integrity: sha512-0ofPXx9fhAsEPVw5M9x+QZFFuoPotcuy58D45u5MjPnU2GUu29yQK4NLsWPxOVKMtOYmFycM//guwA672bYD8g==}
+  zova-module-rest-resource@5.1.65:
+    resolution: {integrity: sha512-zmPCGzHJY8evO4lm/085g4dklSWDAOUZ18cfPrzsx1azAM6TuH42y91fdeIrFATqPSj14NdyoyaEv2nhY6sj1Q==}
 
   zova-suite-a-zova@5.1.205:
     resolution: {integrity: sha512-KKVmYR5xCAXDb4dAviSgJ9L43sVwI0hFfqkg3YFw9cpuhb5p4S1QNzrO20fvDDS897yODRzw8CmQLzi7E2FyYg==}
@@ -15508,7 +15509,7 @@ snapshots:
 
   zova-module-pay-stripe@5.0.5: {}
 
-  zova-module-rest-resource@5.1.64: {}
+  zova-module-rest-resource@5.1.65: {}
 
   zova-suite-a-zova@5.1.205(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)(vue@3.5.45(typescript@5.9.3)):
     dependencies:

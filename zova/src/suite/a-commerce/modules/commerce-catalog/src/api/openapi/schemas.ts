@@ -107,6 +107,19 @@ export type ApiSchemaCommerceMemberDtoAddressView_2d063d28bc7243bed02ebd8bddf121
   components['schemas']['commerce-member.dto.addressView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875'];
 export type ApiSchemaCommerceMemberDtoAddressView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875Partial =
   Partial<ApiSchemaCommerceMemberDtoAddressView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875>;
+export type ApiSchemaHomeLegalDtoLegalStatus = components['schemas']['home-legal.dto.legalStatus'];
+export type ApiSchemaHomeLegalDtoLegalStatusPartial = Partial<ApiSchemaHomeLegalDtoLegalStatus>;
+export type ApiSchemaHomeLegalDtoLegalPublication_2d063d28bc7243bed02ebd8bddf1212a93c6305b =
+  components['schemas']['home-legal.dto.legalPublication_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+export type ApiSchemaHomeLegalDtoLegalPublication_2d063d28bc7243bed02ebd8bddf1212a93c6305bPartial =
+  Partial<ApiSchemaHomeLegalDtoLegalPublication_2d063d28bc7243bed02ebd8bddf1212a93c6305b>;
+export type ApiSchemaHomeLegalDtoLegalDocumentResult =
+  components['schemas']['home-legal.dto.legalDocumentResult'];
+export type ApiSchemaHomeLegalDtoLegalDocumentResultPartial =
+  Partial<ApiSchemaHomeLegalDtoLegalDocumentResult>;
+export type ApiSchemaHomeLegalDtoLegalDocument =
+  components['schemas']['home-legal.dto.legalDocument'];
+export type ApiSchemaHomeLegalDtoLegalDocumentPartial = Partial<ApiSchemaHomeLegalDtoLegalDocument>;
 export type ApiSchemaHomeUserDtoAccountCurrent =
   components['schemas']['home-user.dto.accountCurrent'];
 export type ApiSchemaHomeUserDtoAccountCurrentPartial = Partial<ApiSchemaHomeUserDtoAccountCurrent>;
@@ -165,18 +178,28 @@ export type ApiSchemaHomeUserDtoPassport = components['schemas']['home-user.dto.
 export type ApiSchemaHomeUserDtoPassportPartial = Partial<ApiSchemaHomeUserDtoPassport>;
 export type ApiSchemaAJwtDtoJwtToken = components['schemas']['a-jwt.dto.jwtToken'];
 export type ApiSchemaAJwtDtoJwtTokenPartial = Partial<ApiSchemaAJwtDtoJwtToken>;
+export type ApiSchemaHomeLegalDtoLegalAcceptanceReceipt_2d063d28bc7243bed02ebd8bddf1212a93c6305b =
+  components['schemas']['home-legal.dto.legalAcceptanceReceipt_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+export type ApiSchemaHomeLegalDtoLegalAcceptanceReceipt_2d063d28bc7243bed02ebd8bddf1212a93c6305bPartial =
+  Partial<ApiSchemaHomeLegalDtoLegalAcceptanceReceipt_2d063d28bc7243bed02ebd8bddf1212a93c6305b>;
 export type ApiSchemaHomeUserDtoRegister = components['schemas']['home-user.dto.register'];
 export type ApiSchemaHomeUserDtoRegisterPartial = Partial<ApiSchemaHomeUserDtoRegister>;
 export type ApiSchemaACaptchaDtoCaptchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_0aab216abd3467dd07f61c69172266c2441af477_c71101e3440ceef7046f6139eb85312cacf75933 =
   components['schemas']['a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_0aab216abd3467dd07f61c69172266c2441af477_c71101e3440ceef7046f6139eb85312cacf75933'];
 export type ApiSchemaACaptchaDtoCaptchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_0aab216abd3467dd07f61c69172266c2441af477_c71101e3440ceef7046f6139eb85312cacf75933Partial =
   Partial<ApiSchemaACaptchaDtoCaptchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_0aab216abd3467dd07f61c69172266c2441af477_c71101e3440ceef7046f6139eb85312cacf75933>;
+export type ApiSchemaHomeUserDtoPendingSignin =
+  components['schemas']['home-user.dto.pendingSignin'];
+export type ApiSchemaHomeUserDtoPendingSigninPartial = Partial<ApiSchemaHomeUserDtoPendingSignin>;
 export type ApiSchemaHomeUserDtoLogin = components['schemas']['home-user.dto.login'];
 export type ApiSchemaHomeUserDtoLoginPartial = Partial<ApiSchemaHomeUserDtoLogin>;
 export type ApiSchemaACaptchaDtoCaptchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_f73253d699f0fd90b98fded80a123a0a180dbca2_144c29cc01b745c0021a6682766a475fe639fb8f_626802c24df1498cec99aab0854fedf90c9b6dd3_9aa4df25b9311e645e1c9dfbe6b7ece6398da661 =
   components['schemas']['a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_f73253d699f0fd90b98fded80a123a0a180dbca2_144c29cc01b745c0021a6682766a475fe639fb8f_626802c24df1498cec99aab0854fedf90c9b6dd3_9aa4df25b9311e645e1c9dfbe6b7ece6398da661'];
 export type ApiSchemaACaptchaDtoCaptchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_f73253d699f0fd90b98fded80a123a0a180dbca2_144c29cc01b745c0021a6682766a475fe639fb8f_626802c24df1498cec99aab0854fedf90c9b6dd3_9aa4df25b9311e645e1c9dfbe6b7ece6398da661Partial =
   Partial<ApiSchemaACaptchaDtoCaptchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_f73253d699f0fd90b98fded80a123a0a180dbca2_144c29cc01b745c0021a6682766a475fe639fb8f_626802c24df1498cec99aab0854fedf90c9b6dd3_9aa4df25b9311e645e1c9dfbe6b7ece6398da661>;
+export type ApiSchemaHomeUserDtoContinueSignin =
+  components['schemas']['home-user.dto.continueSignin'];
+export type ApiSchemaHomeUserDtoContinueSigninPartial = Partial<ApiSchemaHomeUserDtoContinueSignin>;
 export type ApiSchemaCommerceSiteadminDtoOperatorContext =
   components['schemas']['commerce-siteadmin.dto.operatorContext'];
 export type ApiSchemaCommerceSiteadminDtoOperatorContextPartial =
@@ -271,10 +294,10 @@ export type ApiSchemaCommerceTradeDtoOrderAddressSnapshot =
   components['schemas']['commerce-trade.dto.orderAddressSnapshot'];
 export type ApiSchemaCommerceTradeDtoOrderAddressSnapshotPartial =
   Partial<ApiSchemaCommerceTradeDtoOrderAddressSnapshot>;
-export type ApiSchemaCommerceTradeDtoOrderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b =
-  components['schemas']['commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-export type ApiSchemaCommerceTradeDtoOrderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305bPartial =
-  Partial<ApiSchemaCommerceTradeDtoOrderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b>;
+export type ApiSchemaCommerceTradeDtoOrderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807 =
+  components['schemas']['commerce-trade.dto.orderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807'];
+export type ApiSchemaCommerceTradeDtoOrderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807Partial =
+  Partial<ApiSchemaCommerceTradeDtoOrderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807>;
 export type ApiSchemaCommerceTradeDtoShipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b =
   components['schemas']['commerce-trade.dto.shipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
 export type ApiSchemaCommerceTradeDtoShipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305bPartial =
@@ -326,10 +349,14 @@ export type ApiSchemaCommerceOrderSelectQueryPredicate =
   components['schemas']['CommerceOrderSelectQueryPredicate'];
 export type ApiSchemaCommerceOrderSelectQueryPredicatePartial =
   Partial<ApiSchemaCommerceOrderSelectQueryPredicate>;
-export type ApiSchemaCommerceTradeDtoOrderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0 =
-  components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0'];
-export type ApiSchemaCommerceTradeDtoOrderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0Partial =
-  Partial<ApiSchemaCommerceTradeDtoOrderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0>;
+export type ApiSchemaCommerceTradeDtoOrderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd7d990b36ac16816583f3ec556d2715d1f73b78 =
+  components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd7d990b36ac16816583f3ec556d2715d1f73b78'];
+export type ApiSchemaCommerceTradeDtoOrderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd7d990b36ac16816583f3ec556d2715d1f73b78Partial =
+  Partial<ApiSchemaCommerceTradeDtoOrderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd7d990b36ac16816583f3ec556d2715d1f73b78>;
+export type ApiSchemaCommerceTradeDtoOrderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38 =
+  components['schemas']['commerce-trade.dto.orderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38'];
+export type ApiSchemaCommerceTradeDtoOrderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38Partial =
+  Partial<ApiSchemaCommerceTradeDtoOrderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38>;
 export type ApiSchemaCommerceTradeDtoOrderAdminLineResItem =
   components['schemas']['commerce-trade.dto.orderAdminLineResItem'];
 export type ApiSchemaCommerceTradeDtoOrderAdminLineResItemPartial =
@@ -724,27 +751,6 @@ export type ApiSchemaMcpAuthDtoCustomScopeCreate_1ff20af69286149eb0b25291d945017
   components['schemas']['mcp-auth.dto.customScopeCreate_1ff20af69286149eb0b25291d9450172f7bd0054'];
 export type ApiSchemaMcpAuthDtoCustomScopeCreate_1ff20af69286149eb0b25291d9450172f7bd0054Partial =
   Partial<ApiSchemaMcpAuthDtoCustomScopeCreate_1ff20af69286149eb0b25291d9450172f7bd0054>;
-export type ApiSchemaTestMcpDtoCategoryPublicSelectRes =
-  components['schemas']['test-mcp.dto.categoryPublicSelectRes'];
-export type ApiSchemaTestMcpDtoCategoryPublicSelectResPartial =
-  Partial<ApiSchemaTestMcpDtoCategoryPublicSelectRes>;
-export type ApiSchemaTestMcpDtoCategoryPublic =
-  components['schemas']['test-mcp.dto.categoryPublic'];
-export type ApiSchemaTestMcpDtoCategoryPublicPartial = Partial<ApiSchemaTestMcpDtoCategoryPublic>;
-export type ApiSchemaTestMcpDtoProductPublicSelectRes =
-  components['schemas']['test-mcp.dto.productPublicSelectRes'];
-export type ApiSchemaTestMcpDtoProductPublicSelectResPartial =
-  Partial<ApiSchemaTestMcpDtoProductPublicSelectRes>;
-export type ApiSchemaTestMcpDtoProductPublic = components['schemas']['test-mcp.dto.productPublic'];
-export type ApiSchemaTestMcpDtoProductPublicPartial = Partial<ApiSchemaTestMcpDtoProductPublic>;
-export type ApiSchemaTestMcpDtoProductPublicSku =
-  components['schemas']['test-mcp.dto.productPublicSku'];
-export type ApiSchemaTestMcpDtoProductPublicSkuPartial =
-  Partial<ApiSchemaTestMcpDtoProductPublicSku>;
-export type ApiSchemaTestMcpDtoProductPublicDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b =
-  components['schemas']['test-mcp.dto.productPublicDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-export type ApiSchemaTestMcpDtoProductPublicDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305bPartial =
-  Partial<ApiSchemaTestMcpDtoProductPublicDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b>;
 export type ApiSchemaTestRestDtoProductCreate =
   components['schemas']['test-rest.dto.productCreate'];
 export type ApiSchemaTestRestDtoProductCreatePartial = Partial<ApiSchemaTestRestDtoProductCreate>;
@@ -910,6 +916,10 @@ export type ApiSchemaCabloyAiDtoChatConversation_626802c24df1498cec99aab0854fedf
   Partial<ApiSchemaCabloyAiDtoChatConversation_626802c24df1498cec99aab0854fedf90c9b6dd3>;
 export type ApiSchemaCabloyAiDtoChatMessage = components['schemas']['cabloy-ai.dto.chatMessage'];
 export type ApiSchemaCabloyAiDtoChatMessagePartial = Partial<ApiSchemaCabloyAiDtoChatMessage>;
+export type ApiSchemaCabloyAiDtoChatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3 =
+  components['schemas']['cabloy-ai.dto.chatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3'];
+export type ApiSchemaCabloyAiDtoChatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3Partial =
+  Partial<ApiSchemaCabloyAiDtoChatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3>;
 export type ApiSchemaCabloyAiDtoChatHistoryRequest =
   components['schemas']['cabloy-ai.dto.chatHistoryRequest'];
 export type ApiSchemaCabloyAiDtoChatHistoryRequestPartial =
@@ -920,6 +930,13 @@ export type ApiSchemaCabloyAiDtoChatStatusRequest =
   components['schemas']['cabloy-ai.dto.chatStatusRequest'];
 export type ApiSchemaCabloyAiDtoChatStatusRequestPartial =
   Partial<ApiSchemaCabloyAiDtoChatStatusRequest>;
+export type ApiSchemaCabloyAiDtoChatDecision = components['schemas']['cabloy-ai.dto.chatDecision'];
+export type ApiSchemaCabloyAiDtoChatDecisionPartial = Partial<ApiSchemaCabloyAiDtoChatDecision>;
+export type ApiSchemaCabloyAiDtoChatProposal = components['schemas']['cabloy-ai.dto.chatProposal'];
+export type ApiSchemaCabloyAiDtoChatProposalPartial = Partial<ApiSchemaCabloyAiDtoChatProposal>;
+export type ApiSchemaCabloyAiDtoChatSealImage =
+  components['schemas']['cabloy-ai.dto.chatSealImage'];
+export type ApiSchemaCabloyAiDtoChatSealImagePartial = Partial<ApiSchemaCabloyAiDtoChatSealImage>;
 export type ApiSchemaCabloyAiDtoChatRename = components['schemas']['cabloy-ai.dto.chatRename'];
 export type ApiSchemaCabloyAiDtoChatRenamePartial = Partial<ApiSchemaCabloyAiDtoChatRename>;
 export type ApiSchemaCabloyAiDtoChatPin = components['schemas']['cabloy-ai.dto.chatPin'];

@@ -56,8 +56,8 @@ export type ApiApiHomeUserPassportloginOauthRequestParams =
   paths[ApiApiHomeUserPassportloginOauthPath][ApiApiHomeUserPassportloginOauthMethod]['parameters']['path'];
 export type ApiApiHomeUserPassportloginOauthRequestBody = {
   redirect: string;
-  legalVersion?: string | undefined;
-  browserProof?: string | undefined;
+  legalVersion?: string | null;
+  browserProof?: string | null;
 };
 export type ApiApiHomeUserPassportloginOauthResponseBody =
   paths[ApiApiHomeUserPassportloginOauthPath][ApiApiHomeUserPassportloginOauthMethod]['responses']['200']['content']['application/json']['data'];

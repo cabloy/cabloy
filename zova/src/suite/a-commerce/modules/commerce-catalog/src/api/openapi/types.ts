@@ -113,6 +113,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/auth/mock/authorize': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AuthMock_authorize'];
+    put?: never;
+    post: operations['AuthMock_authorizePost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/captcha/create': {
     parameters: {
       query?: never;
@@ -353,6 +369,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/home/legal/publication': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HomeLegal_publication'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/home/legal/termsService/{version}/{locale}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HomeLegal_termsService'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/home/legal/privacyPolicy/{version}/{locale}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HomeLegal_privacyPolicy'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/home/user/account/current': {
     parameters: {
       query?: never;
@@ -545,6 +609,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/home/user/passport/continueSignin': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['HomeUserPassport_continueSignin'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/home/user/passport/login/{module}/{providerName}/{clientName?}': {
     parameters: {
       query?: never;
@@ -552,9 +632,9 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['HomeUserPassport_loginOauth'];
+    get?: never;
     put?: never;
-    post?: never;
+    post: operations['HomeUserPassport_loginOauth'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1876,207 +1956,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/cabloy/mcp/accessTokenTest/read': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Read MCP test values
-     * @description Returns fixed array values for managed MCP browser tests.
-     */
-    get: operations['CabloyMcpAccessTokenTest_read'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/catalog/categories': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['TestMcpCatalog_categories'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/catalog/products': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['TestMcpCatalog_products'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/catalog/products/{id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['TestMcpCatalog_detail'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/catalog/excluded': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['TestMcpCatalog_excluded'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/actions/status': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Action Web summary
-     * @description Action Web description
-     */
-    get: operations['TestMcpToolFixture_status'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/actions/effect/{label}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['TestMcpToolFixture_effect'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/actions/semantic': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['TestMcpToolFixture_semantic'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/actions/array': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['TestMcpToolFixture_array'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/actions/unsupported': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['TestMcpToolFixture_unsupported'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/actions/excluded': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['TestMcpToolFixture_excluded'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/mcp/test/actions/closed': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Action Web summary */
-    get: operations['TestMcpToolFixture_closed'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/test/rest/product': {
     parameters: {
       query?: never;
@@ -2797,6 +2676,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/cabloy/ai/chat/decision': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_decision'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/seal-image': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_sealImage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cabloy/ai/chat/confirm-image': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CabloyAiChat_confirmImage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/cabloy/ai/chat/remove': {
     parameters: {
       query?: never;
@@ -2869,24 +2796,24 @@ export interface components {
       /** @description Title */
       title: string;
       userId: number | string;
-      stars?: number | undefined;
+      stars?: number | null;
     };
     'test-vona.dto.userCreate': {
       name: string;
-      age?: number | undefined;
-      scores?: number | undefined;
+      age?: number | null;
+      scores?: number | null;
       posts?:
         | {
             /** @description Title */
             title: string;
           }[]
-        | undefined;
+        | null;
       roles?:
         | {
             id: number | string;
-            deleted?: boolean | undefined;
+            deleted?: boolean | null;
           }[]
-        | undefined;
+        | null;
     };
     'test-vona.entity.product': {
       /**
@@ -2923,14 +2850,14 @@ export interface components {
     };
     'a-image.dto.imageUploadResponse': {
       id: number | string;
-      filename?: string | undefined;
-      contentType?: string | undefined;
-      size?: number | undefined;
-      width?: number | undefined;
-      height?: number | undefined;
-      public?: boolean | undefined;
-      url?: string | undefined;
-      signed?: boolean | undefined;
+      filename?: string | null;
+      contentType?: string | null;
+      size?: number | null;
+      width?: number | null;
+      height?: number | null;
+      public?: boolean | null;
+      url?: string | null;
+      signed?: boolean | null;
     };
     'a-image.dto.imageUploadBase64Request': {
       imageScene: string;
@@ -2941,63 +2868,59 @@ export interface components {
     };
     'a-image.dto.imageUploadPolicyResponse': {
       imageScene: string;
-      maxSize?: number | undefined;
-      mimeTypes?: string[] | undefined;
-      extensions?: string[] | undefined;
-      multiple?: boolean | undefined;
-      public?: boolean | undefined;
-      directUpload?: boolean | undefined;
+      maxSize?: number | null;
+      mimeTypes?: string[] | null;
+      extensions?: string[] | null;
+      multiple?: boolean | null;
+      public?: boolean | null;
+      directUpload?: boolean | null;
       processing?: components['schemas']['a-image.dto.imageProcessingOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
     };
-    'a-image.dto.imageProcessingOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          enableCrop?: boolean | undefined;
-          cropAspectRatio?: number | undefined;
-          /** @enum {string|null} */
-          cropShape?: 'rect' | 'round' | null | undefined;
-          resize?: components['schemas']['a-image.dto.imageResizeOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-        }
-      | undefined;
-    'a-image.dto.imageResizeOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          width?: number | undefined;
-          height?: number | undefined;
-          /** @enum {string|null} */
-          fit?: 'scale-down' | 'contain' | 'cover' | 'crop' | 'pad' | null | undefined;
-          background?: string | undefined;
-          /** @enum {string|null} */
-          format?: 'auto' | 'avif' | 'webp' | 'jpeg' | 'png' | null | undefined;
-          quality?: number | undefined;
-        }
-      | undefined;
+    'a-image.dto.imageProcessingOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      enableCrop?: boolean | null;
+      cropAspectRatio?: number | null;
+      /** @enum {string|null} */
+      cropShape?: 'rect' | 'round' | null;
+      resize?: components['schemas']['a-image.dto.imageResizeOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+    } | null;
+    'a-image.dto.imageResizeOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      width?: number | null;
+      height?: number | null;
+      /** @enum {string|null} */
+      fit?: 'scale-down' | 'contain' | 'cover' | 'crop' | 'pad' | null;
+      background?: string | null;
+      /** @enum {string|null} */
+      format?: 'auto' | 'avif' | 'webp' | 'jpeg' | 'png' | null;
+      quality?: number | null;
+    } | null;
     'a-image.dto.imageUploadPolicyRequest': {
       imageScene: string;
     };
     'a-image.dto.imageDirectUploadResponse': {
       id: number | string;
       uploadUrl: string;
-      filename?: string | undefined;
-      public?: boolean | undefined;
+      filename?: string | null;
+      public?: boolean | null;
     };
     'a-image.dto.imageDirectUploadRequest': {
       imageScene: string;
-      filename?: string | undefined;
+      filename?: string | null;
       size: number;
       mimeType: string;
-      contentType?: string | undefined;
-      expiry?: string | undefined;
-      customId?: string | undefined;
+      contentType?: string | null;
+      expiry?: string | null;
+      customId?: string | null;
     };
     'a-image.dto.imageDirectUploadFinalizeResponse': {
       id: number | string;
-      filename?: string | undefined;
-      contentType?: string | undefined;
-      size?: number | undefined;
-      width?: number | undefined;
-      height?: number | undefined;
-      public?: boolean | undefined;
-      url?: string | undefined;
-      signed?: boolean | undefined;
+      filename?: string | null;
+      contentType?: string | null;
+      size?: number | null;
+      width?: number | null;
+      height?: number | null;
+      public?: boolean | null;
+      url?: string | null;
+      signed?: boolean | null;
     };
     'a-image.dto.imageDirectUploadFinalizeRequest': {
       imageId: number | string;
@@ -3008,26 +2931,24 @@ export interface components {
       url: string;
       size: number;
       mimeType: string;
-      filename?: string | undefined;
-      contentType?: string | undefined;
+      filename?: string | null;
+      contentType?: string | null;
     };
-    'a-image.dto.imageTransformOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          width?: number | undefined;
-          height?: number | undefined;
-          /** @enum {string|null} */
-          fit?: 'scale-down' | 'contain' | 'cover' | 'crop' | 'pad' | null | undefined;
-          /** @enum {string|null} */
-          gravity?: 'auto' | 'center' | 'top' | 'bottom' | 'left' | 'right' | null | undefined;
-          background?: string | undefined;
-          quality?: number | undefined;
-          /** @enum {string|null} */
-          format?: 'auto' | 'avif' | 'webp' | 'jpeg' | 'png' | null | undefined;
-          dpr?: number | undefined;
-          rotate?: number | undefined;
-          sharpen?: number | undefined;
-        }
-      | undefined;
+    'a-image.dto.imageTransformOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      width?: number | null;
+      height?: number | null;
+      /** @enum {string|null} */
+      fit?: 'scale-down' | 'contain' | 'cover' | 'crop' | 'pad' | null;
+      /** @enum {string|null} */
+      gravity?: 'auto' | 'center' | 'top' | 'bottom' | 'left' | 'right' | null;
+      background?: string | null;
+      quality?: number | null;
+      /** @enum {string|null} */
+      format?: 'auto' | 'avif' | 'webp' | 'jpeg' | 'png' | null;
+      dpr?: number | null;
+      rotate?: number | null;
+      sharpen?: number | null;
+    } | null;
     'a-captcha.dto.captchaData': {
       id: string;
       provider: string;
@@ -3064,22 +2985,20 @@ export interface components {
             /** @enum {string} */
             kind: 'embedded';
             clientToken: string;
-            publishableConfig?:
-              | {
-                  [key: string]: string;
-                }
-              | undefined;
+            publishableConfig?: {
+              [key: string]: string;
+            } | null;
           }
         | {
             /** @enum {string} */
             kind: 'pending';
-            retryAfterSeconds?: number | undefined;
+            retryAfterSeconds?: number | null;
           }
         | {
             /** @enum {string} */
             kind: 'completed';
           }
-        | undefined;
+        | null;
       amountMinor: number;
       currency: string;
     };
@@ -3108,7 +3027,7 @@ export interface components {
       /** @description Address Line 1 */
       addressLine1: string;
       /** @description Address Line 2 */
-      addressLine2?: string | undefined;
+      addressLine2?: string | null;
     };
     /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
     'CommerceAddressMineQueryPredicate_d3af71cfbdf079447b85b6e1216f5e85916fd9fd':
@@ -3131,28 +3050,26 @@ export interface components {
       | {
           not: components['schemas']['CommerceAddressMineQueryPredicate'];
         };
-    'commerce-member.dto.addressMineView_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          /** @description ID */
-          id: number | string;
-          /** @description Recipient Name */
-          recipientName: string;
-          /** @description Phone */
-          phone: string;
-          /** @description Country Code */
-          countryCode: string;
-          /** @description Region */
-          region: string;
-          /** @description City */
-          city: string;
-          /** @description Postal Code */
-          postalCode: string;
-          /** @description Address Line 1 */
-          addressLine1: string;
-          /** @description Address Line 2 */
-          addressLine2?: string | undefined;
-        }
-      | undefined;
+    'commerce-member.dto.addressMineView_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      /** @description ID */
+      id: number | string;
+      /** @description Recipient Name */
+      recipientName: string;
+      /** @description Phone */
+      phone: string;
+      /** @description Country Code */
+      countryCode: string;
+      /** @description Region */
+      region: string;
+      /** @description City */
+      city: string;
+      /** @description Postal Code */
+      postalCode: string;
+      /** @description Address Line 1 */
+      addressLine1: string;
+      /** @description Address Line 2 */
+      addressLine2?: string | null;
+    } | null;
     'commerce-member.dto.addressMineCreate': {
       /** @description Recipient Name */
       recipientName: string;
@@ -3169,7 +3086,7 @@ export interface components {
       /** @description Address Line 1 */
       addressLine1: string;
       /** @description Address Line 2 */
-      addressLine2?: string | undefined;
+      addressLine2?: string | null;
     };
     'commerce-member.dto.addressMineUpdate': {
       /** @description Recipient Name */
@@ -3187,7 +3104,7 @@ export interface components {
       /** @description Address Line 1 */
       addressLine1: string;
       /** @description Address Line 2 */
-      addressLine2?: string | undefined;
+      addressLine2?: string | null;
     };
     'commerce-member.dto.addressSelectRes': {
       list: components['schemas']['commerce-member.dto.addressSelectResItem'][];
@@ -3280,60 +3197,71 @@ export interface components {
       | {
           not: components['schemas']['CommerceAddressSelectQueryPredicate'];
         };
-    'commerce-member.dto.addressView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /** @description ID */
-          id: number | string;
-          /** @description Recipient Name */
-          recipientName: string;
-          /** @description Phone */
-          phone: string;
-          /** @description Country Code */
-          countryCode: string;
-          /** @description Region */
-          region: string;
-          /** @description City */
-          city: string;
-          /** @description Postal Code */
-          postalCode: string;
-          /** @description Address Line 1 */
-          addressLine1: string;
-          /** @description Address Line 2 */
-          addressLine2?: string | undefined;
-        }
-      | undefined;
+    'commerce-member.dto.addressView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /** @description ID */
+      id: number | string;
+      /** @description Recipient Name */
+      recipientName: string;
+      /** @description Phone */
+      phone: string;
+      /** @description Country Code */
+      countryCode: string;
+      /** @description Region */
+      region: string;
+      /** @description City */
+      city: string;
+      /** @description Postal Code */
+      postalCode: string;
+      /** @description Address Line 1 */
+      addressLine1: string;
+      /** @description Address Line 2 */
+      addressLine2?: string | null;
+    } | null;
+    'home-legal.dto.legalStatus': {
+      publication?: components['schemas']['home-legal.dto.legalPublication_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+    };
+    'home-legal.dto.legalPublication_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      version: string;
+    } | null;
+    'home-legal.dto.legalDocumentResult': {
+      document: components['schemas']['home-legal.dto.legalDocument'];
+    };
+    'home-legal.dto.legalDocument': {
+      version: string;
+      text: string;
+    };
     'home-user.dto.accountCurrent': {
       name: string;
-      displayName?: string | undefined;
-      avatar?: string | undefined;
+      displayName?: string | null;
+      avatar?: string | null;
       locale?: unknown;
-      tz?: string | undefined;
+      tz?: string | null;
       hasSimpleAuth: boolean;
       canSendSetPasswordLink: boolean;
-      eligibleEmailMasked?: string | undefined;
+      eligibleEmailMasked?: string | null;
     };
     'home-user.dto.accountProfileUpdate': {
       /** @description Display name */
-      displayName?: string | undefined;
+      displayName?: string | null;
       /**
        * Avatar
        * @description Absolute HTTP(S) avatar URL or API delivery URL
        */
-      avatar?: string | undefined;
+      avatar?: string | null;
       /** @description Locale */
-      locale?: string | undefined;
+      locale?: string | null;
       /** @description Time zone */
-      tz?: string | undefined;
+      tz?: string | null;
     };
     'home-user.dto.accountActivation': {
       token: string;
@@ -3381,30 +3309,28 @@ export interface components {
       /** @description Confirm Password */
       passwordConfirm: string;
     };
-    'home-user.dto.passport_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          instanceId: number | string | undefined;
-          user: components['schemas']['home-user.dto.passportUser'];
-          auth: components['schemas']['a-auth.dto.auth'];
-          roles: components['schemas']['home-user.entity.role'][];
-        }
-      | undefined;
+    'home-user.dto.passport_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      instanceId: number | string | null;
+      user: components['schemas']['home-user.dto.passportUser'];
+      auth: components['schemas']['a-auth.dto.auth'];
+      roles: components['schemas']['home-user.entity.role'][];
+    } | null;
     'home-user.dto.passportUser': {
       id: number | string;
       name: string;
-      displayName?: string | undefined;
-      avatar?: string | undefined;
-      email?: string | undefined;
-      mobile?: string | undefined;
-      activated?: boolean | undefined;
+      displayName?: string | null;
+      avatar?: string | null;
+      email?: string | null;
+      mobile?: string | null;
+      activated?: boolean | null;
       /**
        * @default active
        * @enum {string}
        */
       accountStatus?: 'active' | 'disabled';
       locale?: unknown;
-      tz?: string | undefined;
-      anonymous?: boolean | undefined;
+      tz?: string | null;
+      anonymous?: boolean | null;
     };
     'a-auth.dto.auth': {
       /** @description ID */
@@ -3445,11 +3371,9 @@ export interface components {
       /** @description Role Title */
       title: string;
       /** @description Role Locales */
-      titleLocales?:
-        | {
-            [key: string]: string;
-          }
-        | undefined;
+      titleLocales?: {
+        [key: string]: string;
+      } | null;
       siteIds: string[];
       /**
        * @description MCP Access
@@ -3467,9 +3391,10 @@ export interface components {
     'home-user.dto.passportJwt': {
       passport: components['schemas']['home-user.dto.passport'];
       jwt: components['schemas']['a-jwt.dto.jwtToken'];
+      legalAcceptance?: components['schemas']['home-legal.dto.legalAcceptanceReceipt_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
     };
     'home-user.dto.passport': {
-      instanceId: number | string | undefined;
+      instanceId: number | string | null;
       user: components['schemas']['home-user.dto.passportUser'];
       auth: components['schemas']['a-auth.dto.auth'];
       roles: components['schemas']['home-user.entity.role'][];
@@ -3479,6 +3404,10 @@ export interface components {
       refreshToken: string;
       expiresIn: number;
     };
+    'home-legal.dto.legalAcceptanceReceipt_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      legalId: string;
+      legalVersion: string;
+    } | null;
     'home-user.dto.register': {
       /** @description User Name */
       username: string;
@@ -3493,27 +3422,39 @@ export interface components {
       /** @description Confirm Password */
       passwordConfirm: string;
       captcha: components['schemas']['a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_0aab216abd3467dd07f61c69172266c2441af477_c71101e3440ceef7046f6139eb85312cacf75933'];
+      legalVersion?: string | null;
     };
     /** @description Captcha */
     'a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_626802c24df1498cec99aab0854fedf90c9b6dd3_43998cdb3349d6c975ac80a4a27a0c532758260d_0aab216abd3467dd07f61c69172266c2441af477_c71101e3440ceef7046f6139eb85312cacf75933': {
       id: string;
       token: string;
     };
+    'home-user.dto.pendingSignin': {
+      challenge: string;
+      version: string;
+    };
     'home-user.dto.login': {
       username: string;
       password: string;
       captcha: components['schemas']['a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_f73253d699f0fd90b98fded80a123a0a180dbca2_144c29cc01b745c0021a6682766a475fe639fb8f_626802c24df1498cec99aab0854fedf90c9b6dd3_9aa4df25b9311e645e1c9dfbe6b7ece6398da661'];
+      legalVersion?: string | null;
+      browserProof?: string | null;
     };
     'a-captcha.dto.captchaVerify_67c39cad0735f2460ecc6bef838440b07c4dcfa9_f73253d699f0fd90b98fded80a123a0a180dbca2_144c29cc01b745c0021a6682766a475fe639fb8f_626802c24df1498cec99aab0854fedf90c9b6dd3_9aa4df25b9311e645e1c9dfbe6b7ece6398da661': {
       id: string;
       token: string;
+    };
+    'home-user.dto.continueSignin': {
+      challenge: string;
+      browserProof: string;
+      legalVersion: string;
     };
     'commerce-siteadmin.dto.operatorContext': {
       instanceId: string;
       instanceName: string;
       userId: string;
       userName: string;
-      displayName?: string | undefined;
+      displayName?: string | null;
     };
     'commerce-promotion.dto.couponMineItem': {
       id: number | string;
@@ -3560,13 +3501,13 @@ export interface components {
        */
       validUntil: Date;
       /** @description Total Issue Limit */
-      totalIssueLimit?: number | undefined;
+      totalIssueLimit?: number | null;
       /** @description Total Usage Limit */
-      totalUsageLimit?: number | undefined;
+      totalUsageLimit?: number | null;
       /** @description Per-customer Issue Limit */
-      perCustomerIssueLimit?: number | undefined;
+      perCustomerIssueLimit?: number | null;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
     };
     'commerce-promotion.dto.couponTemplateSelectRes': {
       list: components['schemas']['commerce-promotion.dto.couponTemplateSelectResItem'][];
@@ -3625,17 +3566,17 @@ export interface components {
        */
       validUntil: Date;
       /** @description Total Issue Limit */
-      totalIssueLimit?: number | undefined;
+      totalIssueLimit?: number | null;
       /** @description Total Usage Limit */
-      totalUsageLimit?: number | undefined;
+      totalUsageLimit?: number | null;
       /** @description Per-customer Issue Limit */
-      perCustomerIssueLimit?: number | undefined;
+      perCustomerIssueLimit?: number | null;
       /** @description Issued Count */
       issuedCount: number;
       /** @description Redeemed Count */
       redeemedCount: number;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       /** @description Operations */
       _operationsRow?: unknown;
     };
@@ -3690,78 +3631,76 @@ export interface components {
       | {
           not: components['schemas']['CommerceCouponTemplateSelectQueryPredicate'];
         };
-    'commerce-promotion.dto.couponTemplateView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_91abd8df366c0c4d47021b38af2a356349ee178b':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /**
-           * @description Deleted
-           * @default false
-           */
-          deleted?: boolean;
-          /**
-           * @description Instance ID
-           * @default 0
-           */
-          iid?: number;
-          /** @description ID */
-          id: number | string;
-          /** @description Name */
-          name: string;
-          /**
-           * @description Template State
-           * @enum {string}
-           */
-          state: 'draft' | 'active' | 'disabled';
-          /**
-           * @description Currency
-           * @enum {string}
-           */
-          currency: 'USD';
-          /** @description Fixed Discount */
-          discountCents: number;
-          /** @description Minimum Spend */
-          minSpendCents: number;
-          /**
-           * Format: date-time
-           * @description Valid From
-           */
-          validFrom: Date;
-          /**
-           * Format: date-time
-           * @description Valid Until
-           */
-          validUntil: Date;
-          /** @description Total Issue Limit */
-          totalIssueLimit?: number | undefined;
-          /** @description Total Usage Limit */
-          totalUsageLimit?: number | undefined;
-          /** @description Per-customer Issue Limit */
-          perCustomerIssueLimit?: number | undefined;
-          /** @description Issued Count */
-          issuedCount: number;
-          /** @description Redeemed Count */
-          redeemedCount: number;
-          /** @description Description */
-          description?: string | undefined;
-        }
-      | undefined;
+    'commerce-promotion.dto.couponTemplateView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_91abd8df366c0c4d47021b38af2a356349ee178b': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /**
+       * @description Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      /**
+       * @description Instance ID
+       * @default 0
+       */
+      iid?: number;
+      /** @description ID */
+      id: number | string;
+      /** @description Name */
+      name: string;
+      /**
+       * @description Template State
+       * @enum {string}
+       */
+      state: 'draft' | 'active' | 'disabled';
+      /**
+       * @description Currency
+       * @enum {string}
+       */
+      currency: 'USD';
+      /** @description Fixed Discount */
+      discountCents: number;
+      /** @description Minimum Spend */
+      minSpendCents: number;
+      /**
+       * Format: date-time
+       * @description Valid From
+       */
+      validFrom: Date;
+      /**
+       * Format: date-time
+       * @description Valid Until
+       */
+      validUntil: Date;
+      /** @description Total Issue Limit */
+      totalIssueLimit?: number | null;
+      /** @description Total Usage Limit */
+      totalUsageLimit?: number | null;
+      /** @description Per-customer Issue Limit */
+      perCustomerIssueLimit?: number | null;
+      /** @description Issued Count */
+      issuedCount: number;
+      /** @description Redeemed Count */
+      redeemedCount: number;
+      /** @description Description */
+      description?: string | null;
+    } | null;
     'commerce-promotion.dto.couponTemplateUpdate': {
-      name?: string | undefined;
+      name?: string | null;
       /** @enum {string|null} */
-      state?: 'draft' | 'active' | 'disabled' | null | undefined;
-      description?: string | undefined;
+      state?: 'draft' | 'active' | 'disabled' | null;
+      description?: string | null;
     };
     'commerce-trade.dto.cartView': {
-      id?: number | string | undefined;
+      id?: number | string | null;
       items: components['schemas']['commerce-trade.dto.cartItem'][];
     };
     /** @description Cart Item */
@@ -3812,9 +3751,9 @@ export interface components {
     };
     'commerce-trade.dto.checkoutCreate': {
       addressId: number | string;
-      couponGrantId?: number | string | undefined;
+      couponGrantId?: number | string | null;
       correlationId: string;
-      providerCandidateKey?: string | undefined;
+      providerCandidateKey?: string | null;
     };
     'commerce-trade.dto.orderMineRes': {
       list: components['schemas']['commerce-trade.dto.orderSummary'][];
@@ -3831,6 +3770,8 @@ export interface components {
       createdAt: Date;
       /** @description ID */
       id: number | string;
+      /** @description Order number */
+      orderNo: string;
       /** @enum {string} */
       state:
         | 'awaiting_payment'
@@ -3844,6 +3785,10 @@ export interface components {
         | 'expired';
       /** @enum {string} */
       currency: 'USD';
+      /**
+       * @description Server-calculated order total after discounts, in integer USD cents. 4599 means USD 45.99.
+       * @example 4599
+       */
       payableTotalCents: number;
     };
     /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
@@ -3917,41 +3862,46 @@ export interface components {
       | {
           not: components['schemas']['CommerceOrderMineQueryPredicate'];
         };
-    'commerce-trade.dto.orderDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          id: number | string;
-          /** @enum {string} */
-          state:
-            | 'awaiting_payment'
-            | 'paid'
-            | 'refund_requested'
-            | 'refund_approved'
-            | 'refund_rejected'
-            | 'shipped'
-            | 'refunded'
-            | 'cancelled'
-            | 'expired';
-          /** @enum {string} */
-          currency: 'USD';
-          eligibleSubtotalCents: number;
-          discountCents: number;
-          payableTotalCents: number;
-          /** Format: date-time */
-          reservationExpiresAt: Date;
-          addressSnapshot: components['schemas']['commerce-trade.dto.orderAddressSnapshot'];
-          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-          shipment?: components['schemas']['commerce-trade.dto.shipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-          lines: {
-            id: number | string;
-            skuCodeSnapshot: string;
-            titleSnapshot: string;
-            skuAttributesSnapshot: components['schemas']['commerce-trade.dto.orderLineSkuAttributeSnapshot'][];
-            unitPriceCents: number;
-            quantity: number;
-            lineTotalCents: number;
-          }[];
-        }
-      | undefined;
+    'commerce-trade.dto.orderDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      id: number | string;
+      /** @description Order number */
+      orderNo: string;
+      /** @enum {string} */
+      state:
+        | 'awaiting_payment'
+        | 'paid'
+        | 'refund_requested'
+        | 'refund_approved'
+        | 'refund_rejected'
+        | 'shipped'
+        | 'refunded'
+        | 'cancelled'
+        | 'expired';
+      /** @enum {string} */
+      currency: 'USD';
+      eligibleSubtotalCents: number;
+      discountCents: number;
+      payableTotalCents: number;
+      /** Format: date-time */
+      reservationExpiresAt: Date;
+      addressSnapshot: components['schemas']['commerce-trade.dto.orderAddressSnapshot'];
+      couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807'];
+      shipment?: components['schemas']['commerce-trade.dto.shipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
+      refundRejection?: {
+        /** @enum {string} */
+        status: 'rejected';
+        reason?: string | null;
+      } | null;
+      lines: {
+        id: number | string;
+        skuCodeSnapshot: string;
+        titleSnapshot: string;
+        skuAttributesSnapshot: components['schemas']['commerce-trade.dto.orderLineSkuAttributeSnapshot'][];
+        unitPriceCents: number;
+        quantity: number;
+        lineTotalCents: number;
+      }[];
+    } | null;
     'commerce-trade.dto.orderAddressSnapshot': {
       recipientName: string;
       phone: string;
@@ -3960,31 +3910,28 @@ export interface components {
       city: string;
       postalCode: string;
       addressLine1: string;
-      addressLine2?: string | undefined;
+      addressLine2?: string | null;
     };
-    'commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          couponGrantId: number | string;
-          couponTemplateId: number | string;
-          couponCode: string;
-          templateName: string;
-          /** @enum {string} */
-          currency: 'USD';
-          fixedDiscountCents: number;
-          minSpendCents: number;
-          appliedDiscountCents: number;
-        }
-      | undefined;
-    'commerce-trade.dto.shipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          /** @description ID */
-          id: number | string;
-          carrier: string;
-          trackingNumber: string;
-          /** Format: date-time */
-          shippedAt: Date;
-        }
-      | undefined;
+    /** @description Coupon snapshot */
+    'commerce-trade.dto.orderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807': {
+      couponGrantId: number | string;
+      couponTemplateId: number | string;
+      couponCode: string;
+      templateName: string;
+      /** @enum {string} */
+      currency: 'USD';
+      fixedDiscountCents: number;
+      minSpendCents: number;
+      appliedDiscountCents: number;
+    } | null;
+    'commerce-trade.dto.shipmentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      /** @description ID */
+      id: number | string;
+      carrier: string;
+      trackingNumber: string;
+      /** Format: date-time */
+      shippedAt: Date;
+    } | null;
     'commerce-trade.dto.orderLineSkuAttributeSnapshot': {
       name: string;
       value: string;
@@ -3992,23 +3939,31 @@ export interface components {
     'commerce-trade.dto.refundResult': {
       orderId: number | string;
       refundRequestId: number | string;
-      refundAttemptId?: number | string | undefined;
-      refundOperationId?: number | string | undefined;
+      refundAttemptId?: number | string | null;
+      refundOperationId?: number | string | null;
       /** @enum {string} */
-      orderState: 'paid' | 'refund_requested' | 'refund_approved' | 'refund_rejected' | 'refunded';
+      orderState:
+        | 'paid'
+        | 'shipped'
+        | 'refund_requested'
+        | 'refund_approved'
+        | 'refund_rejected'
+        | 'refunded';
       /** @enum {string} */
       refundState: 'requested' | 'approved' | 'rejected' | 'refunded' | 'failed';
       /** @enum {string|null} */
-      refundAttemptState?: 'created' | 'succeeded' | 'failed' | null | undefined;
+      refundAttemptState?: 'created' | 'succeeded' | 'failed' | null;
       /** @enum {string} */
       currency: 'USD';
       amountCents: number;
     };
     'commerce-trade.dto.refundRequestCreate': {
+      /** @description Reason for refund */
       reason: string;
       idempotencyKey: string;
     };
     'commerce-trade.dto.refundReview': {
+      /** @description Decision reason */
       reason: string;
       idempotencyKey: string;
     };
@@ -4038,9 +3993,9 @@ export interface components {
         | 'failed'
         | 'reconciliation_required';
       attemptCount: number;
-      providerRefundId?: string | undefined;
-      errorCode?: string | undefined;
-      errorSummary?: string | undefined;
+      providerRefundId?: string | null;
+      errorCode?: string | null;
+      errorSummary?: string | null;
       /** Format: date-time */
       submittedAt?: Date;
       /** Format: date-time */
@@ -4057,7 +4012,7 @@ export interface components {
     'commerce-trade.dto.refundRecoveryAction': {
       reason: string;
       actionIdempotencyKey: string;
-      acknowledgeRetryRisk?: boolean | undefined;
+      acknowledgeRetryRisk?: boolean | null;
     };
     'commerce-trade.dto.shipmentView': {
       /** @description ID */
@@ -4088,6 +4043,8 @@ export interface components {
       createdAt: Date;
       /** @description ID */
       id: number | string;
+      /** @description Order number */
+      orderNo: string;
       /**
        * @description Order state
        * @enum {string}
@@ -4102,13 +4059,28 @@ export interface components {
         | 'refunded'
         | 'cancelled'
         | 'expired';
-      /** @description Payable total (cents) */
+      /**
+       * Payable total (USD)
+       * @description Server-calculated order total after discounts, in integer USD cents. 4599 means USD 45.99.
+       * @example 4599
+       */
       payableTotalCents: number;
       /**
        * Format: date-time
        * @description Reservation deadline
        */
       reservationExpiresAt: Date;
+      /** @description Customer */
+      customer?: {
+        /** @description ID */
+        id: number | string;
+        /** @description User Name */
+        name: string;
+        /** @description Display name */
+        displayName?: string | null;
+        /** @description Avatar */
+        avatar?: string | null;
+      };
       /** @description Operations */
       _operationsRow?: unknown;
     };
@@ -4217,50 +4189,72 @@ export interface components {
       | {
           not: components['schemas']['CommerceOrderSelectQueryPredicate'];
         };
-    'commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /** @description ID */
-          id: number | string;
-          addressSnapshot: components['schemas']['commerce-trade.dto.orderAddressSnapshot'];
-          couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-          /** @description Order state */
-          state?: unknown;
-          /** @description Currency */
-          currency?: unknown;
-          /** @description Eligible subtotal (cents) */
-          eligibleSubtotalCents: number;
-          /** @description Discount (cents) */
-          discountCents: number;
-          /** @description Payable total (cents) */
-          payableTotalCents: number;
-          /**
-           * Format: date-time
-           * @description Reservation deadline
-           */
-          reservationExpiresAt: Date;
-          /** @description Purchased lines */
-          lines: unknown[];
-          shipment?: {
-            /** @description ID */
-            id: number | string;
-            carrier: string;
-            trackingNumber: string;
-            /** Format: date-time */
-            shippedAt: Date;
-          };
-          _lines?: components['schemas']['commerce-trade.dto.orderAdminLineResItem'][] | undefined;
-        }
-      | undefined;
+    'commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd7d990b36ac16816583f3ec556d2715d1f73b78': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /** @description ID */
+      id: number | string;
+      /** @description Order number */
+      orderNo: string;
+      addressSnapshot: components['schemas']['commerce-trade.dto.orderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38'];
+      couponSnapshot?: components['schemas']['commerce-trade.dto.orderCouponSnapshot_0aab216abd3467dd07f61c69172266c2441af477_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd36426409d24b9ad6fcd4c74f9ff7641b43f807'];
+      /** @description Order state */
+      state?: unknown;
+      /** @description Currency */
+      currency?: unknown;
+      /**
+       * Eligible subtotal (USD)
+       * @description Subtotal eligible for discounts, in integer USD cents.
+       * @example 5099
+       */
+      eligibleSubtotalCents: number;
+      /**
+       * Discount (USD)
+       * @description Applied order discount in integer USD cents.
+       * @example 500
+       */
+      discountCents: number;
+      /**
+       * Payable total (USD)
+       * @description Server-calculated order total after discounts, in integer USD cents. 4599 means USD 45.99.
+       * @example 4599
+       */
+      payableTotalCents: number;
+      /**
+       * Format: date-time
+       * @description Reservation deadline
+       */
+      reservationExpiresAt: Date;
+      /** @description Purchased lines */
+      lines: unknown[];
+      shipment?: {
+        /** @description ID */
+        id: number | string;
+        carrier: string;
+        trackingNumber: string;
+        /** Format: date-time */
+        shippedAt: Date;
+      };
+      _lines?: components['schemas']['commerce-trade.dto.orderAdminLineResItem'][] | null;
+    } | null;
+    'commerce-trade.dto.orderAdminAddressSnapshot_3ef354592140f491a3551db638de98ee02f3aab6_577488697b683983fb5c0523a806c0dc7de6f38c_9e664a691f49cd5dcbd2ed05f27eea5c1d93be38': {
+      recipientName: string;
+      phone: string;
+      countryCode: string;
+      region: string;
+      city: string;
+      postalCode: string;
+      addressLine1: string;
+      addressLine2?: string | null;
+    };
     'commerce-trade.dto.orderAdminLineResItem': {
       /** @description ID */
       id: number | string;
@@ -4270,13 +4264,25 @@ export interface components {
       titleSnapshot: string;
       /** @description SKU attributes */
       skuAttributesSnapshot: components['schemas']['commerce-trade.dto.orderLineSkuAttributeSnapshot'][];
-      /** @description Unit price (cents) */
+      /**
+       * Unit price (USD)
+       * @description Unit price captured for the order line, in integer USD cents.
+       * @example 2549
+       */
       unitPriceCents: number;
       /** @description Quantity */
       quantity: number;
-      /** @description Eligible subtotal (cents) */
+      /**
+       * Eligible subtotal (USD)
+       * @description Subtotal eligible for discounts, in integer USD cents.
+       * @example 5098
+       */
       eligibleSubtotalCents: number;
-      /** @description Line total (cents) */
+      /**
+       * Line total (USD)
+       * @description Total captured for the order line, in integer USD cents.
+       * @example 5098
+       */
       lineTotalCents: number;
     };
     'commerce-trade.dto.stockAuditSelectRes': {
@@ -4307,12 +4313,10 @@ export interface components {
       /** @description Operations */
       _operationsRow?: unknown;
     };
-    'commerce-trade.dto.stockSkuRef_2d063d28bc7243bed02ebd8bddf1212a93c6305b_1816ff740d81c738ec055c7038bbd93beb9405a7_1e820476987d0f2c1bdfcf191436842ebed36849':
-      | {
-          id: number | string;
-          code: string;
-        }
-      | undefined;
+    'commerce-trade.dto.stockSkuRef_2d063d28bc7243bed02ebd8bddf1212a93c6305b_1816ff740d81c738ec055c7038bbd93beb9405a7_1e820476987d0f2c1bdfcf191436842ebed36849': {
+      id: number | string;
+      code: string;
+    } | null;
     /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
     'CommerceStockAuditSelectQueryPredicate_315e8d6d9ad8bb6d178d9b6f1f6c51e7ffcf7b76':
       | {
@@ -4364,54 +4368,52 @@ export interface components {
       | {
           not: components['schemas']['CommerceStockAuditSelectQueryPredicate'];
         };
-    'commerce-trade.dto.stockAuditView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /** @description ID */
-          id: number | string;
-          /** @description Stock Balance ID */
-          stockBalanceId: number | string;
-          /** @description SKU ID */
-          skuId: number | string;
-          /** @description Stock Reservation ID */
-          stockReservationId?: number | string | undefined;
-          /** @description Actor ID */
-          actorId?: number | string | undefined;
-          /**
-           * @description Stock Operation
-           * @enum {string}
-           */
-          operation: 'adjust' | 'reserve' | 'consume' | 'release' | 'restore';
-          /** @description Delta */
-          delta: number;
-          /** @description Reason */
-          reason: string;
-          /** @description Correlation ID */
-          correlationId: string;
-          /** @description Prior On Hand */
-          priorOnHand: number;
-          /** @description Prior Reserved */
-          priorReserved: number;
-          /** @description Prior Available */
-          priorAvailable: number;
-          /** @description On Hand */
-          onHand: number;
-          /** @description Reserved */
-          reserved: number;
-          /** @description Available */
-          available: number;
-          sku?: components['schemas']['commerce-trade.dto.stockSkuRef_2d063d28bc7243bed02ebd8bddf1212a93c6305b_1816ff740d81c738ec055c7038bbd93beb9405a7_1e820476987d0f2c1bdfcf191436842ebed36849'];
-        }
-      | undefined;
+    'commerce-trade.dto.stockAuditView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /** @description ID */
+      id: number | string;
+      /** @description Stock Balance ID */
+      stockBalanceId: number | string;
+      /** @description SKU ID */
+      skuId: number | string;
+      /** @description Stock Reservation ID */
+      stockReservationId?: number | string | null;
+      /** @description Actor ID */
+      actorId?: number | string | null;
+      /**
+       * @description Stock Operation
+       * @enum {string}
+       */
+      operation: 'adjust' | 'reserve' | 'consume' | 'release' | 'restore';
+      /** @description Delta */
+      delta: number;
+      /** @description Reason */
+      reason: string;
+      /** @description Correlation ID */
+      correlationId: string;
+      /** @description Prior On Hand */
+      priorOnHand: number;
+      /** @description Prior Reserved */
+      priorReserved: number;
+      /** @description Prior Available */
+      priorAvailable: number;
+      /** @description On Hand */
+      onHand: number;
+      /** @description Reserved */
+      reserved: number;
+      /** @description Available */
+      available: number;
+      sku?: components['schemas']['commerce-trade.dto.stockSkuRef_2d063d28bc7243bed02ebd8bddf1212a93c6305b_1816ff740d81c738ec055c7038bbd93beb9405a7_1e820476987d0f2c1bdfcf191436842ebed36849'];
+    } | null;
     'commerce-trade.entity.stockBalance': {
       /**
        * Format: date-time
@@ -4528,43 +4530,41 @@ export interface components {
       | {
           not: components['schemas']['CommerceStockBalanceSelectQueryPredicate'];
         };
-    'commerce-trade.dto.stockBalanceView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /** @description ID */
-          id: number | string;
-          /** @description SKU ID */
-          skuId: number | string;
-          /** @description On Hand */
-          onHand: number;
-          /** @description Reserved */
-          reserved: number;
-          /** @description Available */
-          available: number;
-          sku?: components['schemas']['commerce-trade.dto.stockSkuRef_2d063d28bc7243bed02ebd8bddf1212a93c6305b_1816ff740d81c738ec055c7038bbd93beb9405a7_1e820476987d0f2c1bdfcf191436842ebed36849'];
-        }
-      | undefined;
+    'commerce-trade.dto.stockBalanceView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /** @description ID */
+      id: number | string;
+      /** @description SKU ID */
+      skuId: number | string;
+      /** @description On Hand */
+      onHand: number;
+      /** @description Reserved */
+      reserved: number;
+      /** @description Available */
+      available: number;
+      sku?: components['schemas']['commerce-trade.dto.stockSkuRef_2d063d28bc7243bed02ebd8bddf1212a93c6305b_1816ff740d81c738ec055c7038bbd93beb9405a7_1e820476987d0f2c1bdfcf191436842ebed36849'];
+    } | null;
     'commerce-catalog.dto.categoryCreate': {
       /** @description Name */
       name: string;
       /** @description Parent category */
-      parentId?: number | string | undefined;
+      parentId?: number | string | null;
       /**
        * @description Published
        * @default false
        */
       published?: boolean;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
     };
     'commerce-catalog.dto.categorySelectRes': {
       list: components['schemas']['commerce-catalog.dto.categorySelectResItem'][];
@@ -4599,14 +4599,14 @@ export interface components {
       /** @description Name */
       name: string;
       /** @description Parent category */
-      parentId?: number | string | undefined;
+      parentId?: number | string | null;
       /**
        * @description Published
        * @default false
        */
       published?: boolean;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       parent?: {
         /** @description ID */
         id: number | string;
@@ -4667,61 +4667,59 @@ export interface components {
       | {
           not: components['schemas']['CommerceCategorySelectQueryPredicate'];
         };
-    'commerce-catalog.dto.categoryView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /**
-           * @description Deleted
-           * @default false
-           */
-          deleted?: boolean;
-          /**
-           * @description Instance ID
-           * @default 0
-           */
-          iid?: number;
-          /** @description ID */
-          id: number | string;
-          /** @description Name */
-          name: string;
-          /** @description Parent category */
-          parentId?: number | string | undefined;
-          /**
-           * @description Published
-           * @default false
-           */
-          published?: boolean;
-          /** @description Description */
-          description?: string | undefined;
-          parent?: {
-            /** @description ID */
-            id: number | string;
-            /** @description Name */
-            name: string;
-          };
-        }
-      | undefined;
-    'commerce-catalog.dto.categoryUpdate': {
+    'commerce-catalog.dto.categoryView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /**
+       * @description Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      /**
+       * @description Instance ID
+       * @default 0
+       */
+      iid?: number;
+      /** @description ID */
+      id: number | string;
       /** @description Name */
       name: string;
       /** @description Parent category */
-      parentId?: number | string | undefined;
+      parentId?: number | string | null;
       /**
        * @description Published
        * @default false
        */
       published?: boolean;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
+      parent?: {
+        /** @description ID */
+        id: number | string;
+        /** @description Name */
+        name: string;
+      };
+    } | null;
+    'commerce-catalog.dto.categoryUpdate': {
+      /** @description Name */
+      name: string;
+      /** @description Parent category */
+      parentId?: number | string | null;
+      /**
+       * @description Published
+       * @default false
+       */
+      published?: boolean;
+      /** @description Description */
+      description?: string | null;
     };
     /** @description Create product */
     'commerce-catalog.dto.productCreate': {
@@ -4735,10 +4733,10 @@ export interface components {
        */
       published?: boolean;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       productContentForm?: {
         /** @description Product description (Markdown) */
-        descriptionMarkdown?: string | undefined;
+        descriptionMarkdown?: string | null;
       };
     };
     'commerce-catalog.dto.productSelectRes': {
@@ -4781,7 +4779,7 @@ export interface components {
        */
       published?: boolean;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       category?: {
         /** @description ID */
         id: number | string;
@@ -4859,7 +4857,7 @@ export interface components {
       /** @description Product title */
       title: string;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       /** @description Category */
       categoryId: number | string;
       /** @description Name */
@@ -4879,26 +4877,24 @@ export interface components {
       /** @description Available */
       available: number;
     };
-    'commerce-catalog.dto.productPublicDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          id: number | string;
-          /** @description Product title */
-          title: string;
-          /** @description Description */
-          description?: string | undefined;
-          /** @description Category */
-          categoryId: number | string;
-          /** @description Name */
-          categoryName: string;
-          /** @description Price (cents) */
-          priceCents: number;
-          /** @description Available */
-          available: number;
-          skuAvailables: components['schemas']['commerce-catalog.dto.productPublicDetailSku'][];
-          /** @description Product description (HTML) */
-          descriptionHtml?: string | undefined;
-        }
-      | undefined;
+    'commerce-catalog.dto.productPublicDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      id: number | string;
+      /** @description Product title */
+      title: string;
+      /** @description Description */
+      description?: string | null;
+      /** @description Category */
+      categoryId: number | string;
+      /** @description Name */
+      categoryName: string;
+      /** @description Price (cents) */
+      priceCents: number;
+      /** @description Available */
+      available: number;
+      skuAvailables: components['schemas']['commerce-catalog.dto.productPublicDetailSku'][];
+      /** @description Product description (HTML) */
+      descriptionHtml?: string | null;
+    } | null;
     'commerce-catalog.dto.productPublicDetailSku': {
       id: number | string;
       /** @description SKU code */
@@ -4910,84 +4906,82 @@ export interface components {
       specificationValues: string[];
     };
     /** @description Product details */
-    'commerce-catalog.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_a2f92cabb46b0630848b50414c0d4c60efb47a57':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /**
-           * @description Deleted
-           * @default false
-           */
-          deleted?: boolean;
-          /**
-           * @description Instance ID
-           * @default 0
-           */
-          iid?: number;
-          /** @description ID */
-          id: number | string;
-          /** @description Product title */
-          title: string;
-          /** @description Category */
-          categoryId: number | string;
-          /**
-           * @description Published
-           * @default false
-           */
-          published?: boolean;
-          /** @description Description */
-          description?: string | undefined;
-          category?: {
-            /** @description ID */
-            id: number | string;
-            /** @description Name */
-            name: string;
-            /**
-             * @description Published
-             * @default false
-             */
-            published?: boolean;
-          };
-          productContentForm?: {
-            /** @description ID */
-            id: number | string;
-            productId: number | string;
-            /** @description Product description (Markdown) */
-            descriptionMarkdown?: string | undefined;
-          };
-          skuMatrix: {
-            revision: string;
-            configured: boolean;
-            dimensions: {
-              key: string;
-              label: string;
-              values: {
-                key: string;
-                label: string;
-              }[];
-            }[];
-            items: {
-              code: string;
-              priceCents: number;
-              /** @enum {string} */
-              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
-              key?: string | undefined;
-              id: string | number;
-              onHand: number;
-              reserved: number;
-              available: number;
-            }[];
-          };
-        }
-      | undefined;
+    'commerce-catalog.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_a2f92cabb46b0630848b50414c0d4c60efb47a57': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /**
+       * @description Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      /**
+       * @description Instance ID
+       * @default 0
+       */
+      iid?: number;
+      /** @description ID */
+      id: number | string;
+      /** @description Product title */
+      title: string;
+      /** @description Category */
+      categoryId: number | string;
+      /**
+       * @description Published
+       * @default false
+       */
+      published?: boolean;
+      /** @description Description */
+      description?: string | null;
+      category?: {
+        /** @description ID */
+        id: number | string;
+        /** @description Name */
+        name: string;
+        /**
+         * @description Published
+         * @default false
+         */
+        published?: boolean;
+      };
+      productContentForm?: {
+        /** @description ID */
+        id: number | string;
+        productId: number | string;
+        /** @description Product description (Markdown) */
+        descriptionMarkdown?: string | null;
+      };
+      skuMatrix: {
+        revision: string;
+        configured: boolean;
+        dimensions: {
+          key: string;
+          label: string;
+          values: {
+            key: string;
+            label: string;
+          }[];
+        }[];
+        items: {
+          code: string;
+          priceCents: number;
+          /** @enum {string} */
+          lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+          key?: string | null;
+          id: string | number;
+          onHand: number;
+          reserved: number;
+          available: number;
+        }[];
+      };
+    } | null;
     /** @description Update product */
     'commerce-catalog.dto.productUpdate': {
       /** @description Product title */
@@ -5000,72 +4994,66 @@ export interface components {
        */
       published?: boolean;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       productContentForm?: {
         /**
          * @description Deleted
          * @default false
          */
-        deleted?: boolean | undefined;
+        deleted?: boolean | null;
         /** @description ID */
-        id?: number | string | undefined;
+        id?: number | string | null;
         /** @description Product description (Markdown) */
-        descriptionMarkdown?: string | undefined;
+        descriptionMarkdown?: string | null;
       };
-      skuMatrix?:
-        | {
-            revision: string;
-            configured: boolean;
-            dimensions: {
-              key: string;
-              label: string;
-              values: {
-                key: string;
-                label: string;
-              }[];
-            }[];
-            items: {
-              code: string;
-              priceCents: number;
-              /** @enum {string} */
-              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
-              key?: string | undefined;
-              id: string | number;
-              onHand: number;
-              reserved: number;
-              available: number;
-            }[];
-          }
-        | undefined;
+      skuMatrix?: {
+        revision: string;
+        configured: boolean;
+        dimensions: {
+          key: string;
+          label: string;
+          values: {
+            key: string;
+            label: string;
+          }[];
+        }[];
+        items: {
+          code: string;
+          priceCents: number;
+          /** @enum {string} */
+          lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+          key?: string | null;
+          id: string | number;
+          onHand: number;
+          reserved: number;
+          available: number;
+        }[];
+      } | null;
       /** @description SKU matrix */
-      skuMatrixForm?:
-        | {
-            revision: string;
-            dimensions: {
-              key: string;
-              label: string;
-              values: {
-                key: string;
-                label: string;
-              }[];
-            }[];
-            items: {
-              code: string;
-              priceCents: number;
-              /** @enum {string} */
-              lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
-              key: string;
-              id?: string | number | undefined;
-              stock?:
-                | {
-                    expectedOnHand: number;
-                    targetOnHand: number;
-                  }
-                | undefined;
-            }[];
-            removedSkuIds?: (string | number)[] | undefined;
-          }
-        | undefined;
+      skuMatrixForm?: {
+        revision: string;
+        dimensions: {
+          key: string;
+          label: string;
+          values: {
+            key: string;
+            label: string;
+          }[];
+        }[];
+        items: {
+          code: string;
+          priceCents: number;
+          /** @enum {string} */
+          lifecycle: 'draft' | 'active' | 'inactive' | 'archived';
+          key: string;
+          id?: string | number | null;
+          stock?: {
+            expectedOnHand: number;
+            targetOnHand: number;
+          } | null;
+        }[];
+        removedSkuIds?: (string | number)[] | null;
+      } | null;
     };
     'commerce-catalog.dto.skuCreate': {
       /** @description SKU code */
@@ -5185,50 +5173,48 @@ export interface components {
       | {
           not: components['schemas']['CommerceSkuSelectQueryPredicate'];
         };
-    'commerce-catalog.dto.skuView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /**
-           * @description Deleted
-           * @default false
-           */
-          deleted?: boolean;
-          /**
-           * @description Instance ID
-           * @default 0
-           */
-          iid?: number;
-          /** @description ID */
-          id: number | string;
-          /** @description SKU code */
-          code: string;
-          /** @description Product */
-          productId: number | string;
-          /** @description Price (cents) */
-          priceCents: number;
-          /**
-           * @description SKU lifecycle
-           * @default draft
-           * @enum {string}
-           */
-          lifecycle?: 'draft' | 'active' | 'inactive' | 'archived';
-          product?: {
-            /** @description ID */
-            id: number | string;
-            /** @description Product title */
-            title: string;
-          };
-        }
-      | undefined;
+    'commerce-catalog.dto.skuView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /**
+       * @description Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      /**
+       * @description Instance ID
+       * @default 0
+       */
+      iid?: number;
+      /** @description ID */
+      id: number | string;
+      /** @description SKU code */
+      code: string;
+      /** @description Product */
+      productId: number | string;
+      /** @description Price (cents) */
+      priceCents: number;
+      /**
+       * @description SKU lifecycle
+       * @default draft
+       * @enum {string}
+       */
+      lifecycle?: 'draft' | 'active' | 'inactive' | 'archived';
+      product?: {
+        /** @description ID */
+        id: number | string;
+        /** @description Product title */
+        title: string;
+      };
+    } | null;
     'commerce-catalog.dto.skuUpdate': {
       /** @description SKU code */
       code: string;
@@ -5244,63 +5230,59 @@ export interface components {
       lifecycle?: 'draft' | 'active' | 'inactive' | 'archived';
     };
     'a-menu.dto.menus': {
-      menus?: components['schemas']['a-menu.dto.menuItem'][] | undefined;
-      groups?: components['schemas']['a-menu.dto.menuGroup'][] | undefined;
+      menus?: components['schemas']['a-menu.dto.menuItem'][] | null;
+      groups?: components['schemas']['a-menu.dto.menuGroup'][] | null;
     };
     'a-menu.dto.menuItem': {
       name: string;
-      title?: string | undefined;
-      description?: string | undefined;
-      icon?: string | undefined;
-      order?: number | undefined;
-      group?: string | string[] | undefined;
-      separator?: boolean | undefined;
-      link?: string | undefined;
-      external?: boolean | undefined;
-      target?: string | undefined;
+      title?: string | null;
+      description?: string | null;
+      icon?: string | null;
+      order?: number | null;
+      group?: string | string[] | null;
+      separator?: boolean | null;
+      link?: string | null;
+      external?: boolean | null;
+      target?: string | null;
       meta?: components['schemas']['a-menu.dto.menuItemMeta_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
     };
-    'a-menu.dto.menuItemMeta_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          params?: unknown;
-          query?: unknown;
-        }
-      | undefined;
+    'a-menu.dto.menuItemMeta_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      params?: unknown;
+      query?: unknown;
+    } | null;
     'a-menu.dto.menuGroup': {
       name: string;
-      title?: string | undefined;
-      description?: string | undefined;
-      icon?: string | undefined;
-      order?: number | undefined;
-      group?: string | string[] | undefined;
-      collapsed?: boolean | undefined;
+      title?: string | null;
+      description?: string | null;
+      icon?: string | null;
+      order?: number | null;
+      group?: string | string[] | null;
+      collapsed?: boolean | null;
     };
     'a-permission.dto.permissions': {
-      roleIds?: (number | string)[] | undefined;
-      roleNames?: string[] | undefined;
-      actions?:
-        | {
-            [key: string]:
-              | boolean
-              | {
-                  key: string;
-                  allowed: boolean;
-                  matcher:
-                    | {
-                        /** @enum {string} */
-                        mode: 'all';
-                      }
-                    | {
-                        /** @enum {string} */
-                        mode: 'any';
-                        rules: {
-                          field: string;
-                          values: string[];
-                        }[];
-                      };
-                };
-          }
-        | undefined;
+      roleIds?: (number | string)[] | null;
+      roleNames?: string[] | null;
+      actions?: {
+        [key: string]:
+          | boolean
+          | {
+              key: string;
+              allowed: boolean;
+              matcher:
+                | {
+                    /** @enum {string} */
+                    mode: 'all';
+                  }
+                | {
+                    /** @enum {string} */
+                    mode: 'any';
+                    rules: {
+                      field: string;
+                      values: string[];
+                    }[];
+                  };
+            };
+      } | null;
     };
     'home-base.dto.siteCatalogSelectRes': {
       list: components['schemas']['home-base.dto.siteCatalogSelectResItem'][];
@@ -5320,22 +5302,22 @@ export interface components {
       /** @description Student */
       studentId: number | string;
       /** @description Subject Count */
-      subjectCount?: number | undefined;
+      subjectCount?: number | null;
       /** @description Total Score */
-      totalScore?: number | undefined;
+      totalScore?: number | null;
       /** @description Average Score */
-      averageScore?: number | undefined;
+      averageScore?: number | null;
       /**
        * Format: date-time
        * @description Training Time
        */
       trainingTime?: Date;
       /** @description Scene Photos */
-      sceneImageIds?: (number | string)[] | undefined;
+      sceneImageIds?: (number | string)[] | null;
       /** @description Dossier Files */
-      dossierFileIds?: (number | string)[] | undefined;
+      dossierFileIds?: (number | string)[] | null;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       /** @description Student Training Record Details */
       trainingRecordSubjects?:
         | {
@@ -5344,12 +5326,12 @@ export interface components {
             /** @description Subject Score */
             score: number;
             /** @description Description */
-            description?: string | undefined;
+            description?: string | null;
           }[]
-        | undefined;
+        | null;
       _trainingRecordSubjects?:
         | components['schemas']['training-record.dto.detailRecordSubjectResItem'][]
-        | undefined;
+        | null;
     };
     'training-record.dto.detailRecordSubjectResItem': {
       /**
@@ -5364,9 +5346,9 @@ export interface components {
       /** @description Subject Score */
       score: number;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       /** @description # */
-      _lineNumber?: number | undefined;
+      _lineNumber?: number | null;
       /** @description Operations */
       _operationsRow?: unknown;
     };
@@ -5405,50 +5387,50 @@ export interface components {
       /** @description Student */
       studentId: number | string;
       /** @description Subject Count */
-      subjectCount?: number | undefined;
+      subjectCount?: number | null;
       /** @description Total Score */
-      totalScore?: number | undefined;
+      totalScore?: number | null;
       /** @description Average Score */
-      averageScore?: number | undefined;
+      averageScore?: number | null;
       /**
        * Format: date-time
        * @description Training Time
        */
       trainingTime?: Date;
       /** @description Scene Photos */
-      sceneImageIds?: (number | string)[] | undefined;
+      sceneImageIds?: (number | string)[] | null;
       /** @description Dossier Files */
-      dossierFileIds?: (number | string)[] | undefined;
+      dossierFileIds?: (number | string)[] | null;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       student?: {
         /** @description ID */
         id: number | string;
         /** @description Student Name */
         name: string;
       };
-      sceneImages?: components['schemas']['a-image.dto.imageView'][] | undefined;
+      sceneImages?: components['schemas']['a-image.dto.imageView'][] | null;
       /** @description Dossier Files */
-      dossierFiles?: components['schemas']['a-file.dto.fileView'][] | undefined;
+      dossierFiles?: components['schemas']['a-file.dto.fileView'][] | null;
       /** @description Operations */
       _operationsRow?: unknown;
     };
     'a-image.dto.imageView': {
       id: number | string;
       url: string;
-      filename?: string | undefined;
-      width?: number | undefined;
-      height?: number | undefined;
-      public?: boolean | undefined;
+      filename?: string | null;
+      width?: number | null;
+      height?: number | null;
+      public?: boolean | null;
       /** @default true */
       signed?: boolean;
     };
     'a-file.dto.fileView': {
       id: number | string;
-      filename?: string | undefined;
-      contentType?: string | undefined;
-      size?: number | undefined;
-      public?: boolean | undefined;
+      filename?: string | null;
+      contentType?: string | null;
+      size?: number | null;
+      public?: boolean | null;
       /** Format: date-time */
       uploadedAt?: Date;
       downloadUrl: string;
@@ -5556,81 +5538,79 @@ export interface components {
       studentName: string;
     };
     /** @description View Student Training Record */
-    'training-record.dto.recordView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_7d715789d9643740a04e8a6c0f6fb951884bc347':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /**
-           * @description Deleted
-           * @default false
-           */
-          deleted?: boolean;
-          /**
-           * @description Instance ID
-           * @default 0
-           */
-          iid?: number;
-          /** @description ID */
-          id: number | string;
-          /** @description Training Record Name */
-          name: string;
-          /** @description Student */
-          studentId: number | string;
-          /** @description Subject Count */
-          subjectCount?: number | undefined;
-          /** @description Total Score */
-          totalScore?: number | undefined;
-          /** @description Average Score */
-          averageScore?: number | undefined;
-          /**
-           * Format: date-time
-           * @description Training Time
-           */
-          trainingTime?: Date;
-          /** @description Scene Photos */
-          sceneImageIds?: (number | string)[] | undefined;
-          /** @description Dossier Files */
-          dossierFileIds?: (number | string)[] | undefined;
-          /** @description Description */
-          description?: string | undefined;
-          student?: {
-            /** @description ID */
-            id: number | string;
-            /** @description Student Name */
-            name: string;
-          };
-          /** @description Student Training Record Details */
-          trainingRecordSubjects: {
-            /**
-             * @description Deleted
-             * @default false
-             */
-            deleted?: boolean;
-            /** @description ID */
-            id: number | string;
-            /** @description Subject Name */
-            name: string;
-            /** @description Subject Score */
-            score: number;
-            /** @description Description */
-            description?: string | undefined;
-          }[];
-          sceneImages?: components['schemas']['a-image.dto.imageView'][] | undefined;
-          /** @description Dossier Files */
-          dossierFiles?: components['schemas']['a-file.dto.fileView'][] | undefined;
-          _trainingRecordSubjects?:
-            | components['schemas']['training-record.dto.detailRecordSubjectResItem'][]
-            | undefined;
-        }
-      | undefined;
+    'training-record.dto.recordView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_7d715789d9643740a04e8a6c0f6fb951884bc347': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /**
+       * @description Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      /**
+       * @description Instance ID
+       * @default 0
+       */
+      iid?: number;
+      /** @description ID */
+      id: number | string;
+      /** @description Training Record Name */
+      name: string;
+      /** @description Student */
+      studentId: number | string;
+      /** @description Subject Count */
+      subjectCount?: number | null;
+      /** @description Total Score */
+      totalScore?: number | null;
+      /** @description Average Score */
+      averageScore?: number | null;
+      /**
+       * Format: date-time
+       * @description Training Time
+       */
+      trainingTime?: Date;
+      /** @description Scene Photos */
+      sceneImageIds?: (number | string)[] | null;
+      /** @description Dossier Files */
+      dossierFileIds?: (number | string)[] | null;
+      /** @description Description */
+      description?: string | null;
+      student?: {
+        /** @description ID */
+        id: number | string;
+        /** @description Student Name */
+        name: string;
+      };
+      /** @description Student Training Record Details */
+      trainingRecordSubjects: {
+        /**
+         * @description Deleted
+         * @default false
+         */
+        deleted?: boolean;
+        /** @description ID */
+        id: number | string;
+        /** @description Subject Name */
+        name: string;
+        /** @description Subject Score */
+        score: number;
+        /** @description Description */
+        description?: string | null;
+      }[];
+      sceneImages?: components['schemas']['a-image.dto.imageView'][] | null;
+      /** @description Dossier Files */
+      dossierFiles?: components['schemas']['a-file.dto.fileView'][] | null;
+      _trainingRecordSubjects?:
+        | components['schemas']['training-record.dto.detailRecordSubjectResItem'][]
+        | null;
+    } | null;
     /** @description Edit Student Training Record */
     'training-record.dto.recordUpdate': {
       /** @description Training Record Name */
@@ -5638,22 +5618,22 @@ export interface components {
       /** @description Student */
       studentId: number | string;
       /** @description Subject Count */
-      subjectCount?: number | undefined;
+      subjectCount?: number | null;
       /** @description Total Score */
-      totalScore?: number | undefined;
+      totalScore?: number | null;
       /** @description Average Score */
-      averageScore?: number | undefined;
+      averageScore?: number | null;
       /**
        * Format: date-time
        * @description Training Time
        */
       trainingTime?: Date;
       /** @description Scene Photos */
-      sceneImageIds?: (number | string)[] | undefined;
+      sceneImageIds?: (number | string)[] | null;
       /** @description Dossier Files */
-      dossierFileIds?: (number | string)[] | undefined;
+      dossierFileIds?: (number | string)[] | null;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       /** @description Student Training Record Details */
       trainingRecordSubjects?:
         | {
@@ -5661,20 +5641,20 @@ export interface components {
              * @description Deleted
              * @default false
              */
-            deleted?: boolean | undefined;
+            deleted?: boolean | null;
             /** @description ID */
-            id?: number | string | undefined;
+            id?: number | string | null;
             /** @description Subject Name */
             name: string;
             /** @description Subject Score */
             score: number;
             /** @description Description */
-            description?: string | undefined;
+            description?: string | null;
           }[]
-        | undefined;
+        | null;
       _trainingRecordSubjects?:
         | components['schemas']['training-record.dto.detailRecordSubjectResItem'][]
-        | undefined;
+        | null;
     };
     /** @description Add Student */
     'training-student.dto.studentCreate': {
@@ -5683,7 +5663,7 @@ export interface components {
       /** @description Mobile */
       mobile: string;
       /** @description Student Image */
-      imageId?: number | string | undefined;
+      imageId?: number | string | null;
       /**
        * Training Stage
        * @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop
@@ -5695,22 +5675,22 @@ export interface components {
             /** @description Training Record Name */
             name: string;
             /** @description Subject Count */
-            subjectCount?: number | undefined;
+            subjectCount?: number | null;
             /** @description Total Score */
-            totalScore?: number | undefined;
+            totalScore?: number | null;
             /** @description Average Score */
-            averageScore?: number | undefined;
+            averageScore?: number | null;
             /**
              * Format: date-time
              * @description Training Time
              */
             trainingTime?: Date;
             /** @description Scene Photos */
-            sceneImageIds?: (number | string)[] | undefined;
+            sceneImageIds?: (number | string)[] | null;
             /** @description Dossier Files */
-            dossierFileIds?: (number | string)[] | undefined;
+            dossierFileIds?: (number | string)[] | null;
             /** @description Description */
-            description?: string | undefined;
+            description?: string | null;
             /** @description Student Training Record Details */
             trainingRecordSubjects?:
               | {
@@ -5719,48 +5699,46 @@ export interface components {
                   /** @description Subject Score */
                   score: number;
                   /** @description Description */
-                  description?: string | undefined;
+                  description?: string | null;
                 }[]
-              | undefined;
+              | null;
             sceneImages?:
               | {
-                  id?: number | string | undefined;
-                  url?: string | undefined;
-                  filename?: string | undefined;
-                  width?: number | undefined;
-                  height?: number | undefined;
-                  public?: boolean | undefined;
+                  id?: number | string | null;
+                  url?: string | null;
+                  filename?: string | null;
+                  width?: number | null;
+                  height?: number | null;
+                  public?: boolean | null;
                   /** @default true */
-                  signed?: boolean | undefined;
+                  signed?: boolean | null;
                 }[]
-              | undefined;
+              | null;
             /** @description Dossier Files */
             dossierFiles?:
               | {
-                  id?: number | string | undefined;
-                  filename?: string | undefined;
-                  contentType?: string | undefined;
-                  size?: number | undefined;
-                  public?: boolean | undefined;
+                  id?: number | string | null;
+                  filename?: string | null;
+                  contentType?: string | null;
+                  size?: number | null;
+                  public?: boolean | null;
                   /** Format: date-time */
                   uploadedAt?: Date;
-                  downloadUrl?: string | undefined;
+                  downloadUrl?: string | null;
                   /** @default true */
-                  signed?: boolean | undefined;
+                  signed?: boolean | null;
                 }[]
-              | undefined;
+              | null;
             _trainingRecordSubjects?:
               | components['schemas']['training-record.dto.detailRecordSubjectResItem'][]
-              | undefined;
+              | null;
           }[]
-        | undefined;
+        | null;
       content?: {
         /** @description Description Markdown */
-        descriptionMarkdown?: string | undefined;
+        descriptionMarkdown?: string | null;
       };
-      _trainingRecords?:
-        | components['schemas']['training-student.dto.detailRecordResItem'][]
-        | undefined;
+      _trainingRecords?: components['schemas']['training-student.dto.detailRecordResItem'][] | null;
     };
     'training-student.dto.detailRecordResItem': {
       /**
@@ -5773,53 +5751,53 @@ export interface components {
       /** @description Training Record Name */
       name: string;
       /** @description Subject Count */
-      subjectCount?: number | undefined;
+      subjectCount?: number | null;
       /** @description Total Score */
-      totalScore?: number | undefined;
+      totalScore?: number | null;
       /** @description Average Score */
-      averageScore?: number | undefined;
+      averageScore?: number | null;
       /**
        * Format: date-time
        * @description Training Time
        */
       trainingTime?: Date;
       /** @description Scene Photos */
-      sceneImageIds?: (number | string)[] | undefined;
+      sceneImageIds?: (number | string)[] | null;
       /** @description Dossier Files */
-      dossierFileIds?: (number | string)[] | undefined;
+      dossierFileIds?: (number | string)[] | null;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       /** @description Student Training Record Details */
       trainingRecordSubjects?: unknown;
       sceneImages?:
         | {
-            id?: number | string | undefined;
-            url?: string | undefined;
-            filename?: string | undefined;
-            width?: number | undefined;
-            height?: number | undefined;
-            public?: boolean | undefined;
+            id?: number | string | null;
+            url?: string | null;
+            filename?: string | null;
+            width?: number | null;
+            height?: number | null;
+            public?: boolean | null;
             /** @default true */
-            signed?: boolean | undefined;
+            signed?: boolean | null;
           }[]
-        | undefined;
+        | null;
       /** @description Dossier Files */
       dossierFiles?:
         | {
-            id?: number | string | undefined;
-            filename?: string | undefined;
-            contentType?: string | undefined;
-            size?: number | undefined;
-            public?: boolean | undefined;
+            id?: number | string | null;
+            filename?: string | null;
+            contentType?: string | null;
+            size?: number | null;
+            public?: boolean | null;
             /** Format: date-time */
             uploadedAt?: Date;
-            downloadUrl?: string | undefined;
+            downloadUrl?: string | null;
             /** @default true */
-            signed?: boolean | undefined;
+            signed?: boolean | null;
           }[]
-        | undefined;
+        | null;
       /** @description # */
-      _lineNumber?: number | undefined;
+      _lineNumber?: number | null;
       /** @description Operations */
       _operationsRow?: unknown;
     };
@@ -5858,7 +5836,7 @@ export interface components {
       /** @description Mobile */
       mobile: string;
       /** @description Student Image */
-      imageId?: number | string | undefined;
+      imageId?: number | string | null;
       /**
        * Training Stage
        * @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop
@@ -5868,18 +5846,16 @@ export interface components {
       /** @description Operations */
       _operationsRow?: unknown;
     };
-    'a-image.dto.imageView_a83c3e638bca4b30ec8675860cdc52d66f6a16d1_2d063d28bc7243bed02ebd8bddf1212a93c6305b_efb37794d7c03c65122279f90d79919f009c34e5_1816ff740d81c738ec055c7038bbd93beb9405a7_537cd6552a384183a9457fb6a920bbae337277f6':
-      | {
-          id: number | string;
-          url: string;
-          filename?: string | undefined;
-          width?: number | undefined;
-          height?: number | undefined;
-          public?: boolean | undefined;
-          /** @default true */
-          signed?: boolean;
-        }
-      | undefined;
+    'a-image.dto.imageView_a83c3e638bca4b30ec8675860cdc52d66f6a16d1_2d063d28bc7243bed02ebd8bddf1212a93c6305b_efb37794d7c03c65122279f90d79919f009c34e5_1816ff740d81c738ec055c7038bbd93beb9405a7_537cd6552a384183a9457fb6a920bbae337277f6': {
+      id: number | string;
+      url: string;
+      filename?: string | null;
+      width?: number | null;
+      height?: number | null;
+      public?: boolean | null;
+      /** @default true */
+      signed?: boolean;
+    } | null;
     /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
     'TrainingStudentSelectQueryPredicate_7d2c9ea34af8c25bc11ac8e4bb21c96554fa1a09':
       | {
@@ -6046,136 +6022,132 @@ export interface components {
        * Training Stage
        * @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop
        */
-      level?: 1 | 2 | 3 | undefined;
-      count_all?: string | undefined;
-      count_imageId?: string | undefined;
+      level?: 1 | 2 | 3 | null;
+      count_all?: string | null;
+      count_imageId?: string | null;
     };
     'training-student.dto.studentAggregateRes': {
-      count_all?: string | undefined;
-      count_imageId?: string | undefined;
+      count_all?: string | null;
+      count_imageId?: string | null;
     };
     /** @description View Student */
-    'training-student.dto.studentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_18135e445ee0fe9e801ee837a48ad6ba42a657bd':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
+    'training-student.dto.studentView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_18135e445ee0fe9e801ee837a48ad6ba42a657bd': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /**
+       * @description Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      /**
+       * @description Instance ID
+       * @default 0
+       */
+      iid?: number;
+      /** @description ID */
+      id: number | string;
+      /** @description Student Name */
+      name: string;
+      /** @description Mobile */
+      mobile: string;
+      /** @description Student Image */
+      imageId?: number | string | null;
+      /**
+       * Training Stage
+       * @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop
+       */
+      level: 1 | 2 | 3;
+      /** @description Student Training Records */
+      trainingRecords: {
+        /**
+         * @description Deleted
+         * @default false
+         */
+        deleted?: boolean;
+        /** @description ID */
+        id: number | string;
+        /** @description Training Record Name */
+        name: string;
+        /** @description Subject Count */
+        subjectCount?: number | null;
+        /** @description Total Score */
+        totalScore?: number | null;
+        /** @description Average Score */
+        averageScore?: number | null;
+        /**
+         * Format: date-time
+         * @description Training Time
+         */
+        trainingTime?: Date;
+        /** @description Scene Photos */
+        sceneImageIds?: (number | string)[] | null;
+        /** @description Dossier Files */
+        dossierFileIds?: (number | string)[] | null;
+        /** @description Description */
+        description?: string | null;
+        /** @description Student Training Record Details */
+        trainingRecordSubjects: {
           /**
            * @description Deleted
            * @default false
            */
           deleted?: boolean;
-          /**
-           * @description Instance ID
-           * @default 0
-           */
-          iid?: number;
           /** @description ID */
           id: number | string;
-          /** @description Student Name */
+          /** @description Subject Name */
           name: string;
-          /** @description Mobile */
-          mobile: string;
-          /** @description Student Image */
-          imageId?: number | string | undefined;
-          /**
-           * Training Stage
-           * @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop
-           */
-          level: 1 | 2 | 3;
-          /** @description Student Training Records */
-          trainingRecords: {
-            /**
-             * @description Deleted
-             * @default false
-             */
-            deleted?: boolean;
-            /** @description ID */
-            id: number | string;
-            /** @description Training Record Name */
-            name: string;
-            /** @description Subject Count */
-            subjectCount?: number | undefined;
-            /** @description Total Score */
-            totalScore?: number | undefined;
-            /** @description Average Score */
-            averageScore?: number | undefined;
-            /**
-             * Format: date-time
-             * @description Training Time
-             */
-            trainingTime?: Date;
-            /** @description Scene Photos */
-            sceneImageIds?: (number | string)[] | undefined;
-            /** @description Dossier Files */
-            dossierFileIds?: (number | string)[] | undefined;
-            /** @description Description */
-            description?: string | undefined;
-            /** @description Student Training Record Details */
-            trainingRecordSubjects: {
-              /**
-               * @description Deleted
-               * @default false
-               */
-              deleted?: boolean;
-              /** @description ID */
-              id: number | string;
-              /** @description Subject Name */
-              name: string;
-              /** @description Subject Score */
-              score: number;
-              /** @description Description */
-              description?: string | undefined;
-            }[];
-            sceneImages?:
-              | {
-                  id?: number | string | undefined;
-                  url?: string | undefined;
-                  filename?: string | undefined;
-                  width?: number | undefined;
-                  height?: number | undefined;
-                  public?: boolean | undefined;
-                  /** @default true */
-                  signed?: boolean | undefined;
-                }[]
-              | undefined;
-            /** @description Dossier Files */
-            dossierFiles?:
-              | {
-                  id?: number | string | undefined;
-                  filename?: string | undefined;
-                  contentType?: string | undefined;
-                  size?: number | undefined;
-                  public?: boolean | undefined;
-                  /** Format: date-time */
-                  uploadedAt?: Date;
-                  downloadUrl?: string | undefined;
-                  /** @default true */
-                  signed?: boolean | undefined;
-                }[]
-              | undefined;
-            _trainingRecordSubjects?:
-              | components['schemas']['training-record.dto.detailRecordSubjectResItem'][]
-              | undefined;
-          }[];
-          content?: {
-            /** @description Description Markdown */
-            descriptionMarkdown?: string | undefined;
-          };
-          image?: components['schemas']['a-image.dto.imageView_a83c3e638bca4b30ec8675860cdc52d66f6a16d1_2d063d28bc7243bed02ebd8bddf1212a93c6305b_efb37794d7c03c65122279f90d79919f009c34e5_1816ff740d81c738ec055c7038bbd93beb9405a7_537cd6552a384183a9457fb6a920bbae337277f6'];
-          _trainingRecords?:
-            | components['schemas']['training-student.dto.detailRecordResItem'][]
-            | undefined;
-          _descriptionMarkdown?: string | undefined;
-        }
-      | undefined;
+          /** @description Subject Score */
+          score: number;
+          /** @description Description */
+          description?: string | null;
+        }[];
+        sceneImages?:
+          | {
+              id?: number | string | null;
+              url?: string | null;
+              filename?: string | null;
+              width?: number | null;
+              height?: number | null;
+              public?: boolean | null;
+              /** @default true */
+              signed?: boolean | null;
+            }[]
+          | null;
+        /** @description Dossier Files */
+        dossierFiles?:
+          | {
+              id?: number | string | null;
+              filename?: string | null;
+              contentType?: string | null;
+              size?: number | null;
+              public?: boolean | null;
+              /** Format: date-time */
+              uploadedAt?: Date;
+              downloadUrl?: string | null;
+              /** @default true */
+              signed?: boolean | null;
+            }[]
+          | null;
+        _trainingRecordSubjects?:
+          | components['schemas']['training-record.dto.detailRecordSubjectResItem'][]
+          | null;
+      }[];
+      content?: {
+        /** @description Description Markdown */
+        descriptionMarkdown?: string | null;
+      };
+      image?: components['schemas']['a-image.dto.imageView_a83c3e638bca4b30ec8675860cdc52d66f6a16d1_2d063d28bc7243bed02ebd8bddf1212a93c6305b_efb37794d7c03c65122279f90d79919f009c34e5_1816ff740d81c738ec055c7038bbd93beb9405a7_537cd6552a384183a9457fb6a920bbae337277f6'];
+      _trainingRecords?: components['schemas']['training-student.dto.detailRecordResItem'][] | null;
+      _descriptionMarkdown?: string | null;
+    } | null;
     /** @description Edit Student */
     'training-student.dto.studentUpdate': {
       /** @description Student Name */
@@ -6183,7 +6155,7 @@ export interface components {
       /** @description Mobile */
       mobile: string;
       /** @description Student Image */
-      imageId?: number | string | undefined;
+      imageId?: number | string | null;
       /**
        * Training Stage
        * @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop
@@ -6196,28 +6168,28 @@ export interface components {
              * @description Deleted
              * @default false
              */
-            deleted?: boolean | undefined;
+            deleted?: boolean | null;
             /** @description ID */
-            id?: number | string | undefined;
+            id?: number | string | null;
             /** @description Training Record Name */
             name: string;
             /** @description Subject Count */
-            subjectCount?: number | undefined;
+            subjectCount?: number | null;
             /** @description Total Score */
-            totalScore?: number | undefined;
+            totalScore?: number | null;
             /** @description Average Score */
-            averageScore?: number | undefined;
+            averageScore?: number | null;
             /**
              * Format: date-time
              * @description Training Time
              */
             trainingTime?: Date;
             /** @description Scene Photos */
-            sceneImageIds?: (number | string)[] | undefined;
+            sceneImageIds?: (number | string)[] | null;
             /** @description Dossier Files */
-            dossierFileIds?: (number | string)[] | undefined;
+            dossierFileIds?: (number | string)[] | null;
             /** @description Description */
-            description?: string | undefined;
+            description?: string | null;
             /** @description Student Training Record Details */
             trainingRecordSubjects?:
               | {
@@ -6225,108 +6197,102 @@ export interface components {
                    * @description Deleted
                    * @default false
                    */
-                  deleted?: boolean | undefined;
+                  deleted?: boolean | null;
                   /** @description ID */
-                  id?: number | string | undefined;
+                  id?: number | string | null;
                   /** @description Subject Name */
                   name: string;
                   /** @description Subject Score */
                   score: number;
                   /** @description Description */
-                  description?: string | undefined;
+                  description?: string | null;
                 }[]
-              | undefined;
+              | null;
             sceneImages?:
               | {
-                  id?: number | string | undefined;
-                  url?: string | undefined;
-                  filename?: string | undefined;
-                  width?: number | undefined;
-                  height?: number | undefined;
-                  public?: boolean | undefined;
+                  id?: number | string | null;
+                  url?: string | null;
+                  filename?: string | null;
+                  width?: number | null;
+                  height?: number | null;
+                  public?: boolean | null;
                   /** @default true */
-                  signed?: boolean | undefined;
+                  signed?: boolean | null;
                 }[]
-              | undefined;
+              | null;
             /** @description Dossier Files */
             dossierFiles?:
               | {
-                  id?: number | string | undefined;
-                  filename?: string | undefined;
-                  contentType?: string | undefined;
-                  size?: number | undefined;
-                  public?: boolean | undefined;
+                  id?: number | string | null;
+                  filename?: string | null;
+                  contentType?: string | null;
+                  size?: number | null;
+                  public?: boolean | null;
                   /** Format: date-time */
                   uploadedAt?: Date;
-                  downloadUrl?: string | undefined;
+                  downloadUrl?: string | null;
                   /** @default true */
-                  signed?: boolean | undefined;
+                  signed?: boolean | null;
                 }[]
-              | undefined;
+              | null;
             _trainingRecordSubjects?:
               | components['schemas']['training-record.dto.detailRecordSubjectResItem'][]
-              | undefined;
+              | null;
           }[]
-        | undefined;
+        | null;
       content?: {
         /**
          * @description Deleted
          * @default false
          */
-        deleted?: boolean | undefined;
+        deleted?: boolean | null;
         /** @description ID */
-        id?: number | string | undefined;
+        id?: number | string | null;
         /** @description Description Markdown */
-        descriptionMarkdown?: string | undefined;
+        descriptionMarkdown?: string | null;
       };
-      _trainingRecords?:
-        | components['schemas']['training-student.dto.detailRecordResItem'][]
-        | undefined;
+      _trainingRecords?: components['schemas']['training-student.dto.detailRecordResItem'][] | null;
     };
-    'training-student.dto.studentSummary_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          /** @description ID */
-          id: number | string;
-          /** @description Student Name */
-          name: string;
-          /** @description Mobile */
-          mobile: string;
-          /**
-           * Training Stage
-           * @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop
-           */
-          level: 1 | 2 | 3;
-          /** @description Description */
-          descriptionMarkdown?: string | undefined;
-          /** @description Description HTML */
-          descriptionHtml?: string | undefined;
-          /** @description Level Title */
-          levelTitle: string;
-          /** @description Description Length */
-          descriptionLength: number;
-          /** @description Summary */
-          summaryText: string;
-        }
-      | undefined;
+    'training-student.dto.studentSummary_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      /** @description ID */
+      id: number | string;
+      /** @description Student Name */
+      name: string;
+      /** @description Mobile */
+      mobile: string;
+      /**
+       * Training Stage
+       * @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop
+       */
+      level: 1 | 2 | 3;
+      /** @description Description */
+      descriptionMarkdown?: string | null;
+      /** @description Description HTML */
+      descriptionHtml?: string | null;
+      /** @description Level Title */
+      levelTitle: string;
+      /** @description Description Length */
+      descriptionLength: number;
+      /** @description Summary */
+      summaryText: string;
+    } | null;
     'training-student.dto.studentDeleteBulk': {
       ids: (number | string)[];
     };
-    'a-layoutprofile.dto.layoutProfile_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          /** @enum {number} */
-          version: 1;
-          schemaFingerprint?: string | undefined;
-          columns: {
-            key: string;
-            visible: true | false;
-            width: 'auto' | number;
-          }[];
-        }
-      | undefined;
+    'a-layoutprofile.dto.layoutProfile_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
+      /** @enum {number} */
+      version: 1;
+      schemaFingerprint?: string | null;
+      columns: {
+        key: string;
+        visible: true | false;
+        width: 'auto' | number;
+      }[];
+    } | null;
     'a-layoutprofile.dto.layoutProfile': {
       /** @enum {number} */
       version: 1;
-      schemaFingerprint?: string | undefined;
+      schemaFingerprint?: string | null;
       columns: {
         key: string;
         visible: true | false;
@@ -6338,7 +6304,7 @@ export interface components {
       profile: {
         /** @enum {number} */
         version: 1;
-        schemaFingerprint?: string | undefined;
+        schemaFingerprint?: string | null;
         columns: {
           key: string;
           visible: true | false;
@@ -6348,11 +6314,11 @@ export interface components {
     };
     'a-file.dto.fileUploadPolicyResponse': {
       fileScene: string;
-      maxSize?: number | undefined;
-      mimeTypes?: string[] | undefined;
-      extensions?: string[] | undefined;
-      multiple?: boolean | undefined;
-      public?: boolean | undefined;
+      maxSize?: number | null;
+      mimeTypes?: string[] | null;
+      extensions?: string[] | null;
+      multiple?: boolean | null;
+      public?: boolean | null;
       directUpload: boolean;
     };
     'a-file.dto.fileUploadPolicyRequest': {
@@ -6360,46 +6326,44 @@ export interface components {
     };
     'a-file.dto.fileUploadResponse': {
       id: number | string;
-      filename?: string | undefined;
-      contentType?: string | undefined;
-      size?: number | undefined;
-      public?: boolean | undefined;
+      filename?: string | null;
+      contentType?: string | null;
+      size?: number | null;
+      public?: boolean | null;
       /** Format: date-time */
       uploadedAt?: Date;
-      url?: string | undefined;
-      signed?: boolean | undefined;
+      url?: string | null;
+      signed?: boolean | null;
     };
     'a-file.dto.fileDirectUploadResponse': {
       id: number | string;
       uploadUrl: string;
-      headers?:
-        | {
-            [key: string]: string;
-          }
-        | undefined;
+      headers?: {
+        [key: string]: string;
+      } | null;
       /** @enum {string|null} */
-      method?: 'PUT' | 'POST' | null | undefined;
-      filename?: string | undefined;
-      public?: boolean | undefined;
+      method?: 'PUT' | 'POST' | null;
+      filename?: string | null;
+      public?: boolean | null;
     };
     'a-file.dto.fileDirectUploadRequest': {
       fileScene: string;
-      filename?: string | undefined;
+      filename?: string | null;
       size: number;
       mimeType: string;
-      contentType?: string | undefined;
-      expiry?: string | undefined;
+      contentType?: string | null;
+      expiry?: string | null;
     };
     'a-file.dto.fileDirectUploadFinalizeResponse': {
       id: number | string;
-      filename?: string | undefined;
-      contentType?: string | undefined;
-      size?: number | undefined;
-      public?: boolean | undefined;
+      filename?: string | null;
+      contentType?: string | null;
+      size?: number | null;
+      public?: boolean | null;
       /** Format: date-time */
       uploadedAt?: Date;
-      url?: string | undefined;
-      signed?: boolean | undefined;
+      url?: string | null;
+      signed?: boolean | null;
     };
     'a-file.dto.fileDirectUploadFinalizeRequest': {
       fileId: number | string;
@@ -6410,9 +6374,9 @@ export interface components {
       url: string;
       size: number;
       mimeType: string;
-      filename?: string | undefined;
-      contentType?: string | undefined;
-      objectKey?: string | undefined;
+      filename?: string | null;
+      contentType?: string | null;
+      objectKey?: string | null;
     };
     'pay-mock.dto.mockPaymentReceipt': {
       paymentSessionId: number | string;
@@ -6497,12 +6461,7 @@ export interface components {
       tools: components['schemas']['mcp-auth.dto.mcpScopeTool'][];
       allowed: boolean;
       /** @enum {string|null} */
-      reason?:
-        | 'outside_requested_scope'
-        | 'outside_client_scope'
-        | 'tools_unavailable'
-        | null
-        | undefined;
+      reason?: 'outside_requested_scope' | 'outside_client_scope' | 'tools_unavailable' | null;
     };
     'mcp-auth.dto.mcpScopeTool': {
       name: string;
@@ -6520,7 +6479,7 @@ export interface components {
     'mcp-auth.dto.authorizationDecision': {
       request: string;
       allow: boolean;
-      scope?: ('mcp:all' | 'mcp:read') | string | undefined;
+      scope?: ('mcp:all' | 'mcp:read') | string | null;
     };
     'mcp-auth.dto.authorizationGrantMineRes': {
       list: components['schemas']['mcp-auth.dto.authorizationGrant'][];
@@ -6606,60 +6565,12 @@ export interface components {
       /** @description Tools */
       tools: components['schemas']['mcp-auth.dto.mcpToolIdentity'][];
     };
-    'test-mcp.dto.categoryPublicSelectRes': {
-      list: components['schemas']['test-mcp.dto.categoryPublic'][];
-      total: string;
-      pageCount: number;
-      pageSize: number;
-      pageNo: number;
-    };
-    'test-mcp.dto.categoryPublic': {
-      id: number | string;
-      name: string;
-      description?: string | undefined;
-    };
-    'test-mcp.dto.productPublicSelectRes': {
-      list: components['schemas']['test-mcp.dto.productPublic'][];
-      total: string;
-      pageCount: number;
-      pageSize: number;
-      pageNo: number;
-    };
-    'test-mcp.dto.productPublic': {
-      id: number | string;
-      title: string;
-      description?: string | undefined;
-      categoryId: number | string;
-      categoryName: string;
-      priceCents: number;
-      available: number;
-      skuAvailables: components['schemas']['test-mcp.dto.productPublicSku'][];
-    };
-    'test-mcp.dto.productPublicSku': {
-      id: number | string;
-      code: string;
-      priceCents: number;
-      available: number;
-    };
-    'test-mcp.dto.productPublicDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b':
-      | {
-          id: number | string;
-          title: string;
-          description?: string | undefined;
-          categoryId: number | string;
-          categoryName: string;
-          priceCents: number;
-          available: number;
-          skuAvailables: components['schemas']['test-mcp.dto.productPublicSku'][];
-          descriptionHtml?: string | undefined;
-        }
-      | undefined;
     /** @description Create Product */
     'test-rest.dto.productCreate': {
       /** @description Name */
       name: string;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       /** @description Price */
       price: number;
       /** @description Quantity */
@@ -6667,9 +6578,9 @@ export interface components {
       /** @description Amount */
       amount: number;
       /** @description Custom */
-      _custom?: string | undefined;
+      _custom?: string | null;
       /** @description Test */
-      _test?: string | undefined;
+      _test?: string | null;
     };
     'test-rest.dto.productSelectRes': {
       list: components['schemas']['test-rest.dto.productSelectResItem'][];
@@ -6704,7 +6615,7 @@ export interface components {
       /** @description Name */
       name: string;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       /** @description Price */
       price: number;
       /** @description Quantity */
@@ -6712,7 +6623,7 @@ export interface components {
       /** @description Amount */
       amount: number;
       /** @description Custom */
-      _custom?: string | undefined;
+      _custom?: string | null;
       /** @description Operations */
       _operationsRow?: unknown;
     };
@@ -6767,50 +6678,33 @@ export interface components {
       | {
           not: components['schemas']['TestRestProductSelectQueryPredicate'];
         };
-    'test-rest.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875':
-      | {
-          /**
-           * Format: date-time
-           * @description Created At
-           */
-          createdAt: Date;
-          /**
-           * Format: date-time
-           * @description Updated At
-           */
-          updatedAt: Date;
-          /**
-           * @description Deleted
-           * @default false
-           */
-          deleted?: boolean;
-          /**
-           * @description Instance ID
-           * @default 0
-           */
-          iid?: number;
-          /** @description ID */
-          id: number | string;
-          /** @description Name */
-          name: string;
-          /** @description Description */
-          description?: string | undefined;
-          /** @description Price */
-          price: number;
-          /** @description Quantity */
-          quantity: number;
-          /** @description Amount */
-          amount: number;
-          /** @description Custom */
-          _custom?: string | undefined;
-        }
-      | undefined;
-    /** @description Update Product */
-    'test-rest.dto.productUpdate': {
+    'test-rest.dto.productView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_425dbecccd52e19e24888f99e1b1670233afa875': {
+      /**
+       * Format: date-time
+       * @description Created At
+       */
+      createdAt: Date;
+      /**
+       * Format: date-time
+       * @description Updated At
+       */
+      updatedAt: Date;
+      /**
+       * @description Deleted
+       * @default false
+       */
+      deleted?: boolean;
+      /**
+       * @description Instance ID
+       * @default 0
+       */
+      iid?: number;
+      /** @description ID */
+      id: number | string;
       /** @description Name */
       name: string;
       /** @description Description */
-      description?: string | undefined;
+      description?: string | null;
       /** @description Price */
       price: number;
       /** @description Quantity */
@@ -6818,7 +6712,22 @@ export interface components {
       /** @description Amount */
       amount: number;
       /** @description Custom */
-      _custom?: string | undefined;
+      _custom?: string | null;
+    } | null;
+    /** @description Update Product */
+    'test-rest.dto.productUpdate': {
+      /** @description Name */
+      name: string;
+      /** @description Description */
+      description?: string | null;
+      /** @description Price */
+      price: number;
+      /** @description Quantity */
+      quantity: number;
+      /** @description Amount */
+      amount: number;
+      /** @description Custom */
+      _custom?: string | null;
     };
     'test-ssr.dto.testResult': {
       id: number | string;
@@ -6830,13 +6739,13 @@ export interface components {
       married: boolean;
       details: components['schemas']['test-ssr.dto.testDetail'][];
       /** @default custom */
-      _custom1?: string | undefined;
+      _custom1?: string | null;
       /** @default custom */
-      _custom2?: string | undefined;
+      _custom2?: string | null;
       /** @default custom */
-      _custom5?: string | undefined;
-      _customCopy?: string | undefined;
-      _customCopied?: boolean | undefined;
+      _custom5?: string | null;
+      _customCopy?: string | null;
+      _customCopied?: boolean | null;
     };
     'test-ssr.dto.testDetail': {
       name: string;
@@ -6854,27 +6763,27 @@ export interface components {
       married: boolean;
       details: components['schemas']['test-ssr.dto.testDetail'][];
       /** @default custom */
-      _custom1?: string | undefined;
+      _custom1?: string | null;
       /** @default custom */
-      _custom2?: string | undefined;
+      _custom2?: string | null;
       /** @default custom */
-      _custom5?: string | undefined;
-      _customCopy?: string | undefined;
-      _customCopied?: boolean | undefined;
+      _custom5?: string | null;
+      _customCopy?: string | null;
+      _customCopied?: boolean | null;
     };
     'test-vona.dto.userLazy': {
       name: string;
       user?: components['schemas']['test-vona.dto.userLazy_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-      roles?: components['schemas']['test-vona.dto.roleLazy'][] | undefined;
+      roles?: components['schemas']['test-vona.dto.roleLazy'][] | null;
     };
     'test-vona.dto.userLazy_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
       name: string;
       user?: components['schemas']['test-vona.dto.userLazy_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-      roles?: components['schemas']['test-vona.dto.roleLazy'][] | undefined;
+      roles?: components['schemas']['test-vona.dto.roleLazy'][] | null;
     };
     'test-vona.dto.roleLazy': {
       name: string;
-      users?: components['schemas']['test-vona.dto.userLazy'][] | undefined;
+      users?: components['schemas']['test-vona.dto.userLazy'][] | null;
     };
     'test-vona.entity.user_2c7d642ee581efa300341e343180fbb0ecdc785d_1816ff740d81c738ec055c7038bbd93beb9405a7_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
       /** @description ID */
@@ -6882,51 +6791,51 @@ export interface components {
       name: string;
     };
     'test-vona.entity.post_a6ba2076b5b70a3c098374cc82d418bd1ab226c3_2d063d28bc7243bed02ebd8bddf1212a93c6305b': {
-      count_all?: string | undefined;
-      count_title?: string | undefined;
-      sum_stars?: string | undefined;
+      count_all?: string | null;
+      count_title?: string | null;
+      sum_stars?: string | null;
     };
     'test-vona.entity.post_729883d7de16ce4401b26f75bebe618c8948ff64': {
       /** @description Title */
       title: string;
-      count_all?: string | undefined;
-      count_title?: string | undefined;
-      sum_stars?: string | undefined;
+      count_all?: string | null;
+      count_title?: string | null;
+      sum_stars?: string | null;
     };
     'test-vona.dto.userCreate_1ff20af69286149eb0b25291d9450172f7bd0054': {
       name: string;
-      age?: number | undefined;
-      scores?: number | undefined;
+      age?: number | null;
+      scores?: number | null;
       posts?:
         | {
             /** @description Title */
             title: string;
           }[]
-        | undefined;
+        | null;
       roles?:
         | {
             id: number | string;
-            deleted?: boolean | undefined;
+            deleted?: boolean | null;
           }[]
-        | undefined;
+        | null;
     };
     'test-vona.dto.userUpdate_fb27bcbbc8bfc8a865e086eb43abd766c7107326': {
       name: string;
-      age?: number | undefined;
-      scores?: number | undefined;
+      age?: number | null;
+      scores?: number | null;
       posts?:
         | {
             /**
              * @description Deleted
              * @default false
              */
-            deleted?: boolean | undefined;
+            deleted?: boolean | null;
             /** @description ID */
-            id?: number | string | undefined;
+            id?: number | string | null;
             /** @description Title */
             title: string;
           }[]
-        | undefined;
+        | null;
     };
     'test-vona.entity.category_2c7d642ee581efa300341e343180fbb0ecdc785d': {
       /** @description ID */
@@ -6954,10 +6863,10 @@ export interface components {
        */
       orderNo?: string;
       /** @description Remark */
-      remark?: string | undefined;
+      remark?: string | null;
       products?:
         | components['schemas']['test-vona.entity.product_29731960f3f38d3572bc2f8a01a7498bfe927055'][]
-        | undefined;
+        | null;
     };
     'test-vona.entity.product_29731960f3f38d3572bc2f8a01a7498bfe927055': {
       /** @description Name */
@@ -6976,19 +6885,19 @@ export interface components {
        */
       orderNo?: string;
       /** @description Remark */
-      remark?: string | undefined;
+      remark?: string | null;
       products?:
         | components['schemas']['test-vona.entity.product_9cf2c6bcd41713270c34bcfce21b7b4942e3fbc6'][]
-        | undefined;
+        | null;
     };
     'test-vona.entity.product_9cf2c6bcd41713270c34bcfce21b7b4942e3fbc6': {
       /**
        * @description Deleted
        * @default false
        */
-      deleted?: boolean | undefined;
+      deleted?: boolean | null;
       /** @description ID */
-      id?: number | string | undefined;
+      id?: number | string | null;
       /** @description Name */
       name: string;
       /** @description Price */
@@ -7027,7 +6936,7 @@ export interface components {
        */
       orderNo?: string;
       /** @description Remark */
-      remark?: string | undefined;
+      remark?: string | null;
       userId: number | string;
       user?: components['schemas']['test-vona.entity.user_2c7d642ee581efa300341e343180fbb0ecdc785d_1816ff740d81c738ec055c7038bbd93beb9405a7_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
       products: components['schemas']['test-vona.entity.product_bce173590aaef19772f1ae3a82196493c2633e2e'][];
@@ -7165,14 +7074,14 @@ export interface components {
         };
     'test-vona.dto.postGroup': {
       /** @description Title */
-      title?: string | undefined;
-      userId?: number | string | undefined;
-      count_all?: string | undefined;
-      count_stars?: string | undefined;
-      sum_stars?: string | undefined;
-      avg_stars?: string | undefined;
-      min_stars?: string | undefined;
-      max_stars?: string | undefined;
+      title?: string | null;
+      userId?: number | string | null;
+      count_all?: string | null;
+      count_stars?: string | null;
+      sum_stars?: string | null;
+      avg_stars?: string | null;
+      min_stars?: string | null;
+      max_stars?: string | null;
     };
     /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
     'TestPostSelectQueryPredicate_d0635cc2c6b14134be97757f9bd00bf2ff67341c':
@@ -7306,12 +7215,12 @@ export interface components {
           not: components['schemas']['TestPostSelectQueryPredicate'];
         };
     'test-vona.dto.postAggregate': {
-      count_all?: string | undefined;
-      count_stars?: string | undefined;
-      sum_stars?: string | undefined;
-      avg_stars?: string | undefined;
-      min_stars?: string | undefined;
-      max_stars?: string | undefined;
+      count_all?: string | null;
+      count_stars?: string | null;
+      sum_stars?: string | null;
+      avg_stars?: string | null;
+      min_stars?: string | null;
+      max_stars?: string | null;
     };
     'test-vona.dto.postSelectReq': {
       where?: components['schemas']['TestPostSelectQueryPredicate_d0635cc2c6b14134be97757f9bd00bf2ff67341c'];
@@ -7322,14 +7231,14 @@ export interface components {
             /** @enum {string} */
             direction: 'asc' | 'desc';
           }[]
-        | undefined;
-      pageNo?: number | undefined;
-      pageSize?: number | undefined;
+        | null;
+      pageNo?: number | null;
+      pageSize?: number | null;
       /** @description Created At */
-      createdAt?: string | undefined;
+      createdAt?: string | null;
       /** @description Title */
-      title?: string | undefined;
-      userName?: string | undefined;
+      title?: string | null;
+      userName?: string | null;
     };
     'test-vona.dto.postSelectRes': {
       list: components['schemas']['test-vona.dto.postSelectResItem'][];
@@ -7364,7 +7273,7 @@ export interface components {
       /** @description Title */
       title: string;
       userId: number | string;
-      stars?: number | undefined;
+      stars?: number | null;
       postContent?: {
         /** @description ID */
         id: number | string;
@@ -7391,10 +7300,10 @@ export interface components {
       email7: string;
       firstName: string;
       lastName: string;
-      fullName?: string | undefined;
-      fullName2?: string | undefined;
-      fullName3?: string | undefined;
-      fullName4?: string | undefined;
+      fullName?: string | null;
+      fullName2?: string | null;
+      fullName3?: string | null;
+      fullName4?: string | null;
     };
     'test-vona.dto.serializerArray': {
       /** @description Simple */
@@ -7423,10 +7332,10 @@ export interface components {
       email7: string;
       firstName: string;
       lastName: string;
-      fullName?: string | undefined;
-      fullName2?: string | undefined;
-      fullName3?: string | undefined;
-      fullName4?: string | undefined;
+      fullName?: string | null;
+      fullName2?: string | null;
+      fullName3?: string | null;
+      fullName4?: string | null;
     };
     /**
      * title
@@ -7449,10 +7358,10 @@ export interface components {
       email7: string;
       firstName: string;
       lastName: string;
-      fullName?: string | undefined;
-      fullName2?: string | undefined;
-      fullName3?: string | undefined;
-      fullName4?: string | undefined;
+      fullName?: string | null;
+      fullName2?: string | null;
+      fullName3?: string | null;
+      fullName4?: string | null;
     };
     'cabloy-ai.dto.chatConversation': {
       id: number | string;
@@ -7462,7 +7371,7 @@ export interface components {
     };
     'cabloy-ai.dto.chatCreate': {
       ssrSiteId: string;
-      title?: string | undefined;
+      title?: string | null;
     };
     'cabloy-ai.dto.chatList': {
       ssrSiteId: string;
@@ -7470,6 +7379,7 @@ export interface components {
     'cabloy-ai.dto.chatHistory': {
       conversation: components['schemas']['cabloy-ai.dto.chatConversation_626802c24df1498cec99aab0854fedf90c9b6dd3'];
       messages: components['schemas']['cabloy-ai.dto.chatMessage'][];
+      pendingProposal: components['schemas']['cabloy-ai.dto.chatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3'];
     };
     'cabloy-ai.dto.chatConversation_626802c24df1498cec99aab0854fedf90c9b6dd3': {
       id: number | string;
@@ -7483,6 +7393,69 @@ export interface components {
       /** @enum {string} */
       role: 'user' | 'assistant';
       text: string;
+      /** Format: date-time */
+      createdAt: Date;
+      resourceMutation: {
+        resource: string;
+        /** @enum {string} */
+        operation: 'create' | 'update' | 'delete';
+        ids?: (string | number)[] | null;
+      } | null;
+    };
+    'cabloy-ai.dto.chatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3': {
+      id: number | string;
+      runId: number | string;
+      toolName: string;
+      displayLabel?: string | null;
+      preview: {
+        field: string;
+        value: string;
+      }[];
+      expiresAt: number;
+      image?: {
+        /** Format: uuid */
+        draftId: string;
+        policy: {
+          imageScene: string;
+          public: boolean;
+          maxSize: number;
+          mimeTypes: ('image/png' | 'image/jpeg' | 'image/webp')[];
+          extensions: string[];
+          processing?: {
+            enableCrop?: boolean | null;
+            cropAspectRatio?: number | null;
+            /** @enum {string|null} */
+            cropShape?: 'rect' | 'round' | null;
+            resize?: {
+              width?: number | null;
+              height?: number | null;
+              /** @enum {string|null} */
+              fit?: 'scale-down' | 'contain' | 'cover' | 'crop' | 'pad' | null;
+              background?: string | null;
+              /** @enum {string|null} */
+              format?: 'auto' | 'webp' | 'jpeg' | 'png' | null;
+              quality?: number | null;
+            } | null;
+          } | null;
+          /** @enum {number} */
+          maxPixels: 16000000;
+        };
+        policyKey: string;
+        create?: {
+          tool: string;
+          field: string;
+        } | null;
+        review?: {
+          digest: string;
+          size: number;
+          /** @enum {string} */
+          mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+          width: number;
+          height: number;
+          /** Format: uuid */
+          token: string;
+        } | null;
+      } | null;
     };
     'cabloy-ai.dto.chatHistoryRequest': {
       ssrSiteId: string;
@@ -7493,15 +7466,99 @@ export interface components {
       conversationId: number | string;
       requestKey: string;
       /** @enum {string} */
-      status: 'running' | 'completed' | 'failed' | 'aborted' | 'interrupted';
+      status:
+        | 'running'
+        | 'awaiting_confirmation'
+        | 'confirming'
+        | 'completed'
+        | 'failed'
+        | 'aborted'
+        | 'interrupted';
       deadlineAt: number;
-      finishedAt: number | undefined;
-      errorCode: string | undefined;
+      finishedAt: number | null;
+      errorCode: string | null;
+      pendingProposal: components['schemas']['cabloy-ai.dto.chatProposal_626802c24df1498cec99aab0854fedf90c9b6dd3'];
     };
     'cabloy-ai.dto.chatStatusRequest': {
       ssrSiteId: string;
       conversationId: number | string;
       requestKey: string;
+    };
+    'cabloy-ai.dto.chatDecision': {
+      ssrSiteId: string;
+      conversationId: number | string;
+      proposalId: number | string;
+      /** @enum {string} */
+      decision: 'confirm' | 'reject';
+    };
+    'cabloy-ai.dto.chatProposal': {
+      id: number | string;
+      runId: number | string;
+      toolName: string;
+      displayLabel?: string | null;
+      preview: {
+        field: string;
+        value: string;
+      }[];
+      expiresAt: number;
+      image?: {
+        /** Format: uuid */
+        draftId: string;
+        policy: {
+          imageScene: string;
+          public: boolean;
+          maxSize: number;
+          mimeTypes: ('image/png' | 'image/jpeg' | 'image/webp')[];
+          extensions: string[];
+          processing?: {
+            enableCrop?: boolean | null;
+            cropAspectRatio?: number | null;
+            /** @enum {string|null} */
+            cropShape?: 'rect' | 'round' | null;
+            resize?: {
+              width?: number | null;
+              height?: number | null;
+              /** @enum {string|null} */
+              fit?: 'scale-down' | 'contain' | 'cover' | 'crop' | 'pad' | null;
+              background?: string | null;
+              /** @enum {string|null} */
+              format?: 'auto' | 'webp' | 'jpeg' | 'png' | null;
+              quality?: number | null;
+            } | null;
+          } | null;
+          /** @enum {number} */
+          maxPixels: 16000000;
+        };
+        policyKey: string;
+        create?: {
+          tool: string;
+          field: string;
+        } | null;
+        review?: {
+          digest: string;
+          size: number;
+          /** @enum {string} */
+          mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+          width: number;
+          height: number;
+          /** Format: uuid */
+          token: string;
+        } | null;
+      } | null;
+    };
+    'cabloy-ai.dto.chatSealImage': {
+      ssrSiteId: string;
+      conversationId: number | string;
+      proposalId: number | string;
+      policyKey: string;
+      review: {
+        digest: string;
+        size: number;
+        /** @enum {string} */
+        mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+        width: number;
+        height: number;
+      };
     };
     'cabloy-ai.dto.chatRename': {
       ssrSiteId: string;
@@ -7518,6 +7575,8 @@ export interface components {
       conversationId: number | string;
       requestKey: string;
       text: string;
+      /** Format: uuid */
+      imageDraftId?: string | null;
     };
   };
   responses: never;
@@ -7704,15 +7763,70 @@ export interface operations {
     parameters: {
       query: {
         imageId: number | string;
-        variantName?: string | undefined;
+        variantName?: string | null;
         transformOptions?: components['schemas']['a-image.dto.imageTransformOptions_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-        token?: string | undefined;
+        token?: string | null;
       };
       header?: never;
       path?: never;
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data?: unknown;
+          };
+        };
+      };
+    };
+  };
+  AuthMock_authorize: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data?: unknown;
+          };
+        };
+      };
+    };
+  };
+  AuthMock_authorizePost: {
+    parameters: {
+      query: {
+        redirect_uri: string;
+        state: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          username: string;
+        };
+      };
+    };
     responses: {
       200: {
         headers: {
@@ -7768,7 +7882,7 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
-          id?: string | undefined;
+          id?: string | null;
           scene: string;
           payload?: unknown;
         };
@@ -7959,9 +8073,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -8061,7 +8175,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -8087,7 +8201,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -8097,9 +8211,9 @@ export interface operations {
   CommerceMemberAddress_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        recipientName?: string | undefined;
-        phone?: string | undefined;
+        createdAt?: string | null;
+        recipientName?: string | null;
+        phone?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceAddressSelectQueryPredicate_def18399a3bc1ac6e068bee835d0528b6f53ec0c'];
         orders?:
@@ -8109,9 +8223,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -8159,6 +8273,81 @@ export interface operations {
       };
     };
     authToken: true;
+  };
+  HomeLegal_publication: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['home-legal.dto.legalStatus'];
+          };
+        };
+      };
+    };
+  };
+  HomeLegal_termsService: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        version: string;
+        locale: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['home-legal.dto.legalDocumentResult'];
+          };
+        };
+      };
+    };
+  };
+  HomeLegal_privacyPolicy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        version: string;
+        locale: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['home-legal.dto.legalDocumentResult'];
+          };
+        };
+      };
+    };
   };
   HomeUserAccount_current: {
     parameters: {
@@ -8471,6 +8660,35 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
+            data:
+              | components['schemas']['home-user.dto.passportJwt']
+              | components['schemas']['home-user.dto.pendingSignin'];
+          };
+        };
+      };
+    };
+  };
+  HomeUserPassport_continueSignin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['home-user.dto.continueSignin'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
             data: components['schemas']['home-user.dto.passportJwt'];
           };
         };
@@ -8479,18 +8697,24 @@ export interface operations {
   };
   HomeUserPassport_loginOauth: {
     parameters: {
-      query?: {
-        redirect?: string | undefined;
-      };
+      query?: never;
       header?: never;
       path: {
         module: string;
         providerName: string;
-        clientName: ((string | undefined) | undefined) | undefined;
+        clientName: ((string | undefined) | null) | undefined;
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          redirect: string;
+          legalVersion?: string | null;
+          browserProof?: string | null;
+        };
+      };
+    };
     responses: {
       200: {
         headers: {
@@ -8509,13 +8733,13 @@ export interface operations {
   HomeUserPassport_associate: {
     parameters: {
       query?: {
-        redirect?: string | undefined;
+        redirect?: string | null;
       };
       header?: never;
       path: {
         module: string;
         providerName: string;
-        clientName: ((string | undefined) | undefined) | undefined;
+        clientName: ((string | undefined) | null) | undefined;
       };
       cookie?: never;
     };
@@ -8539,13 +8763,13 @@ export interface operations {
   HomeUserPassport_migrate: {
     parameters: {
       query?: {
-        redirect?: string | undefined;
+        redirect?: string | null;
       };
       header?: never;
       path: {
         module: string;
         providerName: string;
-        clientName: ((string | undefined) | undefined) | undefined;
+        clientName: ((string | undefined) | null) | undefined;
       };
       cookie?: never;
     };
@@ -8627,7 +8851,7 @@ export interface operations {
   HomeUserPassport_createTempAuthToken: {
     parameters: {
       query?: {
-        path?: string | undefined;
+        path?: string | null;
       };
       header?: never;
       path?: never;
@@ -8729,8 +8953,8 @@ export interface operations {
   CommercePromotionCouponTemplate_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        name?: string | undefined;
+        createdAt?: string | null;
+        name?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceCouponTemplateSelectQueryPredicate_d61c3f4ef8772e3933d4c79b81df2438f73872d7'];
         orders?:
@@ -8740,9 +8964,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -8838,7 +9062,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -8868,7 +9092,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -9062,15 +9286,8 @@ export interface operations {
   CommerceTradeOrder_mine: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        state?:
-          | 'awaiting_payment'
-          | 'paid'
-          | 'shipped'
-          | 'cancelled'
-          | 'expired'
-          | null
-          | undefined;
+        createdAt?: string | null;
+        state?: 'awaiting_payment' | 'paid' | 'shipped' | 'cancelled' | 'expired' | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceOrderMineQueryPredicate_0a3ee10c437a1f050c4f2edbd349f1ec006fae28'];
         orders?:
@@ -9080,9 +9297,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -9366,8 +9583,18 @@ export interface operations {
   CommerceTradeOrder_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        state?: string | undefined;
+        createdAt?: string | null;
+        state?:
+          | 'awaiting_payment'
+          | 'paid'
+          | 'refund_requested'
+          | 'refund_approved'
+          | 'refund_rejected'
+          | 'shipped'
+          | 'refunded'
+          | 'cancelled'
+          | 'expired'
+          | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceOrderSelectQueryPredicate_970617f292d62839b07db728c1c90b8c567a9fe4'];
         orders?:
@@ -9377,9 +9604,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -9421,7 +9648,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data?: components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_c770e477ee8be6f39738af0fc4f0e7fce54bf9e0'];
+            data?: components['schemas']['commerce-trade.dto.orderView_2d063d28bc7243bed02ebd8bddf1212a93c6305b_dd7d990b36ac16816583f3ec556d2715d1f73b78'];
           };
         };
       };
@@ -9431,8 +9658,8 @@ export interface operations {
   CommerceTradeStockAudit_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        skuId?: number | string | undefined;
+        createdAt?: string | null;
+        skuId?: number | string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceStockAuditSelectQueryPredicate_315e8d6d9ad8bb6d178d9b6f1f6c51e7ffcf7b76'];
         orders?:
@@ -9442,9 +9669,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -9524,8 +9751,8 @@ export interface operations {
   CommerceTradeStockBalance_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        skuId?: number | string | undefined;
+        createdAt?: string | null;
+        skuId?: number | string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceStockBalanceSelectQueryPredicate_315e8d6d9ad8bb6d178d9b6f1f6c51e7ffcf7b76'];
         orders?:
@@ -9535,9 +9762,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -9589,8 +9816,8 @@ export interface operations {
   CommerceCatalogCategory_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        name?: string | undefined;
+        createdAt?: string | null;
+        name?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceCategorySelectQueryPredicate_d61c3f4ef8772e3933d4c79b81df2438f73872d7'];
         orders?:
@@ -9600,9 +9827,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -9698,7 +9925,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -9728,7 +9955,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -9738,8 +9965,8 @@ export interface operations {
   CommerceCatalogProduct_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        title?: string | undefined;
+        createdAt?: string | null;
+        title?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceProductSelectQueryPredicate_03426885e7632f969a0370d0e9649a1932575f69'];
         orders?:
@@ -9749,9 +9976,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -9805,8 +10032,8 @@ export interface operations {
   CommerceCatalogProduct_selectPublic: {
     parameters: {
       query?: {
-        categoryId?: number | string | undefined;
-        title?: string | undefined;
+        categoryId?: number | string | null;
+        title?: string | null;
         pageNo?: number;
         pageSize?: number;
       };
@@ -9900,7 +10127,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -9930,7 +10157,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -9940,8 +10167,8 @@ export interface operations {
   CommerceCatalogSku_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        code?: string | undefined;
+        createdAt?: string | null;
+        code?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['CommerceSkuSelectQueryPredicate_eb5bdf68e6f783d6ca46936f7a2d4c42bc6728dc'];
         orders?:
@@ -9951,9 +10178,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -10049,7 +10276,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -10079,7 +10306,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -10091,7 +10318,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        publicPath: ((string | undefined) | undefined) | undefined;
+        publicPath: ((string | undefined) | null) | undefined;
       };
       cookie?: never;
     };
@@ -10187,9 +10414,9 @@ export interface operations {
   TrainingRecord_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        name?: string | undefined;
-        studentId?: string | undefined;
+        createdAt?: string | null;
+        name?: string | null;
+        studentId?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TrainingRecordSelectQueryPredicate_c98d2500213d354338d42ca1caeedb367a4ba2b5'];
         orders?:
@@ -10199,9 +10426,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -10321,7 +10548,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -10351,7 +10578,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -10361,10 +10588,10 @@ export interface operations {
   TrainingStudent_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        name?: string | undefined;
+        createdAt?: string | null;
+        name?: string | null;
         /** @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop */
-        level?: 1 | 2 | 3 | undefined;
+        level?: 1 | 2 | 3 | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TrainingStudentSelectQueryPredicate_7d2c9ea34af8c25bc11ac8e4bb21c96554fa1a09'];
         orders?:
@@ -10374,9 +10601,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -10430,14 +10657,14 @@ export interface operations {
   TrainingStudent_group: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        name?: string | undefined;
+        createdAt?: string | null;
+        name?: string | null;
         /** @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop */
-        level?: 1 | 2 | 3 | undefined;
+        level?: 1 | 2 | 3 | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TrainingStudentSelectQueryPredicate_7d2c9ea34af8c25bc11ac8e4bb21c96554fa1a09'];
         aggrs?: {
-          count?: ('*' | 'imageId')[] | undefined;
+          count?: ('*' | 'imageId')[] | null;
         };
         groups?: 'level'[];
       };
@@ -10465,14 +10692,14 @@ export interface operations {
   TrainingStudent_aggregate: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        name?: string | undefined;
+        createdAt?: string | null;
+        name?: string | null;
         /** @description 1=Foundation Track; 2=Progress Track; 3=Advanced Workshop */
-        level?: 1 | 2 | 3 | undefined;
+        level?: 1 | 2 | 3 | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TrainingStudentSelectQueryPredicate_7d2c9ea34af8c25bc11ac8e4bb21c96554fa1a09'];
         aggrs?: {
-          count?: ('*' | 'imageId')[] | undefined;
+          count?: ('*' | 'imageId')[] | null;
         };
       };
       header?: never;
@@ -10541,7 +10768,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -10571,7 +10798,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -10625,7 +10852,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -10651,7 +10878,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -10886,7 +11113,7 @@ export interface operations {
     parameters: {
       query: {
         fileId: number | string;
-        token?: string | undefined;
+        token?: string | null;
       };
       header?: never;
       path?: never;
@@ -11409,367 +11636,11 @@ export interface operations {
     };
     authToken: true;
   };
-  CabloyMcpAccessTokenTest_read: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: string[];
-          };
-        };
-      };
-    };
-  };
-  TestMcpCatalog_categories: {
-    parameters: {
-      query?: {
-        pageNo?: number;
-        pageSize?: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: components['schemas']['test-mcp.dto.categoryPublicSelectRes'];
-          };
-        };
-      };
-    };
-  };
-  TestMcpCatalog_products: {
-    parameters: {
-      query?: {
-        pageNo?: number;
-        pageSize?: number;
-        categoryId?: number | string | undefined;
-        title?: string | undefined;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: components['schemas']['test-mcp.dto.productPublicSelectRes'];
-          };
-        };
-      };
-    };
-  };
-  TestMcpCatalog_detail: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: number | string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data?: components['schemas']['test-mcp.dto.productPublicDetail_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
-          };
-        };
-      };
-    };
-  };
-  TestMcpCatalog_excluded: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: components['schemas']['test-mcp.dto.categoryPublicSelectRes'];
-          };
-        };
-      };
-    };
-  };
-  TestMcpToolFixture_status: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: {
-              count: number;
-            };
-          };
-        };
-      };
-    };
-  };
-  TestMcpToolFixture_effect: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        label: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': {
-          amount: number;
-          priority?: number | undefined;
-          note?: string | undefined;
-        };
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: {
-              count: number;
-              label: string;
-              priority?: number | undefined;
-              note?: string | undefined;
-            };
-          };
-        };
-      };
-    };
-  };
-  TestMcpToolFixture_semantic: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': {
-          value: string;
-          serverOwned: string;
-          /** Format: date-time */
-          at?: Date;
-          strict?:
-            | {
-                writable: string;
-                serverOwned: string;
-              }
-            | undefined;
-          loose?:
-            | ({
-                writable: string;
-                serverOwned: string;
-              } & {
-                [key: string]: unknown;
-              })
-            | undefined;
-          catchall?:
-            | ({
-                writable: string;
-                serverOwned: string;
-              } & {
-                [key: string]: number;
-              })
-            | undefined;
-          /** @enum {string|null} */
-          failure?: 'status422' | 'zod' | null | undefined;
-        };
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: {
-              value: string;
-              serverOwned: string;
-              /** Format: date-time */
-              at?: Date;
-              strict?:
-                | {
-                    writable: string;
-                  }
-                | undefined;
-              loose?:
-                | ({
-                    writable: string;
-                  } & {
-                    [key: string]: unknown;
-                  })
-                | undefined;
-              catchall?:
-                | ({
-                    writable: string;
-                  } & {
-                    [key: string]: number;
-                  })
-                | undefined;
-              /** @enum {string|null} */
-              failure?: 'status422' | 'zod' | null | undefined;
-            };
-          };
-        };
-      };
-    };
-  };
-  TestMcpToolFixture_array: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: string[];
-          };
-        };
-      };
-    };
-  };
-  TestMcpToolFixture_unsupported: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'text/plain': string;
-        };
-      };
-    };
-  };
-  TestMcpToolFixture_excluded: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'text/plain': string;
-        };
-      };
-    };
-  };
-  TestMcpToolFixture_closed: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            code: string;
-            message: string;
-            data: {
-              count: number;
-            };
-          };
-        };
-      };
-    };
-  };
   TestRestProduct_select: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        name?: string | undefined;
+        createdAt?: string | null;
+        name?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TestRestProductSelectQueryPredicate_d61c3f4ef8772e3933d4c79b81df2438f73872d7'];
         orders?:
@@ -11779,9 +11650,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -11877,7 +11748,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -11907,7 +11778,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };
@@ -11944,7 +11815,7 @@ export interface operations {
       };
       header?: never;
       path: {
-        id: ((number | undefined) | (string | undefined) | (undefined | undefined)) | undefined;
+        id: ((number | undefined) | (string | undefined) | (null | undefined)) | undefined;
       };
       cookie?: never;
     };
@@ -11972,7 +11843,7 @@ export interface operations {
       };
       header?: never;
       path: {
-        id: ((number | undefined) | (string | undefined) | (undefined | undefined)) | undefined;
+        id: ((number | undefined) | (string | undefined) | (null | undefined)) | undefined;
       };
       cookie?: never;
     };
@@ -12004,7 +11875,7 @@ export interface operations {
       };
       header?: never;
       path: {
-        id: ((number | undefined) | (string | undefined) | (undefined | undefined)) | undefined;
+        id: ((number | undefined) | (string | undefined) | (null | undefined)) | undefined;
       };
       cookie?: never;
     };
@@ -12091,7 +11962,7 @@ export interface operations {
               /** Title */
               title: string;
               userId: number | string;
-              stars?: number | undefined;
+              stars?: number | null;
               user?: components['schemas']['test-vona.entity.user_2c7d642ee581efa300341e343180fbb0ecdc785d_1816ff740d81c738ec055c7038bbd93beb9405a7_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
             };
           };
@@ -12141,8 +12012,8 @@ export interface operations {
               /** ID */
               id: number | string;
               name: string;
-              age?: number | undefined;
-              scores?: number | undefined;
+              age?: number | null;
+              scores?: number | null;
               posts?: components['schemas']['test-vona.entity.post_a6ba2076b5b70a3c098374cc82d418bd1ab226c3_2d063d28bc7243bed02ebd8bddf1212a93c6305b'];
             };
           };
@@ -12192,8 +12063,8 @@ export interface operations {
               /** ID */
               id: number | string;
               name: string;
-              age?: number | undefined;
-              scores?: number | undefined;
+              age?: number | null;
+              scores?: number | null;
               posts: components['schemas']['test-vona.entity.post_729883d7de16ce4401b26f75bebe618c8948ff64'][];
             };
           };
@@ -12459,7 +12330,7 @@ export interface operations {
     parameters: {
       query?: {
         id?: number;
-        name?: number | undefined;
+        name?: number | null;
       };
       header?: never;
       path?: never;
@@ -12482,7 +12353,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data?: string | undefined;
+            data?: string | null;
           };
         };
       };
@@ -12528,7 +12399,7 @@ export interface operations {
   Onion_echo3: {
     parameters: {
       query?: {
-        id?: number | undefined;
+        id?: number | null;
       };
       header: {
         Accept: string;
@@ -12563,7 +12434,7 @@ export interface operations {
     };
     requestBody?: {
       content: {
-        'application/json': components['schemas']['test-vona.dto.user'][] | undefined;
+        'application/json': components['schemas']['test-vona.dto.user'][] | null;
       };
     };
     responses: {
@@ -12633,8 +12504,8 @@ export interface operations {
   Onion_echo7: {
     parameters: {
       query?: {
-        age?: number | undefined;
-        nullableAge?: number | undefined;
+        age?: number | null;
+        nullableAge?: number | null;
       };
       header?: never;
       path?: never;
@@ -12717,9 +12588,9 @@ export interface operations {
   TestVonaOrder_findAll: {
     parameters: {
       query?: {
-        orderNo?: string | undefined;
-        remark?: string | undefined;
-        userName?: string | undefined;
+        orderNo?: string | null;
+        remark?: string | null;
+        userName?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TestOrderQueryQueryPredicate_c0657f566117588522c1a36adbe1bdd4c08cc436'];
         orders?:
@@ -12729,7 +12600,7 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
+          | null;
       };
       header?: never;
       path?: never;
@@ -12755,8 +12626,8 @@ export interface operations {
   TestVonaOrder_findMany: {
     parameters: {
       query?: {
-        orderNo?: string | undefined;
-        remark?: string | undefined;
+        orderNo?: string | null;
+        remark?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TestOrderQueryPageQueryPredicate_63c2737623a5b6c6ffa37f0562d47a9981863c6b'];
         orders?:
@@ -12766,9 +12637,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -12794,17 +12665,17 @@ export interface operations {
   TestVonaPost_group: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        title?: string | undefined;
-        userName?: string | undefined;
+        createdAt?: string | null;
+        title?: string | null;
+        userName?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TestPostSelectQueryPredicate_d0635cc2c6b14134be97757f9bd00bf2ff67341c'];
         aggrs?: {
-          count?: ('*' | 'stars')[] | undefined;
-          sum?: 'stars'[] | undefined;
-          avg?: 'stars'[] | undefined;
-          min?: 'stars'[] | undefined;
-          max?: 'stars'[] | undefined;
+          count?: ('*' | 'stars')[] | null;
+          sum?: 'stars'[] | null;
+          avg?: 'stars'[] | null;
+          min?: 'stars'[] | null;
+          max?: 'stars'[] | null;
         };
         groups?: ('title' | 'userId')[];
       };
@@ -12832,17 +12703,17 @@ export interface operations {
   TestVonaPost_aggregate: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        title?: string | undefined;
-        userName?: string | undefined;
+        createdAt?: string | null;
+        title?: string | null;
+        userName?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TestPostSelectQueryPredicate_d0635cc2c6b14134be97757f9bd00bf2ff67341c'];
         aggrs?: {
-          count?: ('*' | 'stars')[] | undefined;
-          sum?: 'stars'[] | undefined;
-          avg?: 'stars'[] | undefined;
-          min?: 'stars'[] | undefined;
-          max?: 'stars'[] | undefined;
+          count?: ('*' | 'stars')[] | null;
+          sum?: 'stars'[] | null;
+          avg?: 'stars'[] | null;
+          min?: 'stars'[] | null;
+          max?: 'stars'[] | null;
         };
       };
       header?: never;
@@ -12869,9 +12740,9 @@ export interface operations {
   TestVonaPost_findManyEcho: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        title?: string | undefined;
-        userName?: string | undefined;
+        createdAt?: string | null;
+        title?: string | null;
+        userName?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TestPostSelectQueryPredicate_d0635cc2c6b14134be97757f9bd00bf2ff67341c'];
         orders?:
@@ -12881,9 +12752,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -12908,9 +12779,9 @@ export interface operations {
   TestVonaPost_findMany: {
     parameters: {
       query?: {
-        createdAt?: string | undefined;
-        title?: string | undefined;
-        userName?: string | undefined;
+        createdAt?: string | null;
+        title?: string | null;
+        userName?: string | null;
         /** @description Recursive Boolean predicate: use explicit leaves { field, op, value }, nonempty { and: [...] } / { or: [...] } groups, or { not: predicate }. Field-value maps such as { fieldName: value } are not supported inside where. The isNull and isNotNull operators omit value; in and notIn require nonempty value arrays. Use only fields, operators and value types admitted by this schema and respect its query limits. Omit where for no added restriction. Supplied named filters combine with where by AND. */
         where?: components['schemas']['TestPostSelectQueryPredicate_d0635cc2c6b14134be97757f9bd00bf2ff67341c'];
         orders?:
@@ -12920,9 +12791,9 @@ export interface operations {
               /** @enum {string} */
               direction: 'asc' | 'desc';
             }[]
-          | undefined;
-        pageNo?: number | undefined;
-        pageSize?: number | undefined;
+          | null;
+        pageNo?: number | null;
+        pageSize?: number | null;
       };
       header?: never;
       path?: never;
@@ -13273,6 +13144,98 @@ export interface operations {
     };
     authToken: true;
   };
+  CabloyAiChat_decision: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatDecision'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatRun'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_sealImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['cabloy-ai.dto.chatSealImage'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatProposal'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
+  CabloyAiChat_confirmImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          ssrSiteId: string;
+          conversationId: number | string;
+          proposalId: number | string;
+          /** Format: uuid */
+          reviewToken: string;
+          /** Format: binary */
+          image: Blob;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            code: string;
+            message: string;
+            data: components['schemas']['cabloy-ai.dto.chatRun'];
+          };
+        };
+      };
+    };
+    authToken: true;
+  };
   CabloyAiChat_remove: {
     parameters: {
       query?: never;
@@ -13294,7 +13257,7 @@ export interface operations {
           'application/json': {
             code: string;
             message: string;
-            data: undefined;
+            data: null;
           };
         };
       };

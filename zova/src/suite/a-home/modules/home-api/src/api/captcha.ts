@@ -22,7 +22,7 @@ export const ApiApiCaptcharefreshPath = '/api/captcha/refresh';
 export type ApiApiCaptcharefreshPath = '/api/captcha/refresh';
 export type ApiApiCaptcharefreshMethod = 'post';
 export type ApiApiCaptcharefreshRequestBody = {
-  id?: string | undefined;
+  id?: string | null;
   scene: string;
   payload?: unknown;
 };
