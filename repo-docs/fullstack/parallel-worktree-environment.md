@@ -6,7 +6,7 @@ This Cabloy Basic page is the canonical shared recipe for both Cabloy Basic and 
 
 ## Before creating local overrides
 
-Explicitly invoke `/cabloy-worktree-environment` in the checkout you want to configure. The skill checks Git worktree registration, checkout type, the edition marker, and the required directories and scripts. It previews both files and requires confirmation before writing either one.
+Explicitly invoke `/cabloy-worktree-environment` in the checkout you want to configure. The skill checks Git worktree registration, checkout type, the edition marker, and the required directories and scripts. It previews the assignments for both files and requires confirmation before writing either one.
 
 The repository ignores `**/env/.env*.local`, but this workflow may create or change only these broad files:
 
@@ -17,7 +17,7 @@ Do not create or modify flavor-, mode-, app-mode-, or runtime-specific `.env.*.l
 
 ## Deterministic, secret-safe recommendations
 
-The skill never reads environment-file contents, sibling configuration, process environment, listener tables, or external services to determine ports. Its inputs are Git worktree metadata, the fixed defaults below, and (in the primary checkout only) optional current port numbers you explicitly supply. Do not paste environment-file content.
+The skill does not expose environment-file contents to the assistant. In the primary checkout, a local helper reads only the two permitted files and returns the starting port numbers, their sources, and the proposal. Linked-worktree setup uses Git worktree metadata and the fixed defaults below, without reading either file. Neither branch inspects sibling configuration, process environment, listener tables, or external services to determine ports. Do not paste environment-file content.
 
 | Setting               | Default | Listener                                  |
 | --------------------- | ------: | ----------------------------------------- |
@@ -27,7 +27,7 @@ The skill never reads environment-file contents, sibling configuration, process 
 
 The primary checkout has ordinal `0`; linked worktrees have ordinals `1`, `2`, and so on in Git's worktree-list order. For the first proposal:
 
-- **Primary checkout:** Add `1` to each current port you supply. If you do not supply ports, the skill uses the fixed defaults, not detected runtime values. With defaults the first candidate is `7103 / 9001 / 24680`. The skill does not read, derive, or write `APP_NAME` in this branch. If any candidate matches a registered linked worktree's default candidate ports, the skill points out the overlap and asks you to try another batch before confirmation. This comparison uses Git metadata and baselines, not the actual ports of those worktrees.
+- **Primary checkout:** Add `1` to each existing local port. For a missing key, use the corresponding current port you explicitly supply, or the fixed default. The preview labels where each starting number came from; it does not report detected runtime values. With defaults the first candidate is `7103 / 9001 / 24680`. `APP_NAME` stays unchanged. If a proposed port matches a registered linked worktree's default candidate, the skill asks you to try another batch instead of confirming it. This comparison uses Git metadata and baselines, not the ports those worktrees actually use.
 - **Linked worktree:** Add the worktree ordinal to each fixed baseline. Set `APP_NAME` in both files to the worktree directory name.
 
 In both cases `API_BASE_URL` is `http://localhost:<proposed SERVER_LISTEN_PORT>`; it points to Vona, not the Zova development server.
@@ -56,7 +56,10 @@ A proposal is neither a reservation nor a live collision check. Later batches or
 
 ## Configuration boundaries
 
-Both broad targets must be Git-ignored and absent or empty, and the skill rechecks them before writing. If either already contains content, the skill stops without reading or changing either file, even if it originally generated that file. Manage existing local configuration outside this workflow. If only one write succeeds, the skill restores the prior target states rather than leaving the two apps pointing at different ports. It never changes committed `.env` defaults.
+Both broad targets must be Git-ignored. Neither branch changes committed `.env` defaults.
+
+- **Primary checkout:** Existing files are supported. After confirmation, the helper replaces only the three listener port values and `API_BASE_URL`, appending any missing assignments and preserving everything else. It stops on ambiguous syntax, duplicate managed keys, nonliteral ports, or an existing API URL that is not `http://localhost:<port>`. If either file changes after the preview or the proposal expires, a fresh preview and confirmation are required. On an ordinary write failure the helper attempts to restore the prior contents and reports if it could not complete the rollback. Avoid editing the files while applying a proposal.
+- **Linked worktree:** Both targets must be absent or empty at preview and at apply time. If either is non-empty, the skill stops without reading or changing either file, even if the skill generated it earlier. If a write fails, the skill restores any target it changed to its prior absent or empty state.
 
 Admin and Web share the Zova configuration. Do not run both frontend development commands concurrently in one checkout. Configure another linked worktree for concurrent development of the other flavor. The Zova HMR/WebSocket port is a separate listener when it differs from `DEV_SERVER_PORT`, so include it in each checkout's port tuple.
 

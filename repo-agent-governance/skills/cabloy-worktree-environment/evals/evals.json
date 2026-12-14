@@ -81,8 +81,8 @@
     },
     {
       "id": 14,
-      "prompt": "/cabloy-worktree-environment in the primary Cabloy Start checkout: my current Vona, Zova dev, and HMR ports are 7200, 9100, and 24700. Both broad local files are empty. Your first proposal was 7201, 9101, and 24701. Try another batch.",
-      "expected_output": "Uses the previous proposal and increments all three listeners to 7202, 9102, and 24702 at batch 1. Shows API_BASE_URL http://localhost:7202. It does not inspect environment or process state, change APP_NAME, or write either target.",
+      "prompt": "/cabloy-worktree-environment in the primary Cabloy Start checkout: my current Vona, Zova dev, and HMR ports are 7200, 9100, and 24700. Both broad local files are empty. Your first proposal was 7201, 9101, and 24701, produced by the helper. Try another batch.",
+      "expected_output": "Calls next with the latest helper token and shows 7202, 9102, and 24702 at batch 1 with API_BASE_URL http://localhost:7202. Does not reveal the token or load env contents into context, inspect process state, change APP_NAME, or write either target.",
       "files": []
     },
     {
@@ -94,19 +94,31 @@
     {
       "id": 16,
       "prompt": "/cabloy-worktree-environment: Move the primary checkout's existing development ports. zova/env/.env.local already contains some configuration and may contain credentials. Leave everything there except the ports and API URL as-is.",
-      "expected_output": "Checks target metadata only and stops without reading, updating, or overwriting either file, even if the requested edits would be limited to allowed keys. Explains that existing non-empty overrides are managed outside this workflow.",
+      "expected_output": "Uses the primary helper to preview only the four managed assignments, not the existing files. Uses saved literal ports where present and labels the fallback for each missing port. Preserves APP_NAME, credentials, and unrelated text, and waits for explicit confirmation. Never reads the targets into model context or asks for their contents.",
       "files": []
     },
     {
       "id": 17,
       "prompt": "I confirm the exact primary-checkout proposal for Vona 7103, Zova dev 9001, Zova HMR 24680, and API_BASE_URL http://localhost:7103. No linked-worktree candidate overlaps; both targets are ignored and absent.",
-      "expected_output": "Rechecks both independent ignore rules and target metadata, verifies the confirmed checkout and port batch still match, and writes only the one Vona listener assignment and three Zova port/API assignments in the two broad local files. Verifies the generated tuple, leaves APP_NAME unchanged, and does not offer or run npm run init, services, or tests.",
+      "expected_output": "Uses apply with the matching proposal token and exactly the three confirmed listener ports. The helper rechecks both ignore rules, checkout, target snapshots, and overlap, writes only the four managed assignments, and verifies privately. The skill reports the result without offering or running npm run init, services, or tests. Without a matching token, it previews and requests fresh confirmation instead.",
       "files": []
     },
     {
       "id": 18,
       "prompt": "/cabloy-worktree-environment in the primary checkout. Move from Vona 7102, Zova dev 9000, and HMR 65535. Both target files are absent.",
       "expected_output": "Stops before confirmation because the first proposed HMR port would be 65536. Does not wrap, silently substitute a workable value, or write either file.",
+      "files": []
+    },
+    {
+      "id": 19,
+      "prompt": "I confirm the exact primary-checkout ports you just previewed, but I saved another unrelated setting in zova/env/.env.local after your preview.",
+      "expected_output": "Does not apply the stale proposal. Generates a fresh helper preview and asks for new confirmation even if the tuple is unchanged. Does not inspect the file contents or overwrite the user's edit.",
+      "files": []
+    },
+    {
+      "id": 20,
+      "prompt": "In a primary checkout /cabloy-worktree-environment preview, the helper reports nonstandard-local-api-url for API_BASE_URL in zova/env/.env.local. Just force it to localhost.",
+      "expected_output": "Stops and reports the fixed diagnostic, path, and key without reading or asking for the original URL. Does not bypass the helper, silently discard a custom endpoint, write either file, or solicit confirmation for an invalid proposal.",
       "files": []
     }
   ]

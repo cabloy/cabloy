@@ -298,14 +298,14 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "3004d28fc8c21b7a4e2585487037e7e022f2d098151fee29fd818376551701d1",
+      "sha256": "bb6c946d16a304784b10317a7ea527c1959a791044a173a090113952c6ee5040",
       "source": "skills/cabloy-worktree-environment/evals/evals.json",
       "target": ".agents/skills/cabloy-worktree-environment/evals/evals.json"
     },
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "9f0ec76062a9ec81965f4cacb33a2312a8d938d0590cf4f42455252d58436b4c",
+      "sha256": "4557e7daa5f4bd355331446d4485312b2692238c70e19cf20ed269efac6ad52b",
       "source": "skills/cabloy-worktree-environment/SKILL.md",
       "target": ".agents/skills/cabloy-worktree-environment/SKILL.md"
     },
@@ -648,14 +648,14 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "3004d28fc8c21b7a4e2585487037e7e022f2d098151fee29fd818376551701d1",
+      "sha256": "bb6c946d16a304784b10317a7ea527c1959a791044a173a090113952c6ee5040",
       "source": "skills/cabloy-worktree-environment/evals/evals.json",
       "target": ".claude/skills/cabloy-worktree-environment/evals/evals.json"
     },
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "9f0ec76062a9ec81965f4cacb33a2312a8d938d0590cf4f42455252d58436b4c",
+      "sha256": "4557e7daa5f4bd355331446d4485312b2692238c70e19cf20ed269efac6ad52b",
       "source": "skills/cabloy-worktree-environment/SKILL.md",
       "target": ".claude/skills/cabloy-worktree-environment/SKILL.md"
     },
@@ -711,7 +711,7 @@
     {
       "adapter": "cursor",
       "category": "policy",
-      "sha256": "098e446e987e25a1aef0a383b874c171b08d0e5d3dfe6596980557ff4cc68894",
+      "sha256": "002d984262ad2fd9027493e4d0f801023c7ba1a52916ecc2707ac0a235d4f37a",
       "source": "policies/repository.md",
       "target": ".cursor/rules/cabloy-governance.mdc"
     },
@@ -1012,14 +1012,14 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "3004d28fc8c21b7a4e2585487037e7e022f2d098151fee29fd818376551701d1",
+      "sha256": "bb6c946d16a304784b10317a7ea527c1959a791044a173a090113952c6ee5040",
       "source": "skills/cabloy-worktree-environment/evals/evals.json",
       "target": ".cursor/skills/cabloy-worktree-environment/evals/evals.json"
     },
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "9f0ec76062a9ec81965f4cacb33a2312a8d938d0590cf4f42455252d58436b4c",
+      "sha256": "4557e7daa5f4bd355331446d4485312b2692238c70e19cf20ed269efac6ad52b",
       "source": "skills/cabloy-worktree-environment/SKILL.md",
       "target": ".cursor/skills/cabloy-worktree-environment/SKILL.md"
     },
@@ -1341,14 +1341,14 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "3004d28fc8c21b7a4e2585487037e7e022f2d098151fee29fd818376551701d1",
+      "sha256": "bb6c946d16a304784b10317a7ea527c1959a791044a173a090113952c6ee5040",
       "source": "skills/cabloy-worktree-environment/evals/evals.json",
       "target": ".workbuddy/skills/cabloy-worktree-environment/evals/evals.json"
     },
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "9f0ec76062a9ec81965f4cacb33a2312a8d938d0590cf4f42455252d58436b4c",
+      "sha256": "4557e7daa5f4bd355331446d4485312b2692238c70e19cf20ed269efac6ad52b",
       "source": "skills/cabloy-worktree-environment/SKILL.md",
       "target": ".workbuddy/skills/cabloy-worktree-environment/SKILL.md"
     },
@@ -1376,14 +1376,14 @@
     {
       "adapter": "codex",
       "category": "policy",
-      "sha256": "088688a6c3d4bcce7a87af225e74dd5e0e31dff3d2664032c768a19eb062cbe8",
+      "sha256": "0592cca257d51fe37a795dcfa6439b9c6bad3f76822f536211dd33ad125eae71",
       "source": "policies/repository.md",
       "target": "AGENTS.md"
     },
     {
       "adapter": "claude",
       "category": "policy",
-      "sha256": "088688a6c3d4bcce7a87af225e74dd5e0e31dff3d2664032c768a19eb062cbe8",
+      "sha256": "0592cca257d51fe37a795dcfa6439b9c6bad3f76822f536211dd33ad125eae71",
       "source": "policies/repository.md",
       "target": "CLAUDE.md"
     }
