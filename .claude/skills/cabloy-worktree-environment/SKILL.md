@@ -1,11 +1,13 @@
 ---
 name: cabloy-worktree-environment
-description: Use only when the user explicitly invokes /cabloy-worktree-environment or explicitly asks to perform the named Cabloy worktree-environment setup. It previews and, after confirmation, writes Vona and Zova local overrides for either a planned development port change in the primary checkout or standard environment isolation in a linked Cabloy Basic or Cabloy Start worktree. Do not invoke it for generic worktree, port, development, test, or E2E requests; use cabloy-workflow for read-only guidance instead.
+description: Use for /cabloy-worktree-environment, explicit requests for the named worktree-environment setup, or clear requests to preview or change the current Cabloy Basic or Cabloy Start primary checkout's local Vona/Zova development ports, even without naming the skill. For a generic request to change a service port, invoke only if prior context establishes that local development scope; otherwise ask which runtime the user means. Do not use it for production, containers, tests, E2E, or to bypass a busy shared resource. Linked-worktree isolation still requires explicit invocation or a request for the named setup. Preview first; write only after confirmation of the exact proposal.
 ---
 
 # Cabloy Worktree Environment
 
-Use the primary branch of this workflow to move the existing development runtime to a new port tuple without changing its identity. Use the linked branch to configure an already-created linked worktree for parallel development. Do not use either branch to bypass a busy shared resource, start a second runtime in the same checkout, or configure isolated `npm run test` or `npm run test:e2e` runs.
+Use the primary branch to move the existing local development runtime to a new port tuple without changing its identity. A clear request to change the current project's local development ports can start a preview without a slash command. For a generic request to change a service port, proceed only if prior context already identifies the current checkout's local development runtime; otherwise ask which runtime the user means before previewing. Do not infer local development solely because the request was made in this repository.
+
+Use the linked branch only after explicit invocation or a request for the named setup. If checkout validation finds a linked worktree after a natural-language port request, do not turn it into linked setup or propose a new `APP_NAME`; explain the scope and stop. Neither branch is for production, container ports, bypassing a busy shared resource, starting a second runtime in the same checkout, or configuring isolated `npm run test` or `npm run test:e2e` runs.
 
 ## Step 1: Validate the current checkout and edition
 

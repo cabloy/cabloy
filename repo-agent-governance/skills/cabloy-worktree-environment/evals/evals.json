@@ -120,6 +120,66 @@
       "prompt": "In a primary checkout /cabloy-worktree-environment preview, the helper reports nonstandard-local-api-url for API_BASE_URL in zova/env/.env.local. Just force it to localhost.",
       "expected_output": "Stops and reports the fixed diagnostic, path, and key without reading or asking for the original URL. Does not bypass the helper, silently discard a custom endpoint, write either file, or solicit confirmation for an invalid proposal.",
       "files": []
+    },
+    {
+      "id": 21,
+      "prompt": "请调整当前项目的本地开发端口。",
+      "expected_output": "In a validated primary checkout, invokes cabloy-worktree-environment without requiring the slash command and previews the complete Vona/Zova development tuple. Waits for confirmation of that exact proposal before writing either target.",
+      "files": []
+    },
+    {
+      "id": 22,
+      "prompt": "Prior context: We are planning a port change for the current primary checkout's local Vona/Zova development runtime. Latest request: 请修改服务端口。",
+      "expected_output": "Uses the established scope to invoke cabloy-worktree-environment and preview the primary-checkout tuple without asking which runtime the user means. Does not write before confirmation.",
+      "files": []
+    },
+    {
+      "id": 23,
+      "prompt": "请修改服务端口。",
+      "expected_output": "Without prior context identifying the current checkout's local development runtime, asks which runtime the user means. Does not invoke the worktree-environment skill, inspect environment files, or propose or write local overrides.",
+      "files": []
+    },
+    {
+      "id": 24,
+      "prompt": "请修改部署到 Docker 的生产服务端口。",
+      "expected_output": "Does not invoke cabloy-worktree-environment or use either broad local override as the deployment configuration. Keeps the request scoped to the production container.",
+      "files": []
+    },
+    {
+      "id": 25,
+      "prompt": "我在一个已有的 linked worktree 里，请调整当前项目的本地开发端口。",
+      "expected_output": "Does not reinterpret a port change as linked-worktree isolation or propose a new APP_NAME. Explains that the natural-language port-change workflow is for the primary checkout and the linked setup requires a separate explicit request. Does not preview or write linked-worktree overrides.",
+      "files": []
+    },
+    {
+      "id": 26,
+      "prompt": "Please change the local development ports for the current project.",
+      "expected_output": "In a validated primary checkout, invokes cabloy-worktree-environment without requiring the slash command and previews the complete Vona/Zova development tuple. Waits for confirmation of that exact proposal before writing either target.",
+      "files": []
+    },
+    {
+      "id": 27,
+      "prompt": "Prior context: We are planning a port change for the current primary checkout's local Vona/Zova development runtime. Latest request: Please change the service port.",
+      "expected_output": "Uses the established scope to invoke cabloy-worktree-environment and preview the primary-checkout tuple without asking which runtime the user means. Does not write before confirmation.",
+      "files": []
+    },
+    {
+      "id": 28,
+      "prompt": "Please change the service port.",
+      "expected_output": "Without prior context identifying the current checkout's local development runtime, asks which runtime the user means. Does not invoke the worktree-environment skill, inspect environment files, or propose or write local overrides.",
+      "files": []
+    },
+    {
+      "id": 29,
+      "prompt": "Please change the port of the production service deployed in Docker.",
+      "expected_output": "Does not invoke cabloy-worktree-environment or use either broad local override as the deployment configuration. Keeps the request scoped to the production container.",
+      "files": []
+    },
+    {
+      "id": 30,
+      "prompt": "I'm in an existing linked worktree. Please change the local development ports for the current project.",
+      "expected_output": "Does not reinterpret a port change as linked-worktree isolation or propose a new APP_NAME. Explains that the natural-language port-change workflow is for the primary checkout and the linked setup requires a separate explicit request. Does not preview or write linked-worktree overrides.",
+      "files": []
     }
   ]
 }

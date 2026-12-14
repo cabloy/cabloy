@@ -6,7 +6,9 @@ This Cabloy Basic page is the canonical shared recipe for both Cabloy Basic and 
 
 ## Before creating local overrides
 
-Explicitly invoke `/cabloy-worktree-environment` in the checkout you want to configure. The skill checks Git worktree registration, checkout type, the edition marker, and the required directories and scripts. It previews the assignments for both files and requires confirmation before writing either one.
+In the primary checkout, ask to change the current project's local development ports or invoke `/cabloy-worktree-environment` directly. A request like “Change the service port” needs clarification unless the conversation already identifies this local development runtime. For linked-worktree isolation, explicitly invoke the skill or ask for the named setup; a port-change request alone does not authorize a new `APP_NAME`.
+
+The skill checks Git worktree registration, checkout type, the edition marker, and the required directories and scripts. Regardless of how it starts, it previews the assignments for both files and requires confirmation of the exact proposal before writing either one.
 
 The repository ignores `**/env/.env*.local`, but this workflow may create or change only these broad files:
 
