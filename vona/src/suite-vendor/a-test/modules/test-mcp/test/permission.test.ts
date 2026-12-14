@@ -67,8 +67,11 @@ describe('permission.test.ts', { concurrency: false }, () => {
         throw new Error('guard-only checks must not emit permission retrieval events');
       });
       try {
-        // Projection rejects no-terms decisions even when the Action itself is unscoped.
-        assert.equal(await (permission as any)._evaluatePermissionAction(action.route), false);
+        // Admission-only grants project an action matcher without row scope terms.
+        assert.deepEqual(
+          await (permission as any)._evaluatePermissionAction(action.route),
+          scoped ? false : { key: action.actionKey, allowed: true, matcher: { mode: 'all' } },
+        );
         const projection = t.mock.method(app.bean.rbacScope, 'current', async () => {
           throw new Error('guard-only checks must not project a matcher');
         });
