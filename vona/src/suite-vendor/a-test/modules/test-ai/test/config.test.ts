@@ -22,7 +22,7 @@ import {
 } from 'vona-module-cabloy-ai/testing';
 import { z } from 'zod';
 
-// The HTTP agent test also overrides the default scene in shareTest.
+// Coordinate shared override fixtures with the Admin routing and HTTP agent tests.
 async function lockSharedConfiguration(t: TestContext) {
   t.after(await acquireTestLock('cabloy-ai:shareTest:configuration'));
 }
@@ -108,11 +108,17 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
   it('resolves config only without materializing rows, preserving SDK result shapes', async () => {
     await app.bean.executor.mockCtx(async () => {
       const scope = app.scope('cabloy-ai');
-      const before = await Promise.all([
-        scope.model.aiProvider.count(),
-        scope.model.aiModel.count(),
-        scope.model.aiScene.count(),
-      ]);
+      const assertNoOverrides = async () => {
+        assert.deepEqual(
+          await Promise.all([
+            scope.model.aiProvider.get({ name: 'default' }, physicalResetRead),
+            scope.model.aiModel.get({ name: 'default' }, physicalResetRead),
+            scope.model.aiScene.get({ name: 'cabloy-ai:default' }, physicalResetRead),
+          ]),
+          [undefined, undefined, undefined],
+        );
+      };
+      await assertNoOverrides();
       const provider = await scope.service.configuration.resolveProvider('default');
       const model = await scope.service.configuration.resolveModel('default');
       assert.equal(provider.options?.headers?.['accept-encoding'], 'identity');
@@ -135,14 +141,7 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
       assert.ok(stream.stream);
       assert.equal(await stream.text, 'AI test response: stream sync');
       assert.equal((await stream.providerMetadata)?.test?.apiKey, testApiKey);
-      assert.deepEqual(
-        await Promise.all([
-          scope.model.aiProvider.count(),
-          scope.model.aiModel.count(),
-          scope.model.aiScene.count(),
-        ]),
-        before,
-      );
+      await assertNoOverrides();
       assert.equal(JSON.stringify(bound).includes('apiKey'), false);
       assert.equal(JSON.stringify(bound).includes(testApiKey), false);
     });
@@ -281,7 +280,8 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     );
   });
 
-  it('manages sparse scoped configuration by its exact name without returning credentials', async () => {
+  it('manages sparse scoped configuration by its exact name without returning credentials', async t => {
+    await lockSharedConfiguration(t);
     const name = `Admin-${randomUUID()}`;
     const disabledProvider = `${name}-disabled`;
     const overrideKey = randomUUID();
@@ -502,7 +502,8 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     }
   });
 
-  it('restores a configured Provider under the shared write lock without removing its identity', async () => {
+  it('restores a configured Provider under the shared write lock without removing its identity', async t => {
+    await lockSharedConfiguration(t);
     const name = `Reset-${randomUUID()}`;
     const databaseOnly = `${name}-db`;
     const incomplete = `${name}-incomplete`;
@@ -760,7 +761,8 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
     }
   });
 
-  it('rejects absent or nonrestorable Models without writing and removes a sole malformed override', async () => {
+  it('rejects absent or nonrestorable Models without writing and removes a sole malformed override', async t => {
+    await lockSharedConfiguration(t);
     const prefix = `Reset-Eligibility:${randomUUID()}`;
     const repairable = `${prefix}:repairable`;
     const blocked = `${prefix}:blocked`;
@@ -1450,10 +1452,13 @@ describe('cabloy-ai configuration and facade', { concurrency: false }, () => {
       inputTokens: { total: 3, noCache: 3, cacheRead: 0, cacheWrite: 0 },
       outputTokens: { total: 40, text: 40, reasoning: 0 },
     };
-    const stepTimeoutMs = 1000;
+    const stepTimeoutMs = 4000;
     const model = new MockLanguageModelV4({
       doStream: async ({ abortSignal }) => {
-        await delay(600, undefined, { signal: abortSignal });
+        // The first two steps together exceed one deadline, with headroom for concurrent CI work.
+        if (model.doStreamCalls.length <= 2) {
+          await delay(2400, undefined, { signal: abortSignal });
+        }
         return {
           stream: simulateReadableStream({
             chunks: [
