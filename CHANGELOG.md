@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.1.320
+
+### Features
+
+- Add the `cabloy-worktree-environment` skill.
+- Add support for WorkBuddy skills.
+
+### Improvements
+
+- Update the skills documentation and permission tests.
+- Refresh the pnpm lockfile and sync Vona dependencies.
+
 ## 5.1.319
 
 ### Features
