@@ -558,8 +558,8 @@ importers:
         specifier: ^5.1.35
         version: 5.1.35(@typescript-eslint/eslint-plugin@8.70.0(@typescript-eslint/parser@8.70.0(eslint@10.10.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.9.3))(eslint@10.10.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.9.3))(@typescript-eslint/typescript-estree@8.70.0(supports-color@10.2.2)(typescript@5.9.3))(@typescript-eslint/utils@8.70.0(eslint@10.10.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.9.3))(eslint@10.10.0(jiti@2.7.0)(supports-color@10.2.2))(oxfmt@0.77.0)(oxlint@1.92.0)(supports-color@10.2.2)(typescript@5.9.3)(vue-eslint-parser@10.4.1(eslint@10.10.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2))
       '@cabloy/openapi-typescript':
-        specifier: ^7.9.2
-        version: 7.9.2(typescript@5.9.3)
+        specifier: ^7.9.3
+        version: 7.9.3(typescript@5.9.3)
       '@quasar/app-vite':
         specifier: npm:@cabloy/quasar-app-vite@^2.5.12
         version: '@cabloy/quasar-app-vite@2.5.12(@cabloy/vue-router@4.4.18(vue@3.5.42(typescript@5.9.3)))(@types/node@22.20.2)(eslint@10.10.0(jiti@2.7.0)(supports-color@10.2.2))(jiti@2.7.0)(quasar@2.32.2)(rolldown@1.2.14)(sass@1.104.1)(supports-color@10.2.2)(terser@5.51.2)(typescript@5.9.3)(vue@3.5.42(typescript@5.9.3))(yaml@2.9.1)'
@@ -655,8 +655,8 @@ importers:
         specifier: ^2.0.3
         version: 2.0.3
       '@cabloy/openapi-typescript':
-        specifier: ^7.9.2
-        version: 7.9.2(typescript@5.9.3)
+        specifier: ^7.9.3
+        version: 7.9.3(typescript@5.9.3)
       '@cabloy/utils':
         specifier: ^2.1.27
         version: 2.1.27
@@ -914,8 +914,8 @@ importers:
   packages-utils/zova-openapi:
     dependencies:
       '@cabloy/openapi-typescript':
-        specifier: ^7.9.2
-        version: 7.9.2(typescript@5.9.3)
+        specifier: ^7.9.3
+        version: 7.9.3(typescript@5.9.3)
     devDependencies:
       clean-package:
         specifier: ^2.2.0
@@ -1155,7 +1155,7 @@ importers:
         specifier: ^5.0.4
         version: link:modules/a-rbac
       zova-module-rest-resource:
-        specifier: ^5.1.64
+        specifier: ^5.1.65
         version: link:modules/rest-resource
 
   src/suite-vendor/a-cabloy/modules/a-layoutprofile:
@@ -2780,8 +2780,8 @@ packages:
   '@cabloy/module-info@2.0.3':
     resolution: {integrity: sha512-nFWTFUU64H6ENITdD0hB2zJ9yoWYfpHz/EjBEt8fAY3WM6d+6k1ZhARYE/bv9envRi5owNxUP12kIZ67s8NXGQ==}
 
-  '@cabloy/openapi-typescript@7.9.2':
-    resolution: {integrity: sha512-ftV2wtrEUkYX6qTwP5DGMox8uMpQ5zjsWIbxCeYCDMstyTTzKDf/SS72wiWF8HqnwrpnMYz6KiC4erRkAv/6BQ==}
+  '@cabloy/openapi-typescript@7.9.3':
+    resolution: {integrity: sha512-laMHcyT0bBQf6G39FQqLL4OIH2xl1Ih1bOGgY+9EbLDYUZNHbp0swiJ8n9vnhFwFq9nI84wSsmHn3Mxfx4FuZQ==}
     hasBin: true
     peerDependencies:
       typescript: ^5.x
@@ -9421,7 +9421,7 @@ snapshots:
 
   '@cabloy/module-info@2.0.3': {}
 
-  '@cabloy/openapi-typescript@7.9.2(typescript@5.9.3)':
+  '@cabloy/openapi-typescript@7.9.3(typescript@5.9.3)':
     dependencies:
       '@redocly/openapi-core': 1.34.20(supports-color@10.2.2)
       ansi-colors: 4.1.3
