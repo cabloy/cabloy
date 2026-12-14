@@ -31,6 +31,10 @@
       {
         "adapter": "cursor",
         "targetDirectory": ".cursor/skills"
+      },
+      {
+        "adapter": "workbuddy",
+        "targetDirectory": ".workbuddy/skills"
       }
     ]
   },

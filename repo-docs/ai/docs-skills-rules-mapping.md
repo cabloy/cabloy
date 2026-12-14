@@ -101,7 +101,7 @@ Canonical location:
 
 - `repo-agent-governance/skills/`
 
-Generated adapter locations include `.claude/skills/`, `.agents/skills/`, `.codex/`, and `.cursor/skills/`. The Codex and Cursor locations are configured output paths, not verified client-discovery claims; validate the active client version externally before relying on discovery.
+Generated skill locations are `.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, and `.workbuddy/skills/`. See [Agent Governance](/ai/agent-governance#canonical-source-and-generated-adapters) for the distinction between generated paths and verified client discovery.
 
 Use skills for:
 

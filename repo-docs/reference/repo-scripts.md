@@ -352,7 +352,7 @@ npm run test:agent-governance
 npm run contract:gate -- --file <source-path> --format json
 ```
 
-The renderer updates committed Claude Code, Codex, and Cursor adapters from `repo-agent-governance/`. The checker is read-only. Adoption preserves locally modified or unowned adapter files as conflicts rather than overwriting them. The contract gate is advisory and does not run builds automatically; use the active edition's verified contract-loop workflow for completion evidence.
+The renderer updates the [committed agent adapters](/ai/agent-governance#canonical-source-and-generated-adapters) from `repo-agent-governance/`. The checker is read-only. Adoption reports a conflict rather than overwriting a locally modified or legacy adapter file that differs from the generated output. The contract gate is advisory and does not run builds automatically; use the active edition's verified contract-loop workflow for completion evidence.
 
 ## Cabloy Start entrypoints
 
@@ -420,7 +420,7 @@ See [Managed development database preparation](/backend/migration-and-changes#ma
 
 ## Upgrade
 
-Run `npm run upgrade:dry-run` before `npm run upgrade` to inspect framework files and root manifest entries that an upgrade would synchronize. The upgrader replaces the framework-owned `repo-agent-governance/` source, reconciles only its named package scripts, and uses ownership-aware adapter adoption. It preserves locally modified or legacy adapter outputs as conflicts for explicit review instead of blindly overwriting root Claude, Codex, or Cursor files.
+Run `npm run upgrade:dry-run` before `npm run upgrade` to inspect framework files and root manifest entries that an upgrade would synchronize. The upgrader replaces the framework-owned `repo-agent-governance/` source, reconciles only its named package scripts, and uses ownership-aware adapter adoption. It preserves conflicting locally modified or legacy adapter outputs for explicit review instead of blindly overwriting them.
 
 ### Cabloy Basic public projects
 

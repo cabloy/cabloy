@@ -1,0 +1,151 @@
+---
+name: cabloy-spec-generation
+description: Use this skill to create or maintain Cabloy suite specifications under repo-specs, including PRD, SRS, PDP/WBS, acceptance planning, progress, and suite ADRs. It supports a complete new baseline, incremental maintenance, and explicitly lightweight planning. Route unresolved naming through cabloy-domain-planning and return here; hand approved bounded implementation to cabloy-spec-execution, not directly to broad scaffolding.
+---
+
+# Cabloy Repository Specs
+
+Create or maintain repository-native planning authority. Planning is not source implementation, acceptance evidence, ADR acceptance, or execution authorization.
+
+Read before substantial generation or revision:
+
+- `references/repo-aware-discovery.md`: edition, source discovery, and observed versus new target semantics;
+- `references/repo-specs-document-set.md`: authority and proportionate document architecture;
+- `references/canonical-spec-input.md`: canonical declarations, parser compatibility, and the three quality gates;
+- `references/traceability-and-status-rules.md`: stable IDs, evidence, and authority-first updates.
+
+## 1. Discover the active repository
+
+Inspect the root, working tree, edition markers, root `package.json`, existing `repo-specs/` indexes, relevant suite/module topology, and authored governance. Discover `npm run vona` / `npm run zova` command families when planning cites implementation commands.
+
+- Exactly `__CABLOY_BASIC__`: use observed Basic scripts, UI, sites, flavors, and output paths.
+- Exactly `__CABLOY_START__`: resolve those details from the active Start source; do not copy Basic examples.
+- Both markers: stop; the checkout is invalid or ambiguous.
+- Neither: inspect the owning package and nearby structure, then ask before edition-sensitive planning.
+
+Cite inspected paths. Keep repository facts separate from user inputs, target design, and evidence. Never read or expose `.env*` contents to recommend worktree identity or ports.
+
+## 2. Choose one planning mode
+
+| Mode                    | Scope and protection                                                                                                                                                      | Quality branch                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Complete new baseline   | New long-lived suite: six core Markdown records plus initial ADR; both charts after complete chart inputs exist.                                                          | Full `spec:check`, then chart generation/freshness, then human decision/status review.                                                                    |
+| Incremental maintenance | Read the existing README/authority map; update affected upstream authority and downstream links only. Preserve IDs, accepted decisions, evidence, and unrelated statuses. | Full audit when the authority set is complete; report legacy gaps separately. Charts only with complete supported inputs.                                 |
+| Lightweight planning    | Explicitly approved small demo, utility, or limited planning scope. Agree on selected records, omitted owners, limits, and no implied full-suite closure.                 | `spec:check --lightweight` for available owners/references/links; manually review the limited chain. No forced full set or charts with incomplete inputs. |
+
+An existing directory is the normal incremental destination, not an automatic conflict. Ask about a conflict only for a genuine identity collision, parallel authority, or requested destructive replacement. Do not reset the directory or regenerate the whole baseline by default.
+
+A growing business domain defaults to the complete baseline. Ask before choosing lightweight scope. Do not invent requirements to fill omitted documents.
+
+## 3. Resolve identity without changing the workflow
+
+For unresolved provider/suite/module naming, route to `cabloy-domain-planning` with a **naming-only return to generation**. Validate the returned names and resume this mode and its confirmation gate. Naming confirmation does not authorize source scaffolding.
+
+For suite-first ownership, the short name is `{providerId}-{suiteName}`; `suiteName` uses lowercase English letters only, without another hyphen. Use capability names for modules. Reuse the stable existing suite/capability planning slug rather than creating a competing hierarchy.
+
+## 4. Resolve only missing site strategy
+
+First inspect active shared-site composition owners, extension points, independent-site conventions, and framework constraints. A capability module or an Admin audience alone does not require an independent site.
+
+For signed-in self-service journeys on an SSR site, check whether they belong in a personal center and, if so, whether to reuse the existing `mine` layout or propose a site-specific one. Keep this separate from the shared/independent site decision; see [personal-center discovery](references/repo-aware-discovery.md#personal-center-discovery).
+
+- If both Web and Admin strategies are unresolved, evaluate them separately, recommend contextually, and present one single-select decision: shared/shared, independent/shared, shared/independent, independent/independent. Keep Other for custom/no-site/deferred choices.
+- If only one audience is in scope or unresolved, ask only about that audience.
+- If an established strategy already governs the requested change, preserve it; do not repeat the four-way question absent a material change.
+
+Choosing strategy confirms only that input. It does not accept an ADR or approve implementation.
+
+Classify every target as **observed existing**, **proposed new**, or **explicitly approved new** under the discovery reference. Shared integration requires an observed owner. A proposed independent tuple may be designed before its source exists: validate framework constraints and collisions, obtain explicit design approval, and retain its governing ADR as `Proposed` until separately accepted. An explicitly approved new tuple with an `Accepted` ADR can be created by a bounded execution task; source pre-existence is not a prerequisite.
+
+Unknown or unchecked values stay `TODO(confirm)` with the exact missing design/source/conflict check. Block only dependent site/frontend implementation; keep backend, unrelated audiences, and runnable discovery tasks actionable.
+
+## 5. Collect the remaining inputs
+
+Ask only for missing inputs in a compact clarification pass:
+
+- identity/output path, outcomes, personas, journeys, scope, exclusions, and acceptance;
+- modules and reused persistence/identity owners; audience strategy and target classification;
+- tenant, server-authoritative identity/authorization, privacy, lifecycle, transactions, concurrency, idempotency, audit, integrations, and migration/version decisions where material;
+- dependencies, release constraints, contract-loop checkpoints, test levels, fixture cleanup, proof/redaction, and optional records;
+- durable decisions, ADR candidates, and unresolved gates.
+
+Label recommendations as proposals. A request for comprehensiveness is not permission to invent security or business decisions.
+
+### Planning convergence
+
+For the next bounded increment, keep a finite blocker/exit checklist in the existing owning records, not a new planning hierarchy. Name each material unresolved decision, why it blocks this increment, its decision owner and closure condition; separate deferrable details and future increments. Batch related decisions into a compact review rather than mechanically splitting preparation, review and reconfirmation into separate rounds.
+
+Before proposing more planning, identify the blocker or material uncertainty it addresses, the new fact or decision value expected, and the exit condition or resulting implementation handoff. If another pass merely restates accepted direction or leaves the same blockers without a justified new approach, report the stalled convergence and recommend a concrete decision, bounded feasibility check or scope disposition instead of another micro-plan. Do not impose a fixed round limit or weaken security requirements to force code.
+
+Apply blockers only along actual dependencies, not to the whole suite by default. Surface one meaningful, independently verifiable implementation candidate on an unaffected branch when available; do not invent one or use empty scaffolding/document counts as progress. Prefer a thin connected slice of the approved business, framework, or tooling outcome over horizontal infrastructure milestones. A foundation-only increment must name an existing or approved-scope consumer and integration path, or a concrete invariant, defect, or material risk it addresses, with checks demonstrating that value; hypothetical reuse and isolated passing helper tests are insufficient justification. A planned consumer need not already exist in source. Such work must not be reported as completion of its parent feature. If none is ready, state the exact reason.
+
+Stop refining when the selected increment's material contracts, dependencies, scope, safety constraints and verification plan are sufficient. Request only missing execution approval, or hand off within existing explicit approval whose scope and conditions remain valid. Reopen settled decisions only for a material change or newly observed risk. Generation/design approval alone still does not authorize implementation; runtime ATP proof and release approval remain later gates, not proof that must already exist for the new implementation to start.
+
+## 6. Confirm generation scope
+
+Before writing, present the edition/root, mode, identity/path, intended ownership, outcomes/scope, site strategy/target tuple classification, affected records, justified omissions/extensions, unresolved gates, and initial status/evidence policy. Include planned chart eligibility and README language.
+
+Keep three approvals separate:
+
+1. **Generation approval** authorizes the named planning edits only.
+2. **Design/ADR approval** explicitly approves a durable decision; record `Accepted` only for the decision actually accepted. A tuple design approval is not source-existence proof.
+3. **Execution approval** belongs to a bounded WBS dossier in `cabloy-spec-execution`.
+
+Do not treat silence, strategy selection, naming confirmation, or generation approval as another approval. Drafts retain `Proposed` ADRs and controlling `TODO(confirm)` gates.
+
+## 7. Write authority first
+
+For a complete new baseline, create:
+
+```text
+repo-specs/<suite>/
+├── README.md
+├── prd.md
+├── srs.md
+├── pdp-wbs.md
+├── test-plan.md
+├── progress.md
+└── decisions/0001-<boundary>.md
+```
+
+With complete supported chart inputs, generate `implementation-gantt.svg` and `implementation-burndown.svg` as derived views. Use canonical declarations in `references/canonical-spec-input.md` for new records. Each exact PRD/SRS/WBS/ATP ID has one definition in its owner, not merely a matrix, range, or evidence mention.
+
+For updates, change PRD/SRS/ADR first, then mappings, WBS, ATP, evidence assumptions, and progress. Preserve stable IDs and history. Legacy catalogue tables remain compatible; missing formal definitions are a reported legacy gap, not permission to invent business meaning or rewrite legacy business records to satisfy a tool.
+
+Add presentation contracts, rollout records, runbooks, extra ADRs, or evidence only when confirmed scope justifies them. Never create empty evidence or fabricate an `EVD-*` record.
+
+Before defining ATPs, separate applicable, already-verified system capabilities from new or changed business outcomes and integration. Do not copy unchanged generic login/site-admission matrices into recurring business gates. Preserve business authorization, ownership, isolation, and affected integration checks; shared implementation/policy/configuration changes, a new site/admission boundary, or an actual regression require focused checks at the owning layer. Use the existing test-plan scope and ownership sections, not a new assurance register or approval layer. See [Verification responsibility](../../../repo-docs/ai/verification.md#reuse-system-assurance-at-the-owning-layer) and the test-plan template contract in `references/repo-specs-document-set.md`.
+
+## 8. Preserve Cabloy boundaries
+
+- Follow the repository documentation boundary. Keep suite business planning and acceptance records in `repo-specs/`; link to canonical suite usage/configuration guides rather than duplicating them in specs/runbooks.
+- Reuse persistence and identity ownership. An independent site does not create a separate tenant, identity, authorization, persistence, or domain-rule authority.
+- Treat the active Vona instance as tenant by default. Authorization and scope are server-authoritative, not menus or browser filters.
+- Separate genuinely different Admin/Web API/DTO, server-scope, frontend state, and page contracts while retaining one domain/persistence boundary.
+- Plan forward and reverse contract-loop checkpoints; actual regeneration belongs to the specialist invoked by execution. Never hand-edit generated consumers.
+- Ask before choosing the persisted-field `vonaModule.fileVersion` strategy.
+- A new wrapper is a **planned addition**, not a currently runnable command. Validate its durable manifest destination and paired SSR/REST design; execution must create and observe it before running it.
+
+## 9. Apply three independent quality gates
+
+Use the active root scripts, verified from `package.json`:
+
+```bash
+npm run spec:check -- <suite>
+# Explicit lightweight branch:
+npm run spec:check -- <suite> --lightweight
+```
+
+1. **Planning authority audit**: `spec:check` validates definition roles, exact references, PRD -> SRS -> WBS -> ATP associations, and local links. Explicit Traceability belongs in declaration bodies. Review gaps and decisions manually; a static pass is not design acceptance.
+2. **Chart model/freshness**: only with complete supported README/WBS/ATP/progress inputs, run `npm run spec:charts -- <suite>` then `npm run spec:charts:check -- <suite>`. This proves supported model consistency and SVG freshness only. Regenerate after WBS, test-plan, progress, or README title/language changes. No complete input means an explicit chart omission/blocker, not invented definitions or status.
+3. **Human approval/evidence**: review ADR status, controlling TODOs, scope, and evidence-backed status. Only retained applicable ATP proof can justify `verified`; neither audit nor charts can approve a design or implementation.
+
+For incremental legacy gaps, report the missing definition/owner/link and affected chain without silently changing business meaning. If correction needs a new decision, request it and report the update as incomplete at that gate. Lightweight results must state skipped owners/chain coverage; never advertise a full-suite pass.
+
+Planning creation alone initializes delivery as `not-started`, `deferred`, or specifically `blocked`. `planning-complete` is only available to a formally opted-in documentary/design task after its own checks receive revision-scoped proof and a named-reviewer closure disposition; it is not ATP verification or permission to execute a successor. Preserve carried-forward observed evidence with its revision/authority limits. Do not run init, database reset, scaffolding, deployment/provider operations, or acceptance tests as an automatic consequence of planning.
+
+## 10. Finish with a bounded execution handoff
+
+Report edition/mode/path, files changed, omissions, unresolved decisions, approval domains, actual audit results, chart eligibility/freshness/language, and evidence limitations. Identify one candidate WBS increment or finite phase and its dependencies, acceptance proof, and controlling gates.
+
+The next implementation entry is `cabloy-spec-execution`, which still requires explicit target/dossier approval. Do not jump directly from generation to broad backend/frontend scaffolding, execute an adjacent task, or claim release closure.

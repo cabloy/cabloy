@@ -17,6 +17,8 @@ blob-report/
 **/.claude/settings.local.json
 **/.claude/worktrees
 **/CLAUDE.local.md
+**/.workbuddy/*
+!/.workbuddy/skills/
 
 **/.idea
 **/.DS_Store
@@ -89,5 +91,4 @@ vona/docker-compose.yml
 **/.claude/scheduled_tasks.lock
 .cabloy-agent-governance-state.json
 
-.workbuddy/
 .pnpm-store

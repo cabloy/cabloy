@@ -39,6 +39,7 @@ In that situation:
 - `postToolUse` injects `additional_context` into the agent turn; `afterTabFileEdit` is side-effect only and still runs the shared reverse auto-sync when the edited file matches
 - Codex handles every matching entry in one `apply_patch` call and runs at most one high-confidence reverse auto-sync for that patch. Explicit Delete entries use path-only evidence; an unreadable Add or Update target is reported as an inspection failure, never reinterpreted as a delete
 - for high-confidence reverse-chain source edits on the Zova side, the current edition-specific hook adapter may auto-run its source-confirmed Admin paired build and then `npm run deps:vona`; affected Web or independent-site flavors still require deliberate builds. Treat this as convenience behavior, not as a portable command or proof that every affected flavor was built
+- in WorkBuddy, no Cabloy contract-loop hook is installed. Run `npm run contract:gate -- --file <source-path> --format json` for advisory classification and perform the applicable regeneration or sync explicitly
 - forward-chain detections remain reminder-only, so backend contract changes still require deliberate regeneration and verification
 - consumer-side reverse signals remain reminder-only, so do not assume every reverse-chain case auto-syncs itself
 

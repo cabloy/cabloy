@@ -138,6 +138,22 @@ test('all generated skill bundles retain their source identity', () => {
   }
 });
 
+test('WorkBuddy projects complete skill bundles and no platform runtime assets', () => {
+  const { assets } = check();
+  const codexSkills = assets.filter(
+    asset => asset.adapter === 'codex' && asset.category === 'skill',
+  );
+  assert.ok(codexSkills.length > 0);
+  assert.deepEqual(
+    assets.filter(asset => asset.adapter === 'workbuddy' || asset.target.startsWith('.workbuddy/')),
+    codexSkills.map(asset => ({
+      ...asset,
+      adapter: 'workbuddy',
+      target: asset.target.replace(/^\.agents\//, '.workbuddy/'),
+    })),
+  );
+});
+
 test('governance adoption creates state and is idempotent', () => {
   withFixture(root => {
     assert.equal(runGovernance(root, 'adopt', '--apply').status, 0);
@@ -179,11 +195,20 @@ test('initializer adopts canonical adapters for a fresh transition package', () 
     const result = runNode(root, fixtureBootstrap);
     assert.equal(result.status, 0, result.output);
     assert.ok(existsSync(resolve(root, 'CLAUDE.md')));
-    assert.equal(readState(root).assets.length, check().assets.length);
+    const state = readState(root);
+    const { assets } = check();
+    assert.equal(state.assets.length, assets.length);
+    for (const asset of assets.filter(asset => asset.adapter === 'workbuddy')) {
+      assert.equal(readFileSync(resolve(root, asset.target), 'utf8'), asset.content);
+      assert.ok(
+        state.assets.some(entry => entry.target === asset.target),
+        asset.target,
+      );
+    }
   });
 });
 
-test('initializer preserves a legacy-customized adapter during a staged upgrade', () => {
+test('initializer preserves legacy-customized adapters and local WorkBuddy files during a staged upgrade', () => {
   withFixture(root => {
     const scriptsDirectory = resolve(root, 'scripts');
     mkdirSync(scriptsDirectory);
@@ -195,6 +220,17 @@ test('initializer preserves a legacy-customized adapter during a staged upgrade'
     );
     writeFileSync(fixtureBootstrap, content);
     writeFileSync(resolve(root, 'CLAUDE.md'), 'legacy project customization\n');
+    const workBuddyFiles = {
+      '.workbuddy/skills/cabloy-contract-loop/SKILL.md': 'legacy skill customization\n',
+      '.workbuddy/skills/project-local/SKILL.md': 'project-local skill\n',
+      '.workbuddy/settings.local.json': '{}\n',
+      '.workbuddy/memory/project.md': 'local project memory\n',
+    };
+    for (const [target, contents] of Object.entries(workBuddyFiles)) {
+      const path = resolve(root, target);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, contents);
+    }
     const projectPackage = JSON.parse(readFileSync(resolve(ROOT_DIR, 'package.json'), 'utf8'));
     delete projectPackage.scripts['spec:check'];
     delete projectPackage.scripts['evidence:sanitize'];
@@ -222,6 +258,12 @@ test('initializer preserves a legacy-customized adapter during a staged upgrade'
       /Staged governance source/,
     );
     assert.match(readFileSync(resolve(root, 'AGENTS.md'), 'utf8'), /Staged governance source/);
+    const adoptedTargets = new Set(readState(root).assets.map(asset => asset.target));
+    for (const [target, contents] of Object.entries(workBuddyFiles)) {
+      assert.equal(readFileSync(resolve(root, target), 'utf8'), contents);
+      assert.ok(!adoptedTargets.has(target), target);
+    }
+    assert.ok(adoptedTargets.has('.workbuddy/skills/cabloy-workflow/SKILL.md'));
     const updatedPackage = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
     assert.equal(
       updatedPackage.scripts['spec:check'],

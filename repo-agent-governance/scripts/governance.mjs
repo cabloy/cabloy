@@ -38,6 +38,7 @@ const ALLOWED_TARGET_ROOTS = [
   '.agents/',
   '.cursor/',
   '.codex/',
+  '.workbuddy/skills/',
 ];
 const FORBIDDEN_TARGET_SEGMENTS = [
   'settings.local.json',
@@ -250,7 +251,7 @@ function validateManifest() {
   const normalizedSkillTargets = skills.targets.map((item, index) => {
     const target = requireObject(item, `Skill target ${index}`);
     assertKeys(target, ['adapter', 'targetDirectory'], `Skill target ${index}`);
-    if (!['claude', 'codex', 'cursor'].includes(target.adapter))
+    if (!['claude', 'codex', 'cursor', 'workbuddy'].includes(target.adapter))
       throw new Error(`Unsupported skill adapter: ${target.adapter}`);
     return {
       adapter: target.adapter,

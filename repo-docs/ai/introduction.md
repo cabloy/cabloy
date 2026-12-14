@@ -48,11 +48,11 @@ Use `repo-docs-internal/` for architecture notes, ADRs, and maintainer rationale
 
 ### Agent governance and adapters
 
-Use `repo-agent-governance/` as the authored source for portable repository rules, root workflow skills, bundled references, and deterministic tools. It generates committed adapter outputs for Claude Code, Codex, and Cursor. See [Agent Governance](/ai/agent-governance) for the ownership and capability boundary.
+Use `repo-agent-governance/` as the authored source for portable repository rules, root workflow skills, bundled references, and deterministic tools. See [Agent Governance](/ai/agent-governance) for generated adapter locations and each platform's capability boundary.
 
 ### Platform runtime integration
 
-`CLAUDE.md`, `.claude/commands/`, `.claude/skills/`, `AGENTS.md`, `.agents/skills/`, `.codex/`, and `.cursor/` are adapter/runtime surfaces. Hooks, permissions, local settings, credentials, and provider-specific command discovery stay platform-specific rather than becoming shared framework facts.
+Hooks, permissions, local settings, credentials, and provider-specific command discovery stay platform-specific rather than becoming shared framework facts. A platform can reuse the repository's rules and skills without a runtime integration.
 
 ## AI reading paths
 

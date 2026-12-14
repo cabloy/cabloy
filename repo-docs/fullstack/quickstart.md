@@ -55,7 +55,7 @@ npm create cabloy@latest my-cabloy-app
 
 Replace `my-cabloy-app` with the name of the directory you want to create in your current directory. If you omit the project name, `create-cabloy` prompts for it interactively.
 
-The generated project includes `repo-agent-governance/` plus committed adapters for Claude Code, Codex, and Cursor. This path creates a Cabloy Basic project baseline. Open it in a supported coding agent and start with the project-specific guidance; regenerate adapters from the canonical governance source rather than editing generated files directly.
+The generated Cabloy Basic project includes `repo-agent-governance/` and initializes the [generated agent adapters](/ai/agent-governance#canonical-source-and-generated-adapters). Open the project in your coding agent and start with the project-specific guidance. Regenerate adapters from the canonical governance source rather than editing generated files directly.
 
 `npm create cabloy@latest` automatically runs `npm run init` after creating the project. If you later need to reinstall the project's frontend and backend dependencies, you can run `npm run init` directly.
 

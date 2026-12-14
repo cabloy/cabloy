@@ -4,7 +4,7 @@ Skills are the procedural layer of Cabloy’s AI development model.
 
 ## Using a Skill
 
-Root Cabloy skill bundles are authored in `repo-agent-governance/skills/` and rendered to configured Claude Code, Codex, and Cursor adapter locations. Codex and Cursor skill discovery must be confirmed by a version-pinned external smoke check before being presented as supported client behavior. Use the invocation UI and syntax of the active agent; for example, in Claude Code:
+Root Cabloy skill bundles are authored in `repo-agent-governance/skills/` and rendered to the configured locations for Claude Code, Codex, Cursor, and WorkBuddy. Check discovery in the active client version and use that client's invocation UI and syntax. For example, in Claude Code:
 
 ```text
 /cabloy-spec-generation <business description>
@@ -48,7 +48,7 @@ For edition-aware skills, use [Cabloy Editions: For AI Development](/editions/ov
 
 ## Current root workflow skills
 
-The repository currently authors these cross-stack and monorepo-wide workflows in `repo-agent-governance/skills/` and renders them to root platform adapters; Codex and Cursor discovery remains subject to external client validation:
+The repository currently authors these cross-stack and monorepo-wide workflows in `repo-agent-governance/skills/` and renders them to root platform adapters:
 
 - `cabloy-workflow` for choosing the correct Cabloy work path before implementation
 - `cabloy-domain-planning` for confirming providerId, suite, and capability names; a naming-only detour from specification generation returns there without scaffolding

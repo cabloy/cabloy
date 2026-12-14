@@ -20,8 +20,11 @@ The committed repository adapter outputs are:
 | Claude Code   | `CLAUDE.md`, `.claude/skills/`, `.claude/commands/`, `.claude/settings.json`, `.claude/hooks/`   |
 | Codex         | `AGENTS.md`, `.agents/skills/`, `.codex/hooks.json`, `.codex/hooks/`                             |
 | Cursor        | `.cursor/rules/cabloy-governance.mdc`, `.cursor/skills/`, `.cursor/hooks.json`, `.cursor/hooks/` |
+| WorkBuddy     | Shared `AGENTS.md`, `.workbuddy/skills/`                                                         |
 
-The same root rule and skill sources are copied to every listed adapter. Platform-specific discovery metadata is intentionally thin and lives in the adapter layer. The generated Codex and Cursor skill paths are configured adapter locations; their client discovery behavior requires a version-pinned external smoke check before it is claimed as supported.
+All adapters use the canonical rule and skill sources. The WorkBuddy adapter shares the root `AGENTS.md` instead of generating a separate rules file. For automatic skill discovery in WorkBuddy desktop, open the repository root as the working directory for a new task. Cabloy generates the project skills under `.workbuddy/skills/`; the rest of `.workbuddy/`, including local memory, is outside governance ownership.
+
+Repository checks verify the generated files, not client behavior. Confirm rule loading, skill invocation, and relative reference loading in the active client version before relying on them.
 
 Codex requires the user to trust project-local hooks before it runs `.codex/hooks.json`; that local trust state is not generated or committed by this repository. The repository launcher resolves a hook from nested working directories without Git once Codex invokes it, but Codex discovery remains client-version behavior. For non-Git projects opened from nested directories, configure local Codex `project_root_markers` to include `__CABLOY_BASIC__` and `__CABLOY_START__` alongside `.git`; do not generate that user setting from this repository.
 
@@ -34,6 +37,8 @@ The transition package deliberately excludes generated root adapters because the
 Rules, procedural skills, references, eval fixtures, contract-loop analysis, and ordinary deterministic repository tools are portable.
 
 Hooks, tool permissions, local settings, credentials, MCP registration, slash-command discovery, confirmation UI, and automatic command execution are not portable contracts. Claude Code, Codex, and Cursor each have a platform-specific contract-loop convenience hook over the same portable classifier and reverse auto-sync runtime. Their hook payloads and stdout contracts differ, so each adapter must remain provider-specific even when it shares the same runtime.
+
+WorkBuddy receives only the shared rules and skills. Cabloy does not generate WorkBuddy hooks, commands, or settings; use the [manual contract-loop checker](#contract-loop-tooling) when needed.
 
 No adapter output owns `settings.local.json`, `CLAUDE.local.md`, worktree state, scheduled-task state, credentials, or arbitrary user-owned agent files.
 
@@ -48,7 +53,7 @@ npm run test:agent-governance
 npm run agent:governance:pack-check
 ```
 
-`agent:governance:check` is read-only and fails when a committed adapter output or `managed-assets.json` is stale. `agent:governance:pack-check` verifies that the npm package includes the canonical and adapter assets but excludes local state.
+`agent:governance:check` is read-only and fails when a committed adapter output or `managed-assets.json` is stale. `agent:governance:pack-check` verifies that the transition npm package includes canonical governance sources but excludes generated root adapters and local state.
 
 For an existing project whose adapter files predate governance ownership, inspect adoption first:
 

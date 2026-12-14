@@ -6,8 +6,8 @@ Use it whenever you add or revise:
 
 - edition-aware docs
 - `repo-agent-governance/` rules, commands, and skill bundles
-- generated Claude, Codex, or Cursor adapter outputs
-- platform-specific Claude, Codex, or Cursor commands, hooks, or settings when they are affected
+- generated platform adapter outputs
+- platform-specific commands, hooks, or settings when they are affected
 - AI workflow playbooks
 
 ## The baseline story that should stay consistent
@@ -99,7 +99,7 @@ Confirm that the same guidance is distributed correctly:
 
 - **docs** explain the workflow in durable prose
 - **`repo-agent-governance/`** owns short portable repo-wide behavioral rules, commands, and root skills
-- **generated adapters** expose that shared guidance to Claude Code, Codex, and Cursor without becoming a second authored source
+- **generated adapters** expose that shared guidance in the active platform's format without becoming a second authored source
 - **skills** encode procedural branching and follow-up logic
 - **commands** are used only for named operator workflows, not as the only home for conceptual guidance
 
