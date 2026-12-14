@@ -4,13 +4,33 @@ Skills are the procedural layer of Cabloy’s AI development model.
 
 ## Using a Skill
 
-Root Cabloy skill bundles are authored in `repo-agent-governance/skills/` and rendered to the configured locations for Claude Code, Codex, Cursor, and WorkBuddy. Check discovery in the active client version and use that client's invocation UI and syntax. For example, in Claude Code:
+Root Cabloy skill bundles are authored in `repo-agent-governance/skills/` and rendered to the configured locations for Claude Code, Codex, Cursor, and WorkBuddy. Check discovery in the active client version and use that client's invocation UI and syntax.
+
+### Claude Code
+
+Invoke the skill by name with a slash command:
 
 ```text
 /cabloy-spec-generation <business description>
 ```
 
-The AI guides you through the task-specific confirmation and next steps. See [Generate a Cabloy Suite Specification](/ai/playbook-spec-generation) for the complete planning experience. See [Agent Governance](/ai/agent-governance) for adapter and capability details.
+### Codex
+
+Open the repository in Codex so it can discover Cabloy's generated skills in `.agents/skills/`.
+
+- **CLI:** Run [`/skills`](https://learn.chatgpt.com/docs/developer-commands?surface=cli) to browse and select a skill, or type `$` in the prompt and select it.
+- **Desktop app:** Type `/` to see enabled skills in the [command menu](https://learn.chatgpt.com/docs/reference/slash-commands), or type `$` in the composer and select a skill.
+- **IDE extension:** Type `$` in the prompt and select a skill. See [Build skills](https://learn.chatgpt.com/docs/build-skills) for Codex skill discovery and invocation.
+
+For example, select `cabloy-spec-generation` with `$`, then add the task description:
+
+```text
+$cabloy-spec-generation <business description>
+```
+
+In the CLI, `/skills` opens the picker; you do not need a separate `/cabloy-spec-generation` command.
+
+In either client, the selected skill guides you through the task-specific confirmations and next steps. See [Generate a Cabloy Suite Specification](/ai/playbook-spec-generation) for the complete planning experience. See [Agent Governance](/ai/agent-governance) for adapter and capability details.
 
 ## What a skill should do here
 
