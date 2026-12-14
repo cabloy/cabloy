@@ -291,21 +291,21 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "3cedb06a9a22ab4dc1ea1084ef9dbc9fdaea72a49e6f003012fbfcf1b3c25601",
+      "sha256": "2994fcf3b0a14bf0c03ebb6ef82323993c65dde3b2f9b5f7be6b406ed180db2a",
       "source": "skills/cabloy-workflow/SKILL.md",
       "target": ".agents/skills/cabloy-workflow/SKILL.md"
     },
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "5aea4e9377063a6f08bbe49071a3bd874947c984fc505aeab6bb89d910f5c9c8",
+      "sha256": "3004d28fc8c21b7a4e2585487037e7e022f2d098151fee29fd818376551701d1",
       "source": "skills/cabloy-worktree-environment/evals/evals.json",
       "target": ".agents/skills/cabloy-worktree-environment/evals/evals.json"
     },
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "791dd8e89b63dfd0714538b3b15d0b4750b6889f538b65f7137bb93f091e02d9",
+      "sha256": "9f0ec76062a9ec81965f4cacb33a2312a8d938d0590cf4f42455252d58436b4c",
       "source": "skills/cabloy-worktree-environment/SKILL.md",
       "target": ".agents/skills/cabloy-worktree-environment/SKILL.md"
     },
@@ -641,21 +641,21 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "3cedb06a9a22ab4dc1ea1084ef9dbc9fdaea72a49e6f003012fbfcf1b3c25601",
+      "sha256": "2994fcf3b0a14bf0c03ebb6ef82323993c65dde3b2f9b5f7be6b406ed180db2a",
       "source": "skills/cabloy-workflow/SKILL.md",
       "target": ".claude/skills/cabloy-workflow/SKILL.md"
     },
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "5aea4e9377063a6f08bbe49071a3bd874947c984fc505aeab6bb89d910f5c9c8",
+      "sha256": "3004d28fc8c21b7a4e2585487037e7e022f2d098151fee29fd818376551701d1",
       "source": "skills/cabloy-worktree-environment/evals/evals.json",
       "target": ".claude/skills/cabloy-worktree-environment/evals/evals.json"
     },
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "791dd8e89b63dfd0714538b3b15d0b4750b6889f538b65f7137bb93f091e02d9",
+      "sha256": "9f0ec76062a9ec81965f4cacb33a2312a8d938d0590cf4f42455252d58436b4c",
       "source": "skills/cabloy-worktree-environment/SKILL.md",
       "target": ".claude/skills/cabloy-worktree-environment/SKILL.md"
     },
@@ -711,7 +711,7 @@
     {
       "adapter": "cursor",
       "category": "policy",
-      "sha256": "d3fc20515f53f26203175e6dd0653ec3d7f98a947da2a243a49b1b46d234a584",
+      "sha256": "098e446e987e25a1aef0a383b874c171b08d0e5d3dfe6596980557ff4cc68894",
       "source": "policies/repository.md",
       "target": ".cursor/rules/cabloy-governance.mdc"
     },
@@ -1005,21 +1005,21 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "3cedb06a9a22ab4dc1ea1084ef9dbc9fdaea72a49e6f003012fbfcf1b3c25601",
+      "sha256": "2994fcf3b0a14bf0c03ebb6ef82323993c65dde3b2f9b5f7be6b406ed180db2a",
       "source": "skills/cabloy-workflow/SKILL.md",
       "target": ".cursor/skills/cabloy-workflow/SKILL.md"
     },
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "5aea4e9377063a6f08bbe49071a3bd874947c984fc505aeab6bb89d910f5c9c8",
+      "sha256": "3004d28fc8c21b7a4e2585487037e7e022f2d098151fee29fd818376551701d1",
       "source": "skills/cabloy-worktree-environment/evals/evals.json",
       "target": ".cursor/skills/cabloy-worktree-environment/evals/evals.json"
     },
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "791dd8e89b63dfd0714538b3b15d0b4750b6889f538b65f7137bb93f091e02d9",
+      "sha256": "9f0ec76062a9ec81965f4cacb33a2312a8d938d0590cf4f42455252d58436b4c",
       "source": "skills/cabloy-worktree-environment/SKILL.md",
       "target": ".cursor/skills/cabloy-worktree-environment/SKILL.md"
     },
@@ -1334,21 +1334,21 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "3cedb06a9a22ab4dc1ea1084ef9dbc9fdaea72a49e6f003012fbfcf1b3c25601",
+      "sha256": "2994fcf3b0a14bf0c03ebb6ef82323993c65dde3b2f9b5f7be6b406ed180db2a",
       "source": "skills/cabloy-workflow/SKILL.md",
       "target": ".workbuddy/skills/cabloy-workflow/SKILL.md"
     },
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "5aea4e9377063a6f08bbe49071a3bd874947c984fc505aeab6bb89d910f5c9c8",
+      "sha256": "3004d28fc8c21b7a4e2585487037e7e022f2d098151fee29fd818376551701d1",
       "source": "skills/cabloy-worktree-environment/evals/evals.json",
       "target": ".workbuddy/skills/cabloy-worktree-environment/evals/evals.json"
     },
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "791dd8e89b63dfd0714538b3b15d0b4750b6889f538b65f7137bb93f091e02d9",
+      "sha256": "9f0ec76062a9ec81965f4cacb33a2312a8d938d0590cf4f42455252d58436b4c",
       "source": "skills/cabloy-worktree-environment/SKILL.md",
       "target": ".workbuddy/skills/cabloy-worktree-environment/SKILL.md"
     },
@@ -1376,14 +1376,14 @@
     {
       "adapter": "codex",
       "category": "policy",
-      "sha256": "97fb10661da8b88c7e4f303ad57eef64a820bf4f993dd913b393a882fc31bcee",
+      "sha256": "088688a6c3d4bcce7a87af225e74dd5e0e31dff3d2664032c768a19eb062cbe8",
       "source": "policies/repository.md",
       "target": "AGENTS.md"
     },
     {
       "adapter": "claude",
       "category": "policy",
-      "sha256": "97fb10661da8b88c7e4f303ad57eef64a820bf4f993dd913b393a882fc31bcee",
+      "sha256": "088688a6c3d4bcce7a87af225e74dd5e0e31dff3d2664032c768a19eb062cbe8",
       "source": "policies/repository.md",
       "target": "CLAUDE.md"
     }

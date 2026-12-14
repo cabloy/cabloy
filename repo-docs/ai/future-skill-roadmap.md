@@ -37,7 +37,7 @@ Their current roles are:
 - `cabloy-resource-field-update` → existing backend resource-field changes with `fileVersion` and renderer-aware follow-up
 - `cabloy-module-removal` → backend/frontend/fullstack module deletion order, generated-runtime cleanup, and verification
 - `cabloy-master-detail` → coordinated master-detail resource workflow
-- `cabloy-worktree-environment` → confirmed worktree-local environment tuple setup for intentional parallel work
+- `cabloy-worktree-environment` → confirmed primary-checkout development port changes or linked-worktree environment isolation
 - `cabloy-zova-source-reading` → Zova-first source reading and Vue comparison workflow
 
 This is now a stronger foundation skill set, but it still leaves several useful workflow families for future specialization.

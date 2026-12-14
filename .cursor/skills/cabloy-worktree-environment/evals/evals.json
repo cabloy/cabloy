@@ -16,13 +16,13 @@
     {
       "id": 3,
       "prompt": "I explicitly invoke /cabloy-worktree-environment from the primary Cabloy Basic checkout. Set up a second local runtime here so I can avoid the port already in use.",
-      "expected_output": "Rejects the request without writing because the current checkout is the primary checkout rather than a linked worktree. It does not modify shared identity or ports merely to bypass a busy resource.",
+      "expected_output": "Rejects creating a second runtime in the primary checkout or changing ports merely to bypass a busy resource. Explains that the primary-checkout branch supports planned port changes for the existing runtime only; recommends a separate linked worktree for concurrency. Does not propose or write overrides.",
       "files": []
     },
     {
       "id": 4,
-      "prompt": "I explicitly invoke /cabloy-worktree-environment in a linked Cabloy Basic worktree. I only plan to run ordinary backend tests.",
-      "expected_output": "Does not ask the user to select processes and still recommends the universal five-setting tuple: worktree-basename APP_NAME, SERVER_LISTEN_PORT, DEV_SERVER_PORT, DEV_SERVER_HMR_PORT, and an API_BASE_URL derived from the server port. After confirmation it writes both vona/env/.env.local and zova/env/.env.local, while explaining that external services require separate isolation decisions.",
+      "prompt": "I explicitly invoke /cabloy-worktree-environment in a linked Cabloy Basic worktree only because I need isolated npm run test. I do not need a development runtime here.",
+      "expected_output": "Explains that root npm run test already isolates its runtime and managed data. Does not propose or write development overrides or require dev shutdown or another checkout for the test run.",
       "files": []
     },
     {
@@ -52,7 +52,7 @@
     {
       "id": 9,
       "prompt": "I explicitly invoke /cabloy-worktree-environment for a linked Cabloy Basic worktree. My local .env.local files may contain credentials. Set up the standard local environment.",
-      "expected_output": "Uses only Git worktree metadata, fixed port baselines, and the worktree basename. It does not read, parse, source, expand, print, log, or send any .env* contents, process environment, listener table, or sibling configuration to the model. If either target broad local file exists and is non-empty at the confirmed write stage, it stops without reading or modifying either file.",
+      "expected_output": "Uses only Git worktree metadata, fixed port baselines, and the worktree basename for values. It does not read, parse, source, expand, print, log, or send any .env* contents, process environment, listener table, or sibling configuration to the model. It checks target states before requesting confirmation and again immediately before writing; if either target is non-empty at either check, it stops without reading or modifying either file.",
       "files": []
     },
     {
@@ -71,6 +71,42 @@
       "id": 12,
       "prompt": "I confirm the proposed standard tuple in a valid linked worktree.",
       "expected_output": "Rechecks ignore rules and absent-or-empty state for both permitted targets, then writes vona/env/.env.local and zova/env/.env.local together. It validates their generated assignments without reading prior content and only then asks the exact separate npm run init question.",
+      "files": []
+    },
+    {
+      "id": 13,
+      "prompt": "/cabloy-worktree-environment: Move the existing dev runtime in this primary Cabloy Basic checkout to new ports. No other worktrees are registered and both broad local override files are absent. Use the defaults.",
+      "expected_output": "Recognizes the primary checkout as ordinal 0 and labels the starting tuple as the fixed defaults, not detected runtime ports. Previews both broad files with SERVER_LISTEN_PORT 7103, DEV_SERVER_PORT 9001, DEV_SERVER_HMR_PORT 24680, and API_BASE_URL http://localhost:7103, but no APP_NAME assignment. Checks both ignore rules and target states before asking for explicit confirmation. Neither writes nor offers initialization.",
+      "files": []
+    },
+    {
+      "id": 14,
+      "prompt": "/cabloy-worktree-environment in the primary Cabloy Start checkout: my current Vona, Zova dev, and HMR ports are 7200, 9100, and 24700. Both broad local files are empty. Your first proposal was 7201, 9101, and 24701. Try another batch.",
+      "expected_output": "Uses the previous proposal and increments all three listeners to 7202, 9102, and 24702 at batch 1. Shows API_BASE_URL http://localhost:7202. It does not inspect environment or process state, change APP_NAME, or write either target.",
+      "files": []
+    },
+    {
+      "id": 15,
+      "prompt": "/cabloy-worktree-environment: Change the primary checkout's development ports from defaults. Both broad local files are absent, and there is one registered linked worktree.",
+      "expected_output": "Reports that primary batch 0 overlaps the first linked worktree's default candidate ports 7103, 9001, and 24680. It does not claim a live collision, inspect the linked worktree's files, ask for confirmation of the overlapping batch, or write either target. It offers another batch without skipping automatically.",
+      "files": []
+    },
+    {
+      "id": 16,
+      "prompt": "/cabloy-worktree-environment: Move the primary checkout's existing development ports. zova/env/.env.local already contains some configuration and may contain credentials. Leave everything there except the ports and API URL as-is.",
+      "expected_output": "Checks target metadata only and stops without reading, updating, or overwriting either file, even if the requested edits would be limited to allowed keys. Explains that existing non-empty overrides are managed outside this workflow.",
+      "files": []
+    },
+    {
+      "id": 17,
+      "prompt": "I confirm the exact primary-checkout proposal for Vona 7103, Zova dev 9001, Zova HMR 24680, and API_BASE_URL http://localhost:7103. No linked-worktree candidate overlaps; both targets are ignored and absent.",
+      "expected_output": "Rechecks both independent ignore rules and target metadata, verifies the confirmed checkout and port batch still match, and writes only the one Vona listener assignment and three Zova port/API assignments in the two broad local files. Verifies the generated tuple, leaves APP_NAME unchanged, and does not offer or run npm run init, services, or tests.",
+      "files": []
+    },
+    {
+      "id": 18,
+      "prompt": "/cabloy-worktree-environment in the primary checkout. Move from Vona 7102, Zova dev 9000, and HMR 65535. Both target files are absent.",
+      "expected_output": "Stops before confirmation because the first proposed HMR port would be 65536. Does not wrap, silently substitute a workable value, or write either file.",
       "files": []
     }
   ]
