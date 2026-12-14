@@ -22,11 +22,11 @@ export function inferImageRelationName(fieldName?: string, relationName?: string
 }
 
 export function resolveImagePreviewUrl(
-  url: string | undefined,
+  url: string | null | undefined,
   baseURL?: string,
   passportCode?: string,
 ) {
-  if (!url) return url;
+  if (!url) return url ?? undefined;
   const resolvedUrl =
     url.startsWith('/api/') && baseURL ? `${baseURL.replace(/\/$/, '')}${url}` : url;
   if (!passportCode) return resolvedUrl;

@@ -375,7 +375,7 @@ export class ControllerLayoutAdmin extends BeanControllerBase {
         if (!queryMenu.data || queryMenu.isError) return undefined;
         const menuItem = this.$$modelMenu.findMenuItem({ link: tabKey });
         if (!menuItem) return undefined;
-        return { title: menuItem.title, icon: menuItem.icon };
+        return { title: menuItem.title ?? undefined, icon: menuItem.icon ?? undefined };
       },
     };
     this.$$modelTabs = await this.bean._getBeanSelector(

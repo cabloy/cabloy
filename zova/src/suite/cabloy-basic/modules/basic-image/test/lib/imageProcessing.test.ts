@@ -35,6 +35,30 @@ test('does not invent processing for scenes without a processing policy', () => 
   });
 });
 
+test('omits null scene options without dropping zero or empty values', () => {
+  assert.deepEqual(
+    resolveImageProcessing(
+      {
+        enableCrop: true,
+        cropAspectRatio: null,
+        cropShape: null,
+        resize: { width: null, height: 0, background: '', quality: null, fit: null, format: null },
+      },
+      { resize: { width: 256, height: undefined } },
+      labels,
+    ),
+    {
+      crop: { labels, aspectRatio: undefined, shape: undefined },
+      resize: { width: 256, height: 0, background: '' },
+    },
+  );
+});
+
+test('distinguishes a null resize from a present resize with no options', () => {
+  assert.equal(resolveImageProcessing({ resize: null }, {}, labels).resize, undefined);
+  assert.deepEqual(resolveImageProcessing({ resize: { width: null } }, {}, labels).resize, {});
+});
+
 test('supports standalone uploader crop opt-out and resize overrides', () => {
   assert.deepEqual(
     resolveImageProcessing(

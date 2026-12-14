@@ -69,7 +69,7 @@ export class RenderTabs extends BeanRenderBase {
     if (item.external) {
       return (
         <li key={key} onClick={onClick}>
-          <a class={className} href={item.link} target={item.target ?? '_blank'}>
+          <a class={className} href={item.link ?? undefined} target={item.target ?? '_blank'}>
             {domContent}
           </a>
         </li>

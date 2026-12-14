@@ -34,7 +34,7 @@ const acceptanceStorageKey = 'home-legal:acceptance';
 @Model<IModelOptionsLegal>()
 export class ModelLegal extends BeanModelBase {
   usePublication() {
-    return this.$useStateData<{ publication?: LegalPublication }>({
+    return this.$useStateData<ApiApiHomeLegalpublicationResponseBody>({
       queryKey: ['publication'],
       queryFn: () => this.scope.api.homeLegal.publication({ authToken: false }),
       refetchOnWindowFocus: true,

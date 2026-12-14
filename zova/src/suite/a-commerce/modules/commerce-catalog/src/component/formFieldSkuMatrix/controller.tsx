@@ -191,13 +191,13 @@ export class ControllerFormFieldSkuMatrix extends BeanControllerBase {
     const current = draft ?? {
       revision: baseline.revision,
       dimensions: baseline.dimensions,
-      items: baseline.items.flatMap(row => (row.key === undefined ? [] : [writeRow(row.key, row)])),
+      items: baseline.items.flatMap(row => (row.key == null ? [] : [writeRow(row.key, row)])),
     };
     const rows = combinations(current.dimensions);
     const byKey = new Map(current.items.map(row => [row.key, row]));
     const byId = new Map(baseline.items.map(row => [String(row.id), row]));
     const assigned = new Set(current.items.map(row => String(row.id)));
-    const unmapped = baseline.items.filter(row => row.key === undefined);
+    const unmapped = baseline.items.filter(row => row.key == null);
     const removed = removedRows(baseline, current);
     const confirmed = new Set((current.removedSkuIds ?? []).map(String));
     const save = (next: MatrixUpdate) => {
@@ -207,7 +207,9 @@ export class ControllerFormFieldSkuMatrix extends BeanControllerBase {
       setValue({ ...next, removedSkuIds });
     };
     const updateDimensions = (dimensions: Dimensions) => {
-      const baseKeys = new Map(baseline.items.map(row => [row.key, row]));
+      const baseKeys = new Map(
+        baseline.items.flatMap(row => (row.key == null ? [] : [[row.key, row]])),
+      );
       const items = combinations(dimensions).map(
         ({ key }) => byKey.get(key) ?? writeRow(key, baseKeys.get(key)),
       );

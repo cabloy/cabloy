@@ -13,11 +13,14 @@ export function resolveImageProcessing(
 ): Pick<IPrepareImageFileOptions, 'crop' | 'resize'> {
   const crop = overrides.crop;
   const enableCrop = crop === false ? false : crop ? true : processing?.enableCrop === true;
-  const { fit, format, ...sceneResize } = processing?.resize ?? {};
+  const { width, height, background, quality, fit, format } = processing?.resize ?? {};
   const resize =
     processing?.resize || overrides.resize
       ? {
-          ...sceneResize,
+          ...(width != null ? { width } : {}),
+          ...(height != null ? { height } : {}),
+          ...(background != null ? { background } : {}),
+          ...(quality != null ? { quality } : {}),
           ...(fit != null ? { fit } : {}),
           ...(format != null ? { format } : {}),
           ...Object.fromEntries(
@@ -29,7 +32,8 @@ export function resolveImageProcessing(
     crop: enableCrop
       ? {
           labels: crop ? crop.labels : labels,
-          aspectRatio: (crop ? crop.aspectRatio : undefined) ?? processing?.cropAspectRatio,
+          aspectRatio:
+            (crop ? crop.aspectRatio : undefined) ?? processing?.cropAspectRatio ?? undefined,
           shape: (crop ? crop.shape : undefined) ?? processing?.cropShape ?? undefined,
         }
       : undefined,

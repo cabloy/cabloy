@@ -28,6 +28,27 @@ function waitForEndpoint(page: Page, path: string) {
   return page.waitForResponse(response => new URL(response.url()).pathname === path);
 }
 
+async function expectConsentVersion(page: Page, version: string) {
+  const fieldset = page.locator('fieldset').filter({
+    has: page.getByRole('checkbox', { name: /I have read and agree/ }),
+  });
+  for (const [name, document] of [
+    ['Terms of Service', 'termsService'],
+    ['Privacy Policy', 'privacyPolicy'],
+  ]) {
+    const link = fieldset.getByRole('link', { name, exact: true });
+    await expect(link).toBeVisible();
+    await expect
+      .poll(async () => {
+        const href = await link.getAttribute('href');
+        if (!href) return;
+        const url = new URL(href, page.url());
+        return [url.pathname, url.searchParams.get('document'), url.searchParams.get('version')];
+      })
+      .toEqual(['/home/legal', document, version]);
+  }
+}
+
 for (const stale of [false, true]) {
   test(
     stale
@@ -59,11 +80,7 @@ for (const stale of [false, true]) {
         const consent = page.getByRole('checkbox', { name: /I have read and agree/ });
         const github = page.getByRole('button', { name: 'Sign in with GitHub' });
         await expect(github).toBeDisabled();
-        await expect(
-          page.getByText(`Revision: ${stale ? priorVersion : publication.version}`, {
-            exact: true,
-          }),
-        ).toBeVisible();
+        await expectConsentVersion(page, stale ? priorVersion : publication.version);
         await consent.check();
         const begin = waitForEndpoint(page, loginApi);
         await github.click();
@@ -102,20 +119,20 @@ for (const stale of [false, true]) {
             false,
           );
           await expect(consent).not.toBeChecked();
-          await expect(page.getByText(`Revision: ${priorVersion}`, { exact: true })).toBeVisible();
+          await expectConsentVersion(page, priorVersion);
           const continueButton = page.getByRole('button', { name: 'Accept and continue' });
           await expect(continueButton).toBeDisabled();
           await consent.check();
           await page.unroute(isPublicationApi);
           const rejected = waitForEndpoint(page, continueApi);
           await continueButton.click();
-          expect((await rejected).status()).toBe(409);
+          const rejectedResponse = await rejected;
+          expect(rejectedResponse.status()).toBe(409);
+          expect(rejectedResponse.request().postDataJSON()?.legalVersion).toBe(priorVersion);
           expect((await page.context().cookies()).some(cookie => cookie.name === 'token')).toBe(
             false,
           );
-          await expect(
-            page.getByText(`Revision: ${publication.version}`, { exact: true }),
-          ).toBeVisible();
+          await expectConsentVersion(page, publication.version);
           await expect(consent).not.toBeChecked();
           await expect(continueButton).toBeDisabled();
           await consent.check();
@@ -123,6 +140,7 @@ for (const stale of [false, true]) {
           await continueButton.click();
           const completed = await continued;
           expect(completed.ok()).toBe(true);
+          expect(completed.request().postDataJSON()?.legalVersion).toBe(publication.version);
           const { data } = await completed.json();
           accessToken = data.jwt.accessToken;
           expect(data.legalAcceptance?.legalVersion).toBe(publication.version);

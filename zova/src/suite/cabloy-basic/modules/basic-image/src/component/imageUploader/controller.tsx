@@ -8,6 +8,7 @@ import { Controller } from 'zova-module-a-bean';
 import { $QueryEnsureLoaded } from 'zova-module-a-model';
 import { prepareImageFile } from 'zova-module-basic-image';
 
+import type { ApiApiImageuploadResponseBody } from '../../api/image.ts';
 import type { IImageCropDialogLabels, IImageResizeOptions } from '../../lib/imageTransform.tsx';
 
 import { resolveImageProcessing } from '../../lib/imageProcessing.ts';
@@ -274,7 +275,8 @@ export class ControllerImageUploader extends BeanControllerBase {
     const imageScene = props.imageScene;
     if (!imageScene) throw new Error(this.scope.locale.ImageUploadSceneRequired());
     if (!directUpload) {
-      return await this.scope.api.image.upload({ imageScene, image: preparedFile });
+      const uploaded = await this.scope.api.image.upload({ imageScene, image: preparedFile });
+      return this._toUploadResult(uploaded);
     }
     const directUploadRes = await this.scope.api.image.createDirectUpload({
       imageScene,
@@ -291,7 +293,24 @@ export class ControllerImageUploader extends BeanControllerBase {
     if (!providerRes.ok) {
       throw new Error(`image direct upload failed: ${providerRes.status}`);
     }
-    return await this.scope.api.image.finalizeDirectUpload({ imageId: directUploadRes.id });
+    const uploaded = await this.scope.api.image.finalizeDirectUpload({
+      imageId: directUploadRes.id,
+    });
+    return this._toUploadResult(uploaded);
+  }
+
+  private _toUploadResult(uploaded: ApiApiImageuploadResponseBody): IImageUploaderResult {
+    return {
+      ...uploaded,
+      url: uploaded.url ?? undefined,
+      filename: uploaded.filename ?? undefined,
+      contentType: uploaded.contentType ?? undefined,
+      size: uploaded.size ?? undefined,
+      width: uploaded.width ?? undefined,
+      height: uploaded.height ?? undefined,
+      public: uploaded.public ?? undefined,
+      signed: uploaded.signed ?? undefined,
+    };
   }
 
   private _clear(props: ControllerImageUploaderProps) {
@@ -337,7 +356,7 @@ export class ControllerImageUploader extends BeanControllerBase {
     if (policyTokens.length > 0 && !this._matchesAccept(file, policyTokens)) {
       return this.scope.locale.InvalidImageType();
     }
-    const maxSize = this._getMaxSize(props, policy?.maxSize);
+    const maxSize = this._getMaxSize(props, policy?.maxSize ?? undefined);
     if (maxSize !== undefined && file.size > maxSize) {
       return this.scope.locale.ImageTooLarge(this._formatBytes(maxSize));
     }

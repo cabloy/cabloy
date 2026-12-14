@@ -204,7 +204,7 @@ export class ModelPassport extends BeanModelBase {
   async rememberLegalSignin(data?: PassportJwt) {
     if (!data || !process.env.CLIENT) return;
     const legal = await this._getModelLegal();
-    legal.rememberAcceptance(data.legalAcceptance);
+    legal.rememberAcceptance(data.legalAcceptance ?? undefined);
     legal.clearSignin();
   }
 
@@ -284,7 +284,7 @@ export class ModelPassport extends BeanModelBase {
     const revision = this._passportRevision;
     const passport = await this.$api.homeUserPassport.current();
     if (revision !== this._passportRevision) return this.passport;
-    this._setPassport(passport);
+    this._setPassport(passport ?? undefined);
     this._setLocaleTz();
     return this.passport;
   }

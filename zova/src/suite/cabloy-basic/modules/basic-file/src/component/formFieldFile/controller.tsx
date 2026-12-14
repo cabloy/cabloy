@@ -324,13 +324,13 @@ export class ControllerFormFieldFile extends BeanControllerBase {
         );
         const item: IFilePreviewItem = {
           id: uploaded.id as TableIdentity,
-          filename: uploaded.filename,
-          contentType: uploaded.contentType,
-          size: uploaded.size,
+          filename: uploaded.filename ?? undefined,
+          contentType: uploaded.contentType ?? undefined,
+          size: uploaded.size ?? undefined,
           uploadedAt: uploaded.uploadedAt,
-          downloadUrl: uploaded.url,
-          public: uploaded.public,
-          signed: uploaded.signed,
+          downloadUrl: uploaded.url ?? undefined,
+          public: uploaded.public ?? undefined,
+          signed: uploaded.signed ?? undefined,
         };
         this.uploadedPreviewMap[String(item.id)] = item;
         uploadedItems.push(item);
@@ -360,7 +360,7 @@ export class ControllerFormFieldFile extends BeanControllerBase {
     });
     const providerResponse = await fetch(directUploadResponse.uploadUrl, {
       method: directUploadResponse.method ?? 'PUT',
-      headers: directUploadResponse.headers,
+      headers: directUploadResponse.headers ?? undefined,
       body: file,
     });
     if (!providerResponse.ok) {

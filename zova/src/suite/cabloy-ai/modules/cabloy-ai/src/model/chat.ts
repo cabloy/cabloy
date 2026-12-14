@@ -27,7 +27,6 @@ export interface IModelOptionsChat extends IDecoratorModelOptions {}
 
 type ConversationId = number | string;
 type ChatProposal = NonNullable<ApiSchemaCabloyAiDtoChatHistory['pendingProposal']>;
-type ChatImageProposal = NonNullable<ChatProposal['image']>;
 type ImageReview = ApiApiCabloyAiChatsealImageRequestBody['review'];
 
 interface LocalImage {
@@ -61,16 +60,6 @@ type LocalChatSendCommand = ChatSendCommand & { sentAt: Date };
 
 type ChatHistoryData = ApiSchemaCabloyAiDtoChatHistory & {
   __locale: string;
-};
-
-type ChatResourceMutation = {
-  resource: string;
-  operation: 'create' | 'update' | 'delete';
-  ids?: readonly (string | number)[];
-};
-
-type ChatMutationMessage = ApiSchemaCabloyAiDtoChatMessage & {
-  resourceMutation?: ChatResourceMutation | null;
 };
 
 @Model<IModelOptionsChat>()
@@ -177,7 +166,7 @@ export class ModelChat extends BeanModelBase {
     return this._ambiguousImageProposals.has(String(proposal.id));
   }
 
-  private _reviewedImage(image?: ChatImageProposal) {
+  private _reviewedImage(image: ChatProposal['image']) {
     const local = this._imageReview;
     if (
       local &&
@@ -406,7 +395,7 @@ export class ModelChat extends BeanModelBase {
     if (!this._isCurrentAccount(account)) return;
     const seen = this._historyMutationSeen.get(key) ?? new Set<string>();
     this._historyMutationSeen.set(key, seen);
-    const messages = data.messages as ChatMutationMessage[];
+    const messages = data.messages;
     if (!this._historyMutationHydrated.has(key)) {
       for (const message of messages) seen.add(String(message.id));
       this._historyMutationHydrated.add(key);
@@ -424,7 +413,10 @@ export class ModelChat extends BeanModelBase {
           mutation.resource,
         )) as ModelResource;
         if (!this._isCurrentAccount(account)) return;
-        await modelResource.invalidateResourceMutation(mutation.operation, mutation.ids);
+        await modelResource.invalidateResourceMutation(
+          mutation.operation,
+          mutation.ids ?? undefined,
+        );
         if (!this._isCurrentAccount(account)) return;
         seen.add(messageKey);
         this.$logger.debug('ai.chat.resource mutation invalidated');

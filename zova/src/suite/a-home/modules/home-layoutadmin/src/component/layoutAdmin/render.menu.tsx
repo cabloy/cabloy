@@ -35,12 +35,12 @@ export class RenderMenu extends BeanRenderBase {
       if (item.meta?.query) to.query = item.meta?.query;
     }
     return (
-      <li key={item.title}>
+      <li key={item.title ?? undefined}>
         <ZItemLink
           title={titleLocale}
-          description={item.description}
+          description={item.description ?? undefined}
           icon={item.icon as any}
-          href={item.external ? item.link : undefined}
+          href={item.external ? (item.link ?? undefined) : undefined}
           to={to}
         />
       </li>
