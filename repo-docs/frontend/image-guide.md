@@ -341,8 +341,7 @@ Entity pattern:
   v.optional(),
   ZovaRender.field('basic-image:formFieldImage', {
     imageScene: 'training-record:sceneImage',
-    multiple: true,
-    maxCount: 9,
+    maxCount: 3,
     relationName: 'sceneImages',
   }),
   ZovaRender.cell('basic-image:image', { relationName: 'sceneImages' }),
@@ -436,6 +435,8 @@ For the general boundary, read [SSR ClientOnly](/frontend/ssr-client-only).
 
 When image fields misbehave, these are the first mistakes to check.
 
+For Cabloy-managed images, check the stored ID and the actual edit, readonly view, and list UI using the [business image field workflow](/fullstack/image-workflow#add-a-business-image-field).
+
 1. **Forgetting `imageScene`**
    - the field may render, but upload cannot work correctly
 2. **Treating frontend validation as the security boundary**
@@ -464,7 +465,8 @@ When writing or changing frontend image docs, verify in this order.
 5. confirm the Student example still shows the single-image pattern
 6. confirm the Record example still shows the multi-image pattern
 7. confirm the details service still preserves image relation data specially
-8. run the docs build and confirm the page appears in navigation
+8. confirm image-field edits, readonly details and list cells use image renderers and expose the resolved relation required for preview
+9. run the docs build and confirm the page appears in navigation
 
 A good final question is:
 

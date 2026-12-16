@@ -158,6 +158,8 @@ Do not use removed `v.filter` options `table`, `joinType`, `joinOn`, or `origina
 
 ## Choose the renderer branch
 
+For a Cabloy-managed business image, follow the [business image field workflow](/fullstack/image-workflow#add-a-business-image-field) for the stored image identity, the resolved preview relation, and the edit/view/list renderers.
+
 Prefer the smallest rendering change that expresses the requirement:
 
 1. reuse an existing shared renderer;

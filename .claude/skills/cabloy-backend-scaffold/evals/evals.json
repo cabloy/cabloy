@@ -30,6 +30,12 @@
       "prompt": "My Vona service reads another module through this.$scope. Should I add vonaModule.dependencies? In a separate feature, my monkey.ts must extend a target module during startup. Explain the decision for both cases.",
       "expected_output": "Must distinguish scope lookup from a module dependency edge, state that lookup alone does not require vonaModule.dependencies, and identify required availability, dependency-first ordering, or minimum compatible version as the criteria. Must recognize startup or monkey integration as a possible ordering case, verify composition separately, and reject speculative or circular edges.",
       "files": []
+    },
+    {
+      "id": 16,
+      "prompt": "Generate a Cabloy Basic CRUD resource with a single business image field. Make sure the stored value and the edit, view, and list presentations follow the image conventions.",
+      "expected_output": "Must store an uploaded image ID/TableIdentity, must reject inline bytes/base64/data URL and persisted delivery URL as the business field value, must use basic-image:formFieldImage for edit and readonly details and basic-image:image for table/list display, and must expose a matching resolved DtoImageView relation with a serializer-enabled read path.",
+      "files": []
     }
   ]
 }

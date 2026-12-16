@@ -48,6 +48,12 @@
       "prompt": "In Cabloy Start, the level field already exists and now needs select-style field rendering. I want Claude to reuse the right shared renderer path if possible, and I also care about how an initially unchosen state should work. What guidance should Claude follow?",
       "expected_output": "Must classify this as an existing-field refinement, must detect that this is Cabloy Start, must still prefer shared renderer reuse first rather than jumping straight to a custom renderer, must not jump straight to Cabloy Basic renderer keys such as basic-select, and must say to inspect the Start-side select wrapper and underlying component semantics before deciding renderer keys or copying Cabloy Basic placeholder or empty-item behavior.",
       "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "Add a single image field to an existing Cabloy Basic resource. Show the correct persisted value, the form/view and list renderers, the DTO preview relation, and the image-upload source.",
+      "expected_output": "Must identify that the field persists the uploaded image TableIdentity/ID rather than inline image bytes, base64/data URL, or delivery URL; must wire basic-image:formFieldImage to the registered imageScene and relationName for edit and readonly details; must use basic-image:image for the table/list cell; must add the paired DtoImageView relation with a-image:resolveView and ensure relevant read actions enable serialization; must consult the repository Fullstack Image Workflow.",
+      "files": []
     }
   ]
 }

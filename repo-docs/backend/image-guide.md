@@ -433,6 +433,8 @@ These behaviors are demonstrated in the Cloudflare mapping tests.
 
 The best way to understand Vona image is to follow a real business example.
 
+For image-ID persistence and the edit, readonly view, and list renderers, follow the [business image field workflow](/fullstack/image-workflow#add-a-business-image-field).
+
 ### Single-image pattern: `training-student`
 
 The training-student module stores one image field:

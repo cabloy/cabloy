@@ -81,6 +81,8 @@ Confirm:
 - generated `.zova-rest` or related type surfaces contain the new renderer keys
 - backend `ZovaRender.field(...)` / `ZovaRender.cell(...)` references pass typecheck
 
+For Cabloy-managed images, apply the [upload, save, and reload checks](../../../../repo-docs/fullstack/image-workflow.md#verify-the-image-field) to the affected API and page surfaces.
+
 ## 5. Common recovery rule for stale local file dependencies
 
 When every affected paired SSR/REST build completed and `npm run deps:vona` was run, restart an affected TypeScript/Vona process if one is present and Vona still sees stale renderer types. If the relevant generated output is not already known to be correct, make a quick confirmation; if it is wrong, return to the build chain instead of reinstalling. Treat it as local dependency drift only when the output is correct and stale behavior remains.

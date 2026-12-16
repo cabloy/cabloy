@@ -73,6 +73,18 @@ Instead, it is one concrete business thread where backend contract truth, shared
 
 For the broader decision model, read [Contract Loop Playbook](/fullstack/contract-loop-playbook).
 
+## Add a business image field
+
+1. Upload through `a-image` using a registered `imageScene`. Persist the completed upload's Cabloy `id` as a `TableIdentity`, or persist an array of IDs for multiple images. Keep file bytes, base64, and `data:image/...` values out of business create/update payloads and storage. Delivery URLs belong to the resolved image view and may expire.
+2. In Cabloy Basic, declare `basic-image:formFieldImage` with `ZovaRender.field(...)` for create/edit and readonly detail forms. Declare `basic-image:image` with `ZovaRender.cell(...)` for tables. Configure both renderers to use the same `relationName`. Render a picker and image preview in edit, a readonly preview in view, and a thumbnail in the list. Keep raw URLs and IDs out of those user-facing fields. For other editions, confirm the registered image renderers in the active checkout.
+3. Pair the ID field with `DtoImageView` or `DtoImageView[]` in the detail and list-row response DTOs. Use `a-image:resolveView` or `a-image:resolveViews` with the registered scene and enable `@Core.serializer()` on the read actions that rely on these transforms. Regenerate the frontend contract consumers after backend changes.
+
+For an explicitly external-URL business field, follow its declared contract and use an image renderer for visual display. The image table cell's URL fallback supports URL-backed display and does not change the storage contract for Cabloy-managed images.
+
+### Verify the image field
+
+Exercise one upload, save, and reload flow using the existing resource tests and pages. Check that the business write and persisted value use the ID returned by the completed upload, and that detail and list responses supply the matching resolved relation. After reloading, check that edit shows the image and upload control, view shows a readonly image, and the list shows a loaded thumbnail that opens the preview. For a multi-image field, check that IDs and previews stay aligned across the array.
+
 ## Specimen A: single image on Student
 
 The Student resource is the best single-image specimen because it shows the complete chain with the smallest number of moving parts.
@@ -88,17 +100,6 @@ The Student entity stores one image identity field and points to the built-in im
   ZovaRender.field('basic-image:formFieldImage', {
     imageScene: 'training-student:studentImage',
     relationName: 'image',
-    accept: ['image/png', 'image/jpeg', 'image/webp'],
-    maxSize: 2 * 1024 * 1024,
-    enableCrop: true,
-    cropAspectRatio: 1,
-    resize: {
-      width: 512,
-      height: 512,
-      fit: 'cover',
-      format: 'jpeg',
-      quality: 90,
-    },
   }),
   ZovaRender.cell('basic-image:image', { relationName: 'image' }),
   v.tableIdentity(),
@@ -113,10 +114,22 @@ This already defines two important truths:
 
 ### Backend image scene
 
-The Student image scene defines the upload policy:
+The Student image scene defines the upload policy and client processing guidance:
 
 ```typescript
 @ImageScene({
+  public: true,
+  processing: {
+    enableCrop: true,
+    cropAspectRatio: 1,
+    resize: {
+      width: 512,
+      height: 512,
+      fit: 'cover',
+      format: 'jpeg',
+      quality: 90,
+    },
+  },
   upload: {
     maxSize: 2 * 1024 * 1024,
     mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
@@ -174,19 +187,8 @@ The Record entity stores an array of image IDs and points to the same built-in r
   v.optional(),
   ZovaRender.field('basic-image:formFieldImage', {
     imageScene: 'training-record:sceneImage',
-    multiple: true,
-    maxCount: 9,
+    maxCount: 3,
     relationName: 'sceneImages',
-    accept: ['image/png', 'image/jpeg', 'image/webp'],
-    maxSize: 2 * 1024 * 1024,
-    enableCrop: false,
-    resize: {
-      width: 1280,
-      height: 1280,
-      fit: 'contain',
-      format: 'jpeg',
-      quality: 90,
-    },
   }),
   ZovaRender.cell('basic-image:image', { relationName: 'sceneImages' }),
   v.array(v.tableIdentity()),
@@ -196,10 +198,21 @@ sceneImageIds?: TableIdentity[];
 
 ### Backend image scene
 
-The matching scene enables multi-image upload policy:
+The matching scene enables multiple uploads and defines client processing guidance:
 
 ```typescript
 @ImageScene({
+  public: false,
+  processing: {
+    enableCrop: false,
+    resize: {
+      width: 1280,
+      height: 1280,
+      fit: 'contain',
+      format: 'jpeg',
+      quality: 90,
+    },
+  },
   upload: {
     maxSize: 2 * 1024 * 1024,
     mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],

@@ -230,6 +230,12 @@ When using a field-rendering select component, default to providing a user-visib
 
 In Cabloy Basic, prefer `placeholder` over artificial empty-item injection when the goal is to keep the select initially unchosen.
 
+### Cabloy-managed business images
+
+Follow the [Fullstack Image Workflow](../../../repo-docs/fullstack/image-workflow.md#add-a-business-image-field) before changing the field. Use the completed upload's Cabloy ID as the persisted value and expose the matching read-side image relation. Wire the active edition's image form-field renderer for edit and readonly view and its image cell renderer for lists. In Cabloy Basic, those keys are `basic-image:formFieldImage` and `basic-image:image`.
+
+For a newly persisted image field on an existing resource, apply the `fileVersion` decision in Step 3 before migration edits.
+
 ### Custom renderer demo rule
 
 If the user explicitly wants to **demonstrate** the custom renderer workflow, branch into a frontend follow-up path.
