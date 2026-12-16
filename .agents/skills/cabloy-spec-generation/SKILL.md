@@ -118,6 +118,8 @@ Before defining ATPs, separate applicable, already-verified system capabilities 
 
 ## 8. Preserve Cabloy boundaries
 
+Design development, integration and release ATPs to accept traceable local evidence by default, including in repositories without remotes. Specify the required outcomes, commands, environment coverage and retained proof. Make CI mandatory only for an explicit user or project requirement and cite its source and scope. Historical jobs, workflow files and configured remotes imply no such requirement. Revise an existing mandatory gate only through approved planning maintenance, preserving prior evidence and status.
+
 - Follow the repository documentation boundary. Keep suite business planning and acceptance records in `repo-specs/`; link to canonical suite usage/configuration guides rather than duplicating them in specs/runbooks.
 - Reuse persistence and identity ownership. An independent site does not create a separate tenant, identity, authorization, persistence, or domain-rule authority.
 - Treat the active Vona instance as tenant by default. Authorization and scope are server-authoritative, not menus or browser filters.

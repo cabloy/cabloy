@@ -9,6 +9,8 @@ Act as the coordinator in the active checkout. Use [the batch protocol](referenc
 
 ## Establish scope once
 
+For development, integration and release, plan to verify locally. Identify any explicit user or project CI mandates and the specific tasks they govern in the dossier. Otherwise pass local acceptance to each worker, proceed without a Git remote and never wait for a CI run or job URL. Preserve required coverage and proof. Never push or trigger a remote workflow to obtain evidence.
+
 1. Resolve the Cabloy project root, root scripts, exactly one Basic or Start marker and requested suite. Resolve edition ambiguity before continuing. Inspect Git read-only. Follow `cabloy-spec-execution` discovery and read the suite authority, source, progress and retained evidence.
 2. Run `npm run --silent spec:next -- <suite> --json` with the requested filters. Expand "all" to the current finite ID list, including waiting tasks. Present the batch dossier and obtain explicit approval once before Git setup, implementation, meaningful verification or record changes. Reuse an existing valid approval on resume. Stop here for preview requests.
 3. With approval, prepare the Git baseline and run the applicable authority audit and chart check. Preserve separate evidence review. Never infer ADR acceptance, fileVersion decisions, permission to change requirements, run npm init scripts, reset databases, operate providers, deploy or push.

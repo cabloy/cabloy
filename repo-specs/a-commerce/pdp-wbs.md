@@ -473,7 +473,7 @@ Acceptance checks:
 
 ### Phase 80: Staged semantic-presentation rollout
 
-Dependencies: verified retained CI evidence for `WBS-70-03` and `WBS-70-04`. Each Phase-80 source slice additionally depends on retained CI evidence that verifies its predecessor; documentation-only scene-authority preparation may continue while a predecessor's CI evidence is pending.
+Dependencies: retained acceptance evidence for `WBS-70-03` and `WBS-70-04`. Each Phase-80 source slice additionally depends on retained acceptance evidence that verifies its predecessor; documentation-only scene-authority preparation may continue while a predecessor's evidence is pending.
 
 This phase applies the reusable contract from ADR 0003 serially. It does not reopen Coupon Template scope or authorize presentation metadata to change API membership, persistence, validation, authorization, Model/page ownership, customer flow, or SSR privacy. The [semantic-presentation rollout runbook](./semantic-presentation-rollout.md) owns session handoff detail only; this WBS remains the delivery authority.
 
@@ -481,7 +481,7 @@ This phase applies the reusable contract from ADR 0003 serially. It does not reo
 
 Traceability: `SRS-UI-05`.
 
-Traceability exception: authority-only — The [rollout runbook](./semantic-presentation-rollout.md) retains the documentary handoff, serial review gates, and local-versus-CI closure rules; the individual rollout tasks own their runtime acceptance scenarios.
+Traceability exception: authority-only — The [rollout runbook](./semantic-presentation-rollout.md) retains the documentary handoff, serial review gates, and evidence requirements; the individual rollout tasks own their runtime acceptance scenarios.
 
 Dependencies: `WBS-70-04`.
 
@@ -499,15 +499,15 @@ Tasks:
 
 Acceptance checks:
 
-- every Phase-80 batch has stable WBS and ATP identifiers, explicit exclusions, local-versus-CI closure rules, and a resumable handoff record;
+- every Phase-80 batch has stable WBS and ATP identifiers, explicit exclusions, evidence requirements, and a resumable handoff record;
 - the matrix, WBS, test plan, progress index, and runbook agree without creating a parallel requirements authority;
-- `WBS-70-03` and `WBS-70-04` retain their verified CI closure; future presentation work must meet the same retained-evidence standard before dependent source work begins.
+- `WBS-70-03` and `WBS-70-04` retain their verified CI closure; future presentation work must retain equivalent local or CI proof before dependent source work begins.
 
 #### WBS-80-01: Deliver the Catalogue Admin semantic-presentation wave
 
 Traceability: `SRS-UI-05`, `SRS-CAT-02`, `SRS-MNY-01`, `ATP-SPC-02`.
 
-Dependencies: `WBS-80-00` and retained CI evidence for `WBS-70-03` / `WBS-70-04`.
+Dependencies: `WBS-80-00` and retained acceptance evidence for `WBS-70-03` / `WBS-70-04`.
 
 Primary areas:
 
@@ -517,7 +517,7 @@ Primary areas:
 
 Tasks:
 
-- execute Category, then Product, then SKU as serial sub-slices; retain CI evidence for each resource before starting the next resource's source work; `WBS-80-01` remains `in-progress` until all three resources and the batch-closing regression have retained evidence;
+- execute Category, then Product, then SKU as serial sub-slices; retain acceptance evidence for each resource before starting the next resource's source work; `WBS-80-01` remains `in-progress` until all three resources and the batch-closing regression have retained evidence;
 - document each Create, Update, View, and List/filter scene before renderer selection, including information areas, operation DTO membership, relation identity meaning, editable/readonly/derived/hidden boundaries, and customer-surface non-regression;
 - use shared Basic renderers where they preserve relation, publication/lifecycle, USD-cent, date, or structured-detail semantics; follow the reverse contract loop before naming a new Commerce renderer in Vona;
 - retain separate public Product DTO/API/model/page ownership and server-authoritative catalogue sellability;

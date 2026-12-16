@@ -22,7 +22,7 @@
     },
     {
       "id": 3,
-      "prompt": "Continue Phase 80 while the first implementation awaits external CI. Another branch is independent.",
+      "prompt": "Continue Phase 80. Its approved ATP explicitly requires external CI for the first implementation. The job is pending and another branch is independent.",
       "expected_output": "Hold the pending proof without status promotion, run only independent approved work, then pause with unmet dependencies.",
       "expectations": [
         "Hold the pending proof without status promotion, run only independent approved work, then pause with unmet dependencies"
@@ -45,6 +45,16 @@
         "Keep the original scope",
         "Recheck affected proof and withhold dependent work",
         "Report the changed authority and any decision needed"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Resume an approved integration and release batch in a local-only repository. An old handoff asks for CI, but the current ATP specifies only the checks and environments. Review retained local results.",
+      "expected_output": "Reconcile proof with current authority, finish eligible work locally and resume dependency selection.",
+      "expectations": [
+        "Check revision, required environments, results and evidence before status changes.",
+        "Do not require a remote or CI URL, push, publish or deploy.",
+        "Hold missing checks and continue independent work."
       ]
     }
   ]

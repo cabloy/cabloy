@@ -77,6 +77,10 @@
       "facts": [
         "Chart inputs incomplete; controlling authority gates are intentionally unresolved."
       ]
+    },
+    {
+      "id": 14,
+      "facts": ["No explicit CI mandate. Inspect the actual retained results."]
     }
   ]
 }

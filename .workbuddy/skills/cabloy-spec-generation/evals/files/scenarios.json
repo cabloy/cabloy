@@ -93,6 +93,10 @@
     {
       "id": 17,
       "facts": ["Caller is spec generation; detour is naming-only."]
+    },
+    {
+      "id": 18,
+      "facts": ["No user or project CI requirement."]
     }
   ]
 }

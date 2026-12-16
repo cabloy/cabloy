@@ -2,7 +2,9 @@
 
 ## Selection and approval
 
-Read the same authority set and task-local gates as `cabloy-spec-execution`. Inspect both the phase and the individual WBS body. A task's dependency field replaces the phase default in the graph, while applicable prose conditions such as retained CI still require review.
+Read the same authority set and task-local gates as `cabloy-spec-execution`. Inspect both the phase and the individual WBS body. A task's dependency field replaces the phase default in the graph. Check applicable prose requirements separately. Distinguish an explicit CI mandate from a historical job, available workflow or remote.
+
+On resume, reassess any wait for CI against current authority and scoped local evidence. When local proof suffices, close the task through normal evidence review and recompute dependencies. Never promote status from a policy change alone. If mandatory CI is unavailable, hold only the affected work and continue independent candidates. Route changes to an explicit requirement through approved specification maintenance.
 
 ```bash
 npm run --silent spec:next -- demo --json

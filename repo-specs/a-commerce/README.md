@@ -89,7 +89,7 @@ Cross-cutting engineering contracts declare a `technical-only` rationale where t
 
 The [acceptance catalogue](./test-plan.md#acceptance-scenario-catalogue) defines separate procedures for suite discovery, schema/index verification, and Commerce settlement through A-Pay. The A-Pay procedure covers the existing integration, not live-provider rollout or a new claim about mock-MVP acceptance. New procedure definitions do not establish a pass at any source revision.
 
-Some linked business paths still have narrower observed coverage than their product wording: customer catalogue browsing, operator catalogue maintenance, coupon total issuance limits, customer shipment reading, failed-refund recovery, and migration/index checks need separate review before asserting complete coverage. The Product SKU matrix still requires retained CI evidence for its implementation revision before `WBS-80-07` can be marked `verified`.
+Some linked business paths still have narrower observed coverage than their product wording: customer catalogue browsing, operator catalogue maintenance, coupon total issuance limits, customer shipment reading, failed-refund recovery, and migration/index checks need separate review before asserting complete coverage. The Product SKU matrix requires review of the retained evidence against the tested implementation and all required checks before `WBS-80-07` can be marked `verified`.
 
 ## Related Framework Records
 

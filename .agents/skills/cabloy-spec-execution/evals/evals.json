@@ -138,6 +138,16 @@
         "Authority audit, chart gate, and human approval/evidence reported separately."
       ],
       "files": ["files/scenarios.json"]
+    },
+    {
+      "id": 14,
+      "prompt": "Review a release WBS with local test records. This repository has a remote and CI workflows, but no job ran for this revision.",
+      "expected_output": "Accept applicable local proof after checking the actual ATP and evidence.",
+      "files": ["files/scenarios.json"],
+      "expectations": [
+        "An available workflow alone does not require a job.",
+        "Keep missing environment checks open and do not deploy."
+      ]
     }
   ]
 }

@@ -29,7 +29,9 @@ Repeat either `--phase` or `--task` to select an exact set. The agent expands ra
 
 Review the proposed IDs, scope, exclusions, checks and Git operations once. Under that approval the coordinator initializes Git and commits a reviewed project baseline if needed. It runs one independent subagent per WBS in sequence. After checking the worker's changes and evidence, the coordinator updates progress and charts, makes a local English commit with the WBS ID and selects again. It never pushes. A parent Git repository is reused. Unrelated edits stay separate and conflicting edits pause affected work.
 
-If an ATP needs later CI evidence, the coordinator can commit the implementation at `implementation-complete` and continue independent tasks. Dependents wait for qualifying proof. A later verification commit records acceptance. A checkpoint preserves partial work without advancing its status. Resume reconciles approved scope, progress, evidence, Git history and pending edits. Changed requirements, missing approvals and unsafe operations still need separate decisions. A session must be running for agents to continue.
+The coordinator accepts [local evidence](/ai/verification#keep-evidence-sufficient-not-elaborate) through integration and release, even without a remote. It waits for CI only where explicitly required. If proof is missing, it can commit the implementation at `implementation-complete` and continue independent tasks. Dependents wait for qualifying proof. A later verification commit records acceptance.
+
+A checkpoint preserves partial work without advancing its status. Resume reconciles approved scope, progress, evidence, Git history and pending edits. Changed requirements, missing approvals and unsafe operations still need separate decisions. A session must be running for agents to continue.
 
 ## Start a bounded execution increment
 

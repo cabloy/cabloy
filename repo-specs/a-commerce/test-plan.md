@@ -12,6 +12,8 @@ The [PRD](./prd.md) owns product outcomes and business acceptance. The [SRS](./s
 
 A-Commerce Phase 20 established the `a-commerce` Vona/Zova suite, Commerce flavor scripts, paired SSR/REST artifact builds, and a committed Playwright browser-E2E runner. Implemented business paths are verified against their owning WBS acceptance checks; unimplemented or unverified paths remain gated by their owning phase.
 
+Traceable local results can independently satisfy development, integration and release acceptance. CI is optional unless explicitly mandated for the affected scope. Historical job links remain evidence for their recorded revisions. Preserve all required checks, database and flavor coverage, source attribution and redacted artifacts regardless of where tests run.
+
 ## Scope and Quality Priorities
 
 This plan covers the MVP risks that cannot be accepted on manual confidence alone:
@@ -55,7 +57,7 @@ Before a release candidate, run the required focused tests, complete suite, type
 | Service and state tests       | Validate money, eligibility, transitions, and snapshots                                          | Module-local `test/**/*.ts`                                                                     |
 | Transaction/integration tests | Prove atomic checkout, locking, rollback, expiry, and idempotency                                | Module-local `test/**/*.ts` with `vona-mock`                                                    |
 | Action/API tests              | Prove authentication, tenant/resource ownership, and invalid-transition denial                   | Module-local `test/**/*.ts` with `performAction(...)`                                           |
-| Cross-database tests          | Confirm transaction/locking behavior on supported database clients                               | Named Commerce CI gates and module-local tests                                                  |
+| Cross-database tests          | Confirm transaction/locking behavior on supported database clients                               | Named Commerce checks and module-local tests                                                    |
 | Contract tests                | Prove generated REST and SSR artifacts match changed contracts                                   | Paired Commerce build wrappers                                                                  |
 | Semantic presentation tests   | Prove emitted renderer metadata and browser-rendered business semantics preserve scene contracts | `commerce-promotion/test/couponTemplateFormLayout.test.ts`, `repo-e2e/specs/a-commerce.spec.ts` |
 | SSR document tests            | Inspect anonymous HTML, site selection, route admission, and assets                              | Commerce Playwright HTTP/browser checks and matching site-owner tests as needed                 |
@@ -261,9 +263,9 @@ For every `ATP-SPC-02` through `ATP-SPC-05` evidence row, retain:
 - the focused emitted-metadata command and result, covering field membership, layout, renderer keys/options, filter layout, and action boundary;
 - the metadata/OpenAPI generation command, paired Admin SSR/REST build, dependency synchronization, typecheck, and tagged clean browser command/result;
 - applicable domain regression commands, including PostgreSQL contention evidence when a Stock mutation/reservation path changes;
-- retained CI job/log/artifact links, exact remaining proof, and any blocker or waiver owner/reason/expiry.
+- durable redacted local results or CI artifact links, exact remaining proof, and any blocker or waiver owner/reason/expiry.
 
-A local implementation gate may change a resource sub-slice to `implementation-complete`. Only retained CI evidence may close that resource sub-slice and unlock the next source sub-slice. Category, Product, and SKU each have retained evidence and their batch-closing regression has passed, so `WBS-80-01` is now `verified`; the same retained-evidence rule applies to future presentation slices. The [semantic-presentation rollout runbook](./semantic-presentation-rollout.md) records the completed handoff; this test plan remains the evidence authority.
+A resource sub-slice with pending proof remains `implementation-complete`. Retained local or CI evidence covering the required checks closes the sub-slice and unlocks the next source sub-slice. Category, Product, and SKU each have retained evidence and their batch-closing regression has passed, so `WBS-80-01` is now `verified`; the same retained-evidence rule applies to future presentation slices. The [semantic-presentation rollout runbook](./semantic-presentation-rollout.md) records the completed handoff; this test plan remains the evidence authority.
 
 ### Product SKU matrix `ATP-MATRIX-01` local evidence
 
@@ -273,7 +275,7 @@ A local implementation gate may change a resource sub-slice to `implementation-c
 - Contract and artifact handoff: `npm run contract:generate:isolated -- commerce-catalog`, the affected paired Basic Admin and Commerce Web/Admin builds, `npm run deps:vona`, and both Vona and Zova typechecks passed.
 - Managed Commerce Admin integrated SSR: `npm run test:e2e -- a-commerce --grep='ATP-MATRIX-01|ATP-SPC-02|ATP-SPC-04' --reporter=line --trace=off --retries=0` passed all five scenarios after the Commerce paired build and dependency sync. The matrix test opened the owned Product from the list, generated and saved four combinations, reloaded the form, confirmed the audited `5 → 9` change, and verified the original IDs and stock of two retained SKUs after removing the Large value. The sidebar did not expose a standalone SKU menu.
 
-These are local results. Retain CI evidence at the implementation revision before marking `WBS-80-07` `verified`.
+Before marking `WBS-80-07` `verified`, reconcile these local results with the implementation revision and the required contract, domain and batch-closing browser checks. Retain proof for any outstanding checks.
 
 ### Stock `ATP-SPC-04` Gate A/B authority
 

@@ -16,7 +16,7 @@ The Admin-first rollout is serial:
 4. `WBS-80-03` — Stock Balance and Stock Audit Admin;
 5. `WBS-80-04` — read-only Address Admin.
 
-Do not open source/metadata work for a later WBS item before the preceding item is `verified`. Documentation-only scene-authority preparation may continue while its predecessor awaits CI evidence.
+Do not open source/metadata work for a later WBS item before the preceding item is `verified`. Documentation-only scene-authority preparation may continue while its predecessor awaits acceptance evidence.
 
 The rollout excludes Cart, Checkout, reservations, payment/refund internals, Coupon Grant/Audit, Shipment as a standalone Resource, and customer presentation pages. They remain independent action/page contracts, not generic Admin Resource follow-ons. A later Web scope must separately define audience, DTO, Model/page ownership, SSR, and browser acceptance.
 
@@ -32,7 +32,7 @@ Every resource slice passes these gates in order:
 | D — forward handoff   | Normal metadata/OpenAPI generation updates consumers with no generated-file edits.                                                           | Diagnose contract or dependency drift.                                |
 | E — Admin runtime     | Paired Admin SSR/REST build, dependency synchronization, typecheck, and tagged clean browser scenario pass.                                  | Keep the WBS item `in-progress`.                                      |
 | F — regression        | Relevant ownership, lifecycle, snapshot, or stock-invariant tests and the batch-closing clean Commerce browser gate pass.                    | Keep the WBS item `in-progress`.                                      |
-| G — durable closure   | Test-plan evidence records revision, database/flavor, commands, results, and CI/job link.                                                    | `implementation-complete`, not `verified` until retained.             |
+| G — durable closure   | Test-plan evidence records revision, database/flavor, commands, results, and local or CI proof.                                              | `implementation-complete`, not `verified` until retained.             |
 
 Use renderer metadata only as a presentation translation. It must not redefine API membership, persistence, validation, authorization, Model ownership, page ownership, customer flow, or SSR privacy. Renderer/action visibility never authorizes a server operation, and visual hiding never substitutes for operation DTO membership.
 
@@ -81,7 +81,7 @@ Do not infer a completed gate from memory. Link each completed command to retain
 
 ## WBS-80-01 Catalogue sub-slice controls
 
-Run Category, Product, and SKU serially. Each resource must retain CI evidence before source or metadata work starts for the next resource; `WBS-80-01` is verified only after all three and the batch-closing regression.
+Run Category, Product, and SKU serially. Each resource must retain acceptance evidence before source or metadata work starts for the next resource; `WBS-80-01` is verified only after all three and the batch-closing regression.
 
 | Resource | In-scope Admin semantic areas                                                   | Required preservation                                                                     |
 | -------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -112,7 +112,7 @@ npm run tsc
 npm run test:e2e a-commerce -- --grep <purpose-tag>
 ```
 
-At a WBS batch closure, build both Commerce flavor pairs and run `npm run test:e2e a-commerce`. Record the exact revision, database/flavor, commands, results, and CI/job URL in the test-plan evidence before marking the WBS item `verified`.
+At a WBS batch closure, build both Commerce flavor pairs and run `npm run test:e2e a-commerce`. Record the exact revision, database/flavor, commands, results, and a durable local evidence location or CI job URL in the test-plan evidence before marking the WBS item `verified`.
 
 ## Retained Phase-80 handoff and later follow-ups
 

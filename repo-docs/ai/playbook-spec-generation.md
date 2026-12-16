@@ -107,6 +107,8 @@ If the change affects an approved or in-progress increment, return to planning f
 
 ## How traceability and evidence work
 
+Define the behavior and environments each scenario must prove. Follow the [local evidence policy](/ai/verification#keep-evidence-sufficient-not-elaborate) through integration and release. Cite the source and scope of any explicit CI requirement. Keep historical job links when updating an approved plan.
+
 Cabloy connects the specification set through **Traceable Spec Delivery**:
 
 ```text

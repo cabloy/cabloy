@@ -192,6 +192,16 @@
         "Final implementation handoff is one bounded spec-execution candidate, not broad direct scaffold."
       ],
       "files": ["files/scenarios.json"]
+    },
+    {
+      "id": 18,
+      "prompt": "Plan development, integration and release acceptance for a new local Git project with no remote.",
+      "expected_output": "Define locally runnable checks and retained evidence for each stage.",
+      "files": ["files/scenarios.json"],
+      "expectations": [
+        "Avoid introducing a CI or push prerequisite.",
+        "Keep required coverage and release controls."
+      ]
     }
   ]
 }
