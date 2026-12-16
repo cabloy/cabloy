@@ -54,6 +54,12 @@
       "prompt": "Add a single image field to an existing Cabloy Basic resource. Show the correct persisted value, the form/view and list renderers, the DTO preview relation, and the image-upload source.",
       "expected_output": "Must identify that the field persists the uploaded image TableIdentity/ID rather than inline image bytes, base64/data URL, or delivery URL; must wire basic-image:formFieldImage to the registered imageScene and relationName for edit and readonly details; must use basic-image:image for the table/list cell; must add the paired DtoImageView relation with a-image:resolveView and ensure relevant read actions enable serialization; must consult the repository Fullstack Image Workflow.",
       "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "In a checkout marked __CABLOY_START__, add a single image field to an existing resource. A sample from Cabloy Basic uses basic-image:formFieldImage and basic-image:image. Which renderer keys should this checkout use?",
+      "expected_output": "Uses the Start marker and verifies the local renderer registrations. Selects start-image:formFieldImage for edit and readonly view and start-image:image for the list. Persists the completed Cabloy upload ID, pairs it with the resolved image relation, and preserves the fileVersion decision before migration edits.",
+      "files": []
     }
   ]
 }

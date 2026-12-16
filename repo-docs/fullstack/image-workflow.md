@@ -1,6 +1,6 @@
 # Fullstack Image Workflow
 
-This page explains the fullstack image workflow in Cabloy Basic with a practical, contract-chain path.
+The image field contract applies to Cabloy Basic and Cabloy Start. The Student and Record examples below use Cabloy Basic renderer keys.
 
 In this page, **resolved relation field** means the DTO-side field such as `image` or `sceneImages` that carries `DtoImageView` data for frontend preview and display.
 
@@ -64,8 +64,8 @@ A practical image workflow usually looks like this:
 3. the backend image scene defines upload policy such as MIME type, size, and multiple-image rules
 4. the backend DTO resolves image IDs into `DtoImageView` or `DtoImageView[]` through `a-image:resolveView` or `a-image:resolveViews`
 5. the shared contract exposes both the stored ID field and the resolved relation field to frontend consumers
-6. frontend `basic-image:formFieldImage` binds the stored ID field while reusing the resolved relation field for preview cards and dialogs
-7. frontend `basic-image:image` uses the same resolved relation field to render thumbnails in list pages
+6. the edition's image form-field renderer binds the stored ID field and uses the resolved relation for preview cards and dialogs
+7. the edition's image table-cell renderer uses the same resolved relation to render list thumbnails
 
 This is not only a forward chain and not only a reverse chain.
 
@@ -76,8 +76,13 @@ For the broader decision model, read [Contract Loop Playbook](/fullstack/contrac
 ## Add a business image field
 
 1. Upload through `a-image` using a registered `imageScene`. Persist the completed upload's Cabloy `id` as a `TableIdentity`, or persist an array of IDs for multiple images. Keep file bytes, base64, and `data:image/...` values out of business create/update payloads and storage. Delivery URLs belong to the resolved image view and may expire.
-2. In Cabloy Basic, declare `basic-image:formFieldImage` with `ZovaRender.field(...)` for create/edit and readonly detail forms. Declare `basic-image:image` with `ZovaRender.cell(...)` for tables. Configure both renderers to use the same `relationName`. Render a picker and image preview in edit, a readonly preview in view, and a thumbnail in the list. Keep raw URLs and IDs out of those user-facing fields. For other editions, confirm the registered image renderers in the active checkout.
+2. Detect the edition from the repository-root marker and confirm the renderer keys in the active Zova image module. Use `ZovaRender.field(...)` for create/edit and readonly detail forms, and `ZovaRender.cell(...)` for list thumbnails. Set the registered `imageScene` on the form field and configure both renderers with the same `relationName`.
 3. Pair the ID field with `DtoImageView` or `DtoImageView[]` in the detail and list-row response DTOs. Use `a-image:resolveView` or `a-image:resolveViews` with the registered scene and enable `@Core.serializer()` on the read actions that rely on these transforms. Regenerate the frontend contract consumers after backend changes.
+
+| Repository marker  | Form field for edit and readonly view | Table cell for list thumbnails |
+| ------------------ | ------------------------------------- | ------------------------------ |
+| `__CABLOY_BASIC__` | `basic-image:formFieldImage`          | `basic-image:image`            |
+| `__CABLOY_START__` | `start-image:formFieldImage`          | `start-image:image`            |
 
 For an explicitly external-URL business field, follow its declared contract and use an image renderer for visual display. The image table cell's URL fallback supports URL-backed display and does not change the storage contract for Cabloy-managed images.
 

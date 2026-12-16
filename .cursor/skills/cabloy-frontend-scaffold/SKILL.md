@@ -208,7 +208,7 @@ In that case, surface this operational sequence:
 
 ### Component and interaction follow-up
 
-When a page or component presents a business image field, follow the active edition's image renderer contract. In Cabloy Basic resource forms and readonly details use `basic-image:formFieldImage`, while tables and lists use `basic-image:image` with the resolved relation field. Do not render the business field as an editable ID/URL string or display its delivery URL as plain text. Read [Fullstack Image Workflow](../../../repo-docs/fullstack/image-workflow.md) when the frontend change adds or consumes an image field.
+For a Cabloy-managed business image, match the generated field metadata to the active edition's registered image form-field and table-cell keys. Use the resolved image relation for the editable preview, readonly view, and list thumbnail. See [Fullstack Image Workflow](../../../repo-docs/fullstack/image-workflow.md#add-a-business-image-field).
 
 For both Cabloy Basic and Cabloy Start, prefer `ZButton` for button actions when creating or modifying an interaction, including existing menu actions. Do not reconstruct its action lifecycle with native elements by default. Keep navigation as links; use native buttons or lower-level behaviors only for a defined interaction need, and preserve form-wide or shared lifecycle ownership. Resolve the component import and styling from the active edition.
 

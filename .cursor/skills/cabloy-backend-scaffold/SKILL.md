@@ -127,7 +127,7 @@ When refining generated entity fields, choose form and table controls from busin
 - add `ZovaRender.cell(...)` when that field also needs specialized table presentation
 - reuse a shared renderer first, configure it with field-level options next, and create a custom renderer only when the shared surface cannot express the required behavior; follow `cabloy-resource-field-update` for the edition-aware renderer branch
 
-For an image field, treat the business resource value as the image ID (`TableIdentity`, or an ID array for multiple images). Never persist inline image bytes, base64/data URLs, or a delivery URL. In Cabloy Basic, use `basic-image:formFieldImage` for resource forms and readonly details, `basic-image:image` for table cells, and expose the matching `DtoImageView` relation through `a-image:resolveView` or `a-image:resolveViews`. Confirm serializer-enabled view and list-row DTOs expose that relation. Read [Fullstack Image Workflow](../../../repo-docs/fullstack/image-workflow.md) before authoring the image contract.
+For a Cabloy-managed image field, persist the completed upload's image ID (`TableIdentity` or `TableIdentity[]`). Select the form and table-cell keys for the edition detected in Step 1 and confirm their registrations in the active checkout before authoring `ZovaRender.field(...)` and `ZovaRender.cell(...)`. Expose the matching `DtoImageView` relation in serializer-enabled view and list responses. See [Fullstack Image Workflow](../../../repo-docs/fullstack/image-workflow.md#add-a-business-image-field).
 
 ## Step 5: Apply backend follow-up logic deliberately
 
