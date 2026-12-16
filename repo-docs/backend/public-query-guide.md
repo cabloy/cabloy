@@ -180,6 +180,12 @@ Related-field mappings belong in policy `bindings` and `conveniences`, not the r
 
 `v.filter` itself remains available, including filter transforms and capabilities. For the base named-filter transform, operator selection remains: explicit convenience `op`, then a recognized legacy `v.filter({ op: ... })` mapping, then `containsI` for strings or `eq` otherwise. The selected canonical operator must still be admitted by the policy; metadata cannot grant a new capability. This compatibility behavior does not permit legacy underscore operators in client-supplied canonical predicates, and it does not change trusted internal ORM joins.
 
+### Verify named filters through the Action
+
+When adding or changing a named filter mapping, verify it through the routed Action in a managed backend test (for example, `mockCtx` with `performAction`). Pass the named input itself and assert that the response contains only the expected records; also check an input that matches none. Choose a value that distinguishes the intended operator from a plausible mistake, such as a proper substring for a contains filter. A test that omits the filter or calls `$compileQuery` directly cannot catch a missing DTO policy binding in `@Arg.filter`.
+
+For a hand-authored DTO that does not derive from `$Dto.query(...)` or `$Dto.queryPage(...)`, attach the same policy the Action compiles with via `@Dto({ query: policy })`. Keeping the policy next to the DTO or using it in `TypeQueryInput<typeof policy>` does not bind it at runtime. If the Action is meant to publish advanced controls, also verify their presence in its emitted OpenAPI operation (for example, `where` and `orders` for a paged select that supports both).
+
 ## Compile at the Resource action boundary
 
 A Resource controller prepares the public query together with the current Action's RBAC data scope. `@Arg.filter` returns public canonical input, not trusted ORM parameters; call `$compileQuery` before handing it to the resource service:

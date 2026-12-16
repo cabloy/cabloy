@@ -1,6 +1,7 @@
 import type { Dto<%=argv.resourceNameCapitalize%>Create, Dto<%=argv.resourceNameCapitalize%>SelectRes, Dto<%=argv.resourceNameCapitalize%>Update, Entity<%=argv.resourceNameCapitalize%> } from 'vona-module-<%=argv.moduleInfo.relativeName%>';
 
 import assert from 'node:assert';
+import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { appMetadata } from 'vona';
 import { app } from 'vona-mock';
@@ -74,8 +75,9 @@ describe('<%=argv.resourceName%>.test.ts', { concurrency: false }, () => {
 
   it('action:<%=argv.resourceName%>', async () => {
     await app.bean.executor.mockCtx(async () => {
+      const nameFragment = randomUUID().slice(0, 8);
       const data: Dto<%=argv.resourceNameCapitalize%>Create = {
-        name: '__Tom__',
+        name: `__Tom${nameFragment}__`,
         description: 'This is a test',
       };
       const dataUpdate: Dto<%=argv.resourceNameCapitalize%>Update = {
@@ -94,6 +96,15 @@ describe('<%=argv.resourceName%>.test.ts', { concurrency: false }, () => {
           query: { where: JSON.stringify({ field: 'id', op: 'eq', value: $makeSchema(v.tableIdentity()).parse(<%=argv.resourceName%>Id) }) },
         });
         assert.equal(selectRes.list.findIndex(item => item.name === data.name) > -1, true);
+        // findMany: named filter matches a partial name
+        const selectByName = (name: string): Promise<Dto<%=argv.resourceNameCapitalize%>SelectRes> =>
+          app.bean.executor.performAction('get', '<%=argv.moduleActionPathRaw%>', {
+            query: { name },
+            innerAccess: false,
+          });
+        const match = await selectByName(nameFragment);
+        assert.deepStrictEqual(match.list.map(item => String(item.id)), [String(<%=argv.resourceName%>Id)]);
+        assert.deepStrictEqual((await selectByName(`${nameFragment}Missing`)).list, []);
         // update
         const updateRes = await app.bean.executor.performAction('patch', '<%=argv.moduleActionPathRaw%>/:id', {
           params: { id: <%=argv.resourceName%>Id },

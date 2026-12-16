@@ -366,7 +366,8 @@ describe('student.test.ts', { concurrency: false }, () => {
     await app.bean.executor.mockCtx(async () => {
       await app.bean.passport.signinMock();
       const studentIds: string[] = [];
-      const names = ['__StudentSortA__', '__StudentSortZ__'];
+      const nameFragment = randomUUID().slice(0, 8);
+      const names = [`__StudentSort${nameFragment}A__`, `__StudentSort${nameFragment}Z__`];
       try {
         for (const [index, name] of names.entries()) {
           const studentId = await app.bean.executor.performAction('post', '/training/student', {
@@ -381,29 +382,34 @@ describe('student.test.ts', { concurrency: false }, () => {
         const ascending: DtoStudentSelectRes = await app.bean.executor.performAction(
           'get',
           '/training/student',
-          { query: { name: '__StudentSort', orders: [{ field: 'name', direction: 'asc' }] } },
+          {
+            query: { name: nameFragment, orders: [{ field: 'name', direction: 'asc' }] },
+            innerAccess: false,
+          },
         );
         const descending: DtoStudentSelectRes = await app.bean.executor.performAction(
           'get',
           '/training/student',
-          { query: { name: '__StudentSort', orders: [{ field: 'name', direction: 'desc' }] } },
+          {
+            query: { name: nameFragment, orders: [{ field: 'name', direction: 'desc' }] },
+            innerAccess: false,
+          },
         );
-        const ascendingIndexes = names.map(name =>
-          ascending.list.findIndex(item => item.name === name),
+        const expectedIds = studentIds.map(String);
+        assert.deepStrictEqual(
+          ascending.list.map(item => String(item.id)),
+          expectedIds,
         );
-        const descendingIndexes = names.map(name =>
-          descending.list.findIndex(item => item.name === name),
+        assert.deepStrictEqual(
+          descending.list.map(item => String(item.id)),
+          expectedIds.toReversed(),
         );
-        assert.equal(
-          ascendingIndexes.every(index => index >= 0),
-          true,
+        const noMatch: DtoStudentSelectRes = await app.bean.executor.performAction(
+          'get',
+          '/training/student',
+          { query: { name: `${nameFragment}Missing` }, innerAccess: false },
         );
-        assert.equal(
-          descendingIndexes.every(index => index >= 0),
-          true,
-        );
-        assert.equal(ascendingIndexes[0] < ascendingIndexes[1], true);
-        assert.equal(descendingIndexes[0] > descendingIndexes[1], true);
+        assert.deepStrictEqual(noMatch.list, []);
       } finally {
         for (const studentId of studentIds.reverse()) {
           await app

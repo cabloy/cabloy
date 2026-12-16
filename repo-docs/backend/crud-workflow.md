@@ -292,3 +292,4 @@ When you see a request like “create a student CRUD” or “scaffold backend r
 2. use `:tools:crud` or `:tools:crudBasic` if one matches the need
 3. modify the generated output instead of hand-building the whole thread from scratch
 4. verify the resulting migration, controller, and test path instead of stopping at file creation
+5. when adding or changing a named filter mapping, [verify it through the routed Action](/backend/public-query-guide#verify-named-filters-through-the-action)
