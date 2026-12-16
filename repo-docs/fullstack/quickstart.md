@@ -52,14 +52,16 @@ I’d like to develop a library management system with the features outlined bel
 
 ### Step 2. Implement and verify the system
 
-Review the generated specification in `repo-specs/<suite>/` and resolve any open questions with your assistant. Then send this prompt in the same conversation.
+Send the following prompt in the same conversation.
 
 ```text
 /cabloy-spec-execution-all
 Implement and verify all remaining tasks in the library management suite we just planned. Show me the task list for approval before you start. When you finish, summarize what passed, what remains blocked, and how I can try the borrowing and return workflow.
 ```
 
-Once you approve the batch, the assistant works through the tasks one at a time, runs the acceptance checks, records the results, and creates local Git commits.
+Check that the proposed tasks cover the features you requested. If anything is missing, ask the assistant to update the plan. When you're ready, reply “I approve the listed tasks. Please start.”
+
+The assistant works through the tasks one at a time, runs the acceptance checks, records the results, and creates local Git commits.
 
 To try the full workflow, request an available book as a regular user, approve the request as an administrator, and check **My Loans** as the borrower. Then request a return, approve it as an administrator, and check that the book is available again.
 
@@ -235,11 +237,11 @@ For suite-level work, describe the business capability you want to plan in Claud
 /cabloy-spec-generation <business description>
 ```
 
-After reviewing the specification, use the following prompt to run all remaining tasks in the suite. Replace `<suite>` with the directory name under `repo-specs/` and review the proposed batch before approving it.
+To implement and verify all remaining tasks, send the following prompt in the same conversation.
 
 ```text
 /cabloy-spec-execution-all
-Implement and verify all remaining tasks in <suite>.
+Implement and verify all remaining tasks in the suite we just planned. Show me the task list for approval before you start.
 ```
 
 To execute a single approved task, use its work breakdown structure (WBS) ID.
