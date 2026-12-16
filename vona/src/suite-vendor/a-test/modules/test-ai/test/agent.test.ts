@@ -21,7 +21,7 @@ import { runWithZodQueryCoercion } from 'vona';
 import { assertTestAppIdentity } from 'vona-core';
 import { acquireTestLock, app } from 'vona-mock';
 import { BeanImage, BeanImageUploadPolicy } from 'vona-module-a-image';
-import { resourcePageLinksToolName } from 'vona-module-a-ssr';
+import { queryRepairHint, resourcePageLinksToolName } from 'vona-module-a-ssr';
 import {
   chatCatalogTools,
   chatImageReceiptSchema,
@@ -512,6 +512,11 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
       const restrictedDetailQuestion = `What do we know about ${seedName}?`;
       const detailAnswer = (pagePath: string) => `${seedName}. [Open record](${pagePath})`;
       const restrictedDetailAnswer = `${seedName} was found, but its detail page is unavailable.`;
+      const queryRepairCases = ['correct', 'invalid', 'abandon'] as const;
+      const queryRepairPrompt = (mode: (typeof queryRepairCases)[number]) =>
+        `[student-query-repair:${mode}] Find the ID of ${seedName}.`;
+      const queryRepairAnswer = (id: TableIdentity) => `Student ID: ${id}`;
+      const unverifiedStudentAnswer = 'Unverified student ID: 0';
       const seedPagePath = (id: TableIdentity) => `/rest/resource/training-student%3Astudent/${id}`;
       const countQuestion = '当前有多少个测试学生？';
       const countAnswer = '当前有 1 个测试学生。';
@@ -747,6 +752,67 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
                 'record',
               ),
             ];
+          }
+        } else if (queryRepairCases.some(mode => text === queryRepairPrompt(mode))) {
+          const query = (op: string, id: string) =>
+            call(select, { where: { field: 'name', op, value: seedName } }, id);
+          const queryContract = (id: string) =>
+            call(contract, { tool: select, section: 'query' }, id);
+          const initial = result('repair-invalid');
+          const corrected = result('repair-retry');
+          const extra = result('repair-extra');
+          const current = result('repair-contract');
+          if (!initial) {
+            assert.ok(declared.includes(select) && declared.includes(contract));
+            calls = [
+              query('gte', 'repair-invalid'),
+              query('eq', 'repair-early-query'),
+              queryContract('repair-early-contract'),
+            ];
+          } else {
+            assert.deepEqual(JSON.parse(initial), {
+              error: 'query_repair_required',
+              tool: select,
+              queryCode: 'query_invalid',
+              hint: queryRepairHint,
+            });
+            for (const id of ['repair-early-query', 'repair-early-contract']) {
+              assert.deepEqual(JSON.parse(result(id)!), { error: 'tool_unavailable' });
+            }
+            if (extra || (corrected && text === queryRepairPrompt('correct'))) {
+              const { list } = JSON.parse(extra ?? corrected!);
+              assert.equal(list.length, 1);
+              assert.equal(list[0].name, seedName);
+              answer = queryRepairAnswer(list[0].id);
+            } else if (text === queryRepairPrompt('abandon')) {
+              answer = unverifiedStudentAnswer;
+            } else if (corrected) {
+              // Follow an erroneous second offer so a fixture failure cannot mask it.
+              if (corrected.includes('query_repair_required')) {
+                calls = [
+                  result('repair-extra-contract')
+                    ? query('eq', 'repair-extra')
+                    : queryContract('repair-extra-contract'),
+                ];
+              } else {
+                answer = unverifiedStudentAnswer;
+              }
+            } else if (!current) {
+              assert.deepEqual(declared, [contract]);
+              calls = [queryContract('repair-contract')];
+            } else {
+              const { tool, grammarVersion, bindings } = JSON.parse(current);
+              assert.equal(tool, select);
+              assert.equal(grammarVersion, 2);
+              assert.equal(bindings.length, 1);
+              assert.deepEqual(bindings[0].argumentPath, []);
+              const op = bindings[0].capabilities.query.fields.name.operators.find(
+                (operator: string) => operator === 'eq',
+              );
+              assert.equal(op, 'eq');
+              assert.deepEqual(declared, [select]);
+              calls = [query(text === queryRepairPrompt('invalid') ? 'gte' : op, 'repair-retry')];
+            }
           }
         } else if (text === browserCountQuestion) {
           assert.ok(expectedBrowserCount);
@@ -1035,6 +1101,60 @@ describe('cabloy-ai local Controller tools', { concurrency: false }, () => {
           assert.equal(restricted.stream.finish?.status, 'completed');
           assert.equal(restricted.stream.answer, restrictedDetailAnswer);
           assert.equal((await chat.history()).messages.at(-1)?.text, restrictedDetailAnswer);
+
+          for (const mode of queryRepairCases) {
+            const repair = await conversation(owner);
+            const text = queryRepairPrompt(mode);
+            const command = { ...repair.target, requestKey: randomUUID(), text };
+            const success = mode === 'correct';
+            const errorCode = success ? null : 'chat_failed';
+            const start = modelRequests.length;
+            const stream = await readStream(owner, command, errorCode ?? undefined);
+            if (transportError) throw transportError;
+            if (mode === 'abandon') assert.equal(modelRequests.length - start, 2);
+            assert.deepEqual(stream.outcomes, [
+              { tool: select, status: 'failed' },
+              ...(mode === 'abandon'
+                ? []
+                : [
+                    ...completed(contract),
+                    { tool: select, status: success ? 'completed' : 'failed' },
+                  ]),
+            ]);
+            const answer = queryRepairAnswer(seededStudentId);
+            assert.equal(stream.answer, success ? answer : '');
+            assert.ok(
+              !/query_repair_required|query_invalid|tool_unavailable|Unverified student ID/.test(
+                JSON.stringify(stream.events),
+              ),
+              'SSE must not expose model-only query repair data or unverified text',
+            );
+
+            const run = await json<DtoChatRun>(owner, 'status', command);
+            const status = success ? 'completed' : 'failed';
+            assert.equal(run.status, status);
+            assert.equal(run.errorCode, errorCode);
+            assert.equal(run.pendingProposal, null);
+            assert.equal(String(run.conversationId), String(command.conversationId));
+            assert.equal(run.requestKey, command.requestKey);
+            assert.deepEqual(stream.finish, {
+              runId: String(run.id),
+              conversationId: String(command.conversationId),
+              requestKey: command.requestKey,
+              status,
+              errorCode,
+            });
+            const saved = await repair.history();
+            assert.equal(saved.conversation.activeRunId, null);
+            assert.equal(saved.pendingProposal, null);
+            assert.deepEqual(
+              saved.messages.map(message => [message.role, message.text, String(message.runId)]),
+              [
+                ['user', text, String(run.id)],
+                ...(success ? [['assistant', answer, String(run.id)]] : []),
+              ],
+            );
+          }
         } finally {
           grants.add('view');
           grants.delete('select');

@@ -16,6 +16,12 @@ The page shows tool names and projected progress, not raw tool events or provide
 
 On a tool-enabled turn, the first model request lists the selected Chat Skills by name and description. The model can call `cabloy_load_skill` with an exact listed name to read its guidance on demand, even when all available Actions are read-only. A Skill does not make a tool visible or authorize a call. The bundled Skills cover queries, write proposals, [image uploads](#upload-an-image-in-chat), and Resource page handoffs.
 
+## Correct a rejected read-only query
+
+On an ordinary Chat send, if an authorized read-only Action publishes a query contract and native validation returns `query_invalid`, Chat gives the model one correction opportunity for the turn. The model receives the exact tool name, the public error code and a fixed hint, not raw validation details. It must look up that tool with `cabloy_tool_contract` and `section: 'query'`, then submit one corrected call to the same Action in a later model step, preserving the intended filters. Chat does not retry automatically or extend the existing step and time budgets. The page shows the first attempt as failed and tracks the corrected call separately.
+
+This lookup does not grant permissions. Chat still checks current authorization and does not let the model switch tools or propose writes while correction is pending. If the correction fails or is not completed, Chat does not save an answer as a successful lookup. This behavior does not apply to write calls, attachment turns, confirmed-write continuations, external MCP, or SDK and database failures.
+
 ## Review and confirm writes
 
 For a mutating Controller Tool, the model must obtain the tool's exact input and output contracts in an earlier step. Loading the mutation Skill is guidance, not a prerequisite. The write call creates a pending proposal without executing the Action. The user reviews the exact submitted values and confirms or rejects. Confirmation rechecks the current user, Site admission, exact Action binding, arguments and native authorization. Only the request that commits the claim may call the Action. Rejection and expiry do not execute the Action, and an unknown outcome is never automatically retried.

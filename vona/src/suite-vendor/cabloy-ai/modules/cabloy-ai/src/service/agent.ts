@@ -163,6 +163,7 @@ export class ServiceAgent extends BeanBase {
     deadlineAt: number;
     signal: AbortSignal;
     confirmedSource?: Pick<EntityProposal, 'authId' | 'toolName' | 'controller' | 'action'>;
+    allowQueryRepair?: boolean;
     imageDraftId?: string;
     imageBinding?: TypeChatImageBindingProof;
   }): Promise<TypeAgentToolsActivator | undefined> {
@@ -207,6 +208,7 @@ export class ServiceAgent extends BeanBase {
         skillRoot,
         skillPaths: selectedSkillPaths,
         confirmedSource,
+        allowQueryRepair: options.allowQueryRepair,
         imageDraftId,
         imageBinding,
         sameAuth:

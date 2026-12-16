@@ -6,7 +6,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { runWithZodQueryCoercion } from 'vona';
 import {
   controllerToolContractInputSchema,
+  ControllerToolInputError,
   isResourcePageLinksInput,
+  queryRepairHint,
   resolveResourcePagePath,
   resourcePageLinksInputSchema,
   resourcePageLinksTargetActions,
@@ -131,6 +133,7 @@ export async function createAgentTools(options: {
   projectImageReplacement: ServiceAgent['projectImageReplacement'];
   debug: (message: string) => void;
   confirmedSource?: Pick<IChatProposalCandidate, 'toolName' | 'controller' | 'action'>;
+  allowQueryRepair?: boolean;
   imageDraftId?: string;
   imageBinding?: TypeChatImageBindingProof;
   sameAuth?: () => boolean;
@@ -151,6 +154,7 @@ export async function createAgentTools(options: {
     projectImageReplacement,
     debug,
     confirmedSource,
+    allowQueryRepair,
     imageDraftId,
     imageBinding,
     sameAuth,
@@ -210,6 +214,28 @@ export async function createAgentTools(options: {
     return unavailable;
   };
   const disclosedNames = new Set<string>();
+  const queryRepairEnabled = allowQueryRepair && !confirmedSource && !imageDraftId && !imageBinding;
+  let queryRepair:
+    | {
+        name: string;
+        failedStep: number;
+        diagnostic: {
+          error: 'query_repair_required';
+          tool: string;
+          queryCode: 'query_invalid';
+          hint: string;
+        };
+        contractStep?: number;
+        retryStep?: number;
+        completed?: boolean;
+      }
+    | undefined;
+  const queryRepairTool = (modelStep: number) => {
+    if (!queryRepair || queryRepair.completed || queryRepair.failedStep >= modelStep) return;
+    if (queryRepair.contractStep === undefined) return toolContractName;
+    if (queryRepair.contractStep < modelStep && queryRepair.retryStep === undefined)
+      return queryRepair.name;
+  };
   let dispatched = 0;
   let failed = false;
   let rejectedTool = false;
@@ -274,6 +300,15 @@ export async function createAgentTools(options: {
     const current = tail.then(async () => {
       beforeDispatch();
       if (failed || proposal) return unavailable;
+      if (queryRepair && (!queryRepair.completed || queryRepair.retryStep === step)) {
+        // The active tool list is advisory. Queued siblings must not look up a
+        // contract or consume a retry before the model has seen the previous result.
+        if (name !== queryRepairTool(step)) return unavailable;
+        if (name === queryRepair.name) {
+          queryRepair.retryStep = step;
+          debug('ai.chat.query_repair.retry');
+        }
+      }
       const id = `tool-${++dispatched}`;
       const progress = (status: 'running' | 'waiting' | 'completed' | 'failed') =>
         emit({
@@ -301,7 +336,9 @@ export async function createAgentTools(options: {
               typeof output === 'object' &&
               'error' in output);
           rejectedTool ||= rejected;
-          progress(rejected ? 'failed' : 'completed');
+          progress(
+            rejected || (queryRepair && output === queryRepair.diagnostic) ? 'failed' : 'completed',
+          );
         }
         return output;
       } catch {
@@ -436,10 +473,43 @@ export async function createAgentTools(options: {
                 if (!learnedReplacementContracts())
                   return rejectImageReplacement('contracts_missing');
               }
-              const result = await entry.call(args, { beforeDispatch });
+              const result = await entry.call(args, { beforeDispatch }).catch(async error => {
+                if (
+                  !queryRepairEnabled ||
+                  queryRepair ||
+                  !entry.queryCapabilities.length ||
+                  !(error instanceof ControllerToolInputError) ||
+                  !error.data ||
+                  !('queryCode' in error.data) ||
+                  error.data.queryCode !== 'query_invalid'
+                ) {
+                  throw error;
+                }
+                beforeDispatch();
+                // Native input validation can reject before entry.call checks Action visibility.
+                if ((await catalog.visibleTool(name, allowsTool)) !== entry) throw error;
+                beforeDispatch();
+                const diagnostic = {
+                  error: 'query_repair_required',
+                  tool: name,
+                  queryCode: 'query_invalid',
+                  hint: queryRepairHint,
+                } as const;
+                queryRepair = { name, failedStep: step, diagnostic };
+                disclosedNames.add(name);
+                debug('ai.chat.query_repair.offered');
+                return { ok: false as const, diagnostic };
+              });
               beforeDispatch();
-              if (!result.ok)
+              if ('diagnostic' in result) return result.diagnostic;
+              if (!result.ok) {
+                if (queryRepair?.retryStep === step) throw new Error('CHAT_QUERY_REPAIR_FAILED');
                 return pinnedView ? rejectImageReplacement('detail_unavailable') : unavailable;
+              }
+              if (queryRepair?.retryStep === step) {
+                queryRepair.completed = true;
+                debug('ai.chat.query_repair.completed');
+              }
               disclosedNames.add(name);
               if (
                 replacementView &&
@@ -652,6 +722,9 @@ export async function createAgentTools(options: {
         const parsed = contractArgs.safeParse(args);
         if (!parsed.success) return unavailable;
         const { tool: name, section } = parsed.data;
+        const pendingRepair = queryRepair && !queryRepair.completed ? queryRepair : undefined;
+        if (pendingRepair && (name !== pendingRepair.name || section !== 'query'))
+          return unavailable;
         if (!Object.hasOwn(tools, name) && !contractOnly.has(name)) return unavailable;
         if (section === 'input-output') {
           const input = await catalog.describe(name, 'input', allowsTool);
@@ -667,7 +740,11 @@ export async function createAgentTools(options: {
         }
         const contract = await catalog.describe(name, section, allowsTool);
         beforeDispatch();
-        if (!contract) return unavailable;
+        if (!contract) {
+          if (pendingRepair) throw new Error('CHAT_QUERY_REPAIR_FAILED');
+          return unavailable;
+        }
+        if (pendingRepair) pendingRepair.contractStep = step;
         disclosedNames.add(name);
         if (section === 'input' || section === 'output') markContractLearned(name, section);
         return contract;
@@ -778,6 +855,10 @@ When the target tools are known, load the Skill and call ${toolContractName} onc
     prepareStep: async ({ stepNumber, initialInstructions }) => {
       const activeTools = await withActor(async () => {
         if (!(await disclosuresVisible())) throw new Error('CHAT_AGENT_DISCLOSURE_DENIED');
+        if (queryRepair && !queryRepair.completed) {
+          const next = queryRepairTool(stepNumber);
+          return next ? [next] : [];
+        }
         const names: string[] = [];
         for (const entry of controllerTools) {
           const name = entry.declaration.name;
@@ -808,7 +889,11 @@ When the target tools are known, load the Skill and call ${toolContractName} onc
       return {
         instructions: combineInstructions(
           initialInstructions,
-          stepNumber === 0 ? firstStepInstructions : hostInstructions,
+          queryRepair && !queryRepair.completed
+            ? `${hostInstructions}\nA read failed query validation. Use only the offered tool in this step: fetch the exact query contract or submit one corrected call after reviewing it. Preserve the user's filters. Do not answer from the failed result or call tools in parallel.`
+            : stepNumber === 0
+              ? firstStepInstructions
+              : hostInstructions,
         ),
         activeTools,
       };
@@ -831,6 +916,7 @@ When the target tools are known, load the Skill and call ${toolContractName} onc
     finishProposal: (status: 'waiting' | 'failed') => pendingProgress?.(status),
     usedTools: () => dispatched > 0,
     hasFailed: () => failed,
+    hasPendingQueryRepair: () => !!queryRepair && !queryRepair.completed,
     hasRejectedTool: () => rejectedTool,
     checkDisclosures,
   };

@@ -602,7 +602,9 @@ export class ServiceRun extends BeanBase {
         providerExecutedToolCalls,
       } = summary;
       const proposal = agent?.proposal();
-      const toolFailed = agent?.hasFailed() || invalidToolCalls > 0;
+      const pendingQueryRepair = agent?.hasPendingQueryRepair();
+      if (pendingQueryRepair) this.$logger.debug('ai.chat.query_repair.unresolved');
+      const toolFailed = agent?.hasFailed() || pendingQueryRepair || invalidToolCalls > 0;
       if (
         agent &&
         finishReason === 'length' &&
@@ -788,6 +790,7 @@ export class ServiceRun extends BeanBase {
               limits: bound.limits,
               deadlineAt: Number(run.deadlineAt),
               signal: abort.signal,
+              allowQueryRepair: modelMode === 'ordinary',
               imageDraftId: command.imageDraftId,
             })
           : undefined;
