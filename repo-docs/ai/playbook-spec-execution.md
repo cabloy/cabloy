@@ -11,10 +11,10 @@ This playbook is the execution half of [AI Spec-Driven Development](/ai/ai-spec-
 Use `cabloy-spec-execution-all` with an agent that supports fresh subagents sharing one checkout. In Codex, replace `demo` with the suite directory name. Choose one request.
 
 ```text
-$cabloy-spec-execution-all demo
-$cabloy-spec-execution-all demo Phase 20
-$cabloy-spec-execution-all demo Phase 20 through Phase 50
-$cabloy-spec-execution-all demo resume
+/cabloy-spec-execution-all demo
+/cabloy-spec-execution-all demo Phase 20
+/cabloy-spec-execution-all demo Phase 20 through Phase 50
+/cabloy-spec-execution-all demo resume
 ```
 
 Preview the recorded order without starting agents or changing files.
