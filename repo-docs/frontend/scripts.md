@@ -73,6 +73,8 @@ Quasar SSR uses an explicitly resolved client entry for the inspector UI, while 
 
 ## Proportionate frontend verification
 
+For a worked example of adding a Playwright scenario, see [Writing Application E2E Tests](/frontend/application-e2e-guide).
+
 For frontend changes, prefer a few critical user flows through the existing E2E infrastructure, together with relevant lightweight format, lint, and type checks. Select scenarios by the behavior being changed rather than running every spec or building exhaustive isolated-test matrices. Reuse the edition-aware preparation and spec/tag/`--grep` filtering below; prepare only the affected artifacts when they have changed.
 
 Do not introduce custom source-evaluation loaders or extensive fake dependencies by default for ordinary page interactions. When an actual problem is fixed, add a focused regression test that reproduces it. Targeted unit and framework tests remain useful when they provide direct, low-cost proof; comprehensive upfront coverage is not a delivery prerequisite.

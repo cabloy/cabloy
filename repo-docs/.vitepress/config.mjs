@@ -567,6 +567,7 @@ export default defineConfig({
           items: [
             { text: 'CLI', link: '/frontend/cli' },
             { text: 'Scripts', link: '/frontend/scripts' },
+            { text: 'Writing Application E2E Tests', link: '/frontend/application-e2e-guide' },
             { text: 'Mock Guide', link: '/frontend/mock-guide' },
           ],
         },
