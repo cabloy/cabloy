@@ -25,7 +25,25 @@ To set up the project manually, start with [Prerequisites](#_1-prerequisites) an
 Once your project is running, open your coding assistant in the project root and try this prompt:
 
 ```text
-Build a simple library management system in this Cabloy project. For the MVP, let administrators list, add, edit, and delete books with a title, author, and publication year. Leave borrowing and returns out of scope.
+/cabloy-spec-generation
+I’d like to develop a library management system with the features outlined below. Please use this outline as a starting point to analyze the requirements and put together a practical plan.
+1. Administrators
+   - View, add, edit, and delete books.
+   - View borrowing records for all users.
+   - Review and approve requests to borrow or return books.
+2. Regular users
+   - Browse the book catalog and view book details on the website, including whether each book is available to borrow.
+   - Request to borrow or return books.
+   - Access My Loans from both their account page and the website’s navigation bar.
+3. Business data
+   - Books include a title, author, publication year, cover image, and description.
+     - Support uploading and previewing cover images.
+     - Support rich-text editing in Markdown for book descriptions.
+     - Provide five book records as seed data.
+   - Borrowing records track borrowing and return details, along with their review and approval information.
+4. MCP and AI chat
+   - Regular users can use MCP and AI chat to browse the book catalog, view book details, check their own borrowing records, and request to borrow or return books.
+   - Administrators can use MCP and AI chat to view borrowing records for all users and review and approve requests to borrow or return books.
 ```
 
 ## 1. Prerequisites
