@@ -146,6 +146,8 @@ Planning creation alone initializes delivery as `not-started`, `deferred`, or sp
 
 ## 10. Finish with a bounded execution handoff
 
+Check that each predecessor can close with evidence available at its own stage. Assign genuinely cross-task acceptance to an integration WBS with explicit dependencies. A required predecessor ATP that needs its successor creates a delivery deadlock even if the WBS graph is acyclic. Surface the conflict and resolve it through the owning planning records before dispatch. Preserve mandatory security, CI, integration and release gates. Include all required edges in task-level Dependencies when overriding phase defaults.
+
 Report edition/mode/path, files changed, omissions, unresolved decisions, approval domains, actual audit results, chart eligibility/freshness/language, and evidence limitations. Identify one candidate WBS increment or finite phase and its dependencies, acceptance proof, and controlling gates.
 
-The next implementation entry is `cabloy-spec-execution`, which still requires explicit target/dossier approval. Do not jump directly from generation to broad backend/frontend scaffolding, execute an adjacent task, or claim release closure.
+Use `cabloy-spec-execution` for an individual increment. For requested continuous delivery, hand the suite or range to `cabloy-spec-execution-all` to enumerate the finite batch and obtain any missing execution approval. Neither handoff authorizes adjacent work or release closure.

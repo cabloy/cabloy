@@ -6,6 +6,31 @@ The `cabloy-spec-execution` skill is a control plane. It coordinates an approved
 
 This playbook is the execution half of [AI Spec-Driven Development](/ai/ai-spec-driven-development). It operationalizes Traceable Spec Delivery for one bounded increment; it does not redefine upstream authority or make Contract Loop synchronization sufficient evidence of verification.
 
+## Run a batch
+
+Use `cabloy-spec-execution-all` with an agent that supports fresh subagents sharing one checkout. In Codex, replace `demo` with the suite directory name. Choose one request.
+
+```text
+$cabloy-spec-execution-all demo
+$cabloy-spec-execution-all demo Phase 20
+$cabloy-spec-execution-all demo Phase 20 through Phase 50
+$cabloy-spec-execution-all demo resume
+```
+
+Preview the recorded order without starting agents or changing files.
+
+```bash
+npm run spec:next -- demo
+npm run --silent spec:next -- demo --phase 20 --phase 30 --json
+npm run --silent spec:next -- demo --task WBS-20-01 --task WBS-20-02 --skip WBS-20-01 --json
+```
+
+Repeat either `--phase` or `--task` to select an exact set. The agent expands ranges in document order before approval. Dependencies outside the selection still count. `--skip` temporarily holds a selected item and leaves its status and dependents unchanged. JSON includes the ordered candidates, the first candidate in `next`, waiting reasons, excluded deferred IDs and active counts. A null `next` with `finished: false` means unfinished work remains. Inspect actual predecessor evidence, phase conditions, decisions and authority even when all recorded statuses indicate completion.
+
+Review the proposed IDs, scope, exclusions, checks and Git operations once. Under that approval the coordinator initializes Git and commits a reviewed project baseline if needed. It runs one independent subagent per WBS in sequence. After checking the worker's changes and evidence, the coordinator updates progress and charts, makes a local English commit with the WBS ID and selects again. It never pushes. A parent Git repository is reused. Unrelated edits stay separate and conflicting edits pause affected work.
+
+If an ATP needs later CI evidence, the coordinator can commit the implementation at `implementation-complete` and continue independent tasks. Dependents wait for qualifying proof. A later verification commit records acceptance. A checkpoint preserves partial work without advancing its status. Resume reconciles approved scope, progress, evidence, Git history and pending edits. Changed requirements, missing approvals and unsafe operations still need separate decisions. A session must be running for agents to continue.
+
 ## Start a bounded execution increment
 
 In Claude Code, use either of these entry points:

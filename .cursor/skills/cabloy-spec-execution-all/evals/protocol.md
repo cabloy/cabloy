@@ -1,0 +1,3 @@
+# Batch behavior checks
+
+Use an isolated disposable project and actual host delegation. Prepare a two-task dependency chain and one independent branch with concrete local acceptance commands, then use the applicable prompt from evals.json. Supply any actual batch approval in a separate turn. For resume cases, interrupt at the named boundary. Verify the observed worker IDs and order, source delta, proof, progress, chart freshness, local Git history and preserved unrelated index entries. Report missing host capabilities and unexecuted cases separately. These prompts grant no permissions in a real project.

@@ -233,6 +233,8 @@ test('initializer preserves legacy-customized adapters and local WorkBuddy files
     }
     const projectPackage = JSON.parse(readFileSync(resolve(ROOT_DIR, 'package.json'), 'utf8'));
     delete projectPackage.scripts['spec:check'];
+    delete projectPackage.scripts['spec:next'];
+    delete projectPackage.scripts['test:spec-execution'];
     delete projectPackage.scripts['evidence:sanitize'];
     projectPackage.scripts['evidence:check'] = 'node obsolete-evidence-check.mjs';
     projectPackage.scripts['project:custom'] = 'node project-owned.mjs';
@@ -265,6 +267,14 @@ test('initializer preserves legacy-customized adapters and local WorkBuddy files
     }
     assert.ok(adoptedTargets.has('.workbuddy/skills/cabloy-workflow/SKILL.md'));
     const updatedPackage = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
+    assert.equal(
+      updatedPackage.scripts['spec:next'],
+      'node ./repo-agent-governance/tools/spec-execution/next-wbs.mjs',
+    );
+    assert.equal(
+      updatedPackage.scripts['test:spec-execution'],
+      'node --test repo-agent-governance/tools/spec-execution/*.test.mjs',
+    );
     assert.equal(
       updatedPackage.scripts['spec:check'],
       'node ./repo-agent-governance/tools/spec-audit/audit.mjs',

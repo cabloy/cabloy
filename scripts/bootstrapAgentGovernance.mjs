@@ -10,6 +10,8 @@ const GOVERNANCE_SCRIPT_NAMES = [
   'spec:charts',
   'spec:charts:check',
   'spec:check',
+  'spec:next',
+  'test:spec-execution',
   'evidence:sanitize',
   'evidence:check',
   'agent:governance:render',

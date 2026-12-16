@@ -296,6 +296,8 @@ function reconcileGovernancePackageJson(dryRun?: boolean): void {
     'test:agent-governance',
     'contract:gate',
     'spec:check',
+    'spec:next',
+    'test:spec-execution',
     'evidence:sanitize',
     'evidence:check',
   ];
