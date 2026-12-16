@@ -20,9 +20,13 @@ Follow https://cabloy.com/fullstack/quickstart.html to set up a Cabloy Start pro
 
 To set up the project manually, start with [Prerequisites](#_1-prerequisites) and then [Create a new project](#_2-create-a-new-project).
 
-### Prompt for your first business example
+## Build a library management system with spec-driven development
 
-Once your project is running, open your coding assistant in the project root and try this prompt:
+Once your project is running, open a coding assistant that supports subagents in the project root. Use the two prompts below to take a library management system from a feature list to a working application.
+
+### Step 1. Generate the specification
+
+Paste the following prompt to turn the feature list into requirements, implementation tasks, and acceptance criteria.
 
 ```text
 /cabloy-spec-generation
@@ -45,6 +49,19 @@ I’d like to develop a library management system with the features outlined bel
    - Regular users can use MCP and AI chat to browse the book catalog, view book details, check their own borrowing records, and request to borrow or return books.
    - Administrators can use MCP and AI chat to view borrowing records for all users and review and approve requests to borrow or return books.
 ```
+
+### Step 2. Implement and verify the system
+
+Review the generated specification in `repo-specs/<suite>/` and resolve any open questions with your assistant. Then send this prompt in the same conversation.
+
+```text
+/cabloy-spec-execution-all
+Implement and verify all remaining tasks in the library management suite we just planned. Show me the task list for approval before you start. When you finish, summarize what passed, what remains blocked, and how I can try the borrowing and return workflow.
+```
+
+Once you approve the batch, the assistant works through the tasks one at a time, runs the acceptance checks, records the results, and creates local Git commits.
+
+To try the full workflow, request an available book as a regular user, approve the request as an administrator, and check **My Loans** as the borrower. Then request a return, approve it as an administrator, and check that the book is available again.
 
 ## 1. Prerequisites
 
@@ -218,12 +235,19 @@ For suite-level work, describe the business capability you want to plan in Claud
 /cabloy-spec-generation <business description>
 ```
 
-Once a bounded WBS increment is approved, execute it with:
+After reviewing the specification, use the following prompt to run all remaining tasks in the suite. Replace `<suite>` with the directory name under `repo-specs/` and review the proposed batch before approving it.
+
+```text
+/cabloy-spec-execution-all
+Implement and verify all remaining tasks in <suite>.
+```
+
+To execute a single approved task, use its work breakdown structure (WBS) ID.
 
 ```text
 /cabloy-spec-execution <WBS-ID>
 ```
 
-These Skills guide planning, specialist implementation, verification, evidence, and progress handoff; they do not replace the suite records that own product, technical, delivery, acceptance, and evidence authority.
+See the [library management example](#build-a-library-management-system-with-spec-driven-development) for both prompts in context.
 
 Start with [AI Spec-Driven Development](/ai/ai-spec-driven-development), then continue with [Generate a Cabloy Suite Specification](/ai/playbook-spec-generation) and [Execute an Approved Cabloy Specification Increment](/ai/playbook-spec-execution).
