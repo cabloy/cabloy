@@ -26,6 +26,7 @@ const required = [
   'repo-agent-governance/tools/spec-execution/next-wbs.mjs',
   'repo-agent-governance/tools/spec-execution/next-wbs.test.mjs',
   'repo-agent-governance/skills/cabloy-spec-generation/SKILL.md',
+  'repo-agent-governance/skills/cabloy-spec-generation/references/git-workflow.md',
   'repo-agent-governance/skills/cabloy-spec-generation/references/canonical-spec-input.md',
   'repo-agent-governance/skills/cabloy-spec-generation/evals/evals.json',
   'repo-agent-governance/skills/cabloy-spec-generation/evals/protocol.md',

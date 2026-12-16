@@ -33,9 +33,17 @@ Use a different path when the task is already an approved bounded WBS increment,
 1. **AI checks the current repository.** It detects the active Cabloy edition, reads the relevant repository guidance and existing suite records, and distinguishes observed source facts from your confirmed decisions, proposals, and unresolved items.
 2. **AI identifies the planning scope.** It chooses a complete new baseline, incremental maintenance of an existing set, or explicitly approved lightweight planning. An existing directory is normally the update destination, not a conflict or reset request. Basic and Start share the model, but runtime details come from the active edition. Both edition markers mean stop; if neither marker is present, inspect the owning package/structure and ask before edition-sensitive planning.
 3. **AI asks focused questions.** You provide only the decisions that are needed to make the plan coherent. AI can recommend a boundary, but it identifies a recommendation as a proposal rather than treating it as confirmed input.
-4. **AI presents a confirmation summary.** The summary states what will be created or changed, what remains unresolved, and which decisions or WBS branches remain gated.
+4. **AI presents a confirmation summary.** The summary covers the planning files, unresolved decisions, gated WBS branches and any proposed local Git setup or commit.
 5. **You approve or revise the summary.** No specification file is generated, replaced, or treated as approved merely because a question was asked or left unanswered. A confirmation to generate records also does not accept a durable ADR; a decision remains proposed until it is explicitly accepted.
 6. **AI generates or updates the set.** It links the planning records, preserves traceability and stable identifiers, refreshes applicable derived planning views, and reports the resulting files, unresolved decisions, and next workflow.
+
+## Save the specification in Git
+
+Before edits, AI checks the Git root, current revision and pending changes. It uses an existing repository, including an enclosing repository or linked checkout, and preserves your unrelated staged and unstaged changes. If your edits overlap the planning files, AI resolves attribution before writing those files.
+
+If the project has no Git repository, the approved generation scope can include initializing Git and committing a reviewed project baseline before writing the specification. Once the applicable checks pass, AI can make a separate English-language commit containing the approved planning records and any regenerated charts. If approval covers edits only, the files stay in the worktree. Both operations are local and require no remote.
+
+The specification commit identifies the reviewed version. ADR acceptance, WBS execution approval and ATP verification each still require their own evidence or approval.
 
 ## What you may be asked to confirm
 

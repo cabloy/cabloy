@@ -10,6 +10,7 @@ Create or maintain repository-native planning authority. Planning is not source 
 Read before substantial generation or revision:
 
 - `references/repo-aware-discovery.md`: edition, source discovery, and observed versus new target semantics;
+- `references/git-workflow.md`: shared Git discovery, baseline and scoped local commit procedure;
 - `references/repo-specs-document-set.md`: authority and proportionate document architecture;
 - `references/canonical-spec-input.md`: canonical declarations, parser compatibility, and the three quality gates;
 - `references/traceability-and-status-rules.md`: stable IDs, evidence, and authority-first updates.
@@ -23,7 +24,7 @@ Inspect the root, working tree, edition markers, root `package.json`, existing `
 - Both markers: stop; the checkout is invalid or ambiguous.
 - Neither: inspect the owning package and nearby structure, then ask before edition-sensitive planning.
 
-Cite inspected paths. Keep repository facts separate from user inputs, target design, and evidence. Never read or expose `.env*` contents to recommend worktree identity or ports.
+Cite inspected paths. Keep repository facts separate from user inputs, target design, and evidence. Inspect Git read-only using the shared procedure. Preview and discussion requests stay read-only. Never read or expose `.env*` contents to recommend worktree identity or ports.
 
 ## 2. Choose one planning mode
 
@@ -85,15 +86,19 @@ Stop refining when the selected increment's material contracts, dependencies, sc
 
 Before writing, present the edition/root, mode, identity/path, intended ownership, outcomes/scope, site strategy/target tuple classification, affected records, justified omissions/extensions, unresolved gates, and initial status/evidence policy. Include planned chart eligibility and README language.
 
+Include the Git state, any required local initialization and baseline, and the planned scoped specification commit in the same confirmation. Use existing approval if it already covers those operations. If only the edits are approved, leave them in the worktree and report the Git operations separately.
+
 Keep three approvals separate:
 
-1. **Generation approval** authorizes the named planning edits only.
+1. **Generation approval** authorizes the named planning edits and any local Git operations included in the approved scope.
 2. **Design/ADR approval** explicitly approves a durable decision; record `Accepted` only for the decision actually accepted. A tuple design approval is not source-existence proof.
 3. **Execution approval** belongs to a bounded WBS dossier in `cabloy-spec-execution`.
 
 Do not treat silence, strategy selection, naming confirmation, or generation approval as another approval. Drafts retain `Proposed` ADRs and controlling `TODO(confirm)` gates.
 
 ## 7. Write authority first
+
+Before writing approved records, prepare the approved Git baseline if needed. In an existing repository, reconcile the target paths with the working-tree snapshot. Resolve overlapping edits before writing affected files. If a Git issue only prevents initialization or a commit, finish the approved edits whose attribution is clear and report the pending Git operation.
 
 For a complete new baseline, create:
 
@@ -147,6 +152,8 @@ For incremental legacy gaps, report the missing definition/owner/link and affect
 Planning creation alone initializes delivery as `not-started`, `deferred`, or specifically `blocked`. `planning-complete` is only available to a formally opted-in documentary/design task after its own checks receive revision-scoped proof and a named-reviewer closure disposition; it is not ATP verification or permission to execute a successor. Preserve carried-forward observed evidence with its revision/authority limits. Do not run init, database reset, scaffolding, deployment/provider operations, or acceptance tests as an automatic consequence of planning.
 
 ## 10. Finish with a bounded execution handoff
+
+After the applicable checks pass, make the approved local specification commit using the shared Git procedure. Include only reviewed changes to the approved planning records and applicable derived charts. Use an English message such as `docs(spec): update billing suite specification`. Keep Git local and report the commit SHA or the reason the edits remain uncommitted. ADR acceptance, WBS execution approval and ATP proof retain their own requirements.
 
 Check that each predecessor can close with evidence available at its own stage. Assign genuinely cross-task acceptance to an integration WBS with explicit dependencies. A required predecessor ATP that needs its successor creates a delivery deadlock even if the WBS graph is acyclic. Surface the conflict and resolve it through the owning planning records before dispatch. Preserve mandatory security, CI, integration and release gates. Include all required edges in task-level Dependencies when overriding phase defaults.
 

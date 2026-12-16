@@ -4,11 +4,9 @@ Inspect active source before recording edition-specific facts. New design does n
 
 ## Read-only discovery
 
-From the active root, inspect:
+From the active root, use [the shared Git workflow](git-workflow.md#inspect-the-worktree) to discover the repository and worktree. Inspect the edition, planning records and relevant CLI entrypoints:
 
 ```bash
-git rev-parse --show-toplevel
-git status --short
 find . -maxdepth 1 \( -name '__CABLOY_BASIC__' -o -name '__CABLOY_START__' \) -print
 find repo-specs -maxdepth 2 -type f -name 'README.md' -print
 npm run vona

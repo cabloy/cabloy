@@ -179,7 +179,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "b46544be5b334c1409d94c668ce4047d6eb36871782c419580161696ff4953a8",
+      "sha256": "846df0f456d56f4087b2a1f7e58aafcc4304922daf9969ab48005949efcc73af",
       "source": "skills/cabloy-spec-execution-all/references/recovery-and-git.md",
       "target": ".agents/skills/cabloy-spec-execution-all/references/recovery-and-git.md"
     },
@@ -263,7 +263,14 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "af28dfef9d11ec85a39f04f71a3ab5255d7df57a54a4cfcff4e9fd2ecdf75094",
+      "sha256": "465e2d4c6a6a497e2196db6b18e3b9a477779e60d365baf108633b0fe8b3029d",
+      "source": "skills/cabloy-spec-generation/references/git-workflow.md",
+      "target": ".agents/skills/cabloy-spec-generation/references/git-workflow.md"
+    },
+    {
+      "adapter": "codex",
+      "category": "skill",
+      "sha256": "14e295012f89c23a10e6fafccb745e718f529ab241bfe6f6ce0e52a9068cc6e3",
       "source": "skills/cabloy-spec-generation/references/repo-aware-discovery.md",
       "target": ".agents/skills/cabloy-spec-generation/references/repo-aware-discovery.md"
     },
@@ -284,7 +291,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "2d9c0cbe1baa315a72d76f1043d97839cb7916b9ab2ab98034cdcf1ec205d007",
+      "sha256": "e330ab293df895e993366b6adcd3abe1bb5ab3e8e82f34bf51fa5b9d23148890",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".agents/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -564,7 +571,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "b46544be5b334c1409d94c668ce4047d6eb36871782c419580161696ff4953a8",
+      "sha256": "846df0f456d56f4087b2a1f7e58aafcc4304922daf9969ab48005949efcc73af",
       "source": "skills/cabloy-spec-execution-all/references/recovery-and-git.md",
       "target": ".claude/skills/cabloy-spec-execution-all/references/recovery-and-git.md"
     },
@@ -648,7 +655,14 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "af28dfef9d11ec85a39f04f71a3ab5255d7df57a54a4cfcff4e9fd2ecdf75094",
+      "sha256": "465e2d4c6a6a497e2196db6b18e3b9a477779e60d365baf108633b0fe8b3029d",
+      "source": "skills/cabloy-spec-generation/references/git-workflow.md",
+      "target": ".claude/skills/cabloy-spec-generation/references/git-workflow.md"
+    },
+    {
+      "adapter": "claude",
+      "category": "skill",
+      "sha256": "14e295012f89c23a10e6fafccb745e718f529ab241bfe6f6ce0e52a9068cc6e3",
       "source": "skills/cabloy-spec-generation/references/repo-aware-discovery.md",
       "target": ".claude/skills/cabloy-spec-generation/references/repo-aware-discovery.md"
     },
@@ -669,7 +683,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "2d9c0cbe1baa315a72d76f1043d97839cb7916b9ab2ab98034cdcf1ec205d007",
+      "sha256": "e330ab293df895e993366b6adcd3abe1bb5ab3e8e82f34bf51fa5b9d23148890",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".claude/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -963,7 +977,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "b46544be5b334c1409d94c668ce4047d6eb36871782c419580161696ff4953a8",
+      "sha256": "846df0f456d56f4087b2a1f7e58aafcc4304922daf9969ab48005949efcc73af",
       "source": "skills/cabloy-spec-execution-all/references/recovery-and-git.md",
       "target": ".cursor/skills/cabloy-spec-execution-all/references/recovery-and-git.md"
     },
@@ -1047,7 +1061,14 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "af28dfef9d11ec85a39f04f71a3ab5255d7df57a54a4cfcff4e9fd2ecdf75094",
+      "sha256": "465e2d4c6a6a497e2196db6b18e3b9a477779e60d365baf108633b0fe8b3029d",
+      "source": "skills/cabloy-spec-generation/references/git-workflow.md",
+      "target": ".cursor/skills/cabloy-spec-generation/references/git-workflow.md"
+    },
+    {
+      "adapter": "cursor",
+      "category": "skill",
+      "sha256": "14e295012f89c23a10e6fafccb745e718f529ab241bfe6f6ce0e52a9068cc6e3",
       "source": "skills/cabloy-spec-generation/references/repo-aware-discovery.md",
       "target": ".cursor/skills/cabloy-spec-generation/references/repo-aware-discovery.md"
     },
@@ -1068,7 +1089,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "2d9c0cbe1baa315a72d76f1043d97839cb7916b9ab2ab98034cdcf1ec205d007",
+      "sha256": "e330ab293df895e993366b6adcd3abe1bb5ab3e8e82f34bf51fa5b9d23148890",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".cursor/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -1327,7 +1348,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "b46544be5b334c1409d94c668ce4047d6eb36871782c419580161696ff4953a8",
+      "sha256": "846df0f456d56f4087b2a1f7e58aafcc4304922daf9969ab48005949efcc73af",
       "source": "skills/cabloy-spec-execution-all/references/recovery-and-git.md",
       "target": ".workbuddy/skills/cabloy-spec-execution-all/references/recovery-and-git.md"
     },
@@ -1411,7 +1432,14 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "af28dfef9d11ec85a39f04f71a3ab5255d7df57a54a4cfcff4e9fd2ecdf75094",
+      "sha256": "465e2d4c6a6a497e2196db6b18e3b9a477779e60d365baf108633b0fe8b3029d",
+      "source": "skills/cabloy-spec-generation/references/git-workflow.md",
+      "target": ".workbuddy/skills/cabloy-spec-generation/references/git-workflow.md"
+    },
+    {
+      "adapter": "workbuddy",
+      "category": "skill",
+      "sha256": "14e295012f89c23a10e6fafccb745e718f529ab241bfe6f6ce0e52a9068cc6e3",
       "source": "skills/cabloy-spec-generation/references/repo-aware-discovery.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/references/repo-aware-discovery.md"
     },
@@ -1432,7 +1460,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "2d9c0cbe1baa315a72d76f1043d97839cb7916b9ab2ab98034cdcf1ec205d007",
+      "sha256": "e330ab293df895e993366b6adcd3abe1bb5ab3e8e82f34bf51fa5b9d23148890",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/SKILL.md"
     },
