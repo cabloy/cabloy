@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.1.321
+
+### Features
+
+- Add support for executing all Cabloy specifications.
+
+### Improvements
+
+- Enhance query capabilities.
+- Improve AI chat functionality.
+
 ## 5.1.320
 
 ### Features
