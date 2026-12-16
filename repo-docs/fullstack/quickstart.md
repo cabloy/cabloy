@@ -47,7 +47,7 @@ I’d like to develop a library management system with the features outlined bel
    - Borrowing records track borrowing and return details, along with their review and approval information.
 4. MCP and AI chat
    - Regular users can use MCP and AI chat to browse the book catalog, view book details, check their own borrowing records, and request to borrow or return books.
-   - Administrators can use MCP and AI chat to view borrowing records for all users and review and approve requests to borrow or return books.
+   - Administrators can use MCP and AI chat to view, add, edit, and delete books, view borrowing records for all users, and review and approve requests to borrow or return books.
 ```
 
 ### Step 2. Implement and verify the system
