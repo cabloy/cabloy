@@ -4,7 +4,7 @@ This guide explains the fastest way to start a Cabloy fullstack project.
 
 ## Create a project with AI
 
-Open a coding assistant with terminal access in the directory where you want to create your project. Copy the prompt for your edition and replace the example project name. The prompts point to this guide so the prerequisite checks and setup steps stay in one place. Not sure which edition to choose? See [Cabloy Editions](/editions/overview).
+Open a coding assistant, use the following prompt for your edition to create a cabloy project. Not sure which edition to choose? See [Cabloy Editions](/editions/overview).
 
 ### Prompt for Cabloy Basic
 
@@ -22,7 +22,7 @@ To set up the project manually, start with [Prerequisites](#_1-prerequisites) an
 
 ## Build a library management system with spec-driven development
 
-Once your project is running, open a coding assistant that supports subagents in the project root. Use the two prompts below to take a library management system from a feature list to a working application.
+Use the two prompts below to take a library management system from a feature list to a working application.
 
 ### Step 1. Generate the specification
 
@@ -224,7 +224,7 @@ Cabloy implements this approach through **Traceable Spec Delivery**:
 PRD → SRS → WBS → ATP → Evidence
 ```
 
-For suite-level work, describe the business capability you want to plan in Claude Code:
+For suite-level work, describe the business capability you want to plan:
 
 ```text
 /cabloy-spec-generation <business description>
