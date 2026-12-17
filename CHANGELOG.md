@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.1.323
+
+### Features
+
+- Add AI chat.
+- Add Git setup.
+- Add update support.
+
+### Improvements
+
+- Enhance Zova AI and improve the AI chat experience.
+- Refactor and enhance spec skills.
+- Update the SSR menu demo and pnpm lockfile.
+- Refresh the quickstart and end-to-end testing documentation.
+
 ## 5.1.322 (2026-12-16)
 
 ## 5.1.321
