@@ -197,7 +197,8 @@ Use this quick rule:
 
 - public method overview → [AI Spec-Driven Development](/ai/ai-spec-driven-development)
 - public workflow explanation → [Execute an Approved Cabloy Specification Increment](/ai/playbook-spec-execution)
-- bounded-WBS coordination, readiness gates, evidence, and derived-status behavior → `cabloy-spec-execution`
+- bounded-WBS coordination, readiness gates, evidence, and derived-status behavior → `cabloy-spec-execution-task`
+- continuous execution of an approved task set, phase, range, or suite remainder → `cabloy-spec-execution-batch`
 - source implementation → the relevant backend, frontend, contract-loop, or shape-specific skill
 - product, contract, dependency, scope, or durable-decision changes → return to specification or domain planning
 

@@ -3,7 +3,7 @@ title: CabloyJS AI Spec-Driven Development Automatically Generates Gantt and Bur
 titleZh: AI Spec 驱动开发：用 CabloyJS 的两个 Skills 把 Spec 变成可核验交付
 titleEn: CabloyJS AI Spec-Driven Development Automatically Generates Gantt and Burndown Charts
 subtitle: From specification generation to bounded execution, see how CabloyJS helps AI work within explicit business boundaries, technical contracts, and acceptance evidence.
-summary: CabloyJS provides two complementary AI Skills—cabloy-spec-generation and cabloy-spec-execution. The first establishes a suite’s specification and traceability authority; the second delivers one confirmed WBS increment and records verification evidence. Using a-commerce as an example, this article explains the generated Spec files, the two derived charts, and how they connect.
+summary: CabloyJS provides two complementary AI Skills—cabloy-spec-generation and cabloy-spec-execution-task. The first establishes a suite’s specification and traceability authority; the second delivers one confirmed WBS increment and records verification evidence. Using a-commerce as an example, this article explains the generated Spec files, the two derived charts, and how they connect.
 tags:
   - AI Spec-Driven Development
   - AI Coding
@@ -29,14 +29,14 @@ CabloyJS includes two complementary Claude Code Skills that divide the work into
 The two Skills are invoked as follows:
 
 - `cabloy-spec-generation`: creates or maintains the suite planning records under `repo-specs/<suite>/`, establishing traceability among product, technical, delivery, and acceptance concerns.
-- `cabloy-spec-execution`: works from an existing specification to execute one explicit `WBS-*` item—or a finite, approved phase with a closed boundary—and records the actual verification results.
+- `cabloy-spec-execution-task`: executes one approved `WBS-*` item from an existing specification and records the actual verification results. To run or resume a phase or several tasks in succession, use `cabloy-spec-execution-batch`.
 
 The following table summarizes the difference:
 
-| Dimension           | `cabloy-spec-generation`                                                                        | `cabloy-spec-execution`                                                                                        |
+| Dimension           | `cabloy-spec-generation`                                                                        | `cabloy-spec-execution-task`                                                                                   |
 | ------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Problem addressed   | What should be built, and how should boundaries and acceptance be recorded?                     | How should one approved item be implemented and proven complete?                                               |
-| Input               | A new suite description or a request to maintain an existing specification                      | An explicit `WBS-*` item, or a finite and approved phase                                                       |
+| Input               | A new suite description or a request to maintain an existing specification                      | One approved `WBS-*` item                                                                                      |
 | Primary outputs     | PRD, SRS, PDP/WBS, ATP, ADRs, derived status, and charts                                        | Source changes, test results, Evidence, derived progress, and charts                                           |
 | Confirmation gate   | Confirms identity, scope, topology, site strategy, and more before planning records are written | Confirms the execution dossier, dependencies, scope, commands, and evidence requirements before implementation |
 | What it does not do | Does not write business source code or treat planning as implementation                         | Does not invent requirements, replace specification generation, or automatically expand into adjacent tasks    |
@@ -63,7 +63,7 @@ The Skill first performs read-only discovery and asks for missing inputs. Its ty
 Once the specification is ready and a task’s dependencies are satisfied, invoke execution:
 
 ```text
-/cabloy-spec-execution WBS-40-03
+/cabloy-spec-execution-task WBS-40-03
 ```
 
 `WBS-40-03` is only an example. A real project should use an ID that actually exists in the target suite. The AI then follows this process:
@@ -77,7 +77,7 @@ Once the specification is ready and a task’s dependencies are satisfied, invok
 7. update derived `progress.md`, regenerate and check the charts, and leave one unambiguous next action.
 
 ```text
-/cabloy-spec-execution Execute the next task in the equipment-maintenance suite
+/cabloy-spec-execution-task Execute the next task in the equipment-maintenance suite
 ```
 
 If the next incremental WBS ID is unknown, ask the AI to first read the suite’s `progress.md` and combine it with the WBS, ATP, and existing Evidence to list executable `WBS-*` IDs whose dependencies are satisfied. The user can then confirm the specific item to execute next.
@@ -204,7 +204,7 @@ AI Spec-Driven Development in CabloyJS is not another way of saying “prompts b
 Business intent → specification authority → bounded WBS → acceptance procedure → observed Evidence
 ```
 
-`cabloy-spec-generation` organizes intent into a traceable planning chain. `cabloy-spec-execution` advances one increment within confirmed boundaries. Together, they reduce the AI’s need to guess about business scope, technical ownership, and the definition of done.
+`cabloy-spec-generation` organizes intent into a traceable planning chain. `cabloy-spec-execution-task` advances one increment within confirmed boundaries. Together, they reduce the AI’s need to guess about business scope, technical ownership, and the definition of done.
 
 ## Further reading
 

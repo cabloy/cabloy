@@ -27,9 +27,10 @@ Implementation and, when applicable, fullstack contract synchronization happen b
 To support this workflow, Cabloy provides two complementary AI Skills:
 
 - `cabloy-spec-generation` creates or maintains suite-local planning authority and traceability before implementation.
-- `cabloy-spec-execution` coordinates one confirmed, bounded WBS increment through the appropriate specialist workflow, scoped verification, retained evidence, and derived progress updates.
+- `cabloy-spec-execution-task` coordinates one approved WBS task through the appropriate specialist workflow, scoped verification, retained evidence, and derived progress updates.
+- `cabloy-spec-execution-batch` runs or resumes a task set, phase, range, or suite remainder under one batch approval. It delegates tasks in sequence and records reviewed results in local commits.
 
-Use the skills in Claude Code when the task matches their boundary. Start planning with `/cabloy-spec-generation <business description>`; after one bounded increment is approved, use `/cabloy-spec-execution <WBS-ID>`. They provide procedural routing, readiness and confirmation gates, and evidence discipline; they do not replace the suite records that own product, technical, delivery, acceptance, or evidence authority. For the detailed public workflow, read [Generate a Cabloy Suite Specification](/ai/playbook-spec-generation) and [Execute an Approved Cabloy Specification Increment](/ai/playbook-spec-execution).
+Use the skills in Claude Code when the task matches their boundary. Start planning with `/cabloy-spec-generation <business description>`; after one bounded increment is approved, use `/cabloy-spec-execution-task <WBS-ID>`. They provide procedural routing, readiness and confirmation gates, and evidence discipline; they do not replace the suite records that own product, technical, delivery, acceptance, or evidence authority. For the detailed public workflow, read [Generate a Cabloy Suite Specification](/ai/playbook-spec-generation) and [Execute an Approved Cabloy Specification Increment](/ai/playbook-spec-execution).
 
 ## Repository-native, domain-scoped authority
 
@@ -67,7 +68,7 @@ Readiness gates, evidence gates, and release gates are also distinct:
 
 ## Deliver bounded, verified vertical increments
 
-The controlled execution unit is one named WBS item or an explicitly approved finite phase with a defined closure boundary—not an open-ended request to finish a suite or continue automatically. Prefer the smallest connected slice that delivers the approved business, framework, or tooling outcome, with supporting work limited to that path and its concrete risks.
+Each execution unit is one named WBS item. For continuous delivery of a phase, range, task set, or suite remainder, approve the finite set of WBS IDs and applicable closure conditions through `cabloy-spec-execution-batch`. Prefer the smallest connected slice that delivers the approved business, framework, or tooling outcome, with supporting work limited to that path and its concrete risks.
 
 For example, a tool integration can demonstrate discovery → guarded invocation → an existing business operation → a bounded result. An unattached configuration helper with passing isolated tests does not establish that flow. The helper can still be a valid increment when it serves a named existing or approved-scope integration, or resolves a concrete defect or material risk; a planned consumer need not already exist in source. This example does not authorize a particular tool or public endpoint.
 

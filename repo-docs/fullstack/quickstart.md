@@ -55,7 +55,7 @@ I’d like to develop a library management system with the features outlined bel
 Send the following prompt to have your assistant carry out the development tasks.
 
 ```text
-/cabloy-spec-execution-all library management
+/cabloy-spec-execution-batch library management
 ```
 
 ## 1. Prerequisites
@@ -233,13 +233,13 @@ For suite-level work, describe the business capability you want to plan:
 To implement and verify all remaining tasks, use its suite name.
 
 ```text
-/cabloy-spec-execution-all <Suite Name>
+/cabloy-spec-execution-batch <Suite Name>
 ```
 
 To execute a single approved task, use its work breakdown structure (WBS) ID.
 
 ```text
-/cabloy-spec-execution <WBS-ID>
+/cabloy-spec-execution-task <WBS-ID>
 ```
 
 See the [library management example](#build-a-library-management-system-with-spec-driven-development) for both prompts in context.

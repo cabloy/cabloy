@@ -40,7 +40,7 @@ Historical consolidation requires inspection and explicit approval of the deleti
 
 For specification execution, the approved dossier may include bounded in-scope diagnosis, repair, and reruns, with limits and stop conditions. When covered, record the failure and perform the connected correction without requesting approval for every locator or test-fix substep. Do not weaken business/security expectations to obtain a pass. Stop when the approved repair/rerun boundary is absent or exhausted, an explicit first-failure stop applies, or new scope, authority, dependency, safety, external, or destructive-operation questions require renewed approval. This guidance does not broaden or retrospectively replace an existing approval.
 
-See the canonical `cabloy-frontend-scaffold` verification guidance and the `cabloy-spec-execution` execution-protocol and status-and-evidence references for operational details.
+See the canonical `cabloy-frontend-scaffold` verification guidance and the `cabloy-spec-execution-task` execution-protocol and status-and-evidence references for operational details.
 
 ## Documentation verification
 

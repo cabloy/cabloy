@@ -162,7 +162,7 @@ Always leave a custom path available, for example:
 
 ## Step 8: Hand off to CLI-first scaffolding only after confirmation
 
-For a naming-only detour, return to `cabloy-spec-generation` without source generation. Only a direct, explicitly confirmed scaffolding request routes to the real generators rather than hand-authoring structure. A completed spec baseline instead hands one bounded WBS candidate to `cabloy-spec-execution` for its own dossier approval.
+For a naming-only detour, return to `cabloy-spec-generation` without source generation. Only a direct, explicitly confirmed scaffolding request routes to the real generators rather than hand-authoring structure. A completed spec baseline instead hands one bounded WBS candidate to `cabloy-spec-execution-task` for its own dossier approval.
 
 Typical commands are:
 

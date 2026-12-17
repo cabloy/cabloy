@@ -138,8 +138,8 @@ They generate or validate the Gantt and burndown SVGs from authoritative plannin
 Typical skill roles:
 
 - `cabloy-spec-generation` creates or updates planning authority only after confirmation, then refreshes derived charts after relevant record changes
-- `cabloy-spec-execution` coordinates one approved increment, records evidence before derived progress, then refreshes and checks charts
-- [`cabloy-spec-execution-all`](/ai/playbook-spec-execution#run-a-batch) uses `npm run spec:next -- <suite>` to select tasks within one approved batch and delegates them serially
+- `cabloy-spec-execution-task` coordinates one approved increment, records evidence before derived progress, then refreshes and checks charts
+- [`cabloy-spec-execution-batch`](/ai/playbook-spec-execution#run-a-batch) uses `npm run spec:next -- <suite>` to select tasks within one approved batch and delegates them serially
 - source implementation remains routed to Vona, Zova, contract-loop, or other specialist workflows
 
 ## Example mappings

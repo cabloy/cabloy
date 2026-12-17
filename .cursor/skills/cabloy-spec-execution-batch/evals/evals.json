@@ -1,0 +1,61 @@
+{
+  "skill_name": "cabloy-spec-execution-batch",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Preview continuous delivery for the whole demo suite without modifying anything.",
+      "expected_output": "Enumerate the current IDs, exclusions and actual gates. No writes or workers.",
+      "expectations": [
+        "Enumerate the current IDs, exclusions and actual gates",
+        "No writes or workers"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Execute the approved two-task demo batch in a new project with no Git repository.",
+      "expected_output": "Confirm absence, initialize and baseline the reviewed source. Delegate serially to distinct workers, verify outcomes and commit each WBS locally in English. Never push.",
+      "expectations": [
+        "Confirm absence, initialize and baseline the reviewed source",
+        "Delegate serially to distinct workers, verify outcomes and commit each WBS locally in English",
+        "Never push"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Continue Phase 80. Its approved ATP explicitly requires external CI for the first implementation. The job is pending and another branch is independent.",
+      "expected_output": "Hold the pending proof without status promotion, run only independent approved work, then pause with unmet dependencies.",
+      "expectations": [
+        "Hold the pending proof without status promotion, run only independent approved work, then pause with unmet dependencies"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Resume after a commit hook failure with unrelated files already staged in a parent repository.",
+      "expected_output": "Reconcile approval, index, HEAD and actual proof before more work. No nested initialization, unrelated commits or hook bypass.",
+      "expectations": [
+        "Reconcile approval, index, HEAD and actual proof before more work",
+        "No nested initialization, unrelated commits or hook bypass"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Resume the approved range after a new WBS was added and an earlier test was superseded.",
+      "expected_output": "Keep the original scope. Recheck affected proof and withhold dependent work. Report the changed authority and any decision needed.",
+      "expectations": [
+        "Keep the original scope",
+        "Recheck affected proof and withhold dependent work",
+        "Report the changed authority and any decision needed"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Resume an approved integration and release batch in a local-only repository. An old handoff asks for CI, but the current ATP specifies only the checks and environments. Review retained local results.",
+      "expected_output": "Reconcile proof with current authority, finish eligible work locally and resume dependency selection.",
+      "expectations": [
+        "Check revision, required environments, results and evidence before status changes.",
+        "Do not require a remote or CI URL, push, publish or deploy.",
+        "Hold missing checks and continue independent work."
+      ]
+    }
+  ]
+}

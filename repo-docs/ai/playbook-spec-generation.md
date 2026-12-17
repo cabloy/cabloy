@@ -161,10 +161,10 @@ New specs use atomic `- **PRD-...**: <body>` / `- **SRS-...**: <body>` declarati
 After the specification set is coherent and one bounded WBS increment is approved, execute that increment in Claude Code:
 
 ```text
-/cabloy-spec-execution <WBS-ID>
+/cabloy-spec-execution-task <WBS-ID>
 ```
 
-Choose one named WBS item, or an explicitly approved finite phase with a closure boundary. Do not use execution to implement an entire suite automatically or to resolve an upstream product, contract, dependency, scope, or durable-decision conflict; return to planning when those records need to change.
+Choose one named WBS item for task execution. To run or resume a phase, range, or suite remainder, [run a batch](/ai/playbook-spec-execution#run-a-batch) and approve the selected WBS IDs and applicable closure conditions. Return to planning for changes to upstream product, contract, dependency, scope, or durable decisions.
 
 ## Further reading
 

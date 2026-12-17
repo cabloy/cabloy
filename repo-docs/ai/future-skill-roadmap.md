@@ -15,7 +15,7 @@ Current root skills include:
 - `cabloy-workflow`
 - `cabloy-domain-planning`
 - `cabloy-spec-generation`
-- `cabloy-spec-execution`
+- `cabloy-spec-execution-task`
 - `cabloy-backend-scaffold`
 - `cabloy-frontend-scaffold`
 - `cabloy-contract-loop`
@@ -30,7 +30,7 @@ Their current roles are:
 - `cabloy-workflow` → broad workflow selection, edition detection, CLI-first routing, and verification framing
 - `cabloy-domain-planning` → suite-first naming proposals, providerId confirmation, module-boundary suggestions, and scaffold handoff for new business domains
 - `cabloy-spec-generation` → repository-native suite planning authority, traceability, confirmation, and derived planning views
-- `cabloy-spec-execution` → one approved WBS increment through readiness gates, specialist routing, evidence, and derived status
+- `cabloy-spec-execution-task` → one approved WBS increment through readiness gates, specialist routing, evidence, and derived status
 - `cabloy-backend-scaffold` → Vona implementation routing and CLI-backed backend scaffolding
 - `cabloy-frontend-scaffold` → Zova implementation routing and CLI-backed frontend scaffolding
 - `cabloy-contract-loop` → backend/frontend contract regeneration, reverse-chain handling, and drift diagnosis

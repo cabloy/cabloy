@@ -113,7 +113,7 @@ Before the relevant implementation increments begin, resolve and record the rema
 7. request-context/Passport construction and executor option isolation, including timeout, cancellation, idempotency, and non-retry rules;
 8. limit dimensions, audit/telemetry sink and retention, redaction policy, and operational ownership;
 9. for AS-owned shared state, follow ADR 0009's selected database-backed same-commit atomicity and Zova-presentation directions and separately decide its physical module/store/schema, site/admission, browser interaction, retention and consistency; if any task proposes schema work, ask whether the owning `vonaModule.fileVersion` is incremented before editing the migration path, and require a separate boundary change for new MCP resource-module persistence;
-10. a separate bounded `cabloy-spec-execution` dossier with explicit source/scaffolding/provider/runtime authorization for the selected implementation task.
+10. a separate bounded `cabloy-spec-execution-task` dossier with explicit source/scaffolding/provider/runtime authorization for the selected implementation task.
 
 ## Accepted independent test-business ownership (2026-10-23)
 

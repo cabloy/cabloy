@@ -2,19 +2,19 @@
 
 Use this playbook to deliver one approved Cabloy specification increment from a bounded WBS item through implementation, scoped verification, retained evidence, and an accurate progress handoff.
 
-The `cabloy-spec-execution` skill is a control plane. It coordinates an approved increment and its specialist workflow; it is not a second product authority, architecture authority, or code generator.
+Use `cabloy-spec-execution-task` to execute one approved WBS ID. Use `cabloy-spec-execution-batch` to run or resume a selected task set, a phase, a phase range, or all remaining suite tasks.
 
 This playbook is the execution half of [AI Spec-Driven Development](/ai/ai-spec-driven-development). It operationalizes Traceable Spec Delivery for one bounded increment; it does not redefine upstream authority or make Contract Loop synchronization sufficient evidence of verification.
 
 ## Run a batch
 
-Use `cabloy-spec-execution-all` with an agent that supports fresh subagents sharing one checkout. In Codex, replace `demo` with the suite directory name. Choose one request.
+Use `cabloy-spec-execution-batch` with an agent that supports fresh subagents sharing one checkout. In Codex, replace `demo` with the suite directory name. Choose one request.
 
 ```text
-/cabloy-spec-execution-all demo
-/cabloy-spec-execution-all demo Phase 20
-/cabloy-spec-execution-all demo Phase 20 through Phase 50
-/cabloy-spec-execution-all demo resume
+/cabloy-spec-execution-batch demo
+/cabloy-spec-execution-batch demo Phase 20
+/cabloy-spec-execution-batch demo Phase 20 through Phase 50
+/cabloy-spec-execution-batch demo resume
 ```
 
 Preview the recorded order without starting agents or changing files.
@@ -38,23 +38,22 @@ A checkpoint preserves partial work without advancing its status. Resume reconci
 In Claude Code, use either of these entry points:
 
 ```text
-/cabloy-spec-execution <WBS-ID>
-/cabloy-spec-execution Execute the next task for <Suite Name>
+/cabloy-spec-execution-task <WBS-ID>
+/cabloy-spec-execution-task Execute the next task for <Suite Name>
 ```
 
 An explicit `WBS-ID` is the most direct and precise request: it identifies the bounded increment that you want to execute.
 
-If you do not know the next `WBS-ID`, use the suite-level request instead. AI reads the suite's WBS, dependencies, current progress, blockers, and acceptance requirements, then proposes the next ready bounded increment or a finite candidate set. Review and explicitly approve the proposed WBS target and execution dossier before any implementation begins. The suite-level request authorizes exploration and recommendation; it does **not** authorize AI to choose or execute adjacent work automatically.
+If you do not know the next `WBS-ID`, ask for the next task by suite name. AI reads the suite's WBS, dependencies, current progress, blockers, and acceptance requirements, then proposes the next ready task or candidates for your selection. Approve one WBS ID and its execution dossier before implementation begins.
 
-Use `cabloy-spec-execution` when you need to:
+Use `cabloy-spec-execution-task` when you need to:
 
 - implement one named `WBS-*` item
-- explore an existing suite and recommend its next ready bounded increment
-- execute an explicitly named, finite, approved phase with a defined closure boundary
-- verify or close a named ATP or release-gate task
+- explore an existing suite and recommend its next ready WBS task
+- verify or close a WBS task for a named ATP or release gate
 - turn one existing suite-plan increment into implementation and observed proof
 
-Requests such as “implement the suite,” “finish all specs,” or “do the next phase” are not bounded enough. Select one WBS task, or explicitly approve a finite task list and its closure boundary, before implementation begins.
+For requests such as “implement the suite,” “finish all specs,” or “do the next phase,” [run a batch](#run-a-batch) and review the selected IDs and closure conditions before approving execution.
 
 Use [Generate a Cabloy Suite Specification](/ai/playbook-spec-generation) instead when the task changes a requirement, contract, dependency, scope boundary, or durable decision.
 
@@ -64,7 +63,7 @@ Inspect the active root, current revision, working tree, and edition markers. Ex
 
 The dossier identifies:
 
-- suite, edition, target WBS ID or approved finite task list, and closure boundary
+- suite, edition, target WBS ID, and closure boundary
 - linked PRD, SRS, ADR, ATP, progress, and evidence records
 - predecessor tasks and their required proof
 - source ownership, affected areas, and explicit exclusions

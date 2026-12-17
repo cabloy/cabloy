@@ -1,6 +1,6 @@
 ---
 name: cabloy-spec-generation
-description: Use this skill to create or maintain Cabloy suite specifications under repo-specs, including PRD, SRS, PDP/WBS, acceptance planning, progress, and suite ADRs. It supports a complete new baseline, incremental maintenance, and explicitly lightweight planning. Route unresolved naming through cabloy-domain-planning and return here; hand approved bounded implementation to cabloy-spec-execution, not directly to broad scaffolding.
+description: Use this skill to create or maintain Cabloy suite specifications under repo-specs, including PRD, SRS, PDP/WBS, acceptance planning, progress, and suite ADRs. It supports a complete new baseline, incremental maintenance, and explicitly lightweight planning. Route unresolved naming through cabloy-domain-planning and return here; hand approved bounded implementation to cabloy-spec-execution-task, not directly to broad scaffolding.
 ---
 
 # Cabloy Repository Specs
@@ -94,7 +94,7 @@ Keep three approvals separate:
 
 1. **Generation approval** authorizes the named planning edits and any local Git operations included in the approved scope.
 2. **Design/ADR approval** explicitly approves a durable decision; record `Accepted` only for the decision actually accepted. A tuple design approval is not source-existence proof.
-3. **Execution approval** belongs to a bounded WBS dossier in `cabloy-spec-execution`.
+3. **Execution approval** belongs to a bounded WBS dossier in `cabloy-spec-execution-task`.
 
 Do not treat silence, strategy selection, naming confirmation, or generation approval as another approval. Drafts retain `Proposed` ADRs and controlling `TODO(confirm)` gates.
 
@@ -161,4 +161,4 @@ Check that each predecessor can close with evidence available at its own stage. 
 
 Report edition/mode/path, files changed, omissions, unresolved decisions, approval domains, actual audit results, chart eligibility/freshness/language, and evidence limitations. Identify one candidate WBS increment or finite phase and its dependencies, acceptance proof, and controlling gates.
 
-Use `cabloy-spec-execution` for an individual increment. For requested continuous delivery, hand the suite or range to `cabloy-spec-execution-all` to enumerate the finite batch and obtain any missing execution approval. Neither handoff authorizes adjacent work or release closure.
+Use `cabloy-spec-execution-task` for an individual increment. For requested continuous delivery, hand the suite or range to `cabloy-spec-execution-batch` to enumerate the finite batch and obtain any missing execution approval. Neither handoff authorizes adjacent work or release closure.
