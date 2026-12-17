@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.324
+
+### Improvements
+
+- Update the upgrade script.
+
 ## 5.1.323
 
 ### Features
