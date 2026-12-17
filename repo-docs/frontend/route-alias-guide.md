@@ -102,10 +102,13 @@ For a Web site flavor, apply these rules:
 - Do not include the SSR site's mount prefix in the flavor alias. If the site is served under `/spec`, an alias of `/:locale?` is exposed as `/spec/` or `/spec/zh-cn`; the mount prefix is supplied by the site runtime.
 - Use `routes.name` for parameterized or locale-aware pages and generate links with `$router.getAliasPath(...)`. Do not hand-build `/zh-cn/...` strings in page controllers.
 - Keep the default locale implicit when the locale segment is optional. With `locale: true`, the generated path uses `/product/42` for the default locale and `/zh-cn/product/42` for a non-default locale.
+- For Web business pages intended for anonymous visitors, make a locale-aware URL the default public route design. The route's `meta.locale: true` enables URL-locale synchronization, while the flavor alias defines the public path. Record a locale-neutral exception in the product contract.
 - Configure only the aliases that the current flavor owns. A flavor does not inherit another flavor's config file. An `undefined` entry is useful only when the loaded shared or flavor configuration really contains an alias that this flavor must clear; it is not needed to disable a route from another flavor.
 - Treat an alias as the canonical public URL when that is the product decision. Do not retain legacy aliases or add redirects unless compatibility is an explicit requirement.
 
 The public URL, access policy, and SSR behavior are separate concerns. A public catalog route may use `requiresAuth: false` and `ssrProfile: 'public'`, while a checkout or order route can keep its named module path and use `requiresAuth: true` with `ssrProfile: 'session'`. Changing an alias must not silently change those route metadata decisions.
+
+Locale-aware URLs define language-specific public paths. CDN/cache enablement and response caching remain environment/deployment configuration and are not business-page acceptance criteria.
 
 The Web flavor's `ROUTER_PAGE_HOME` is related but separate: it tells framework-level home navigation which router-local path to use as the fallback home path. It does not create an alias or replace `$router.getAliasPath(...)`. Keep it consistent with the public alias of the selected Web entry page, and leave out the SSR Site's `APP_PUBLIC_PATH`; the site runtime adds that mount prefix. See [Environment and Config Guide](/frontend/environment-config-guide#router-settings) for the complete relationship.
 

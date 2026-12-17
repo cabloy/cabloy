@@ -107,6 +107,10 @@ Cabloy has two related but different locale mechanisms:
 
 A route-locale navigation synchronizes the resolved URL locale into `app.meta.locale.current` during SSR and navigation, and the router can canonicalize the default-locale URL. This synchronization is conditional on `meta.locale: true`: a locale-looking path segment on an unrelated route does not by itself enable route-locale behavior. Conversely, a route without a locale parameter can still use a non-default runtime locale selected from configuration or a saved preference.
 
+For Web pages that present business content to anonymous visitors, use route locale by default. This makes the language part of the public URL and lets each locale resolve as its own route variant. The route owner sets `meta.locale: true`, and the Web flavor exposes the intended URL shape through a locale-aware alias. Specify any locale-neutral exception in the product contract. `requiresAuth` and `ssrProfile` remain independent route decisions.
+
+Route locale defines URL and language behavior. CDN/cache enablement belongs to environment and deployment configuration. Do not make CDN availability, cache hits, or cache headers acceptance requirements for a business page. Verify that locale URLs select the intended language and that SSR and hydration render consistently.
+
 Do not treat `config.locale.default`, `APP_LOCALE_DEFAULT`, or a locale cookie as a declaration of a `:locale` route parameter. For URL shape and alias generation, see the [Route Alias Guide](/frontend/route-alias-guide); for enabled languages and runtime-locale policy, see the [Environment and Config Guide](/frontend/environment-config-guide). `meta.ssrProfile` remains a separate rendering and cookie-capability decision, and `requiresAuth` remains a separate route-admission decision. When a public route exposes locale in its URL, its SSR canonicalization and response-cache policy must treat the locale-specific URLs as distinct public variants.
 
 ## Route records inside routed dialogs

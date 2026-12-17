@@ -11,6 +11,7 @@ After generating or extending a frontend thread, check which follow-up layers ap
 - [ ] resolve the route-default triad: effective `layout`, `requiresAuth`, and `ssrProfile`; confirm every omitted field intentionally inherits the active default
 - [ ] static routes omit `route.name` unless a documented named-route requirement exists; ordinary business routes without `locale` params omit app-config aliases unless an explicit exception applies
 - [ ] choose `ssrProfile` from the route's rendering contract (Web remains `public` by default; `session` is explicit for cookie-backed state, protected admission, personalized first paint, or private SSR data); a missing `locale` parameter alone does not determine it, and anonymous access is chosen independently with explicit `requiresAuth: false`
+- [ ] for Web pages presenting business content to anonymous visitors, use route locale by default through route `meta.locale` and the Web flavor's locale-aware alias; record a product-contract reason for locale-neutral exceptions, and verify URL-to-language behavior plus SSR/hydration consistency without requiring CDN/cache evidence
 
 ## Data and contract follow-up
 

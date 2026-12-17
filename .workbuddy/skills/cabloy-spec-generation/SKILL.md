@@ -65,6 +65,7 @@ Unknown or unchecked values stay `TODO(confirm)` with the exact missing design/s
 Ask only for missing inputs in a compact clarification pass:
 
 - identity/output path, outcomes, personas, journeys, scope, exclusions, and acceptance;
+- for Web business pages intended for anonymous visitors, record route-locale URL behavior by default, including supported locale forms, default-locale URL handling, and the mapping from URL locale to rendered language. Record a reason for any locale-neutral exception. Do not make CDN/cache enablement or cache-hit behavior a business acceptance criterion;
 - modules and reused persistence/identity owners; audience strategy and target classification;
 - tenant, server-authoritative identity/authorization, privacy, lifecycle, transactions, concurrency, idempotency, audit, integrations, and migration/version decisions where material;
 - dependencies, release constraints, contract-loop checkpoints, test levels, fixture cleanup, proof/redaction, and optional records;

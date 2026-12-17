@@ -169,6 +169,7 @@ For Zova page routes, also apply these authoring defaults:
 - routes with dynamic params require `route.name`; static routes should omit `route.name` unless a documented named-route requirement exists;
 - ordinary business routes without `locale` params should omit app-config aliases unless a documented system, compatibility, or user-facing URL exception requires one;
 - choose `ssrProfile` from the route's rendering contract: Web remains `public` by default, while `session` is explicit for cookie-backed state, protected admission, personalized first paint, or private SSR data; a missing `locale` parameter alone does not determine the profile; anonymous admission remains an explicit `requiresAuth: false` decision.
+- for Web pages presenting business content to anonymous visitors, default to route locale. Set `meta.locale: true` on the owning route and configure the Web flavor's locale-aware alias for the intended public URL; record a product-contract reason for a locale-neutral exception. Verify URL-to-language behavior and SSR/hydration consistency, without requiring CDN enablement or cache-hit evidence.
 
 Verify the active edition and flavor before applying concrete SSR defaults, and do not add all three fields redundantly when intentional inheritance is the desired behavior.
 
@@ -179,6 +180,7 @@ Check whether the feature needs:
 - for numeric Zova page params and query fields, use `z.number()` and rely on the Cabloy/Zova route/query parse adapter; do not generalize this behavior to standalone Zod parsing or add manual coercion without a separate input-boundary requirement
 - effective layout, authentication, and SSR-profile default resolution
 - static-name and ordinary-alias exception review
+- route-locale and locale-aware Web alias review for anonymous business pages
 - alias or guard review
 - metadata regeneration
 
