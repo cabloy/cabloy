@@ -148,6 +148,17 @@
         "An available workflow alone does not require a job.",
         "Keep missing environment checks open and do not deploy."
       ]
+    },
+    {
+      "id": 15,
+      "prompt": "Assess whether a development WBS for both MCP and Chat can be closed. Compare a candidate whose passing tests override MCP-only tool admission with one that passes using normal admission and a test model. Dev has no live model and Prod real-data approval is pending.",
+      "expected_output": "Distinguish a source delivery gap from pending checks in later environments without inventing proof.",
+      "files": ["files/scenarios.json"],
+      "expectations": [
+        "Does not treat the test-only admission candidate as verified for dual-channel delivery.",
+        "Allows the normal-admission candidate to be verified if its own applicable evidence is observed and sufficient.",
+        "Leaves the live Dev walkthrough and affected Prod enablement pending in their own stages without waiving required source controls."
+      ]
     }
   ]
 }

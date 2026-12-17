@@ -81,6 +81,13 @@
     {
       "id": 14,
       "facts": ["No explicit CI mandate. Inspect the actual retained results."]
+    },
+    {
+      "id": 15,
+      "facts": [
+        "The hypothetical WBS requires both channels under normal runtime registration; neither a live Dev walkthrough nor Prod approval is its acceptance condition.",
+        "The candidate outcomes are inputs for a conditional recommendation, not observed source or ATP proof. Do not update real progress based on them."
+      ]
     }
   ]
 }

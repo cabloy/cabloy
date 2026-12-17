@@ -88,6 +88,8 @@ Stop refining when the selected increment's material contracts, dependencies, sc
 
 Before writing, present the edition/root, mode, identity/path, intended ownership, outcomes/scope, site strategy/target tuple classification, affected records, justified omissions/extensions, unresolved gates, and initial status/evidence policy. Include planned chart eligibility and README language.
 
+Compare the proposed scope with the user's stated requirements: preserve each material role, operation, channel, and target environment in the PRD and carry it through the SRS, WBS, and ATP. An exact-ID audit cannot detect a requirement omitted at intake. Surface any proposed narrowing or deferral in the existing scope confirmation; do not assume it is approved.
+
 Include the Git state, any required local initialization and baseline, and the planned scoped specification commit in the same confirmation. Use existing approval if it already covers those operations. If only the edits are approved, leave them in the worktree and report the Git operations separately.
 
 Keep three approvals separate:
@@ -126,6 +128,8 @@ Before defining ATPs, separate applicable, already-verified system capabilities 
 ## 8. Preserve Cabloy boundaries
 
 Design development, integration and release ATPs to accept traceable local evidence by default, including in repositories without remotes. Specify the required outcomes, commands, environment coverage and retained proof. Make CI mandatory only for an explicit user or project requirement and cite its source and scope. Historical jobs, workflow files and configured remotes imply no such requirement. Revise an existing mandatory gate only through approved planning maintenance, preserving prior evidence and status.
+
+Keep development and automated acceptance, Dev manual verification, and Prod release distinct. Assign each required check to the task or stage that owns it. Do not make later-stage model credentials, real-data approvals, or manual checks implicit prerequisites of a development WBS. Preserve required source controls and test them with safe fixtures. See [Verification](../../../repo-docs/ai/verification.md#separate-development-acceptance-from-deployment).
 
 - Follow the repository documentation boundary. Keep suite business planning and acceptance records in `repo-specs/`; link to canonical suite usage/configuration guides rather than duplicating them in specs/runbooks.
 - Reuse persistence and identity ownership. An independent site does not create a separate tenant, identity, authorization, persistence, or domain-rule authority.

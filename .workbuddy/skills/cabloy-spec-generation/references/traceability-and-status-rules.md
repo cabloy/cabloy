@@ -78,8 +78,8 @@ Downstream records do not silently override authority. Charts cannot authorize s
 | `not-started`             | Defined, but implementation or acceptance evidence has not started.                                                                                                 |
 | `in-progress`             | Work or verification has started, but closure checks are incomplete.                                                                                                |
 | `planning-complete`       | Opted-in documentary/design-only WBS checks have a named-reviewer, revision-scoped closure disposition and retained planning proof; source and ATP remain unproven. |
-| `implementation-complete` | Source work is reported complete, but required ATP or release evidence is incomplete.                                                                               |
-| `verified`                | Applicable WBS checks and ATPs passed, and durable evidence contains revision, environment, exact procedure, result, and redacted artifact location.                |
+| `implementation-complete` | Source work is reported complete, but evidence required to close that WBS item is incomplete.                                                                       |
+| `verified`                | The WBS item's own applicable checks and ATPs passed, with durable evidence of revision, environment, procedure, result, and redacted artifact location.            |
 | `blocked`                 | A failed gate, dependency, or unresolved decision prevents closure.                                                                                                 |
 | `waived`                  | A temporary exception explicitly approved with owner, reason, and expiry.                                                                                           |
 | `deferred`                | Explicitly postponed scope; it is not complete or verified.                                                                                                         |

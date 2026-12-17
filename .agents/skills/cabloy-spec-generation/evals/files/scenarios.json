@@ -97,6 +97,13 @@
     {
       "id": 18,
       "facts": ["No user or project CI requirement."]
+    },
+    {
+      "id": 19,
+      "facts": [
+        "The user requires approval before enabling Prod Chat with real Admin records.",
+        "No user requirement makes the Dev walkthrough a development WBS closure condition."
+      ]
     }
   ]
 }

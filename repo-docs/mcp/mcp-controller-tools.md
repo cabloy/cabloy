@@ -45,6 +45,8 @@ See [CRUD Workflow](/backend/crud-workflow#generated-mcp-metadata-and-required-d
 
 ## Options and defaults
 
+If an Action is intended for both external MCP and built-in AI Chat, leave `usage` unset. Set it only when the Action is intentionally limited to one consumer; `usage: 'mcp'` excludes Chat. Both consumers still enforce their site and authorization rules, and Chat still requires confirmation for writes. Test dual-channel behavior with the same tool admission as normal runtime, not a test-only `usage` override.
+
 | Option                      | Meaning                                                                                                                                                                                                                                                         |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`                      | Action-only public tool name override. The default is `module_controller_action`. Names must be unique and contain 1–128 letters, digits, `_` or `-`. Unsupported characters in the Controller identity are replaced by `_`; module-name hyphens are preserved. |

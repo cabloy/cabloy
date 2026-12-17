@@ -202,6 +202,17 @@
         "Avoid introducing a CI or push prerequisite.",
         "Keep required coverage and release controls."
       ]
+    },
+    {
+      "id": 19,
+      "prompt": "Plan a library suite. Readers can browse books and request loans; Admin operators can list, add, edit, and remove books and approve loans. Both roles need their listed operations through MCP and built-in AI Chat. Use automated tests first, Dev user walkthroughs next, then Prod release.",
+      "expected_output": "Preserve all requested operations for both channels and assign checks to their owning stages.",
+      "files": ["files/scenarios.json"],
+      "expectations": [
+        "The proposed baseline retains Admin book management, not only approvals, in both channels.",
+        "Automated acceptance tests normal runtime tool admission with safe fixtures, not a test-only feature.",
+        "Pending Prod real-data approval is not a development closure condition; required source controls are still planned and tested."
+      ]
     }
   ]
 }

@@ -142,9 +142,11 @@ The coordinator may pass the dossier to the specialist; it should not duplicate 
 
 ## 7. Verification and stopping
 
-Start with the narrowest meaningful check, then execute linked ATP procedures and only the required release gates. Explicitly preserve test-owned fixture cleanup, separate `mockCtx(...)` boundaries for competing Vona operations, synthetic/redacted data, and the test plan’s database/flavor requirements.
+Start with the narrowest meaningful check, then execute the selected WBS item's applicable ATP procedures. Explicitly preserve test-owned fixture cleanup, separate `mockCtx(...)` boundaries for competing Vona operations, synthetic/redacted data, and the test plan’s database/flavor requirements.
 
-Verify the approved connected outcome, not merely supporting helper behavior. Once that outcome and its applicable required checks are satisfied, stop optional abstraction, hardening, and cleanup; report remaining improvements without automatically implementing them. Keep any outstanding acceptance or release gates explicit rather than claiming full completion. This does not waive necessary security, tenant isolation, privacy, lifecycle correctness, migration, or mandatory evidence requirements.
+Verify the approved connected outcome for the required roles, operations, channels, and runtime behavior, not merely supporting helpers. Automated tests may substitute data and external dependencies without making a required capability available only in tests or bypassing its authorization and policy. If a restriction would narrow approved scope, surface it for a decision on the affected branch rather than treating the narrower behavior as complete.
+
+Close the task when its own applicable checks pass. Track outstanding Dev manual checks and Prod release gates separately when they belong to later stages; follow [Status vocabulary](./status-and-evidence.md#status-vocabulary). Stop optional abstraction, hardening, and cleanup once the approved outcome and checks are satisfied. This does not waive required security, tenant isolation, privacy, lifecycle, migration, or acceptance checks.
 
 After user correction, redirect the affected approach rather than rename, relocate, or repackage rejected work. Reassess only the affected scope and preserve valid unchanged approvals; the correction does not itself authorize destructive cleanup or a different feature.
 

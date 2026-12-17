@@ -24,6 +24,14 @@ For example, a new “My records” page on an unchanged protected site should p
 
 Apply this distinction when creating ATPs, not only when choosing commands during execution. If an existing authoritative ATP unnecessarily duplicates system qualification, correct its scope through the planning owner instead of silently skipping it or calling an unexecuted test passed. Preserve applicable release requirements and historical outcomes; reused assurance is not a waiver of business security or proof of changed behavior.
 
+### Separate development acceptance from deployment
+
+1. **Development and automated acceptance:** Implement the requested behavior for normal use. Test the applicable business outcomes with isolated data and suitable test dependencies, without changing which roles or channels can use the feature just to make tests pass. Mark the development task `verified` when its own required checks pass.
+2. **Dev manual verification:** The user exercises the normal Dev path. If Dev has no configured AI model, a live Chat walkthrough is not run; that does not invalidate automated acceptance. A manual check is a development closure condition only when the task explicitly requires it.
+3. **Prod release:** Configure production services and credentials and meet applicable real-data authorization, retention, and release requirements before enabling the affected production use. These are not development blockers unless the development task explicitly owns the check. Controls required in source still need to be implemented and tested, without waiting for access to real data.
+
+For example, [a Controller Action intended for both MCP and AI Chat](/mcp/mcp-controller-tools#options-and-defaults) should be discoverable through both channels under the intended site and permissions. Catalog eligibility does not need a configured AI model. A representative automated Chat run can use synthetic data and a test model while retaining normal tool admission; it does not prove live provider connectivity.
+
 ### Keep evidence sufficient, not elaborate
 
 Traceable local evidence can satisfy development, integration and release acceptance even in a repository with no Git remote. CI is optional unless the user or a governing project requirement explicitly mandates it for that scope. A configured remote, an existing workflow or a historical job alone creates no obligation to use CI.
