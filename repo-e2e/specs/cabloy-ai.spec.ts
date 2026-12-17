@@ -198,6 +198,66 @@ function observeBrowser(page: Page, sends: Send[]) {
   return errors;
 }
 
+test('AI chat: a configuration rejection keeps the draft; an ambiguous send retries the same key', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  let account: Account | undefined;
+  let completed = false;
+  const sends: Send[] = [];
+  observeBrowser(page, sends);
+  try {
+    account = await registerAccount(request, new URL(baseURL!).origin, value => (account = value));
+    await loginBrowser(page, account);
+    const input = page.getByTestId('ai-chat-input');
+    const send = page.getByTestId('ai-chat-send');
+    const alert = page.getByTestId('ai-chat-error');
+    const retry = page.getByRole('button', { name: 'Retry same request' });
+    const prompt = 'Hi from the Chat admission regression';
+
+    // Exercise the real browser transport with the envelope verified by the backend test.
+    await page.route(
+      `**${chatApiPath}/send`,
+      route =>
+        route.fulfill({
+          status: 503,
+          json: { code: 'cabloy-ai:1002', message: 'Do not display this response text' },
+        }),
+      { times: 1 },
+    );
+    await input.fill(prompt);
+    await send.click();
+    await expect(alert).toContainText('Message not sent');
+    await expect(alert).toContainText('AI_MODEL_DEFAULT_MODELID');
+    await expect(alert).not.toContainText('Do not display this response text');
+    await expect(alert.getByRole('link', { name: 'Model setup guide' })).toBeVisible();
+    await expect(input).toHaveValue(prompt);
+    await expect(send).toBeEnabled();
+    await expect(retry).toHaveCount(0);
+    expect(await readRun(request, account, sends[0])).toBeNull();
+    expect((await readHistory(request, account, sends[0].conversationId)).messages).toEqual([]);
+
+    // Lose the response before admission. The existing ambiguous path must keep its key.
+    await page.route(`**${chatApiPath}/send`, route => route.abort('failed'), { times: 1 });
+    await send.click();
+    await expect(alert).toContainText('The request is not yet confirmed');
+    await expect(retry).toBeEnabled();
+    expect(sends[1].requestKey).not.toBe(sends[0].requestKey);
+    const retried = waitForApiResponse(page, `${chatApiPath}/send`);
+    await retry.click();
+    expect((await retried).ok()).toBe(true);
+    expect(sends[2]).toEqual(sends[1]);
+    const run = await waitForTerminal(request, account, sends[2]);
+    expect(run.status).toBe('completed');
+    expectCompletedHistory(await readHistory(request, account, sends[2].conversationId), prompt);
+    await expect(alert).toHaveCount(0);
+    completed = true;
+  } finally {
+    if (account) await finishTest(page, completed, () => cleanupFixtures(request, account!, sends));
+  }
+});
+
 function conversationRow(page: Page, id: Identity) {
   return page.locator(`[data-testid="ai-chat-conversation"][data-conversation-id="${id}"]`);
 }

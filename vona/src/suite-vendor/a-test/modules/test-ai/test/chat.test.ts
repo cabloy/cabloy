@@ -3,7 +3,9 @@ import type { TableIdentity } from 'table-identity';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
+import { deepExtend } from 'vona';
 import { app } from 'vona-mock';
+import { ControllerChat } from 'vona-module-cabloy-ai';
 
 const identity = {
   aiScene: 'cabloy-ai:default',
@@ -38,6 +40,45 @@ function isCode(code: number) {
 }
 
 describe('cabloy-ai private chat domain', { concurrency: false }, () => {
+  it('rejects missing Chat configuration as safe JSON before creating a run or saving the prompt', async () => {
+    let conversationId: TableIdentity | undefined;
+    try {
+      await context(async () => {
+        const model = `incomplete-chat-${randomUUID()}`;
+        const config = deepExtend({}, app.ctx.config, {
+          modules: { 'cabloy-ai': { aiModels: { [model]: { provider: 'default' } } } },
+          onions: { aiScene: { 'cabloy-ai:default': { aiModel: model } } },
+        });
+        Object.defineProperty(app.ctx, 'config', { configurable: true, value: config });
+        const conversation = await scope().service.conversation.create(userId, { ssrSiteId });
+        conversationId = conversation.id;
+        const input = command(conversation.id);
+        const controller = app.bean._getBean(ControllerChat);
+        await assert.rejects(
+          () => controller.send({ id: userId - 1 } as Parameters<ControllerChat['send']>[0], input),
+          isCode(404),
+        );
+        await controller.send({ id: userId } as Parameters<ControllerChat['send']>[0], input);
+        assert.equal(app.ctx.response.status, 503);
+        assert.equal(app.ctx.response.type, 'application/json');
+        assert.deepEqual(app.ctx.response.body, {
+          code: 'cabloy-ai:1002',
+          message: 'The Chat model is missing a Model ID.',
+        });
+        assert.equal(await scope().service.run.status(userId, input), null);
+        const saved = await scope().service.conversation.history(
+          userId,
+          ssrSiteId,
+          conversation.id,
+        );
+        assert.deepEqual(saved.messages, []);
+        assert.equal(saved.conversation.activeRunId, null);
+      });
+    } finally {
+      await cleanup(conversationId);
+    }
+  });
+
   it('serializes duplicate keys before active admission and rejects changed payloads and other keys', async () => {
     let conversationId: TableIdentity | undefined;
     try {

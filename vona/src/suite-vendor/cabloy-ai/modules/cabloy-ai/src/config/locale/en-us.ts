@@ -7,6 +7,12 @@ export default {
   RunNotFound: 'Run not found',
   InvalidChatText: 'Invalid chat text',
   ChatCouldNotStart: 'Chat could not start',
+  ChatConfigurationUnavailable: 'The Chat model is not configured or is unavailable.',
+  ChatModelIdRequired: 'The Chat model is missing a Model ID.',
+  ChatProviderConfigurationRequired:
+    'The Chat model does not have a configured provider connection.',
+  ChatProviderCredentialRequired: 'The Chat provider is missing a required API key.',
+  ChatProviderBaseUrlRequired: 'The Chat provider is missing a required Base URL.',
   InvalidRequestKey: 'Invalid request key',
   ChatProposalNotFound: 'Confirmation proposal not found',
   ChatProposalUnavailable: 'This action is no longer available for this proposal.',

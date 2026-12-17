@@ -1027,8 +1027,12 @@ import type { config } from '../config/config.ts';
 /** locale: begin */
 import { locales } from './locales.ts';
 /** locale: end */
+/** error: begin */
+export * from '../config/errors.ts';
+import type { errors } from '../config/errors.ts';
+/** error: end */
 /** scope: begin */
-import { BeanScopeBase, type BeanScopeUtil, type TypeModuleConfig, type TypeModuleLocales, type TypeLocaleBase } from 'vona';
+import { BeanScopeBase, type BeanScopeUtil, type TypeModuleConfig, type TypeModuleErrors, type TypeModuleLocales, type TypeLocaleBase } from 'vona';
 import { Scope } from 'vona-module-a-bean';
 
 @Scope()
@@ -1037,6 +1041,7 @@ export class ScopeModuleCabloyAi extends BeanScopeBase {}
 export interface ScopeModuleCabloyAi {
   util: BeanScopeUtil;
 config: TypeModuleConfig<typeof config>;
+error: TypeModuleErrors<typeof errors>;
 locale: TypeModuleLocales<(typeof locales)[TypeLocaleBase]>;
 entity: IModuleEntity;
 model: IModuleModel;
@@ -1061,6 +1066,8 @@ declare module 'vona' {
     'cabloy-ai': (typeof locales)[TypeLocaleBase];
   }
 
-
+  export interface IBeanScopeErrors {
+    'cabloy-ai': typeof errors;
+  }
 }
 /** scope: end */

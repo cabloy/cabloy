@@ -1,7 +1,18 @@
 import { runWithZodQueryCoercion } from 'vona';
 import z from 'zod';
 
+import type { errors } from '../config/errors.ts';
+
 import { maxAiTimerMs } from './invocation.ts';
+
+export class AiConfigurationUnavailableError extends Error {
+  constructor(
+    readonly reason: keyof typeof errors,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 // Configuration is JSON/code truth, not an HTTP query string. In particular, null
 // must not become an omitted optional value through Vona's query coercion adapter.

@@ -4,7 +4,7 @@
 
 The authenticated page is `/cabloy/ai/chat`. It uses session SSR for saved private history and starts generation only from a browser action. Conversation/history queries belong to the Zova model; the current stream is transient state, not a second durable history owner.
 
-`AI_CHAT_BOT_ENABLE` controls the frontend navigation entry; Passport and `role.aiChatAccess` authorize the backend Chat API. The navigation setting does not grant API access. Chat uses a [server-configured model](/ai/ai-providers-and-models). For business reads and reviewed writes, see [Use Controller Tools in Chat](/ai/ai-chat-controller-tools).
+`AI_CHAT_BOT_ENABLE` controls the frontend navigation entry; Passport and `role.aiChatAccess` authorize the backend Chat API. The navigation setting does not grant API access. Before sending your first message, [configure a provider connection and model on Vona](/ai/ai-providers-and-models#configure-a-deployment). Chat uses the model selected by the `cabloy-ai:default` Scene; installing the suite or enabling navigation does not configure a model. For business reads and reviewed writes, see [Use Controller Tools in Chat](/ai/ai-chat-controller-tools).
 
 The API derives the user from Passport and operates inside the active instance. The browser sends a conversation identity, request key and new user text. The server loads owned history and chooses the scene/model; client-supplied system/assistant history and owner/tenant/model authority are not accepted.
 
@@ -15,6 +15,8 @@ The API derives the user from Passport and operates inside the active instance. 
 3. A short fenced finalization persists the terminal outcome, assistant result and observed usage.
 
 Repeating the same request key with the same input references the existing run without another provider call. Reusing it with different input conflicts. This establishes local admission/persistence behavior, not exactly-once remote billing.
+
+If Chat says **Message not sent** and points to model configuration, the new send was rejected before the message or run was saved. The draft stays in the composer. Follow the [model setup guide](/ai/ai-providers-and-models#configure-a-deployment), restart Vona if its environment changed, then send again. If a connection instead drops and Chat cannot confirm the saved state, check the conversation or retry the **same** request rather than submitting a fresh copy. A configured test transport verifies Chat behavior, not whether a live deployment has working provider credentials or is approved to send real data.
 
 If an ordinary send fails or is interrupted after the server accepts the message, the saved transcript keeps the user's prompt but not the incomplete reply. A new message such as “Please continue” can use those unanswered prompts along with earlier completed dialogue, subject to the conversation's access and input limits. This is a fresh request, not a replay, stream resume, or approval of a tool action.
 

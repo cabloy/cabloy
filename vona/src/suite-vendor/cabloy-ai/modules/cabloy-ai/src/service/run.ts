@@ -37,6 +37,7 @@ import {
 } from '../lib/chatImage.ts';
 import { chatToolPayloadSchema, restoreStoredToolPayload } from '../lib/chatProposal.ts';
 import { loadSkillToolName } from '../lib/chatToolNames.ts';
+import { AiConfigurationUnavailableError } from '../lib/configuration.ts';
 import { maxAiTimerMs } from '../lib/invocation.ts';
 import { chatTransactionRetry } from './conversation.ts';
 
@@ -321,7 +322,7 @@ export class ServiceRun extends BeanBase {
     return this.toDto({ ...run, ...changes });
   }
 
-  async send(userId: TableIdentity, command: DtoChatSend): Promise<void> {
+  async send(userId: TableIdentity, command: DtoChatSend) {
     // Authorize before resolving deployment configuration. Browser fields never select a scene/model.
     await this.scope.service.conversation.requireOwned(
       userId,
@@ -349,7 +350,14 @@ export class ServiceRun extends BeanBase {
       return;
     }
     // Only new admission depends on current deployment availability. Prepare rechecks under lock.
-    const bound = await this.bean.ai.create('cabloy-ai:default');
+    let bound: AiInvocation;
+    try {
+      bound = await this.bean.ai.create('cabloy-ai:default');
+    } catch (error) {
+      if (!(error instanceof AiConfigurationUnavailableError)) throw error;
+      this.$logger.debug(`ai.chat.admission.rejected reason=${error.reason}`);
+      return this.scope.error[error.reason].parseFail();
+    }
     const modelMode = this.scope.service.agent.modelMode(
       command.ssrSiteId,
       bound.isScriptedTestModel,

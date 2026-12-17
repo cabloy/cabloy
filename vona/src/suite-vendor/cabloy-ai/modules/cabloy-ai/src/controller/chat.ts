@@ -162,6 +162,12 @@ export class ControllerChat extends BeanBase {
   @Api.contentType('text/event-stream')
   @Api.bodyCustom(false, z.string())
   async send(@Arg.user() user: IUser, @Arg.body() command: DtoChatSend): Promise<void> {
-    await this.scope.service.run.send(user.id, command);
+    const failure = await this.scope.service.run.send(user.id, command);
+    if (!failure) return;
+    // Known pre-admission failures use the standard JSON error envelope without a stack.
+    this.ctx.set('Cache-Control', 'no-store');
+    this.ctx.response.status = failure.status;
+    this.ctx.response.type = 'application/json';
+    this.ctx.response.body = { code: failure.code, message: failure.message };
   }
 }

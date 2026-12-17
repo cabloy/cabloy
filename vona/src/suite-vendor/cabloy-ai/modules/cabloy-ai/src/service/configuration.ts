@@ -33,6 +33,7 @@ import {
   aiProviderStoredSchema,
   aiSceneSchema,
   assertAiDatabaseDocument,
+  AiConfigurationUnavailableError,
   parseAiConfiguration,
 } from '../lib/configuration.ts';
 import {
@@ -126,20 +127,34 @@ export class ServiceConfiguration extends BeanBase {
   ): Promise<AiInvocation> {
     const scene = await this.resolveScene(sceneName, overrides);
     const modelName = scene.aiModel;
-    if (!modelName) throw new Error('AI_SCENE_MODEL_REQUIRED');
+    if (!modelName) {
+      throw new AiConfigurationUnavailableError(
+        'ChatConfigurationUnavailable',
+        'AI_SCENE_MODEL_REQUIRED',
+      );
+    }
     const model = await this.resolveModel(modelName);
     const providerName = model.provider!;
     const provider = await this.resolveProvider(providerName);
     const factory = this.scope.config.providerFactories[provider.factory!];
     const options = deepExtend({}, provider.options);
     // Require a connection key before the SDK can fall back to its own environment variable.
-    if (isProviderApiKeyMissing(provider.factory!, options.apiKey))
-      throw new Error('AI_CREDENTIAL_REQUIRED');
+    if (isProviderApiKeyMissing(provider.factory!, options.apiKey)) {
+      throw new AiConfigurationUnavailableError(
+        'ChatProviderCredentialRequired',
+        'AI_CREDENTIAL_REQUIRED',
+      );
+    }
     let languageModel;
     try {
       languageModel = factory(options).languageModel(model.modelId!);
-    } catch {
-      throw new Error('AI_FACTORY_FAILED');
+    } catch (error) {
+      // Keep the trusted facade's existing error message and never attach factory errors as a cause.
+      const reason =
+        error instanceof AiConfigurationUnavailableError
+          ? error.reason
+          : 'ChatConfigurationUnavailable';
+      throw new AiConfigurationUnavailableError(reason, 'AI_FACTORY_FAILED');
     }
     if (
       !languageModel ||
@@ -148,7 +163,10 @@ export class ServiceConfiguration extends BeanBase {
       typeof languageModel.doGenerate !== 'function' ||
       typeof languageModel.doStream !== 'function'
     ) {
-      throw new Error('AI_FACTORY_INVALID_MODEL');
+      throw new AiConfigurationUnavailableError(
+        'ChatConfigurationUnavailable',
+        'AI_FACTORY_INVALID_MODEL',
+      );
     }
     return new AiInvocation(
       languageModel,
@@ -183,24 +201,42 @@ export class ServiceConfiguration extends BeanBase {
   ): Promise<IAiProviderDefinition> {
     parseAiConfiguration(aiConfigNameSchema, name);
     const row = this.singleOverride(await this.readOverrides('provider', name, fresh));
-    if (!row && !Object.hasOwn(this.scope.config.aiProviders, name))
-      throw new Error('AI_PROVIDER_FACTORY_NOT_REGISTERED');
+    if (!row && !Object.hasOwn(this.scope.config.aiProviders, name)) {
+      throw new AiConfigurationUnavailableError(
+        'ChatProviderConfigurationRequired',
+        'AI_PROVIDER_FACTORY_NOT_REGISTERED',
+      );
+    }
     const stored = row ? this.readProviderDocument(row.overrides) : undefined;
     const config = this.providerEffective(name, stored);
     this.validateProvider(config);
-    if (config.enabled === false) throw new Error('AI_PROVIDER_DISABLED');
+    if (config.enabled === false) {
+      throw new AiConfigurationUnavailableError(
+        'ChatConfigurationUnavailable',
+        'AI_PROVIDER_DISABLED',
+      );
+    }
     return config;
   }
 
   async resolveModel(name: string): Promise<IAiModelDefinition> {
     parseAiConfiguration(aiConfigNameSchema, name);
     const row = this.singleOverride(await this.readOverrides('model', name));
-    if (!row && !Object.hasOwn(this.scope.config.aiModels, name))
-      throw new Error('AI_MODEL_INCOMPLETE');
+    if (!row && !Object.hasOwn(this.scope.config.aiModels, name)) {
+      throw new AiConfigurationUnavailableError(
+        'ChatConfigurationUnavailable',
+        'AI_MODEL_INCOMPLETE',
+      );
+    }
     if (row) assertAiDatabaseDocument(row.overrides);
     const config = this.modelEffective(name, row?.overrides);
     await this.validateModel(config);
-    if (config.enabled === false) throw new Error('AI_MODEL_DISABLED');
+    if (config.enabled === false) {
+      throw new AiConfigurationUnavailableError(
+        'ChatConfigurationUnavailable',
+        'AI_MODEL_DISABLED',
+      );
+    }
     return config;
   }
 
@@ -213,13 +249,22 @@ export class ServiceConfiguration extends BeanBase {
     if (row) assertAiDatabaseDocument(row.overrides);
     const schema = this.sceneSchema(name);
     const scene = this.sceneEffective(name, row?.overrides);
-    if (scene.enabled === false) throw new Error('AI_SCENE_DISABLED');
+    if (scene.enabled === false) {
+      throw new AiConfigurationUnavailableError(
+        'ChatConfigurationUnavailable',
+        'AI_SCENE_DISABLED',
+      );
+    }
     const resolved: IAiSceneOptions = parseAiConfiguration(
       schema,
       deepExtend({}, scene, parseAiConfiguration(aiCallOverridesSchema, overrides ?? {})),
     );
-    if (this.supportsSceneModelOverride(name) && !resolved.aiModel)
-      throw new Error('AI_SCENE_MODEL_REQUIRED');
+    if (this.supportsSceneModelOverride(name) && !resolved.aiModel) {
+      throw new AiConfigurationUnavailableError(
+        'ChatConfigurationUnavailable',
+        'AI_SCENE_MODEL_REQUIRED',
+      );
+    }
     return resolved;
   }
 
@@ -577,7 +622,12 @@ export class ServiceConfiguration extends BeanBase {
     const document = parseAiConfiguration(this.sceneSchema(name), overrides);
     const effective = this.sceneEffective(name, document);
     if (this.supportsSceneModelOverride(name)) {
-      if (!effective.aiModel) throw new Error('AI_SCENE_MODEL_REQUIRED');
+      if (!effective.aiModel) {
+        throw new AiConfigurationUnavailableError(
+          'ChatConfigurationUnavailable',
+          'AI_SCENE_MODEL_REQUIRED',
+        );
+      }
       await this.resolveModel(effective.aiModel);
     }
     return await this.withOverrideLock('scene', name, row =>
@@ -973,7 +1023,10 @@ export class ServiceConfiguration extends BeanBase {
 
   private validateProvider(config: IAiProviderDefinition): void {
     if (!config.factory || !this.hasProviderFactory(config.factory)) {
-      throw new Error('AI_PROVIDER_FACTORY_NOT_REGISTERED');
+      throw new AiConfigurationUnavailableError(
+        'ChatProviderConfigurationRequired',
+        'AI_PROVIDER_FACTORY_NOT_REGISTERED',
+      );
     }
   }
 
@@ -981,7 +1034,14 @@ export class ServiceConfiguration extends BeanBase {
     config: IAiModelDefinition,
     fresh?: typeof freshOverride,
   ): Promise<void> {
-    if (!config.provider || !config.modelId) throw new Error('AI_MODEL_INCOMPLETE');
+    if (!config.provider) {
+      throw new AiConfigurationUnavailableError(
+        'ChatProviderConfigurationRequired',
+        'AI_MODEL_INCOMPLETE',
+      );
+    }
+    if (!config.modelId?.trim())
+      throw new AiConfigurationUnavailableError('ChatModelIdRequired', 'AI_MODEL_INCOMPLETE');
     await this.resolveProviderByName(config.provider, fresh);
   }
 }
