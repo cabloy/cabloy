@@ -30,18 +30,12 @@ In that situation:
 ## Current safeguard behavior in this repo
 
 - there is no contract-loop pre-commit gate in the current repo workflow
-- the active safeguards are platform-specific adapters over the same portable classifier and reverse auto-sync runtime in `repo-agent-governance/tools/contract-loop/`
-- Claude Code uses the `PostToolUse` hook in `.claude/settings.json`
-- Codex uses the `PostToolUse` hook in `.codex/hooks.json`; it matches `apply_patch` / `Edit` / `Write`, resolves the project-local bridge without requiring Git, preserves Add/Update/Delete patch operations, and returns model-visible context through the Codex hook contract
-- Codex project-hook discovery and trust remain client-local. In a non-Git project opened from a nested directory, configure the local Codex `project_root_markers` to include `__CABLOY_BASIC__` and `__CABLOY_START__` alongside `.git`; the repository must not write that user setting
-- Cursor uses native `postToolUse` for Agent `Write` context plus `afterTabFileEdit` for Tab `TabWrite` side effects in `.cursor/hooks.json`; the native `afterFileEdit` route is intentionally absent so one Agent write does not run the gate twice
-- Cursor payloads are not Claude hook payloads. When Cursor imports `.claude/settings.json`, the Claude bridge recognizes Cursor and returns without work, leaving the native Cursor adapter as the single Agent gate
-- `postToolUse` injects `additional_context` into the agent turn; `afterTabFileEdit` is side-effect only and still runs the shared reverse auto-sync when the edited file matches
-- Codex handles every matching entry in one `apply_patch` call and runs at most one high-confidence reverse auto-sync for that patch. Explicit Delete entries use path-only evidence; an unreadable Add or Update target is reported as an inspection failure, never reinterpreted as a delete
-- for high-confidence reverse-chain source edits on the Zova side, the current edition-specific hook adapter may auto-run its source-confirmed Admin paired build and then `npm run deps:vona`; affected Web or independent-site flavors still require deliberate builds. Treat this as convenience behavior, not as a portable command or proof that every affected flavor was built
-- in WorkBuddy, no Cabloy contract-loop hook is installed. Run `npm run contract:gate -- --file <source-path> --format json` for advisory classification and perform the applicable regeneration or sync explicitly
-- forward-chain detections remain reminder-only, so backend contract changes still require deliberate regeneration and verification
-- consumer-side reverse signals remain reminder-only, so do not assume every reverse-chain case auto-syncs itself
+- Claude Code, Codex, and Cursor have provider-specific edit hooks over the shared advisory classifier in `repo-agent-governance/tools/contract-loop/`
+- Codex inspects added and removed lines in `apply_patch` batches and summarizes forward and reverse signals once per write. File moves and deletions can also use path evidence. A plain edit under `src/component/` does not imply a reverse contract change
+- Claude Code and Cursor inspect text replacements when their tool payload includes both versions. Path-only and content-only write events can be silent. Cursor Tab edits have no contract-loop hook, and the Claude bridge stays inactive when imported into Cursor
+- Codex hook discovery and trust are client-local. In a non-Git project opened from a nested directory, configure the local Codex `project_root_markers` to include `__CABLOY_BASIC__` and `__CABLOY_START__` alongside `.git`
+- the hooks provide brief agent context and perform no builds, generation, or dependency sync. The task's verification stage owns forward regeneration and reverse SSR/REST builds followed by a single `npm run deps:vona`
+- use `npm run contract:gate -- --file <source-path> --format json` for file-level advice, including in WorkBuddy, which has no contract-loop hook. The classifier is heuristic and silence does not establish contract freshness
 
 ## Goals
 
@@ -256,9 +250,8 @@ Source-confirmed reverse-sync rule:
 - support only one application-build invocation per checkout and coordinate shared preparation/publication. Isolation is neither an arbitrary-hook sandbox nor live Vona integrated SSR hot deployment; see [Frontend build isolation](../../../repo-docs/reference/repo-scripts.md#frontend-build-isolation) for owned roots, process ownership, and Windows requirements
 - keep individual nested SSR-only and REST-only scripts within those boundaries, SPA scripts SPA-only, and paired batches paired in one coordinator invocation when that coordinator exists. Resolve CLI/coordinator mappings from the active manifest. Dev/typecheck preparation and module/library builds are unchanged
 - treat this as a JS-bundle-plus-rest-output handoff, not a rest-types-only refresh
-- the current repo safeguard may auto-run those two commands for high-confidence Zova reverse-source edits, but only as a convenience layer on top of the contract-loop model
-- if the change was consumer-side, low-confidence, cross-edition, happened outside a supported platform hook path, or used an untrusted/discovery-disabled hook, run the reverse sync flow deliberately yourself
-- prefer visible proof under `zova/src/**/.metadata/**` when it is available; if the effective handoff only appears in `.zova-rest`, treat the safeguard as conservative reminder/auto-sync assistance rather than strict proof
+- perform the build and sync during task verification when Vona consumes the handoff. The hook provides advisory context
+- verify the actual handoff in generated metadata or `.zova-rest` when applicable
 
 For Cabloy Start, verify the exact Start-specific flavor names, paths, SSR site baselines, project assets, and source-confirmed root wrappers in the active Start repository. If the work affects an independent SSR site, follow Mode E: build that site’s paired wrapper rather than assuming an Admin/Web command covers it.
 

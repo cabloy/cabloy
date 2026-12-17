@@ -6,8 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/contract-loop-gate.ts",
-            "statusMessage": "Checking contract-loop gate"
+            "command": "node .claude/hooks/contract-loop-gate.ts"
           }
         ]
       }

@@ -36,7 +36,7 @@ The transition package deliberately excludes generated root adapters because the
 
 Rules, procedural skills, references, eval fixtures, contract-loop analysis, and ordinary deterministic repository tools are portable.
 
-Hooks, tool permissions, local settings, credentials, MCP registration, slash-command discovery, confirmation UI, and automatic command execution are not portable contracts. Claude Code, Codex, and Cursor each have a platform-specific contract-loop convenience hook over the same portable classifier and reverse auto-sync runtime. Their hook payloads and stdout contracts differ, so each adapter must remain provider-specific even when it shares the same runtime.
+Hooks, tool permissions, local settings, credentials, MCP registration, slash-command discovery, confirmation UI, and automatic command execution are not portable contracts. Claude Code, Codex, and Cursor each have a platform-specific contract-loop advisory hook over the same portable classifier. Their hook payloads and stdout contracts differ, so each adapter must remain provider-specific even when it shares the same runtime.
 
 WorkBuddy receives only the shared rules and skills. Cabloy does not generate WorkBuddy hooks, commands, or settings; use the [manual contract-loop checker](#contract-loop-tooling) when needed.
 
@@ -66,7 +66,9 @@ Adoption creates missing assets and records byte-identical assets. It preserves 
 
 ## Contract-loop tooling
 
-The portable advisory checker accepts a reviewed source path and never starts a build by default:
+The editor hooks provide brief agent context when edits suggest an API or shared renderer contract change. Builds, code generation, and dependency synchronization run explicitly during task verification.
+
+The portable advisory checker accepts a reviewed source path:
 
 ```bash
 npm run contract:gate -- --file zova/src/suite/<suite>/modules/<module>/src/.metadata/index.ts --format json

@@ -5,14 +5,7 @@
       {
         "command": "node .cursor/hooks/contract-loop-gate.mjs",
         "matcher": "Write",
-        "timeout": 600
-      }
-    ],
-    "afterTabFileEdit": [
-      {
-        "command": "node .cursor/hooks/contract-loop-gate.mjs",
-        "matcher": "TabWrite",
-        "timeout": 600
+        "timeout": 10
       }
     ]
   }

@@ -46,12 +46,8 @@ When one persisted domain has both Admin Resource and Web self-service consumers
 - `build:rest:*` was not treated as the only Vona SSR handoff
 - backend consumers can resolve the refreshed frontend-generated handoff
 - prefer visible proof under `zova/src/**/.metadata/**` when it is available
-- this repo does not rely on a contract-loop pre-commit gate; Claude Code, Codex, and Cursor each use a provider-specific adapter over the same classifier
-- if the change was a high-confidence Zova reverse-source edit through a supported hook path, confirm whether the current edition-specific adapter already ran its source-confirmed paired build and `npm run deps:vona`; explicitly build every other affected flavor before the final dependency sync. Do not treat hook convenience behavior as proof that all affected outputs were built
-- Codex evaluates an `apply_patch` batch as operation-aware entries: an explicit Delete is classified from reliable path evidence only; an unreadable Add or Update target is an inspection failure rather than a synthetic delete
-- Cursor Agent writes use native `postToolUse` context and Cursor Tab writes use native `afterTabFileEdit` side effects; the imported Claude bridge is intentionally inactive in Cursor to avoid duplicate work
-- if the change was consumer-side, low-confidence, outside a supported hook path, affected an untrusted/discovery-disabled hook, or was in another edition branch, run the reverse sync flow manually instead of assuming it already happened
-- if the real handoff only appears in `.zova-rest`, treat the safeguard as conservative reminder/auto-sync assistance rather than strict proof
+- perform the affected paired builds and the Vona dependency sync during task verification
+- use hook context as a heuristic signal. Codex examines changed patch lines, while Claude Code and Cursor require before-and-after edit text. The manual checker accepts a source path on any platform
 - `npm run tsc:zova`
 - relevant flavor-specific or route-specific checks
 

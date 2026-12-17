@@ -17,7 +17,6 @@ import { check, GOVERNANCE_DIR, ROOT_DIR } from '../scripts/governance.mjs';
 import {
   analyze,
   buildMessages,
-  EDITION_CONFIGS,
   isCodeFile,
   resolveEdition,
 } from '../tools/contract-loop/core.mjs';
@@ -485,25 +484,6 @@ test('governance adoption force-updates one explicitly named target', () => {
   });
 });
 
-test('contract-loop isolates Basic AI builds and preserves Start commands', () => {
-  assert.deepEqual(EDITION_CONFIGS.basic.reverseAutoSyncCommands, [
-    {
-      args: ['run', 'build:zova:isolated', '--', 'cabloyBasicAdmin'],
-      display: 'npm run build:zova:isolated -- cabloyBasicAdmin',
-    },
-    { args: ['run', 'deps:vona'], display: 'npm run deps:vona' },
-  ]);
-  assert.equal(
-    EDITION_CONFIGS.basic.reverseWebBuildCommand,
-    'npm run build:zova:isolated -- cabloyBasicWeb',
-  );
-  assert.deepEqual(EDITION_CONFIGS.start.reverseAutoSyncCommands, [
-    { args: ['run', 'build:zova:admin'], display: 'npm run build:zova:admin' },
-    { args: ['run', 'deps:vona'], display: 'npm run deps:vona' },
-  ]);
-  assert.equal(EDITION_CONFIGS.start.reverseWebBuildCommand, 'npm run build:zova:web');
-});
-
 test('contract-loop analysis preserves forward and reverse guidance', () => {
   const resolution = resolveEdition(ROOT_DIR);
   assert.equal(resolution.kind, 'resolved');
@@ -524,13 +504,8 @@ test('contract-loop analysis preserves forward and reverse guidance', () => {
     reverse.reverseReason,
     'Frontend-owned resources or metadata may affect backend consumers.',
   );
-  assert.match(
-    buildMessages(reverse, resolution),
-    /npm run build:zova:isolated -- cabloyBasicAdmin/,
-  );
-  assert.match(buildMessages(reverse, resolution), /npm run build:zova:isolated -- cabloyBasicWeb/);
+  assert.match(buildMessages(reverse, resolution), /affected Zova SSR\/REST pairs/);
   assert.match(buildMessages(reverse, resolution), /npm run deps:vona/);
-  assert.doesNotMatch(buildMessages(reverse, resolution), /npm run build:zova:(?:admin|web)\b/);
 });
 
 test('contract-loop recognizes supported vendor and suite source paths', () => {
@@ -555,9 +530,25 @@ test('Codex patch headers preserve operations, moves, and paths with whitespace'
     '*** End Patch',
   ].join('\r\n');
   assert.deepEqual(extractCodexEditedFiles({ tool_input: { command } }), [
-    { operation: 'add', filePath: 'vona/src/module/demo/src/dto/new item.ts' },
-    { operation: 'update', filePath: 'vona/src/module/demo/src/controller/moved item.ts' },
-    { operation: 'delete', filePath: 'vona/src/module/demo/src/dto/deleted.ts' },
+    {
+      operation: 'add',
+      filePath: 'vona/src/module/demo/src/dto/new item.ts',
+      added: [],
+      removed: [],
+    },
+    {
+      operation: 'update',
+      filePath: 'vona/src/module/demo/src/controller/moved item.ts',
+      movedFrom: 'vona/src/module/demo/src/service/old.ts',
+      added: ['*** Delete File: not-a-header.ts'],
+      removed: [],
+    },
+    {
+      operation: 'delete',
+      filePath: 'vona/src/module/demo/src/dto/deleted.ts',
+      added: [],
+      removed: [],
+    },
   ]);
 });
 
@@ -569,7 +560,7 @@ test('Codex blank file headers do not consume subsequent patch lines', () => {
     '*** Add File: vona/src/module/demo/src/dto/valid.ts',
   ].join('\n');
   assert.deepEqual(extractCodexEditedFiles({ tool_input: { command } }), [
-    { operation: 'add', filePath: 'vona/src/module/demo/src/dto/valid.ts' },
+    { operation: 'add', filePath: 'vona/src/module/demo/src/dto/valid.ts', added: [], removed: [] },
   ]);
   assert.deepEqual(extractCodexEditedFiles({}), []);
   assert.deepEqual(extractCodexEditedFiles({ tool_input: { command: null } }), []);
@@ -579,7 +570,7 @@ test('Codex contract-loop adapter evaluates operation-aware apply_patch paths', 
   withFixture(root => {
     const sourcePath = resolve(root, 'vona/src/module/demo/src/controller/demo.ts');
     mkdirSync(dirname(sourcePath), { recursive: true });
-    writeFileSync(sourcePath, '@Api.field()\n');
+    writeFileSync(sourcePath, '@Api.field(v.string())\n');
     assert.equal(runGovernance(root, 'render').status, 0);
 
     const command = [
@@ -587,7 +578,7 @@ test('Codex contract-loop adapter evaluates operation-aware apply_patch paths', 
       '*** Update File: vona/src/module/demo/src/controller/demo.ts',
       '@@',
       '-@Api.field()',
-      '+@Api.field()',
+      '+@Api.field(v.string())',
       '*** Update File: repo-docs/ai/agent-governance.md',
       '@@',
       '*** End Patch',
@@ -597,8 +588,13 @@ test('Codex contract-loop adapter evaluates operation-aware apply_patch paths', 
       'repo-docs/ai/agent-governance.md',
     ]);
     assert.deepEqual(extractCodexEditedFiles({ tool_input: { command } }), [
-      { operation: 'update', filePath: 'vona/src/module/demo/src/controller/demo.ts' },
-      { operation: 'update', filePath: 'repo-docs/ai/agent-governance.md' },
+      {
+        operation: 'update',
+        filePath: 'vona/src/module/demo/src/controller/demo.ts',
+        added: ['@Api.field(v.string())'],
+        removed: ['@Api.field()'],
+      },
+      { operation: 'update', filePath: 'repo-docs/ai/agent-governance.md', added: [], removed: [] },
     ]);
 
     const result = runHook(root, resolve(root, '.codex/hooks/contract-loop-gate.mjs'), {
@@ -609,6 +605,7 @@ test('Codex contract-loop adapter evaluates operation-aware apply_patch paths', 
     assert.equal(result.status, 0, result.output);
     const output = JSON.parse(result.output);
     assert.equal(output.hookSpecificOutput.hookEventName, 'PostToolUse');
+    assert.equal(output.systemMessage, undefined);
     assert.match(output.hookSpecificOutput.additionalContext, /Forward chain:/);
   });
 });
@@ -617,7 +614,7 @@ test('Codex launch command finds a non-Git project from nested cwd', () => {
   withFixture(root => {
     const sourcePath = resolve(root, 'vona/src/module/demo/src/controller/demo.ts');
     mkdirSync(dirname(sourcePath), { recursive: true });
-    writeFileSync(sourcePath, '@Api.field()\n');
+    writeFileSync(sourcePath, '@Api.field(v.string())\n');
     assert.equal(runGovernance(root, 'render').status, 0);
 
     const hook = JSON.parse(readFileSync(resolve(root, '.codex/hooks.json'), 'utf8')).hooks
@@ -630,7 +627,7 @@ test('Codex launch command finds a non-Git project from nested cwd', () => {
       '*** Update File: src/controller/demo.ts',
       '@@',
       '-@Api.field()',
-      '+@Api.field()',
+      '+@Api.field(v.string())',
       '*** End Patch',
     ].join('\n');
     const nestedCwd = resolve(root, 'vona/src/module/demo');
@@ -656,7 +653,8 @@ test('Codex delete paths are classified without reading removed sources', () => 
     const command = [
       '*** Begin Patch',
       '*** Delete File: vona/src/module/demo/src/controller/demo.ts',
-      '*** Delete File: zova/src/module/demo/src/bean/demo.ts',
+      '*** Delete File: zova/src/module/demo/src/bean/tableCell.demo.ts',
+      '*** Delete File: zova/src/module/demo/src/component/siteEntryTables/controller.tsx',
       '*** Delete File: repo-docs/ai/agent-governance.md',
       '*** End Patch',
     ].join('\n');
@@ -669,10 +667,7 @@ test('Codex delete paths are classified without reading removed sources', () => 
     const output = JSON.parse(result.output).hookSpecificOutput.additionalContext;
     assert.match(output, /Forward chain:/);
     assert.match(output, /Reverse chain:/);
-    assert.match(
-      output,
-      /Auto-sync failed during `npm run build:zova:isolated -- cabloyBasicAdmin`/,
-    );
+    assert.doesNotMatch(output, /Auto-sync|siteEntryTables/);
     assert.doesNotMatch(output, /agent-governance\.md/);
   });
 });
@@ -694,7 +689,7 @@ test('Codex missing update does not become a delete and does not conceal a delet
     });
     assert.equal(result.status, 0, result.output);
     const output = JSON.parse(result.output).hookSpecificOutput.additionalContext;
-    assert.match(output, /could not inspect edited source/);
+    assert.match(output, /Could not inspect edited source/);
     assert.match(output, /Forward chain:/);
     assert.doesNotMatch(output, /Reverse chain:/);
   });
@@ -714,7 +709,13 @@ test('Codex move paths inspect the destination', () => {
       '*** End Patch',
     ].join('\n');
     assert.deepEqual(extractCodexEditedFiles({ tool_input: { command } }), [
-      { operation: 'update', filePath: 'vona/src/module/demo/src/controller/moved.ts' },
+      {
+        operation: 'update',
+        filePath: 'vona/src/module/demo/src/controller/moved.ts',
+        movedFrom: 'vona/src/module/demo/src/service/old.ts',
+        added: [],
+        removed: [],
+      },
     ]);
     const result = runHook(root, resolve(root, '.codex/hooks/contract-loop-gate.mjs'), {
       hook_event_name: 'PostToolUse',
@@ -726,17 +727,17 @@ test('Codex move paths inspect the destination', () => {
   });
 });
 
-test('Cursor contract-loop adapter handles Agent and Tab edit events once each', () => {
+test('Cursor contract-loop adapter advises on Agent edits with change evidence', () => {
   withFixture(root => {
     const sourcePath = resolve(root, 'vona/src/module/demo/src/controller/demo.ts');
     mkdirSync(dirname(sourcePath), { recursive: true });
-    writeFileSync(sourcePath, '@Api.field()\n');
+    writeFileSync(sourcePath, '@Api.field(v.string())\n');
     assert.equal(runGovernance(root, 'render').status, 0);
 
     const hooks = JSON.parse(readFileSync(resolve(root, '.cursor/hooks.json'), 'utf8'));
     assert.equal(hooks.hooks.postToolUse[0].matcher, 'Write');
     assert.equal(hooks.hooks.afterFileEdit, undefined);
-    assert.equal(hooks.hooks.afterTabFileEdit[0].matcher, 'TabWrite');
+    assert.equal(hooks.hooks.afterTabFileEdit, undefined);
 
     const script = resolve(root, '.cursor/hooks/contract-loop-gate.mjs');
     const tabResult = runHook(root, script, {
@@ -748,7 +749,11 @@ test('Cursor contract-loop adapter handles Agent and Tab edit events once each',
 
     const result = runHook(root, script, {
       hook_event_name: 'postToolUse',
-      tool_input: { file_path: sourcePath },
+      tool_input: {
+        file_path: sourcePath,
+        old_string: '@Api.field()',
+        new_string: '@Api.field(v.string())',
+      },
     });
     assert.equal(result.status, 0, result.output);
     assert.match(JSON.parse(result.output).additional_context, /Forward chain:/);
@@ -759,10 +764,17 @@ test('Claude contract-loop adapter stays inert when imported by Cursor', () => {
   withFixture(root => {
     const sourcePath = resolve(root, 'vona/src/module/demo/src/controller/demo.ts');
     mkdirSync(dirname(sourcePath), { recursive: true });
-    writeFileSync(sourcePath, '@Api.field()\n');
+    writeFileSync(sourcePath, '@Api.field(v.string())\n');
     assert.equal(runGovernance(root, 'render').status, 0);
     const script = resolve(root, '.claude/hooks/contract-loop-gate.ts');
-    const payload = { hook_event_name: 'PostToolUse', tool_input: { file_path: sourcePath } };
+    const payload = {
+      hook_event_name: 'PostToolUse',
+      tool_input: {
+        file_path: sourcePath,
+        old_string: '@Api.field()',
+        new_string: '@Api.field(v.string())',
+      },
+    };
 
     const claudeResult = runHook(root, script, payload);
     assert.equal(claudeResult.status, 0, claudeResult.output);
@@ -776,5 +788,66 @@ test('Claude contract-loop adapter stays inert when imported by Cursor', () => {
     });
     assert.equal(cursorResult.status, 0, cursorResult.output);
     assert.equal(cursorResult.output, '');
+  });
+});
+
+test('Codex ignores UI changes and advises on shared renderer registration without syncing', () => {
+  withFixture(root => {
+    const component = 'zova/src/module/demo/src/component/siteEntryTables/controller.tsx';
+    const renderer = 'zova/src/module/demo/src/bean/tableCell.status.tsx';
+    for (const file of [component, renderer]) {
+      mkdirSync(dirname(resolve(root, file)), { recursive: true });
+    }
+    writeFileSync(resolve(root, component), 'export const href = "/admin/home/user/account";\n');
+    writeFileSync(resolve(root, renderer), '@TableCell<Options>()\n');
+    writeFileSync(
+      resolve(root, 'package.json'),
+      JSON.stringify({
+        scripts: {
+          'build:zova:isolated': "node -e \"require('node:fs').writeFileSync('built', '')\"",
+          'deps:vona': "node -e \"require('node:fs').writeFileSync('synced', '')\"",
+        },
+      }),
+    );
+    assert.equal(runGovernance(root, 'render').status, 0);
+
+    const script = resolve(root, '.codex/hooks/contract-loop-gate.mjs');
+    const uiPatch = [
+      `*** Update File: ${component}`,
+      '@@',
+      '-export const href = "/home/user/account";',
+      '+export const href = "/admin/home/user/account";',
+      `*** Update File: ${renderer}`,
+      '@@',
+      ' @TableCell<Options>()',
+      '-  return <span>Old label</span>;',
+      '+  return <span>New label</span>;',
+    ];
+    const runPatch = lines =>
+      runHook(root, script, {
+        hook_event_name: 'PostToolUse',
+        tool_name: 'apply_patch',
+        tool_input: { command: ['*** Begin Patch', ...lines, '*** End Patch'].join('\n') },
+      });
+
+    const uiResult = runPatch(uiPatch);
+    assert.equal(uiResult.status, 0, uiResult.output);
+    assert.equal(uiResult.output, '');
+
+    const registrationResult = runPatch([
+      ...uiPatch,
+      `*** Update File: ${renderer}`,
+      '@@',
+      '-@TableCell<OldOptions>()',
+      '+@TableCell<Options>()',
+      '*** Add File: zova/src/module/demo/src/bean/tableCell.other.tsx',
+      '+@TableCell<OtherOptions>()',
+    ]);
+    assert.equal(registrationResult.status, 0, registrationResult.output);
+    const output = JSON.parse(registrationResult.output);
+    assert.equal(output.systemMessage, undefined);
+    assert.equal(output.hookSpecificOutput.additionalContext.match(/Reverse chain:/g).length, 1);
+    assert.equal(existsSync(resolve(root, 'built')), false);
+    assert.equal(existsSync(resolve(root, 'synced')), false);
   });
 });
