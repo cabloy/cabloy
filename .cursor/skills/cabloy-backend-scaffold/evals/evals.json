@@ -36,6 +36,18 @@
       "prompt": "Generate a Cabloy Basic CRUD resource with a single business image field. Make sure the stored value and the edit, view, and list presentations follow the image conventions.",
       "expected_output": "Must store an uploaded image ID/TableIdentity, must reject inline bytes/base64/data URL and persisted delivery URL as the business field value, must use basic-image:formFieldImage for edit and readonly details and basic-image:image for table/list display, and must expose a matching resolved DtoImageView relation with a serializer-enabled read path.",
       "files": []
+    },
+    {
+      "id": 17,
+      "prompt": "Add an Admin view for immutable loan history across all readers and states, plus approval and decline operations for pending requests. No separate review page was requested. Tell me whether to hand-write the loan list controller or use the Resource path.",
+      "expected_output": "Chooses a read-only Resource with @Resource() select/view for cross-reader lifecycle history, exposes approvals/declines as dedicated authorized business Actions, and recommends a Resource row action that invokes those Actions. Does not scaffold a separate review page without an explicit requirement.",
+      "files": []
+    },
+    {
+      "id": 18,
+      "prompt": "The approved product requirement explicitly asks for an Admin review workbench with a queue and reviewer assignment, as well as all-record loan browsing. What backend surfaces should support it?",
+      "expected_output": "Preserves a conventional Resource select/view contract for all-record browsing and adds only the business Actions/projections needed for the explicitly requested workbench. Keeps authorization and transition validation in backend Actions/services rather than treating the workbench or generic CRUD as authority.",
+      "files": []
     }
   ]
 }

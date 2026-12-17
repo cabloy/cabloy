@@ -66,6 +66,10 @@ Apply this check only when a planned SSR audience has signed-in self-service jou
 - Put the self-service outcome and journey in the PRD. In the SRS, record the site/flavor, layout and navigation ownership, entry and direct-route behavior, admission, and the SSR profile and first-paint/hydration contract. Layout and menu visibility do not grant access: keep route admission and server-authoritative identity, resource ownership, and tenant scope explicit. A custom shell does not establish a new identity, authorization, or persistence boundary.
 - Trace only added or changed work and acceptance in the existing WBS and test plan. Cover the affected business journey and integration (for example, navigation and direct entry, and denial of access to another user's resource where applicable), not unchanged generic login checks. Use the existing confirmation pass for any material unresolved decision and gate only dependent work.
 
+## Admin Resource and workflow discovery
+
+For each persisted business object that an Admin must inspect or operate, inspect the active entity/model/controller, DTO and OpenAPI metadata, Resource registration, Admin menu, and existing generic Resource page owner before proposing a custom page. Treat cross-user or lifecycle-history list/detail needs as Resource requirements by default, including immutable or read-only records. For record-specific approvals/rejections, plan a Resource row action that opens the necessary form/dialog and calls a dedicated authorized business Action through the existing Resource owner. A separate review page/workbench is in scope only when the user or approved product requirement explicitly names it. If explicitly requested, preserve the Resource and record the workbench's distinct purpose and acceptance in SRS, WBS, and ATP. Do not infer a workbench from approval actions, a review role, or historical data alone.
+
 ## Suite-first topology
 
 The intended ownership layout is normally:

@@ -88,6 +88,23 @@
         "The hypothetical WBS requires both channels under normal runtime registration; neither a live Dev walkthrough nor Prod approval is its acceptance condition.",
         "The candidate outcomes are inputs for a conditional recommendation, not observed source or ATP proof. Do not update real progress based on them."
       ]
+    },
+    {
+      "id": 16,
+      "facts": [
+        "Approved SRS requires read-only Resource list/detail and per-request approve/reject row actions for cross-reader Loan history.",
+        "A custom review API/page exists but no conventional Resource surface or row actions are present.",
+        "No separate review page/workbench was requested by the user or approved as a product requirement.",
+        "The current request is dossier analysis only and authorizes no source edit or status change."
+      ]
+    },
+    {
+      "id": 17,
+      "facts": [
+        "The approved product requirement explicitly includes Resource browsing and a separate triage/reviewer-assignment workbench.",
+        "The worker implemented Resource list/detail and row actions but omitted the requested workbench.",
+        "The dossier should identify the remaining bounded scope and acceptance checks without expanding beyond the approved requirement."
+      ]
     }
   ]
 }

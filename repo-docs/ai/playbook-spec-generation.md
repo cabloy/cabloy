@@ -58,6 +58,8 @@ The initial business description can be short. During the conversation, AI may a
 
 AI asks only for missing decisions. If the existing strategy still governs, it does not repeat a Web/Admin four-way choice; a single unresolved audience gets a focused question. Unresolved naming takes a naming-only detour through `cabloy-domain-planning`, then returns here without scaffolding.
 
+For Admin-facing persisted records, planning records distinguish conventional Resource list/detail needs from record-specific row actions. Cross-user or lifecycle-history browsing defaults to a Resource, including read-only history. Record-specific approval/rejection defaults to a Resource row action with a form/dialog and a dedicated authorized business Action. A separate review page/workbench is planned only when the user or approved product requirement explicitly names it. The SRS records those choices, while WBS and ATP verify each required surface.
+
 ## Existing facts and new designs
 
 Targets have three distinct states:

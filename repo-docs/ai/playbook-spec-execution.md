@@ -64,6 +64,7 @@ Inspect the active root, current revision, working tree, and edition markers. Ex
 The dossier identifies:
 
 - suite, edition, target WBS ID, and closure boundary
+- Admin-visible persisted objects and their Resource/row-action design, including read-only Resource coverage and any explicitly requested review workbench
 - linked PRD, SRS, ADR, ATP, progress, and evidence records
 - predecessor tasks and their required proof
 - source ownership, affected areas, and explicit exclusions

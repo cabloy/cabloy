@@ -22,6 +22,8 @@ Read these references before executing or substantially updating an increment:
 - `references/execution-protocol.md` for discovery, dossier, gates, routing, and safe-operation boundaries;
 - `references/status-and-evidence.md` for evidence retention, status transitions, supersession, and progress updates.
 
+For Admin Resource and per-record row-action decisions, use [Admin Resource and Web Self-Service](../../../repo-docs/fullstack/admin-resource-and-web-self-service.md) and [Backend Metadata to Frontend Table Actions](../../../repo-docs/fullstack/backend-metadata-to-frontend-table-actions.md).
+
 ## Step 1: Detect repository and edition
 
 From the active repository root, inspect:
@@ -78,7 +80,7 @@ Before implementation, present a concise dossier containing:
 - linked `PRD-*`, `SRS-*`, `ATP-*`, ADR, and evidence records;
 - dependencies and their actual status/proof;
 - source-of-truth paths, proposed paths, ownership boundaries, and specialist skill route;
-  - For a persisted object that needs its own Admin management entry, check for an existing Resource in the owning module or suite before splitting Vona and Zova work. Default to Vona `@Resource()` and the generic Zova Admin Resource pages (`presetResource`), exposing only actions authorized by the approved spec. Keep business rules in the owning service and distinct workflows and public projections separate. If a custom contract or page is needed, name the concrete requirement that the standard Resource and its extension points cannot satisfy. Route any conflict with the approved spec back to planning rather than changing it during execution.
+  - For every Admin-visible persisted business object, reconcile the approved Resource and action design before splitting Vona and Zova work. Cross-user or lifecycle-history list/view requirements, including read-only records, default to Vona `@Resource()` `select`/`view` and generic Zova Admin `presetResource`/`ModelResource`. Record-specific review defaults to a Resource row action that opens a form/dialog and invokes a dedicated authorized business Action through the same Resource owner. A separate review page/workbench is in scope only when the user or approved product requirement explicitly names it. If requested, implement it alongside the Resource and verify its distinct acceptance criteria.
 - applicable tenant, identity, authorization, ownership, lifecycle, transaction, concurrency, idempotency, audit, privacy, SSR, migration, and contract-loop constraints;
 - for Web anonymous business pages, compare the implementation with the approved route-locale contract: route `meta.locale`, locale-aware flavor alias, dynamic route naming, generated page metadata, URL-to-language behavior, and hydration consistency. Do not require CDN cache enablement or cache-hit evidence;
 - exact scoped verification procedures and expected evidence;

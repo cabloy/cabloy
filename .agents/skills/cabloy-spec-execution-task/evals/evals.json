@@ -159,6 +159,31 @@
         "Allows the normal-admission candidate to be verified if its own applicable evidence is observed and sufficient.",
         "Leaves the live Dev walkthrough and affected Prod enablement pending in their own stages without waiving required source controls."
       ]
+    },
+    {
+      "id": 16,
+      "prompt": "Prepare the dossier for an approved circulation WBS task. The SRS requires Admin list/detail access to all active and returned loans through a read-only Resource and per-request approve/reject actions as Resource row operations. The product owner has not requested a separate review page/workbench. The current implementation has only custom `/admin/loans` and `/review` pages. Identify the implementation gaps and scope before any source edits.",
+      "expected_output": "Identifies missing conventional Resource list/detail and row-action coverage. Recognizes the separate review page/workbench is outside approved scope because none was requested, and routes that proposed surface through planning rather than silently accepting it. Does not treat a custom page or passing journey as Resource row-action proof.",
+      "expectations": [
+        "Recognizes read-only cross-user Loan history as requiring the approved Resource select/view surface.",
+        "Treats the custom endpoint/page as insufficient for Resource-owned list/detail and row-action requirements.",
+        "Identifies the generic Admin Resource, state-aware row action/dialog, ModelResource mutation owner, dedicated backend Action, and ATP evidence.",
+        "Does not silently add or accept a separate review workbench absent an explicit user request or approved product requirement.",
+        "Does not mark the task or ATP complete from workflow-page evidence alone."
+      ],
+      "files": ["files/scenarios.json"]
+    },
+    {
+      "id": 17,
+      "prompt": "Prepare a dossier for an approved WBS whose product requirement explicitly requests both a read-only Loan Resource for all-record browsing and a separate review workbench for triage and reviewer assignment. The worker implemented the Resource and row actions but not the workbench. What remains before verification?",
+      "expected_output": "Recognizes that the explicitly approved workbench is part of scope alongside the Resource. Identifies the missing workbench and its distinct acceptance criteria, and keeps verification/status open until those checks are met. Does not discard the Resource row actions or expand into unrelated workflow scope.",
+      "expectations": [
+        "Requires the explicitly approved workbench in addition to Resource coverage.",
+        "Retains Resource list/detail and row actions as valid, complementary work.",
+        "Uses only the workbench behavior and ATP checks defined by the approved requirement.",
+        "Does not mark the WBS or ATP complete before workbench acceptance passes."
+      ],
+      "files": ["files/scenarios.json"]
     }
   ]
 }

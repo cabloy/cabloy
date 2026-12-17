@@ -42,6 +42,18 @@
       "prompt": "On a Cabloy Basic page, make a business image field editable and show the same record in a view page and a list. Should the UI bind an input to the URL, or use the image resources?",
       "expected_output": "Must use basic-image:formFieldImage for editing and readonly detail presentation, basic-image:image for list/table rendering, and the paired resolved image relation for preview data. Must not make the business field an ID/URL text input or show only a URL string, and should refer to the Fullstack Image Workflow.",
       "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "The Admin side needs all active and returned loans, plus approval/rejection of pending requests. The user has not requested a separate review page or workbench. How should the Zova UI use the Resource mechanism?",
+      "expected_output": "Uses the generic Admin Resource page and ModelResource owner for conventional loan list/detail, including a read-only Resource when no CRUD mutations are needed. Exposes record-specific decisions through Resource row actions that open a form/dialog and call dedicated authorized business Actions through the same owner. Does not create a separate review page/workbench unless explicitly requested.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "The user explicitly asks for a dedicated Admin review workbench with a queue, bulk triage, and reviewer assignment, alongside all-record loan history. Which frontend surfaces should I plan?",
+      "expected_output": "Keeps the generic Resource list/detail for all-record loan history and adds the explicitly requested workbench for queue/triage/assignment. Reuses ModelResource for record state and follows dedicated authorized backend Actions for decisions. Does not replace Resource coverage with the workbench.",
+      "files": []
     }
   ]
 }

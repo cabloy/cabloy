@@ -89,6 +89,8 @@ Typical example:
 
 Choose this path when the user asks for a CRUD feature, an admin-style backend resource thread, or a connected set of controller/service/model/entity/dto/test files.
 
+When Admin must list or view persisted business history across users or lifecycle states, use a Resource by default (`@Resource()` with authorized `select`/`view`), including for read-only records. For record-specific approval/rejection, default to a Resource row action and a dedicated authorized business Action. A separate review page/workbench is in scope only when the user or approved product requirement explicitly names it. If requested, add it alongside the Resource rather than replacing conventional record browsing.
+
 ### Path C: initialize supporting module resources
 
 Use `init:*` when the task is really about module support files rather than business logic itself.
@@ -259,6 +261,8 @@ Especially relevant pages include:
 - `repo-docs/backend/validation-guide.md`
 - `repo-docs/backend/openapi-guide.md`
 - `repo-docs/backend/dto-infer-generation.md`
+- `repo-docs/fullstack/admin-resource-and-web-self-service.md` for Admin Resource versus self-service contracts
+- `repo-docs/fullstack/backend-metadata-to-frontend-table-actions.md` for Resource row-action metadata and frontend action handoff
 
 ## Step 7: Verification guidance
 

@@ -65,6 +65,8 @@ Before implementation, verify:
 - no controlling `TODO(confirm)`, unaccepted ADR, waiver, or failed gate remains unresolved;
 - the selected task is not already `verified`, `deferred`, or `blocked`;
 - source ownership and the target API/state/page boundary are unambiguous;
+- every Admin-visible persisted business object has an approved Resource and row-action design;
+- record-specific Admin review defaults to Resource row actions and dedicated authorized business Actions; a separate review page/workbench is in scope only when explicitly requested in approved product requirements and covered by WBS/ATP;
 - current evidence is still valid for the current source revision and authority set;
 - with complete supported inputs, both charts are current or regeneration is in approved scope; with incomplete inputs, the omission is explicit and does not conceal a controlling task-authority gap;
 - dirty-worktree changes can be attributed without overwriting unrelated work;

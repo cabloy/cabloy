@@ -104,6 +104,22 @@
         "The user requires approval before enabling Prod Chat with real Admin records.",
         "No user requirement makes the Dev walkthrough a development WBS closure condition."
       ]
+    },
+    {
+      "id": 20,
+      "facts": [
+        "Loan history is read-only but must be browsable across readers and active/returned lifecycle states.",
+        "Operators also need complete request history and a pending-review workflow.",
+        "Resource versus workflow handling for LoanRequest needs an explicit planning decision."
+      ]
+    },
+    {
+      "id": 21,
+      "facts": [
+        "Admin needs to browse loans and approve/reject requests, but no separate review page/workbench was requested by the user or approved as a product requirement.",
+        "Default per-record decision UI is a Resource row action using the Resource owner and a dedicated backend business Action.",
+        "Decide separately whether full request-history browsing needs a Resource."
+      ]
     }
   ]
 }

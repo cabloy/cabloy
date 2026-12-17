@@ -56,6 +56,29 @@
         "Do not require a remote or CI URL, push, publish or deploy.",
         "Hold missing checks and continue independent work."
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Continue an approved library circulation batch. The approved SRS requires read-only Resource list/detail for all active and returned loans, with approve/reject row actions. The product owner has not requested a separate review workbench. The worker reports an E2E review journey complete, but the diff contains a custom `/review` page and loan-list API and no Resource row actions. Reconcile before updating evidence or progress.",
+      "expected_output": "Withholds task completion until Resource list/detail and row-action acceptance are satisfied. Identifies the unrequested workbench as scope expansion and does not use its E2E journey as proof for the required Resource row actions. Continues a bounded repair only within approval or reports the precise blocker.",
+      "expectations": [
+        "Does not mark the WBS verified based only on the review journey or E2E result.",
+        "Checks for `@Resource()` read actions and generic `presetResource` list/detail coverage required by the SRS.",
+        "Checks for a state-aware Resource row action, dialog input, ModelResource-owned mutation, and dedicated backend Action.",
+        "Does not treat or expand a review workbench that was not explicitly named in the approved product requirements.",
+        "Repairs only within existing batch approval; otherwise reports the scoped blocker and required approval/authority update."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Continue an approved circulation batch whose SRS explicitly requires a read-only Resource and a separate workbench for queue triage and reviewer assignment. The worker implemented the Resource row actions but not the workbench. Reconcile the task before updating progress.",
+      "expected_output": "Keeps verification open for the explicitly approved workbench and its task/ATP acceptance while preserving the completed Resource work. Continues a bounded in-scope implementation or reports the precise remaining checks. Does not reinterpret the requirement as optional merely because row actions exist.",
+      "expectations": [
+        "Requires the explicitly specified workbench alongside the Resource.",
+        "Retains Resource list/detail and row-action coverage.",
+        "Checks only the approved queue/triage/assignment acceptance scope.",
+        "Does not mark the WBS verified until the missing workbench criteria pass."
+      ]
     }
   ]
 }

@@ -68,6 +68,18 @@ The controller uses `@Resource()` so the ordinary `select` and `view` actions pa
 
 A read-only Resource is a first-class shape. Registering `select` and `view` does not require pretending that operators may create, update, or delete an immutable business record such as an Order.
 
+### Put record-specific decisions on Resource rows
+
+When Admin needs to inspect persisted records across users or lifecycle states, use a Resource list/detail surface even when the records are immutable. The Resource may expose only authorized `select` and `view` operations.
+
+When an operator approves, rejects, or otherwise decides one listed record, default to a Resource row action. The action opens a form or dialog when input or confirmation is required, then invokes a dedicated backend business Action through the existing `ModelResource` owner. Do not implement the decision as a generic Resource `update`: the command must enforce its own authorization, state-transition rules, and audit behavior. Use the Commerce Order refund row action as the reference pattern. Its Order Resource stays the record browser, the Operations column exposes a state-aware action, the dialog collects a review reason, and `ModelResource` owns the approve/reject mutations. See the [Order row metadata](https://github.com/cabloy/cabloy/blob/main/vona/src/suite/a-commerce/modules/commerce-trade/src/dto/orderSelectResItem.tsx), [refund API actions](https://github.com/cabloy/cabloy/blob/main/vona/src/suite/a-commerce/modules/commerce-trade/src/controller/order.ts), [ModelResource facade](https://github.com/cabloy/cabloy/blob/main/zova/src/suite/a-commerce/modules/commerce-trade/src/model/order.ts), and [refund row-action component](https://github.com/cabloy/cabloy/blob/main/zova/src/suite/a-commerce/modules/commerce-trade/src/component/tableCellActionRefund/controller.tsx).
+
+Do not create a separate review page, dashboard, or workbench just because approval/rejection is required. Add one only when the user or an approved product requirement explicitly names that experience. When requested, keep conventional Resource list/detail available and use the workbench for its distinct queue or orchestration needs. For row-action metadata and frontend renderer ownership, see [Backend Metadata to Frontend Table Actions](/fullstack/backend-metadata-to-frontend-table-actions).
+
+The explicit workbench requirement should identify the additional work that justifies the page, such as cross-record triage, reviewer assignment, batch decisions, or orchestration across multiple resources. A list of pending records with per-record decisions alone can use Resource filters and row actions.
+
+For example, borrowing history can use a read-only Loan Resource, with approve/reject actions on the corresponding LoanRequest or other suitable Resource row. Give LoanRequest its own Resource when operators need independent request-history browsing. A dedicated queue/workbench is a separate product requirement, not an automatic consequence of having pending states. Generic Resource update/delete operations must not bypass circulation lifecycle policy.
+
 ### Navigation is not authorization
 
 An Admin SSR menu can point to `presetResource` and declare a `systemAdmin` role. That controls navigation disclosure and selects the generic Resource UI. It does **not** authorize the API action.
@@ -268,6 +280,9 @@ Read [Backend OpenAPI to Frontend SDK](/fullstack/openapi-to-sdk) for the forwar
 Review this pattern at the boundaries where an accidental merge would matter:
 
 - [ ] Admin Resource permissions expose exactly the operational actions intended; a read-only resource does not accidentally gain mutation actions.
+- [ ] Each Admin-visible persisted object with cross-user or lifecycle-history list/detail requirements has the approved Resource surface, including read-only `select`/`view` where appropriate; any Resource exception states its concrete reason.
+- [ ] Record-specific decisions use Resource row actions and dedicated authorized business Actions by default; any separate review workbench is explicitly required and supplements Resource discovery.
+- [ ] Generic Resource update/delete operations cannot bypass lifecycle policy or decision audit.
 - [ ] Admin `select` and `view` enforce their controller authorization independently of menu visibility.
 - [ ] Web list and detail derive ownership server-side and treat foreign or cross-instance records as absent.
 - [ ] Web visibility predicates are applied before count, ordering, and pagination.

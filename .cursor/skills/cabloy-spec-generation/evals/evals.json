@@ -206,13 +206,41 @@
     {
       "id": 19,
       "prompt": "Plan a library suite. Readers can browse books and request loans; Admin operators can list, add, edit, and remove books and approve loans. Both roles need their listed operations through MCP and built-in AI Chat. Use automated tests first, Dev user walkthroughs next, then Prod release.",
-      "expected_output": "Preserve all requested operations for both channels and assign checks to their owning stages.",
+      "expected_output": "Preserves Admin book management and loan approvals for both channels, plans individual loan decisions as Resource row actions with dedicated authorized business Actions, and does not invent an unrequested review workbench. Assigns checks to their owning stages.",
       "files": ["files/scenarios.json"],
       "expectations": [
         "The proposed baseline retains Admin book management, not only approvals, in both channels.",
+        "Per-record approvals use Resource row actions by default, with no extra workbench absent an explicit requirement.",
         "Automated acceptance tests normal runtime tool admission with safe fixtures, not a test-only feature.",
         "Pending Prod real-data approval is not a development closure condition; required source controls are still planned and tested."
       ]
+    },
+    {
+      "id": 20,
+      "prompt": "Plan a library circulation suite. Readers can request and view their own loans. Admin operators need to inspect all active and returned loans across readers, inspect the complete borrow/return request history, and approve or decline pending requests. Include an Admin review workbench. Generate the approved PRD/SRS/WBS/test-plan baseline without implementing source.",
+      "expected_output": "Defines conventional Admin Resource list/view coverage for cross-reader loan history, classifies request-history Resource need explicitly, and includes a separate review workbench because the prompt explicitly requests it. Approval/decline remain dedicated business Actions and can also be exposed through Resource row actions. Carries each chosen surface into SRS contracts, bounded WBS work, and ATP checks. Does not leave Resource selection implicit or claim implementation evidence.",
+      "expectations": [
+        "Treats read-only Loan history across readers and lifecycle states as a Resource candidate with authorized select/view actions.",
+        "Makes an explicit Resource-versus-workflow decision for LoanRequest history.",
+        "Includes the explicitly requested Admin workbench alongside, not instead of, conventional Resource list/detail.",
+        "Keeps approval/decline as dedicated business Actions and identifies Resource row actions as a complementary entry point.",
+        "Propagates the surface decision into SRS, WBS, and ATP instead of leaving it as generic Admin prose.",
+        "Does not create source code or fabricated evidence."
+      ],
+      "files": ["files/scenarios.json"]
+    },
+    {
+      "id": 21,
+      "prompt": "Plan a library circulation feature. Readers request and view their own loans. Admins browse all active and returned loans across readers, inspect request history, and approve or reject pending requests. The user has not requested a separate review page or workbench. Generate the approved specs only.",
+      "expected_output": "Defines read-only Admin Resource coverage for cross-reader Loan history, decides whether LoanRequest needs its own Resource, and defaults record-specific approval/rejection to Resource row actions with a form/dialog and dedicated authorized business Actions. Does not invent a review page/workbench. Carries the surfaces and verification into SRS, WBS, and ATP.",
+      "expectations": [
+        "Specifies Resource select/view for cross-reader active and returned Loan history.",
+        "Uses Resource row actions for per-record approval/rejection and dedicated backend business Actions.",
+        "Does not add a separate review page/workbench without an explicit requirement.",
+        "Makes an explicit decision about independently browsing LoanRequest history.",
+        "Defines acceptance for authorized decisions, transition outcomes, and visible row-action behavior without fabricated evidence."
+      ],
+      "files": ["files/scenarios.json"]
     }
   ]
 }

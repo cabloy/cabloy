@@ -176,6 +176,7 @@ Verify the active edition and flavor before applying concrete SSR defaults, and 
 Check whether the feature needs:
 
 - page route review
+- when building Admin pages over persisted records, check the approved Resource/action design first. Use generic `presetResource` pages and the `ModelResource` owner for conventional list/view needs. For record-specific approval/rejection, default to a Resource row action that opens a form/dialog and invokes a dedicated authorized Action through that same owner. Add a separate review page/workbench only when the user or approved product requirement explicitly names it, and keep the Resource surface.
 - params/query schema alignment
 - for numeric Zova page params and query fields, use `z.number()` and rely on the Cabloy/Zova route/query parse adapter; do not generalize this behavior to standalone Zod parsing or add manual coercion without a separate input-boundary requirement
 - effective layout, authentication, and SSR-profile default resolution
@@ -280,6 +281,8 @@ Especially relevant pages include:
 - `repo-docs/frontend/api-guide.md`
 - `repo-docs/frontend/model-architecture.md`
 - `repo-docs/frontend/model-state-guide.md`
+- `repo-docs/fullstack/admin-resource-and-web-self-service.md` for Resource row actions versus separate Admin workbenches
+- `repo-docs/fullstack/backend-metadata-to-frontend-table-actions.md` for backend row metadata and frontend table-cell actions
 - `repo-docs/frontend/openapi-sdk-guide.md`
 - `repo-docs/frontend/api-schema-guide.md`
 - `repo-docs/frontend/sdk-guide.md`
