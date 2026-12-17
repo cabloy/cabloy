@@ -38,7 +38,7 @@ I’d like to develop a library management system with the features outlined bel
 2. Regular users
    - Browse the book catalog and view book details on the website, including whether each book is available to borrow.
    - Request to borrow or return books.
-   - Access My Loans from both their account page and the website’s navigation bar.
+   - Access My Loans from the account sidebar and the website’s navigation bar.
 3. Business data
    - Books include a title, author, publication year, cover image, and description.
      - Support uploading and previewing cover images.

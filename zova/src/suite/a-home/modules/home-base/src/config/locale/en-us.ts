@@ -14,4 +14,7 @@ export default {
   SiteAdmin: 'Admin',
   SiteCommerceWeb: 'Commerce-Web',
   SiteCommerceAdmin: 'Commerce-Admin',
+  SiteAccount: 'Personal center',
+  SiteMcp: 'MCP',
+  SiteAiChat: 'AI chat',
 };

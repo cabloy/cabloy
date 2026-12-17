@@ -1,16 +1,29 @@
 import { BeanControllerBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 
-interface SiteEntry {
-  site: 'Web' | 'Admin' | 'CommerceWeb' | 'CommerceAdmin';
-  href: string;
+interface SitePage {
+  label: 'Home' | 'Account' | 'Mcp' | 'AiChat';
+  path: string;
 }
 
+interface SiteEntry {
+  site: 'Web' | 'Admin' | 'CommerceWeb' | 'CommerceAdmin';
+  basePath: string;
+  pages: SitePage[];
+}
+
+const homePage: SitePage = { label: 'Home', path: '/' };
+const basicPages: SitePage[] = [
+  homePage,
+  { label: 'Account', path: '/home/user/account' },
+  { label: 'Mcp', path: '/cabloy/mcp/quickStart' },
+  { label: 'AiChat', path: '/cabloy/ai/chat' },
+];
 const siteEntries: SiteEntry[] = [
-  { site: 'Web', href: 'http://localhost:7102/' },
-  { site: 'Admin', href: 'http://localhost:7102/admin/' },
-  { site: 'CommerceWeb', href: 'http://localhost:7102/commerce/' },
-  { site: 'CommerceAdmin', href: 'http://localhost:7102/commerce-admin/' },
+  { site: 'Web', basePath: '', pages: basicPages },
+  { site: 'Admin', basePath: '/admin', pages: basicPages },
+  { site: 'CommerceWeb', basePath: '/commerce', pages: [homePage] },
+  { site: 'CommerceAdmin', basePath: '/commerce-admin', pages: [homePage] },
 ];
 
 @Controller()
@@ -23,44 +36,49 @@ export class ControllerSiteEntryTables extends BeanControllerBase {
       CommerceWeb: locale.SiteCommerceWeb(),
       CommerceAdmin: locale.SiteCommerceAdmin(),
     };
-    const tables = [
-      { title: locale.VonaIntegratedSsr(), entries: siteEntries },
+    const groups = [
+      { title: locale.VonaIntegratedSsr(), baseUrl: 'http://localhost:7102' },
       {
         title: locale.ZovaStandaloneSsr(),
-        entries: siteEntries.map(entry => ({
-          ...entry,
-          href: entry.href.replace(':7102', ':9000'),
-        })),
+        baseUrl: 'http://localhost:9000',
       },
     ];
+    const pageLabels = {
+      Home: locale.Home(),
+      Account: locale.SiteAccount(),
+      Mcp: locale.SiteMcp(),
+      AiChat: locale.SiteAiChat(),
+    };
 
     return (
-      <div class="grid gap-6 lg:grid-cols-2">
-        {tables.map(table => (
+      <div class="grid gap-6">
+        {groups.map(group => (
           <section class="card border border-base-300 bg-base-100 shadow-sm">
             <div class="card-body gap-4">
-              <h2 class="card-title">{table.title}</h2>
-              <div class="overflow-x-auto">
-                <table class="table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{locale.SsrSite()}</th>
-                      <th scope="col">{locale.Url()}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {table.entries.map(entry => (
-                      <tr>
-                        <td>{siteLabels[entry.site]}</td>
-                        <td>
-                          <a class="link link-primary break-all" href={entry.href} rel="noreferrer">
-                            {entry.href}
-                          </a>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <h2 class="card-title">{group.title}</h2>
+              <div class="grid gap-4 md:grid-cols-2">
+                {siteEntries.map(entry => (
+                  <section class="rounded-box border border-base-300 p-4">
+                    <h3 class="mb-3 font-semibold">{siteLabels[entry.site]}</h3>
+                    <ul class="space-y-2">
+                      {entry.pages.map(page => {
+                        const href = `${group.baseUrl}${entry.basePath}${page.path}`;
+                        return (
+                          <li>
+                            <a
+                              class="link-primary break-all no-underline"
+                              href={href}
+                              rel="noreferrer"
+                            >
+                              {pageLabels[page.label]}{' '}
+                              <span class="text-base-content/60">({href})</span>
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
               </div>
             </div>
           </section>
