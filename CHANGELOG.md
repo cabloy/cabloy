@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.1.325 (2026-12-17)
+
+- chore: release v5.1.325
+- feat: update
+- enhance: hook
+- enhance: hook
+- enhance: spec skills
+- enhance: route locale
+- enhance: spec
+- chore: update CHANGELOG.md for v5.1.324
+
 ## 5.1.324
 
 ### Improvements
