@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.326 (2026-12-17)
+
+- chore: release v5.1.326
+- Publish
+- Update testClaimFilesystemWindows.ts
+- chore: update CHANGELOG.md for v5.1.325
+
 ## 5.1.325 (2026-12-17)
 
 - chore: release v5.1.325
