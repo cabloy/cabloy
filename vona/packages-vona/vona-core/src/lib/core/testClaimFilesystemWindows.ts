@@ -113,6 +113,11 @@ let bridge:
     }
   | undefined;
 
+// PowerShell 7 may compile the native helper on its first invocation. On a
+// fresh Windows runner that startup can exceed the normal filesystem-operation
+// timeout, so give the helper enough time to become ready before failing a call.
+const WINDOWS_TEST_CLAIM_FILESYSTEM_TIMEOUT = 120_000;
+
 export function windowsTestClaimFilesystem(
   request: WindowsTestClaimFilesystemRequest,
 ): Promise<Response> {
@@ -200,7 +205,7 @@ export function windowsTestClaimFilesystem(
         );
       }
       state.child.kill();
-    }, 30000);
+    }, WINDOWS_TEST_CLAIM_FILESYSTEM_TIMEOUT);
     state.pending.push({ resolve, reject, timer });
     state.child.stdin?.write(`${JSON.stringify(request)}\n`);
   });
