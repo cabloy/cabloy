@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -20,10 +21,6 @@ import {
   isCodeFile,
   resolveEdition,
 } from '../tools/contract-loop/core.mjs';
-import {
-  extractCodexEditedFiles,
-  extractCodexEditedFilePaths,
-} from '../tools/contract-loop/hook-runtime.mjs';
 
 function createFixture() {
   const root = mkdtempSync(resolve(tmpdir(), 'cabloy-agent-governance-'));
@@ -51,40 +48,6 @@ function runGovernance(root, ...args) {
   return runNode(root, resolve(root, 'repo-agent-governance/scripts/governance.mjs'), ...args);
 }
 
-function runHook(root, executable, payload, { cwd = root, env = {} } = {}) {
-  const result = spawnSync(process.execPath, [executable], {
-    cwd,
-    encoding: 'utf8',
-    input: JSON.stringify(payload),
-    env: {
-      ...process.env,
-      CABLOY_GOVERNANCE_ROOT: root,
-      ...env,
-    },
-  });
-  return {
-    status: result.status,
-    output: `${result.stdout}${result.stderr}`,
-  };
-}
-
-function runShellHook(root, command, payload, cwd = root) {
-  const result = spawnSync(command, {
-    shell: true,
-    cwd,
-    encoding: 'utf8',
-    input: JSON.stringify(payload),
-    env: {
-      ...process.env,
-      CABLOY_GOVERNANCE_ROOT: root,
-    },
-  });
-  return {
-    status: result.status,
-    output: `${result.stdout}${result.stderr}`,
-  };
-}
-
 function readState(root) {
   return JSON.parse(readFileSync(resolve(root, '.cabloy-agent-governance-state.json'), 'utf8'));
 }
@@ -98,13 +61,6 @@ function removePolicyTarget(root, target) {
   const manifestPath = resolve(root, 'repo-agent-governance/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   manifest.policy.targets = manifest.policy.targets.filter(item => item.target !== target);
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-}
-
-function setCursorHookTarget(root, target) {
-  const manifestPath = resolve(root, 'repo-agent-governance/manifest.json');
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  manifest.cursor.hooks[0].target = target;
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
@@ -411,32 +367,49 @@ test('governance adoption deletes only unchanged retired outputs', () => {
   });
 });
 
-test('governance rendering removes unchanged retired outputs', () => {
-  withFixture(root => {
-    const legacyTarget = '.cursor/hooks/contract-loop-gate.ts';
-    setCursorHookTarget(root, legacyTarget);
-    assert.equal(runGovernance(root, 'render').status, 0);
-    assert.ok(existsSync(resolve(root, legacyTarget)));
+test('render and adoption retire managed contract-loop hooks and preserve modified files', () => {
+  const retiredTargets = [
+    '.claude/settings.json',
+    '.claude/hooks/contract-loop-gate.ts',
+    '.codex/hooks.json',
+    '.codex/hooks/contract-loop-gate.mjs',
+    '.cursor/hooks.json',
+    '.cursor/hooks/contract-loop-gate.mjs',
+  ];
+  for (const command of ['render', 'adopt']) {
+    withFixture(root => {
+      assert.equal(
+        runGovernance(root, command, ...(command === 'adopt' ? ['--apply'] : [])).status,
+        0,
+      );
+      const recordsPath = resolve(
+        root,
+        command === 'render'
+          ? 'repo-agent-governance/managed-assets.json'
+          : '.cabloy-agent-governance-state.json',
+      );
+      const records = JSON.parse(readFileSync(recordsPath, 'utf8'));
+      const legacy = 'legacy contract-loop adapter\n';
+      const sha256 = createHash('sha256').update(legacy).digest('hex');
+      for (const target of retiredTargets) {
+        const path = resolve(root, target);
+        assert.equal(existsSync(path), false, target);
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, legacy);
+        records.assets.push({ target, sha256 });
+      }
+      writeFileSync(recordsPath, JSON.stringify(records));
 
-    setCursorHookTarget(root, '.cursor/hooks/contract-loop-gate.mjs');
-    assert.equal(runGovernance(root, 'render').status, 0);
-    assert.equal(existsSync(resolve(root, legacyTarget)), false);
-    assert.ok(existsSync(resolve(root, '.cursor/hooks/contract-loop-gate.mjs')));
-  });
-});
-
-test('governance rendering preserves modified retired outputs', () => {
-  withFixture(root => {
-    const legacyTarget = '.cursor/hooks/contract-loop-gate.ts';
-    setCursorHookTarget(root, legacyTarget);
-    assert.equal(runGovernance(root, 'render').status, 0);
-    const legacyPath = resolve(root, legacyTarget);
-    writeFileSync(legacyPath, 'project-owned legacy hook\n');
-
-    setCursorHookTarget(root, '.cursor/hooks/contract-loop-gate.mjs');
-    assert.equal(runGovernance(root, 'render').status, 0);
-    assert.equal(readFileSync(legacyPath, 'utf8'), 'project-owned legacy hook\n');
-  });
+      const customized = resolve(root, '.claude/settings.json');
+      writeFileSync(customized, 'project-owned configuration\n');
+      const result = runGovernance(root, command, ...(command === 'adopt' ? ['--apply'] : []));
+      assert.equal(result.status, command === 'adopt' ? 2 : 0, result.output);
+      for (const target of retiredTargets.slice(1)) {
+        assert.equal(existsSync(resolve(root, target)), false, target);
+      }
+      assert.equal(readFileSync(customized, 'utf8'), 'project-owned configuration\n');
+    });
+  }
 });
 
 test('governance adoption preserves modified retired outputs', () => {
@@ -516,338 +489,4 @@ test('contract-loop recognizes supported vendor and suite source paths', () => {
   );
   assert.equal(isCodeFile('/repo/vona/src/module/demo/src/service/demo.ts'), true);
   assert.equal(isCodeFile('/repo/repo-docs/ai/agent-governance.md'), false);
-});
-
-test('Codex patch headers preserve operations, moves, and paths with whitespace', () => {
-  const command = [
-    '*** Begin Patch',
-    '*** Add File:\t vona/src/module/demo/src/dto/new item.ts  ',
-    '*** Update File: vona/src/module/demo/src/service/old.ts',
-    '*** Move to:\t vona/src/module/demo/src/controller/moved item.ts \t',
-    '@@',
-    '+*** Delete File: not-a-header.ts',
-    '*** Delete File: vona/src/module/demo/src/dto/deleted.ts',
-    '*** End Patch',
-  ].join('\r\n');
-  assert.deepEqual(extractCodexEditedFiles({ tool_input: { command } }), [
-    {
-      operation: 'add',
-      filePath: 'vona/src/module/demo/src/dto/new item.ts',
-      added: [],
-      removed: [],
-    },
-    {
-      operation: 'update',
-      filePath: 'vona/src/module/demo/src/controller/moved item.ts',
-      movedFrom: 'vona/src/module/demo/src/service/old.ts',
-      added: ['*** Delete File: not-a-header.ts'],
-      removed: [],
-    },
-    {
-      operation: 'delete',
-      filePath: 'vona/src/module/demo/src/dto/deleted.ts',
-      added: [],
-      removed: [],
-    },
-  ]);
-});
-
-test('Codex blank file headers do not consume subsequent patch lines', () => {
-  const command = [
-    '*** Add File:',
-    `*** Delete File:${' '.repeat(100_000)}`,
-    '*** Update File:\t ',
-    '*** Add File: vona/src/module/demo/src/dto/valid.ts',
-  ].join('\n');
-  assert.deepEqual(extractCodexEditedFiles({ tool_input: { command } }), [
-    { operation: 'add', filePath: 'vona/src/module/demo/src/dto/valid.ts', added: [], removed: [] },
-  ]);
-  assert.deepEqual(extractCodexEditedFiles({}), []);
-  assert.deepEqual(extractCodexEditedFiles({ tool_input: { command: null } }), []);
-});
-
-test('Codex contract-loop adapter evaluates operation-aware apply_patch paths', () => {
-  withFixture(root => {
-    const sourcePath = resolve(root, 'vona/src/module/demo/src/controller/demo.ts');
-    mkdirSync(dirname(sourcePath), { recursive: true });
-    writeFileSync(sourcePath, '@Api.field(v.string())\n');
-    assert.equal(runGovernance(root, 'render').status, 0);
-
-    const command = [
-      '*** Begin Patch',
-      '*** Update File: vona/src/module/demo/src/controller/demo.ts',
-      '@@',
-      '-@Api.field()',
-      '+@Api.field(v.string())',
-      '*** Update File: repo-docs/ai/agent-governance.md',
-      '@@',
-      '*** End Patch',
-    ].join('\n');
-    assert.deepEqual(extractCodexEditedFilePaths({ tool_input: { command } }), [
-      'vona/src/module/demo/src/controller/demo.ts',
-      'repo-docs/ai/agent-governance.md',
-    ]);
-    assert.deepEqual(extractCodexEditedFiles({ tool_input: { command } }), [
-      {
-        operation: 'update',
-        filePath: 'vona/src/module/demo/src/controller/demo.ts',
-        added: ['@Api.field(v.string())'],
-        removed: ['@Api.field()'],
-      },
-      { operation: 'update', filePath: 'repo-docs/ai/agent-governance.md', added: [], removed: [] },
-    ]);
-
-    const result = runHook(root, resolve(root, '.codex/hooks/contract-loop-gate.mjs'), {
-      hook_event_name: 'PostToolUse',
-      tool_name: 'apply_patch',
-      tool_input: { command },
-    });
-    assert.equal(result.status, 0, result.output);
-    const output = JSON.parse(result.output);
-    assert.equal(output.hookSpecificOutput.hookEventName, 'PostToolUse');
-    assert.equal(output.systemMessage, undefined);
-    assert.match(output.hookSpecificOutput.additionalContext, /Forward chain:/);
-  });
-});
-
-test('Codex launch command finds a non-Git project from nested cwd', () => {
-  withFixture(root => {
-    const sourcePath = resolve(root, 'vona/src/module/demo/src/controller/demo.ts');
-    mkdirSync(dirname(sourcePath), { recursive: true });
-    writeFileSync(sourcePath, '@Api.field(v.string())\n');
-    assert.equal(runGovernance(root, 'render').status, 0);
-
-    const hook = JSON.parse(readFileSync(resolve(root, '.codex/hooks.json'), 'utf8')).hooks
-      .PostToolUse[0].hooks[0];
-    assert.doesNotMatch(hook.command, /git rev-parse|\$\(/);
-    assert.equal(hook.commandWindows, hook.command);
-
-    const command = [
-      '*** Begin Patch',
-      '*** Update File: src/controller/demo.ts',
-      '@@',
-      '-@Api.field()',
-      '+@Api.field(v.string())',
-      '*** End Patch',
-    ].join('\n');
-    const nestedCwd = resolve(root, 'vona/src/module/demo');
-    const result = runShellHook(
-      root,
-      hook.command,
-      {
-        hook_event_name: 'PostToolUse',
-        tool_name: 'apply_patch',
-        cwd: nestedCwd,
-        tool_input: { command },
-      },
-      nestedCwd,
-    );
-    assert.equal(result.status, 0, result.output);
-    assert.match(JSON.parse(result.output).hookSpecificOutput.additionalContext, /Forward chain:/);
-  });
-});
-
-test('Codex delete paths are classified without reading removed sources', () => {
-  withFixture(root => {
-    assert.equal(runGovernance(root, 'render').status, 0);
-    const command = [
-      '*** Begin Patch',
-      '*** Delete File: vona/src/module/demo/src/controller/demo.ts',
-      '*** Delete File: zova/src/module/demo/src/bean/tableCell.demo.ts',
-      '*** Delete File: zova/src/module/demo/src/component/siteEntryTables/controller.tsx',
-      '*** Delete File: repo-docs/ai/agent-governance.md',
-      '*** End Patch',
-    ].join('\n');
-    const result = runHook(root, resolve(root, '.codex/hooks/contract-loop-gate.mjs'), {
-      hook_event_name: 'PostToolUse',
-      tool_name: 'apply_patch',
-      tool_input: { command },
-    });
-    assert.equal(result.status, 0, result.output);
-    const output = JSON.parse(result.output).hookSpecificOutput.additionalContext;
-    assert.match(output, /Forward chain:/);
-    assert.match(output, /Reverse chain:/);
-    assert.doesNotMatch(output, /Auto-sync|siteEntryTables/);
-    assert.doesNotMatch(output, /agent-governance\.md/);
-  });
-});
-
-test('Codex missing update does not become a delete and does not conceal a delete', () => {
-  withFixture(root => {
-    assert.equal(runGovernance(root, 'render').status, 0);
-    const command = [
-      '*** Begin Patch',
-      '*** Update File: vona/src/module/demo/src/controller/missing.ts',
-      '@@',
-      '*** Delete File: vona/src/module/demo/src/dto/deleted.ts',
-      '*** End Patch',
-    ].join('\n');
-    const result = runHook(root, resolve(root, '.codex/hooks/contract-loop-gate.mjs'), {
-      hook_event_name: 'PostToolUse',
-      tool_name: 'apply_patch',
-      tool_input: { command },
-    });
-    assert.equal(result.status, 0, result.output);
-    const output = JSON.parse(result.output).hookSpecificOutput.additionalContext;
-    assert.match(output, /Could not inspect edited source/);
-    assert.match(output, /Forward chain:/);
-    assert.doesNotMatch(output, /Reverse chain:/);
-  });
-});
-
-test('Codex move paths inspect the destination', () => {
-  withFixture(root => {
-    const destinationPath = resolve(root, 'vona/src/module/demo/src/controller/moved.ts');
-    mkdirSync(dirname(destinationPath), { recursive: true });
-    writeFileSync(destinationPath, '@Api.field()\n');
-    assert.equal(runGovernance(root, 'render').status, 0);
-    const command = [
-      '*** Begin Patch',
-      '*** Update File: vona/src/module/demo/src/service/old.ts',
-      '*** Move to: vona/src/module/demo/src/controller/moved.ts',
-      '@@',
-      '*** End Patch',
-    ].join('\n');
-    assert.deepEqual(extractCodexEditedFiles({ tool_input: { command } }), [
-      {
-        operation: 'update',
-        filePath: 'vona/src/module/demo/src/controller/moved.ts',
-        movedFrom: 'vona/src/module/demo/src/service/old.ts',
-        added: [],
-        removed: [],
-      },
-    ]);
-    const result = runHook(root, resolve(root, '.codex/hooks/contract-loop-gate.mjs'), {
-      hook_event_name: 'PostToolUse',
-      tool_name: 'apply_patch',
-      tool_input: { command },
-    });
-    assert.equal(result.status, 0, result.output);
-    assert.match(JSON.parse(result.output).hookSpecificOutput.additionalContext, /Forward chain:/);
-  });
-});
-
-test('Cursor contract-loop adapter advises on Agent edits with change evidence', () => {
-  withFixture(root => {
-    const sourcePath = resolve(root, 'vona/src/module/demo/src/controller/demo.ts');
-    mkdirSync(dirname(sourcePath), { recursive: true });
-    writeFileSync(sourcePath, '@Api.field(v.string())\n');
-    assert.equal(runGovernance(root, 'render').status, 0);
-
-    const hooks = JSON.parse(readFileSync(resolve(root, '.cursor/hooks.json'), 'utf8'));
-    assert.equal(hooks.hooks.postToolUse[0].matcher, 'Write');
-    assert.equal(hooks.hooks.afterFileEdit, undefined);
-    assert.equal(hooks.hooks.afterTabFileEdit, undefined);
-
-    const script = resolve(root, '.cursor/hooks/contract-loop-gate.mjs');
-    const tabResult = runHook(root, script, {
-      hook_event_name: 'afterTabFileEdit',
-      file_path: sourcePath,
-    });
-    assert.equal(tabResult.status, 0, tabResult.output);
-    assert.equal(tabResult.output, '');
-
-    const result = runHook(root, script, {
-      hook_event_name: 'postToolUse',
-      tool_input: {
-        file_path: sourcePath,
-        old_string: '@Api.field()',
-        new_string: '@Api.field(v.string())',
-      },
-    });
-    assert.equal(result.status, 0, result.output);
-    assert.match(JSON.parse(result.output).additional_context, /Forward chain:/);
-  });
-});
-
-test('Claude contract-loop adapter stays inert when imported by Cursor', () => {
-  withFixture(root => {
-    const sourcePath = resolve(root, 'vona/src/module/demo/src/controller/demo.ts');
-    mkdirSync(dirname(sourcePath), { recursive: true });
-    writeFileSync(sourcePath, '@Api.field(v.string())\n');
-    assert.equal(runGovernance(root, 'render').status, 0);
-    const script = resolve(root, '.claude/hooks/contract-loop-gate.ts');
-    const payload = {
-      hook_event_name: 'PostToolUse',
-      tool_input: {
-        file_path: sourcePath,
-        old_string: '@Api.field()',
-        new_string: '@Api.field(v.string())',
-      },
-    };
-
-    const claudeResult = runHook(root, script, payload);
-    assert.equal(claudeResult.status, 0, claudeResult.output);
-    assert.match(
-      JSON.parse(claudeResult.output).hookSpecificOutput.additionalContext,
-      /Forward chain:/,
-    );
-
-    const cursorResult = runHook(root, script, payload, {
-      env: { CURSOR_PROJECT_DIR: root },
-    });
-    assert.equal(cursorResult.status, 0, cursorResult.output);
-    assert.equal(cursorResult.output, '');
-  });
-});
-
-test('Codex ignores UI changes and advises on shared renderer registration without syncing', () => {
-  withFixture(root => {
-    const component = 'zova/src/module/demo/src/component/siteEntryTables/controller.tsx';
-    const renderer = 'zova/src/module/demo/src/bean/tableCell.status.tsx';
-    for (const file of [component, renderer]) {
-      mkdirSync(dirname(resolve(root, file)), { recursive: true });
-    }
-    writeFileSync(resolve(root, component), 'export const href = "/admin/home/user/account";\n');
-    writeFileSync(resolve(root, renderer), '@TableCell<Options>()\n');
-    writeFileSync(
-      resolve(root, 'package.json'),
-      JSON.stringify({
-        scripts: {
-          'build:zova:isolated': "node -e \"require('node:fs').writeFileSync('built', '')\"",
-          'deps:vona': "node -e \"require('node:fs').writeFileSync('synced', '')\"",
-        },
-      }),
-    );
-    assert.equal(runGovernance(root, 'render').status, 0);
-
-    const script = resolve(root, '.codex/hooks/contract-loop-gate.mjs');
-    const uiPatch = [
-      `*** Update File: ${component}`,
-      '@@',
-      '-export const href = "/home/user/account";',
-      '+export const href = "/admin/home/user/account";',
-      `*** Update File: ${renderer}`,
-      '@@',
-      ' @TableCell<Options>()',
-      '-  return <span>Old label</span>;',
-      '+  return <span>New label</span>;',
-    ];
-    const runPatch = lines =>
-      runHook(root, script, {
-        hook_event_name: 'PostToolUse',
-        tool_name: 'apply_patch',
-        tool_input: { command: ['*** Begin Patch', ...lines, '*** End Patch'].join('\n') },
-      });
-
-    const uiResult = runPatch(uiPatch);
-    assert.equal(uiResult.status, 0, uiResult.output);
-    assert.equal(uiResult.output, '');
-
-    const registrationResult = runPatch([
-      ...uiPatch,
-      `*** Update File: ${renderer}`,
-      '@@',
-      '-@TableCell<OldOptions>()',
-      '+@TableCell<Options>()',
-      '*** Add File: zova/src/module/demo/src/bean/tableCell.other.tsx',
-      '+@TableCell<OtherOptions>()',
-    ]);
-    assert.equal(registrationResult.status, 0, registrationResult.output);
-    const output = JSON.parse(registrationResult.output);
-    assert.equal(output.systemMessage, undefined);
-    assert.equal(output.hookSpecificOutput.additionalContext.match(/Reverse chain:/g).length, 1);
-    assert.equal(existsSync(resolve(root, 'built')), false);
-    assert.equal(existsSync(resolve(root, 'synced')), false);
-  });
 });

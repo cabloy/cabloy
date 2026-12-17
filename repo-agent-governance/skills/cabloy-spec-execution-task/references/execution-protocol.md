@@ -92,7 +92,7 @@ Classify the handoff before choosing commands:
 - **consumer drift**: identify the generated or hand-authored stale surface before changing source;
 - **local dependency drift**: enter only after source, generated output, flavor build, and dependency sync are known correct.
 
-Generated consumers are disposable outputs and must not be hand-edited. The contract-loop hook may assist, but it is not proof of completion.
+Regenerate affected consumers when downstream implementation needs the new handoff. During task verification, synchronize any remaining contract changes and verify the affected consumers. Reuse verified artifacts whose inputs are unchanged.
 
 ### SSR and flavor
 

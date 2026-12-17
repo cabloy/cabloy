@@ -32,11 +32,6 @@ const REVERSE_ZOVA_CONTENT_MARKERS = [
   '@TableCell(',
 ];
 
-const FORWARD_DECORATOR = /^@(?:(?:Web|Api|Arg)\.|(?:Controller|Resource|Dto|Entity)\s*[<(])/;
-const SCHEMA_MEMBER = /^\s*(?:(?:declare|readonly|public)\s+)*\w+\??\s*[!:]/;
-const API_METHOD = /^(?:async\s+)?\w+\s*\([^)]*\)\s*(?::[^;]+)?\{$/;
-const SHARED_RENDER_MEMBER = /^\s*['"][\w-]+:(?:formField|action)[\w-]+['"]\??\s*:/;
-
 export const EDITION_CONFIGS = {
   basic: {
     id: 'basic',
@@ -145,34 +140,6 @@ export function analyze(filePath, content, edition) {
 
 export function hasSignal(result) {
   return Boolean(result.forwardReason || result.reverseReason);
-}
-
-export function analyzeEdit(filePath, added, removed) {
-  const activeLines = lines =>
-    new Set(lines.map(line => line.trim()).filter(line => line && !/^(?:\/\/|\/\*|\*)/.test(line)));
-  const before = activeLines(removed);
-  const after = activeLines(added);
-  const changes = [...before.difference(after), ...after.difference(before)];
-  const changedText = changes.join('\n');
-
-  const forwardContract =
-    filePath.includes('/vona/src/') &&
-    changes.some(
-      line =>
-        FORWARD_DECORATOR.test(line) ||
-        (pathContainsAny(filePath, ['/src/dto/', '/src/entity/']) && SCHEMA_MEMBER.test(line)) ||
-        (filePath.includes('/src/controller/') && API_METHOD.test(line)),
-    );
-  const reverseRegistration =
-    filePath.includes('/zova/src/') && changes.some(line => SHARED_RENDER_MEMBER.test(line));
-  return {
-    forwardReason:
-      detectForwardContent(filePath, changedText) ??
-      (forwardContract ? 'Backend contract source may have changed.' : null),
-    reverseReason:
-      detectReverseContent(filePath, changedText, FALLBACK_REVERSE_VONA_CONTENT_MARKERS) ??
-      (reverseRegistration ? 'Shared frontend renderer registration may have changed.' : null),
-  };
 }
 
 export function buildMessages(result, resolution) {

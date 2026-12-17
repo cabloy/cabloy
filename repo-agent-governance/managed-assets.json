@@ -53,14 +53,14 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "d9b3e92cd8fa8bbfb8896fc11f079a4b7ef736c358e0331f001c4c8d0965ff11",
+      "sha256": "7cbf8edaa357ff38098775a0c74825b21bc0213157b02f0dc453fda12449126b",
       "source": "skills/cabloy-contract-loop/references/verification-checklist.md",
       "target": ".agents/skills/cabloy-contract-loop/references/verification-checklist.md"
     },
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "3b06684e7b08138d27ab995689bd9ae4a6d6af8317d47e8ae0be56cae85d2ac9",
+      "sha256": "a2b6a3fdde9953cad336ed10b19a73410fed34ebd3b9438d0a473e832c010e69",
       "source": "skills/cabloy-contract-loop/SKILL.md",
       "target": ".agents/skills/cabloy-contract-loop/SKILL.md"
     },
@@ -214,7 +214,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "f36cb0851721184adc62790a2fffae8ab5a7e7721b6676b632da5eaae1c95608",
+      "sha256": "de17fcd910d684e8644caca8264ce83b6cff4dac6cab3521f18621b1e4839201",
       "source": "skills/cabloy-spec-execution-task/references/execution-protocol.md",
       "target": ".agents/skills/cabloy-spec-execution-task/references/execution-protocol.md"
     },
@@ -381,20 +381,6 @@
     },
     {
       "adapter": "claude",
-      "category": "runtime",
-      "sha256": "c58d0188682e8cc98e50d2c5e24571fc289b0954ab6c6b60e38150f4fd513be7",
-      "source": "adapters/claude/contract-loop-gate.ts",
-      "target": ".claude/hooks/contract-loop-gate.ts"
-    },
-    {
-      "adapter": "claude",
-      "category": "runtime",
-      "sha256": "afa9f3235a599447db7da3c5de4b2d4eb8d45806f2ec8f5d5456b6efa75a17a5",
-      "source": "adapters/claude/settings.json",
-      "target": ".claude/settings.json"
-    },
-    {
-      "adapter": "claude",
       "category": "skill",
       "sha256": "0a672a0f0371ecd1b6ee56e69669b414a432e0a6359785c3e9a2711c34d4aa38",
       "source": "skills/cabloy-backend-scaffold/evals/evals.json",
@@ -445,14 +431,14 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "d9b3e92cd8fa8bbfb8896fc11f079a4b7ef736c358e0331f001c4c8d0965ff11",
+      "sha256": "7cbf8edaa357ff38098775a0c74825b21bc0213157b02f0dc453fda12449126b",
       "source": "skills/cabloy-contract-loop/references/verification-checklist.md",
       "target": ".claude/skills/cabloy-contract-loop/references/verification-checklist.md"
     },
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "3b06684e7b08138d27ab995689bd9ae4a6d6af8317d47e8ae0be56cae85d2ac9",
+      "sha256": "a2b6a3fdde9953cad336ed10b19a73410fed34ebd3b9438d0a473e832c010e69",
       "source": "skills/cabloy-contract-loop/SKILL.md",
       "target": ".claude/skills/cabloy-contract-loop/SKILL.md"
     },
@@ -606,7 +592,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "f36cb0851721184adc62790a2fffae8ab5a7e7721b6676b632da5eaae1c95608",
+      "sha256": "de17fcd910d684e8644caca8264ce83b6cff4dac6cab3521f18621b1e4839201",
       "source": "skills/cabloy-spec-execution-task/references/execution-protocol.md",
       "target": ".claude/skills/cabloy-spec-execution-task/references/execution-protocol.md"
     },
@@ -765,37 +751,9 @@
       "target": ".claude/skills/cabloy-zova-source-reading/SKILL.md"
     },
     {
-      "adapter": "codex",
-      "category": "runtime",
-      "sha256": "f15bbfaad59e0a482aa4c1ac0f0c77275d2357708b5ab1efed23de437e2875c7",
-      "source": "adapters/codex/hooks.json",
-      "target": ".codex/hooks.json"
-    },
-    {
-      "adapter": "codex",
-      "category": "runtime",
-      "sha256": "aea4f54bcdfb07b641accf6b242934958d439ced69c4cad15d4caec575e7c052",
-      "source": "adapters/codex/contract-loop-gate.mjs",
-      "target": ".codex/hooks/contract-loop-gate.mjs"
-    },
-    {
-      "adapter": "cursor",
-      "category": "runtime",
-      "sha256": "06ccb229ca4e8bb57c0acdfbcdc1d3fdfff1a20528e42bee3e3bd8af1066550c",
-      "source": "adapters/cursor/hooks.json",
-      "target": ".cursor/hooks.json"
-    },
-    {
-      "adapter": "cursor",
-      "category": "runtime",
-      "sha256": "683596af9bbd5c329555dfefb5883bde6f87dd892261dbbc8a0ae0c3f5b4a288",
-      "source": "adapters/cursor/contract-loop-gate.mjs",
-      "target": ".cursor/hooks/contract-loop-gate.mjs"
-    },
-    {
       "adapter": "cursor",
       "category": "policy",
-      "sha256": "aaa025a516c268f73a792727ca4ccd59161d2e9e313c7f39da37546422855fa4",
+      "sha256": "aa0686b4e8decf229682b212c8db2fece02f870920d343f941336c337899f1bc",
       "source": "policies/repository.md",
       "target": ".cursor/rules/cabloy-governance.mdc"
     },
@@ -851,14 +809,14 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "d9b3e92cd8fa8bbfb8896fc11f079a4b7ef736c358e0331f001c4c8d0965ff11",
+      "sha256": "7cbf8edaa357ff38098775a0c74825b21bc0213157b02f0dc453fda12449126b",
       "source": "skills/cabloy-contract-loop/references/verification-checklist.md",
       "target": ".cursor/skills/cabloy-contract-loop/references/verification-checklist.md"
     },
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "3b06684e7b08138d27ab995689bd9ae4a6d6af8317d47e8ae0be56cae85d2ac9",
+      "sha256": "a2b6a3fdde9953cad336ed10b19a73410fed34ebd3b9438d0a473e832c010e69",
       "source": "skills/cabloy-contract-loop/SKILL.md",
       "target": ".cursor/skills/cabloy-contract-loop/SKILL.md"
     },
@@ -1012,7 +970,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "f36cb0851721184adc62790a2fffae8ab5a7e7721b6676b632da5eaae1c95608",
+      "sha256": "de17fcd910d684e8644caca8264ce83b6cff4dac6cab3521f18621b1e4839201",
       "source": "skills/cabloy-spec-execution-task/references/execution-protocol.md",
       "target": ".cursor/skills/cabloy-spec-execution-task/references/execution-protocol.md"
     },
@@ -1222,14 +1180,14 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "d9b3e92cd8fa8bbfb8896fc11f079a4b7ef736c358e0331f001c4c8d0965ff11",
+      "sha256": "7cbf8edaa357ff38098775a0c74825b21bc0213157b02f0dc453fda12449126b",
       "source": "skills/cabloy-contract-loop/references/verification-checklist.md",
       "target": ".workbuddy/skills/cabloy-contract-loop/references/verification-checklist.md"
     },
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "3b06684e7b08138d27ab995689bd9ae4a6d6af8317d47e8ae0be56cae85d2ac9",
+      "sha256": "a2b6a3fdde9953cad336ed10b19a73410fed34ebd3b9438d0a473e832c010e69",
       "source": "skills/cabloy-contract-loop/SKILL.md",
       "target": ".workbuddy/skills/cabloy-contract-loop/SKILL.md"
     },
@@ -1383,7 +1341,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "f36cb0851721184adc62790a2fffae8ab5a7e7721b6676b632da5eaae1c95608",
+      "sha256": "de17fcd910d684e8644caca8264ce83b6cff4dac6cab3521f18621b1e4839201",
       "source": "skills/cabloy-spec-execution-task/references/execution-protocol.md",
       "target": ".workbuddy/skills/cabloy-spec-execution-task/references/execution-protocol.md"
     },
@@ -1544,14 +1502,14 @@
     {
       "adapter": "codex",
       "category": "policy",
-      "sha256": "6befc0d3af9244deebe4270e05df7b28b879684147e36aa586c8305ca6bfcbbb",
+      "sha256": "b7c46a0421da2a6841b5ef0cb1f17317787907726e7778205b4dfee8cb75b911",
       "source": "policies/repository.md",
       "target": "AGENTS.md"
     },
     {
       "adapter": "claude",
       "category": "policy",
-      "sha256": "6befc0d3af9244deebe4270e05df7b28b879684147e36aa586c8305ca6bfcbbb",
+      "sha256": "b7c46a0421da2a6841b5ef0cb1f17317787907726e7778205b4dfee8cb75b911",
       "source": "policies/repository.md",
       "target": "CLAUDE.md"
     }

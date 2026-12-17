@@ -20,14 +20,12 @@ npm run test:agent-governance
 
 The following are committed generated outputs, not parallel authored knowledge sources:
 
-- Claude Code: `CLAUDE.md`, `.claude/commands/`, `.claude/skills/`, `.claude/settings.json`, `.claude/hooks/`
-- Codex: `AGENTS.md`, `.agents/skills/`, `.codex/hooks.json`, `.codex/hooks/`
-- Cursor: `.cursor/rules/cabloy-governance.mdc`, `.cursor/skills/`, `.cursor/hooks.json`, `.cursor/hooks/`
+- Claude Code: `CLAUDE.md`, `.claude/commands/`, `.claude/skills/`
+- Codex: `AGENTS.md`, `.agents/skills/`
+- Cursor: `.cursor/rules/cabloy-governance.mdc`, `.cursor/skills/`
 - WorkBuddy: shared `AGENTS.md`, `.workbuddy/skills/` (no generated runtime integration)
 
-Generated skill locations do not prove that a particular client version discovers them. The adapter model shares rules and procedures, not hook payload formats. Claude Code, Codex, and Cursor each register a platform-specific contract-loop convenience hook over the same portable runtime.
-
-Codex runs project-local `.codex/hooks.json` only after the user trusts that hook definition. Hook trust is local state and remains outside generated governance ownership. The generated launcher is Git-free once Codex invokes it, but non-Git project discovery from a nested directory remains client-controlled; configure local Codex `project_root_markers` with Cabloy edition markers when that scenario must be supported.
+Generated skill locations do not prove that a particular client version discovers them. Contract synchronization uses the shared task rules and existing repository commands.
 
 ## Local configuration and permissions
 

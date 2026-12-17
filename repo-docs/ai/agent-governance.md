@@ -15,18 +15,16 @@ npm run agent:governance:check
 
 The committed repository adapter outputs are:
 
-| Agent surface | Generated repository assets                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| Claude Code   | `CLAUDE.md`, `.claude/skills/`, `.claude/commands/`, `.claude/settings.json`, `.claude/hooks/`   |
-| Codex         | `AGENTS.md`, `.agents/skills/`, `.codex/hooks.json`, `.codex/hooks/`                             |
-| Cursor        | `.cursor/rules/cabloy-governance.mdc`, `.cursor/skills/`, `.cursor/hooks.json`, `.cursor/hooks/` |
-| WorkBuddy     | Shared `AGENTS.md`, `.workbuddy/skills/`                                                         |
+| Agent surface | Generated repository assets                              |
+| ------------- | -------------------------------------------------------- |
+| Claude Code   | `CLAUDE.md`, `.claude/skills/`, `.claude/commands/`      |
+| Codex         | `AGENTS.md`, `.agents/skills/`                           |
+| Cursor        | `.cursor/rules/cabloy-governance.mdc`, `.cursor/skills/` |
+| WorkBuddy     | Shared `AGENTS.md`, `.workbuddy/skills/`                 |
 
 All adapters use the canonical rule and skill sources. The WorkBuddy adapter shares the root `AGENTS.md` instead of generating a separate rules file. For automatic skill discovery in WorkBuddy desktop, open the repository root as the working directory for a new task. Cabloy generates the project skills under `.workbuddy/skills/`; the rest of `.workbuddy/`, including local memory, is outside governance ownership.
 
 Repository checks verify the generated files, not client behavior. Confirm rule loading, skill invocation, and relative reference loading in the active client version before relying on them.
-
-Codex requires the user to trust project-local hooks before it runs `.codex/hooks.json`; that local trust state is not generated or committed by this repository. The repository launcher resolves a hook from nested working directories without Git once Codex invokes it, but Codex discovery remains client-version behavior. For non-Git projects opened from nested directories, configure local Codex `project_root_markers` to include `__CABLOY_BASIC__` and `__CABLOY_START__` alongside `.git`; do not generate that user setting from this repository.
 
 ### Package migration bridge
 
@@ -36,7 +34,7 @@ The transition package deliberately excludes generated root adapters because the
 
 Rules, procedural skills, references, eval fixtures, contract-loop analysis, and ordinary deterministic repository tools are portable.
 
-Hooks, tool permissions, local settings, credentials, MCP registration, slash-command discovery, confirmation UI, and automatic command execution are not portable contracts. Claude Code, Codex, and Cursor each have a platform-specific contract-loop advisory hook over the same portable classifier. Their hook payloads and stdout contracts differ, so each adapter must remain provider-specific even when it shares the same runtime.
+Hooks, tool permissions, local settings, credentials, MCP registration, slash-command discovery, confirmation UI, and automatic command execution are not portable contracts.
 
 WorkBuddy receives only the shared rules and skills. Cabloy does not generate WorkBuddy hooks, commands, or settings; use the [manual contract-loop checker](#contract-loop-tooling) when needed.
 
@@ -66,7 +64,7 @@ Adoption creates missing assets and records byte-identical assets. It preserves 
 
 ## Contract-loop tooling
 
-The editor hooks provide brief agent context when edits suggest an API or shared renderer contract change. Builds, code generation, and dependency synchronization run explicitly during task verification.
+Synchronize the affected contract when downstream implementation needs fresh artifacts or during final verification. The repository rules and `cabloy-contract-loop` skill select the existing generation, build, and dependency sync commands from the task changes and their consumers.
 
 The portable advisory checker accepts a reviewed source path:
 

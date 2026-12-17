@@ -27,15 +27,15 @@ In that situation:
 
 `deps:vona` is not an absolute guarantee for an unhealthy local installation or an already-running consumer. Do not hand-edit generated workspace manifests, lockfiles, dependency links, `.zova-rest` packages, or copied build artifacts. Do not keep debugging source-level contract or renderer changes until the local file-package installation state is known to be healthy.
 
-## Current safeguard behavior in this repo
+## When to synchronize
 
-- there is no contract-loop pre-commit gate in the current repo workflow
-- Claude Code, Codex, and Cursor have provider-specific edit hooks over the shared advisory classifier in `repo-agent-governance/tools/contract-loop/`
-- Codex inspects added and removed lines in `apply_patch` batches and summarizes forward and reverse signals once per write. File moves and deletions can also use path evidence. A plain edit under `src/component/` does not imply a reverse contract change
-- Claude Code and Cursor inspect text replacements when their tool payload includes both versions. Path-only and content-only write events can be silent. Cursor Tab edits have no contract-loop hook, and the Claude bridge stays inactive when imported into Cursor
-- Codex hook discovery and trust are client-local. In a non-Git project opened from a nested directory, configure the local Codex `project_root_markers` to include `__CABLOY_BASIC__` and `__CABLOY_START__` alongside `.git`
-- the hooks provide brief agent context and perform no builds, generation, or dependency sync. The task's verification stage owns forward regeneration and reverse SSR/REST builds followed by a single `npm run deps:vona`
-- use `npm run contract:gate -- --file <source-path> --format json` for file-level advice, including in WorkBuddy, which has no contract-loop hook. The classifier is heuristic and silence does not establish contract freshness
+Inspect the task's changes and actual consumers. Synchronize as soon as downstream implementation needs updated artifacts. Otherwise, wait until the relevant source is stable and synchronize during final verification. Reuse verified outputs when their inputs are unchanged.
+
+- Forward chain: verify emitted OpenAPI and regenerate each affected Zova consumer module with `npm run contract:generate:isolated -- <module-name>`.
+- Reverse chain: refresh metadata when needed, build the affected SSR/REST pairs together with `npm run build:zova:isolated -- <affected-flavor> [<affected-flavor> ...]`, then run `npm run deps:vona` once. Verify the Vona consumer.
+- If both directions apply, order synchronization by the actual dependencies. Batch work at each point where a consumer needs the updated handoff.
+- Link, copy, and style changes that leave the shared contract intact skip contract synchronization. Use normal frontend verification and rebuild affected sites when the task needs updated integrated SSR output.
+- Use `npm run contract:gate -- --file <source-path> --format json` for file-level advice when the boundary is unclear. Confirm scope from the task and its consumers.
 
 ## Goals
 
@@ -250,7 +250,7 @@ Source-confirmed reverse-sync rule:
 - support only one application-build invocation per checkout and coordinate shared preparation/publication. Isolation is neither an arbitrary-hook sandbox nor live Vona integrated SSR hot deployment; see [Frontend build isolation](../../../repo-docs/reference/repo-scripts.md#frontend-build-isolation) for owned roots, process ownership, and Windows requirements
 - keep individual nested SSR-only and REST-only scripts within those boundaries, SPA scripts SPA-only, and paired batches paired in one coordinator invocation when that coordinator exists. Resolve CLI/coordinator mappings from the active manifest. Dev/typecheck preparation and module/library builds are unchanged
 - treat this as a JS-bundle-plus-rest-output handoff, not a rest-types-only refresh
-- perform the build and sync during task verification when Vona consumes the handoff. The hook provides advisory context
+- perform the build and sync when downstream implementation needs the handoff or during task verification
 - verify the actual handoff in generated metadata or `.zova-rest` when applicable
 
 For Cabloy Start, verify the exact Start-specific flavor names, paths, SSR site baselines, project assets, and source-confirmed root wrappers in the active Start repository. If the work affects an independent SSR site, follow Mode E: build that site’s paired wrapper rather than assuming an Admin/Web command covers it.

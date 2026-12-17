@@ -86,9 +86,9 @@ Canonical location:
 
 Generated platform adapters:
 
-- Claude Code: `CLAUDE.md`, `.claude/commands/`, `.claude/skills/`, `.claude/hooks/`, `.claude/settings.json`
-- Codex: `AGENTS.md`, `.agents/skills/`, `.codex/hooks.json`, `.codex/hooks/`
-- Cursor: `.cursor/rules/`, `.cursor/skills/`, `.cursor/hooks.json`, `.cursor/hooks/`
+- Claude Code: `CLAUDE.md`, `.claude/commands/`, `.claude/skills/`
+- Codex: `AGENTS.md`, `.agents/skills/`
+- Cursor: `.cursor/rules/`, `.cursor/skills/`
 
 Purpose:
 
@@ -102,7 +102,7 @@ Policy:
 - canonical policy and skill bodies are shared only when their engineering semantics are genuinely portable
 - generated adapters are never hand-edited or treated as another authority
 - hooks, permissions, local settings, MCP registration, command discovery, and automatic command execution remain provider-specific integrations
-- Claude Code, Codex, and Cursor may each keep a platform-specific contract-loop convenience hook over the shared classifier and reverse auto-sync runtime
+- contract synchronization runs through shared task rules and existing repository commands
 - local settings, worktree state, and credentials are excluded from generated ownership
 
 ### 4. Root skills
@@ -145,7 +145,6 @@ These markers should be checked before:
 - selecting example paths or module assumptions
 - resolving generated output paths
 - branching shared skill behavior
-- branching shared hook behavior
 - deciding which edition-specific note to surface inside a shared doc
 
 The marker should be treated as a runtime input, not as a reason to duplicate the whole knowledge asset.
@@ -172,9 +171,6 @@ The following assets should be treated as part of the shared, repo-managed AI su
 
 - `repo-agent-governance/` canonical policies, root skills, adapters, and deterministic tools
 - committed generated adapters for Claude Code, Codex, and Cursor
-- Claude-specific `PostToolUse` contract-loop bridge and its settings registration
-- Codex-specific `PostToolUse` contract-loop bridge and its `hooks.json` registration
-- Cursor-specific native `postToolUse` / `afterTabFileEdit` contract-loop bridge and its `hooks.json` registration; imported Claude-compatible hook execution is intentionally suppressed in Cursor to avoid duplicate Agent work
 - edition-neutral and edition-aware pages under `repo-docs/`
 - relevant internal architecture notes under `repo-docs-internal/`
 
@@ -186,23 +182,9 @@ The following assets are **not** part of the generated or shared ownership set:
 - arbitrary unregistered sibling files in adapter directories
 - any file whose content is genuinely edition-private rather than edition-parameterized
 
-## Hook policy
+## Contract synchronization
 
-The portable contract-loop classifier and advisory CLI are maintained in `repo-agent-governance/tools/contract-loop/` and support both Basic and Start through root marker detection.
-
-Each platform adapter hook may additionally:
-
-- parse that platform’s edit payload
-- share duplicate-sync state for the high-confidence reverse-chain convenience path
-- auto-run the high-confidence Basic/Admin reverse-chain convenience path
-
-Claude Code, Codex, and Cursor must keep separate payload adapters because their hook stdin and stdout contracts differ. Codex preserves explicit patch operations so deletes receive path-only classification rather than being inferred from a failed file read. Cursor owns one native Agent `postToolUse` route plus a Tab-only `afterTabFileEdit` route, while the Claude bridge is inert under Cursor imports. All adapters should preserve the same shared classifier guidance and branch only where Basic and Start genuinely need different build flavors, paths, or generated outputs.
-
-## Settings policy
-
-`.claude/settings.json` is a generated Claude adapter file when its behavior is intended for the repository's Claude Code users. It is not a cross-agent settings contract.
-
-`.claude/settings.local.json` remains explicitly outside the generated policy because it is for local, non-portable, or developer-specific adjustments.
+The portable contract-loop classifier and advisory CLI are maintained in `repo-agent-governance/tools/contract-loop/` and support both Basic and Start through root marker detection. The task workflow runs the applicable generation, paired builds, and dependency synchronization when the affected consumers need them.
 
 ## Upgrade and distribution implication
 

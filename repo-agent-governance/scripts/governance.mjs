@@ -169,11 +169,7 @@ function validateManifest() {
     readJson(MANIFEST_PATH, 'governance manifest'),
     'Governance manifest',
   );
-  assertKeys(
-    manifest,
-    ['schemaVersion', 'policy', 'skills', 'commands', 'claude', 'cursor', 'codex'],
-    'Governance manifest',
-  );
+  assertKeys(manifest, ['schemaVersion', 'policy', 'skills', 'commands'], 'Governance manifest');
   if (manifest.schemaVersion !== 1) throw new Error('Governance manifest must use schemaVersion 1');
 
   const policy = requireObject(manifest.policy, 'Governance manifest policy');
@@ -202,34 +198,6 @@ function validateManifest() {
       target: assertAllowedTarget(item.target),
     };
   });
-
-  const claude = requireObject(manifest.claude, 'Claude manifest section');
-  assertKeys(claude, ['settings', 'hooks'], 'Claude manifest section');
-  const settings = requireObject(claude.settings, 'Claude settings manifest section');
-  assertKeys(settings, ['source', 'target'], 'Claude settings manifest section');
-  const hooks = Array.isArray(claude.hooks)
-    ? claude.hooks
-    : (() => {
-        throw new Error('Claude hooks must be an array');
-      })();
-  const cursor = requireObject(manifest.cursor, 'Cursor manifest section');
-  assertKeys(cursor, ['hooksJson', 'hooks'], 'Cursor manifest section');
-  const cursorHooksJson = requireObject(cursor.hooksJson, 'Cursor hooks.json manifest section');
-  assertKeys(cursorHooksJson, ['source', 'target'], 'Cursor hooks.json manifest section');
-  const cursorHooks = Array.isArray(cursor.hooks)
-    ? cursor.hooks
-    : (() => {
-        throw new Error('Cursor hooks must be an array');
-      })();
-  const codex = requireObject(manifest.codex, 'Codex manifest section');
-  assertKeys(codex, ['hooksJson', 'hooks'], 'Codex manifest section');
-  const codexHooksJson = requireObject(codex.hooksJson, 'Codex hooks.json manifest section');
-  assertKeys(codexHooksJson, ['source', 'target'], 'Codex hooks.json manifest section');
-  const codexHooks = Array.isArray(codex.hooks)
-    ? codex.hooks
-    : (() => {
-        throw new Error('Codex hooks must be an array');
-      })();
 
   const targets = new Set();
   const claimTarget = target => {
@@ -263,36 +231,8 @@ function validateManifest() {
   });
 
   for (const command of commands) claimTarget(command.target);
-  const normalizedSettings = {
-    source: readCanonical(settings.source).source,
-    target: claimTarget(settings.target),
-  };
-  const normalizedHooks = hooks.map((item, index) => {
-    const hook = requireObject(item, `Claude hook ${index}`);
-    assertKeys(hook, ['source', 'target'], `Claude hook ${index}`);
-    return { source: readCanonical(hook.source).source, target: claimTarget(hook.target) };
-  });
-  const normalizedCursorHooksJson = {
-    source: readCanonical(cursorHooksJson.source).source,
-    target: claimTarget(cursorHooksJson.target),
-  };
-  const normalizedCursorHooks = cursorHooks.map((item, index) => {
-    const hook = requireObject(item, `Cursor hook ${index}`);
-    assertKeys(hook, ['source', 'target'], `Cursor hook ${index}`);
-    return { source: readCanonical(hook.source).source, target: claimTarget(hook.target) };
-  });
-  const normalizedCodexHooksJson = {
-    source: readCanonical(codexHooksJson.source).source,
-    target: claimTarget(codexHooksJson.target),
-  };
-  const normalizedCodexHooks = codexHooks.map((item, index) => {
-    const hook = requireObject(item, `Codex hook ${index}`);
-    assertKeys(hook, ['source', 'target'], `Codex hook ${index}`);
-    return { source: readCanonical(hook.source).source, target: claimTarget(hook.target) };
-  });
 
   return {
-    manifest,
     policy: {
       source: policySource.source,
       content: policySource.content,
@@ -300,9 +240,6 @@ function validateManifest() {
     },
     skills: { directory: skillsDirectory, path: skillsPath, targets: normalizedSkillTargets },
     commands,
-    claude: { settings: normalizedSettings, hooks: normalizedHooks },
-    cursor: { hooksJson: normalizedCursorHooksJson, hooks: normalizedCursorHooks },
-    codex: { hooksJson: normalizedCodexHooksJson, hooks: normalizedCodexHooks },
   };
 }
 
@@ -366,36 +303,6 @@ function buildAssets() {
       command.adapter,
       'command',
     );
-  }
-  add(
-    config.claude.settings.target,
-    readCanonical(config.claude.settings.source).content,
-    config.claude.settings.source,
-    'claude',
-    'runtime',
-  );
-  for (const hook of config.claude.hooks) {
-    add(hook.target, readCanonical(hook.source).content, hook.source, 'claude', 'runtime');
-  }
-  add(
-    config.cursor.hooksJson.target,
-    readCanonical(config.cursor.hooksJson.source).content,
-    config.cursor.hooksJson.source,
-    'cursor',
-    'runtime',
-  );
-  for (const hook of config.cursor.hooks) {
-    add(hook.target, readCanonical(hook.source).content, hook.source, 'cursor', 'runtime');
-  }
-  add(
-    config.codex.hooksJson.target,
-    readCanonical(config.codex.hooksJson.source).content,
-    config.codex.hooksJson.source,
-    'codex',
-    'runtime',
-  );
-  for (const hook of config.codex.hooks) {
-    add(hook.target, readCanonical(hook.source).content, hook.source, 'codex', 'runtime');
   }
 
   const targets = new Set();

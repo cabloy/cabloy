@@ -46,8 +46,7 @@ When one persisted domain has both Admin Resource and Web self-service consumers
 - `build:rest:*` was not treated as the only Vona SSR handoff
 - backend consumers can resolve the refreshed frontend-generated handoff
 - prefer visible proof under `zova/src/**/.metadata/**` when it is available
-- perform the affected paired builds and the Vona dependency sync during task verification
-- use hook context as a heuristic signal. Codex examines changed patch lines, while Claude Code and Cursor require before-and-after edit text. The manual checker accepts a source path on any platform
+- reuse a verified handoff from earlier in the task if its inputs are unchanged
 - `npm run tsc:zova`
 - relevant flavor-specific or route-specific checks
 
