@@ -72,6 +72,8 @@ Ask only for missing inputs in a compact clarification pass:
 
 Label recommendations as proposals. A request for comprehensiveness is not permission to invent security or business decisions.
 
+Plan ordinary acceptance against the database selected by the project's applicable configuration. Define the required business outcome in plain language, such as preventing two people from borrowing the same copy at once. Leave the choice of transaction or concurrency mechanism to implementation when it can meet the approved outcome on the required database targets. Name a database-specific acceptance target only when an explicit user or project requirement or a verified compatibility difference makes it material. Ask for a decision only when an unresolved choice changes the business outcome or required coverage, and explain that impact in plain language.
+
 ### Planning convergence
 
 For the next bounded increment, keep a finite blocker/exit checklist in the existing owning records, not a new planning hierarchy. Name each material unresolved decision, why it blocks this increment, its decision owner and closure condition; separate deferrable details and future increments. Batch related decisions into a compact review rather than mechanically splitting preparation, review and reconfirmation into separate rounds.
