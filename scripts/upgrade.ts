@@ -55,6 +55,8 @@ const OVERWRITE_DIRS_CABLOY_BASIC: string[] = [
   'vona/src/suite/a-training',
   'vona/src/suite/a-commerce',
   'zova/src/suite/cabloy-basic',
+  'zova/src/suite/cabloy-ai',
+  'zova/src/suite/cabloy-mcp',
   'zova/src/suite/a-training',
   'zova/src/suite/a-commerce',
   'zova/src/suite/a-devui',
