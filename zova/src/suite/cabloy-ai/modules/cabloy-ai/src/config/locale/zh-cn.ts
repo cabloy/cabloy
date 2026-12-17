@@ -93,4 +93,15 @@ export default {
   RequestAborted: '请求已取消，您可以发送新消息。',
   RequestInterrupted: '请求已中断，您可以发送新消息。',
   RequestPending: '请求尚未确认，请刷新保存状态或重试同一请求。',
+  ChatConfigurationUnavailable:
+    '消息未发送。聊天模型不可用。请检查聊天场景、模型和供应商配置，或联系管理员。',
+  ChatModelIdRequired:
+    '消息未发送。聊天模型缺少 Model ID。若使用默认模型，请在 Vona 中设置 AI_MODEL_DEFAULT_MODELID 后重启后端，或联系管理员。',
+  ChatProviderConfigurationRequired:
+    '消息未发送。请检查模型绑定的供应商连接及其类型。若使用默认连接，请检查 Vona 的 AI_PROVIDER_DEFAULT_FACTORY，或联系管理员。',
+  ChatProviderCredentialRequired:
+    '消息未发送。聊天供应商缺少 API Key。若使用默认连接，请在 Vona 中设置 AI_PROVIDER_DEFAULT_APIKEY，或联系管理员。',
+  ChatProviderBaseUrlRequired:
+    '消息未发送。聊天供应商缺少 Base URL。若使用默认连接，请在 Vona 中设置 AI_PROVIDER_DEFAULT_BASEURL，或联系管理员。',
+  ChatConfigurationGuide: '模型配置指南',
 };

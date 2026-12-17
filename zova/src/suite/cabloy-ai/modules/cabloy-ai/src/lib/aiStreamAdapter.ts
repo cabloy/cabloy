@@ -3,6 +3,45 @@ import type { AxiosRequestConfig } from 'axios';
 
 import { DefaultChatTransport, readUIMessageStream } from 'ai';
 
+// Vona's cabloy-ai module error codes for a new send rejected before admission.
+const configurationErrors = {
+  'cabloy-ai:1001': 'ChatConfigurationUnavailable',
+  'cabloy-ai:1002': 'ChatModelIdRequired',
+  'cabloy-ai:1003': 'ChatProviderConfigurationRequired',
+  'cabloy-ai:1004': 'ChatProviderCredentialRequired',
+  'cabloy-ai:1005': 'ChatProviderBaseUrlRequired',
+} as const;
+
+type ConfigurationCode = keyof typeof configurationErrors;
+export type ChatConfigurationError = (typeof configurationErrors)[ConfigurationCode];
+
+export function isChatConfigurationError(value: string) {
+  return Object.values(configurationErrors).some(reason => reason === value);
+}
+
+export class ChatSendRejectedError extends Error {
+  constructor(readonly reason: ChatConfigurationError) {
+    super(reason);
+  }
+}
+
+const fetchChat: typeof fetch = async (input, init) => {
+  const response = await globalThis.fetch(input, init);
+  if (response.ok) return response;
+  const contentType = response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
+  if (response.status === 503 && contentType === 'application/json') {
+    const body: unknown = await response.json().catch(() => undefined);
+    const code = body && typeof body === 'object' && 'code' in body ? body.code : undefined;
+    if (typeof code === 'string' && Object.hasOwn(configurationErrors, code)) {
+      throw new ChatSendRejectedError(configurationErrors[code as ConfigurationCode]);
+    }
+  } else {
+    void response.body?.cancel().catch(() => {});
+  }
+  // Don't turn arbitrary HTTP bodies into SDK error messages.
+  throw new Error('chat_transport_failed');
+};
+
 interface ChatAgentProgressData {
   tool: string;
   status: 'running' | 'waiting' | 'completed' | 'failed';
@@ -102,6 +141,7 @@ export function createAiStreamAdapter(prepareRequest: () => Promise<AxiosRequest
         api: `${(prepared.baseURL ?? '').replace(/\/$/, '')}${prepared.url}`,
         headers,
         credentials: prepared.withCredentials ? 'include' : 'same-origin',
+        fetch: fetchChat,
         // The server alone owns history, scene and tool/model selection.
         prepareSendMessagesRequest: () => ({
           body: { ssrSiteId, conversationId, requestKey, text, imageDraftId },

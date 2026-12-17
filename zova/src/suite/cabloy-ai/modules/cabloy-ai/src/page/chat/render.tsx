@@ -337,11 +337,21 @@ export class RenderPageChat extends BeanRenderBase {
               {(model.imageError || model.error || model.mutationError || loadFailed) && (
                 <div role="alert" class="alert alert-warning my-3" data-testid="ai-chat-error">
                   <span>
-                    {model.imageError ||
-                      model.error ||
+                    {model.error ||
+                      model.imageError ||
                       model.mutationError ||
                       this.scope.locale.ConversationHistoryLoadFailed()}
                   </span>
+                  {model.hasConfigurationError && (
+                    <a
+                      class="link"
+                      href="https://cabloy.com/ai/ai-providers-and-models.html#configure-a-deployment"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {this.scope.locale.ChatConfigurationGuide()}
+                    </a>
+                  )}
                 </div>
               )}
               <label class="mt-3 flex flex-col gap-2">

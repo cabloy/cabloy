@@ -103,4 +103,15 @@ export default {
   RequestInterrupted: 'The request interrupted. You can send a new message.',
   RequestPending:
     'The request is not yet confirmed. Refresh saved state or retry the same request.',
+  ChatConfigurationUnavailable:
+    'Message not sent. The Chat model is unavailable. Check the Chat scene, model, and provider settings or contact your administrator.',
+  ChatModelIdRequired:
+    'Message not sent. The Chat model is missing a Model ID. For the default model, set AI_MODEL_DEFAULT_MODELID in Vona and restart it, or contact your administrator.',
+  ChatProviderConfigurationRequired:
+    'Message not sent. Check the model’s provider connection and factory. For the default connection, check AI_PROVIDER_DEFAULT_FACTORY in Vona, or contact your administrator.',
+  ChatProviderCredentialRequired:
+    'Message not sent. The Chat provider needs an API key. For the default connection, set AI_PROVIDER_DEFAULT_APIKEY in Vona, or contact your administrator.',
+  ChatProviderBaseUrlRequired:
+    'Message not sent. The Chat provider needs a Base URL. For the default connection, set AI_PROVIDER_DEFAULT_BASEURL in Vona, or contact your administrator.',
+  ChatConfigurationGuide: 'Model setup guide',
 };

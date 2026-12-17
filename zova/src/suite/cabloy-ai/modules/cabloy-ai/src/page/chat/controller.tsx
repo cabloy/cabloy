@@ -77,14 +77,26 @@ export class ControllerPageChat extends BeanControllerPageBase {
   }
 
   async send() {
-    const text = this.draft.trim();
+    const draft = this.draft;
+    const text = draft.trim();
     if (!text) return;
-    const needsConversation = this.$$modelChat.selectedId === undefined;
-    const task = this.$$modelChat.send(text);
+    const model = this.$$modelChat;
+    const account = model.accountGeneration;
+    const needsConversation = model.selectedId === undefined;
+    const task = model.send(text);
     if (!task) return;
     this._resetMessagesFollow();
     if (!needsConversation) this.draft = '';
-    await task;
+    const rejected = await task;
+    if (
+      rejected &&
+      !this.ctx.disposed &&
+      model.accountGeneration === account &&
+      model.selectedId === rejected.conversationId &&
+      !this.draft
+    ) {
+      this.draft = draft;
+    }
   }
 
   protected _handleImageSelection(
@@ -117,9 +129,9 @@ export class ControllerPageChat extends BeanControllerPageBase {
     this._sendButton?.click();
   }
 
-  retry() {
+  async retry() {
     this._resetMessagesFollow();
-    return this.$$modelChat.retry();
+    await this.$$modelChat.retry();
   }
 
   protected async _rename(item: { id: number | string; title: string }) {
