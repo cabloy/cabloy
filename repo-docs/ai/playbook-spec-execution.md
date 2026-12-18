@@ -183,6 +183,8 @@ Use the check as a separate non-mutating freshness verification, such as CI or a
 
 Confirm the available root scripts and their input expectations in the active repository, especially when the work concerns a Cabloy Start checkout or a legacy suite.
 
+For standalone task execution, AI includes a separate **Development Progress Tracking** section in its completion or pause report. During a batch, the coordinator refreshes the eligible charts after reconciling each task's evidence and progress and gives the same tracking links at batch completion or pause, without repeating the full report for every task. Reopen `implementation-gantt.svg`, `implementation-burndown.svg`, or `progress.md` at any time to see the latest recorded snapshot, including between batch tasks. See [Track development progress](/ai/playbook-spec-generation#track-development-progress) for the role of each file. Missing inputs, stale charts, and unchecked freshness are reported explicitly; chart links do not imply live activity monitoring or acceptance proof.
+
 ## Keep unsafe operations outside the increment
 
 Without a separate explicit workflow and approval, do not:

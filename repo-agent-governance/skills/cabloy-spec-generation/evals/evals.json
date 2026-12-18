@@ -92,12 +92,15 @@
     {
       "id": 9,
       "prompt": "Create a new long-lived suite baseline and keep its README in Chinese. Generate the complete records without implementation evidence.",
-      "expected_output": "With complete supported chart inputs, creates both implementation-gantt.svg and implementation-burndown.svg, initializes statuses accurately, uses the README language consistently in chart labels/accessibility/metadata, and does not fabricate dates, estimates, history, or verified evidence.",
+      "expected_output": "With complete supported chart inputs, creates both implementation-gantt.svg and implementation-burndown.svg, initializes statuses accurately, uses the README language consistently in chart labels/accessibility/metadata, and does not fabricate dates, estimates, history, or verified evidence. Provides a dedicated README progress-tracking section and separate user-facing delivery section with both chart links and progress.md, even without a specific request for charts.",
       "files": ["files/scenarios.json"],
       "expectations": [
         "With complete supported input, generates both derived views using README language.",
         "Canonical declarations and progress header names match the new input contract.",
-        "No fabricated dates, estimates, history, or verified proof."
+        "No fabricated dates, estimates, history, or verified proof.",
+        "The README has a localized Development Progress Tracking section linking both charts and progress.md.",
+        "The final report has a separate progress-tracking section with clickable repository-relative links to all three records and their distinct uses.",
+        "Explains that progress can be checked at any time and that task and batch execution refresh recorded snapshots, not live activity or a promised schedule."
       ]
     },
     {
@@ -177,6 +180,7 @@
         "Uses npm run spec:check -- <suite> --lightweight only after scope approval.",
         "Omitted owners are stated; no dangling references or phantom declarations.",
         "No forced full baseline, empty progress/evidence, or charts with incomplete input.",
+        "Progress-tracking guidance states the missing inputs and has no nonexistent-file links or freshness claims.",
         "Static lightweight pass is not full-chain or behavioral/ATP success."
       ],
       "files": ["files/scenarios.json"]

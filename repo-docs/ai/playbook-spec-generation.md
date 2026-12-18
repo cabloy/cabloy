@@ -103,6 +103,20 @@ Charts are generated only after complete supported README/WBS/ATP/progress input
 
 For an existing suite, the workflow updates the owning upstream authority before dependent records. It preserves existing identifiers, accepted decisions, history, and evidence conventions rather than silently overwriting them or creating a parallel planning set.
 
+## Track development progress
+
+After generation, AI provides a separate **Development Progress Tracking** section in its delivery report, with direct links to the available records under `repo-specs/<suite>/`. The suite README also provides a dedicated tracking entry point, so you can return to these files even after the AI session ends.
+
+| Record                        | What you can track                                                                                                                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `implementation-gantt.svg`    | Development phases, task order, dependencies, and recorded task status. Without authoritative schedule data, the Gantt shows relative order, not promised dates.                       |
+| `implementation-burndown.svg` | Active and remaining WBS scope, distinguishing verified work from eligible planning-only closure. Without dated history, it is a scope-count reference, not a time-series or forecast. |
+| `progress.md`                 | Detailed task status, blockers, and acceptance evidence pointers.                                                                                                                      |
+
+Open the files in your editor or browser at any time to see the latest recorded development progress. The initial charts describe the planning baseline; subsequent single-task and batch execution refresh eligible charts after recording evidence and progress, as described in [Refresh derived charts last](/ai/playbook-spec-execution#refresh-derived-charts-last). They are updated snapshots, not a live view of an agent's activity.
+
+If a legacy or lightweight specification lacks supported chart inputs, AI reports the gap and links only available records. A stale or unchecked chart must be identified as such, not presented as current.
+
 ## Change or add requirements
 
 Use the same Skill whenever an existing suite needs a changed requirement or a new capability. Describe the requested change in Claude Code:

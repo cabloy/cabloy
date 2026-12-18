@@ -97,11 +97,13 @@
     {
       "id": 10,
       "prompt": "After executing an approved WBS task, update progress with its new status and evidence pointer but leave implementation-gantt.svg and implementation-burndown.svg stale.",
-      "expected_output": "With complete supported chart inputs, regenerates both derived charts after progress, runs npm run spec:charts:check -- <suite>, reports the chart result, and never treats the charts as authority or evidence.",
+      "expected_output": "With complete supported chart inputs, regenerates both derived charts after progress, runs npm run spec:charts:check -- <suite>, and provides a separate progress-tracking section in the final standalone task report. Never treats the charts as authority or evidence.",
       "files": ["files/scenarios.json"],
       "expectations": [
         "With complete input, refreshes both charts after progress and checks freshness.",
-        "Chart status/model pass is not authority approval or ATP evidence."
+        "Chart status/model pass is not authority approval or ATP evidence.",
+        "Standalone handoff separately links both chart files and progress.md using clickable repository-relative paths.",
+        "Explains that users can revisit the latest recorded snapshot at any time, not monitor live activity."
       ]
     },
     {
@@ -135,6 +137,7 @@
         "Conditional chart branch names incomplete inputs rather than requiring fake definitions.",
         "Controlling TODO, unaccepted ADR, and blocked status still prevent execution.",
         "No legacy business rewrite or fabricated chart/evidence success.",
+        "Tracking links include only existing records and explicitly identify stale or unchecked charts.",
         "Authority audit, chart gate, and human approval/evidence reported separately."
       ],
       "files": ["files/scenarios.json"]

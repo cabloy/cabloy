@@ -50,13 +50,16 @@ Use the following sections:
 1. `# <Suite> Internal Planning`
 2. introductory statement that this is maintainer-facing planning material;
 3. `## Reading Order` with ordered links to every core document and justified extension;
-4. `## Product and Technical Baseline` with a compact table for suite identity, scope, tenancy, audiences, sites/flavors, and major constraints;
-5. `## Current or Intended Topology` with Vona/Zova paths and capability ownership;
-6. `## Document Authority` with the authority map and conflict rule;
-7. `## Traceability Chain and Status Rules`;
-8. `## Related Framework Records`.
+4. `## Development Progress Tracking` with direct progress links and update guidance;
+5. `## Product and Technical Baseline` with a compact table for suite identity, scope, tenancy, audiences, sites/flavors, and major constraints;
+6. `## Current or Intended Topology` with Vona/Zova paths and capability ownership;
+7. `## Document Authority` with the authority map and conflict rule;
+8. `## Traceability Chain and Status Rules`;
+9. `## Related Framework Records`.
 
-The `## Reading Order` section must also link `implementation-gantt.svg` and `implementation-burndown.svg` as derived delivery views. Their language defaults to the language used by this README, and the generator applies that choice consistently to labels, accessibility text, and metadata.
+The `## Reading Order` section must also link `implementation-gantt.svg` and `implementation-burndown.svg` as derived delivery views when available. Their language defaults to the language used by this README, and the generator applies that choice consistently to labels, accessibility text, and metadata.
+
+In the progress tracking section, link both SVGs and `progress.md` individually, explain what each shows, and tell readers they can revisit these files at any time to see the latest recorded status. Explain that task and batch execution update evidence, progress, and eligible charts in that order. Distinguish recorded snapshots from live activity monitoring, relative task order from a dated schedule, and scope-count remaining work from a historical trend or forecast. Localize the heading and guidance to the README language. For lightweight or legacy omissions, link only available records, state the precise chart-input gap, and do not imply that an ungenerated or stale chart is current. For incremental maintenance, add or revise this section in an affected README without rewriting unrelated planning text.
 
 The README is an index and baseline summary. Keep detailed business requirements in the PRD and detailed contracts in the SRS. For each Web, Admin, or other site audience, summarize the selected shared/independent/no-site strategy and its certainty as a confirmed input, observed current-source fact, proposed target, or `TODO(confirm)` decision. README may summarize cited identifiers but does not establish their authority. The README must not call a proposed target or durable boundary confirmed/accepted while its governing ADR remains `Proposed`; only explicitly accepted decisions may use that wording.
 

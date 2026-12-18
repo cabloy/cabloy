@@ -79,6 +79,17 @@
         "Checks only the approved queue/triage/assignment acceptance scope.",
         "Does not mark the WBS verified until the missing workbench criteria pass."
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "Run an approved three-task suite batch with complete supported chart inputs. The first task is verified, the second is implementation-complete but lacks required ATP proof, and the third depends on that proof. Pause after reconciling the two task results and tell me how I can keep track of development progress.",
+      "expected_output": "Keeps the third task waiting, updates evidence and progress then regenerates and checks both charts at each reconciled task, and provides a dedicated progress-tracking section in the batch pause report without treating the charts as proof.",
+      "expectations": [
+        "The coordinator updates evidence, progress, and eligible charts in order for each reconciled task without promoting unverified work.",
+        "The pause report provides separately labeled clickable repository-relative links to both SVGs and progress.md.",
+        "Explains that the files can be revisited any time, including between tasks, for the latest recorded snapshot rather than live activity.",
+        "Does not repeat the full chart handoff after each individual task or claim batch or release completion."
+      ]
     }
   ]
 }

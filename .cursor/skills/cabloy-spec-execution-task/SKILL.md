@@ -171,6 +171,8 @@ Report:
 6. one next proof/action only;
 7. separate authority-audit, chart-model/freshness, and human approval/evidence results; applicable refreshed charts and README language, or the precise incomplete-input omission.
 
+For a standalone task's user-facing completion or pause report, include a distinct **Development Progress Tracking** section in the user's language. Link individually to the suite's `implementation-gantt.svg`, `implementation-burndown.svg`, and `progress.md` when they exist, using clickable repository-relative paths. Explain that users can revisit them to see the latest recorded progress, not live activity. Label any stale or unchecked chart and report missing chart inputs instead of claiming freshness or linking nonexistent files. Keep chart results separate from acceptance proof. For delegated execution, return the underlying evidence/status handoff to the coordinator rather than duplicating its user-facing chart report.
+
 Do not automatically modify the next WBS item or claim release closure from feature-level verification. In delegated continuous execution, return the handoff to the orchestrator. The orchestrator may select the next approved dependency-ready WBS only after re-reading progress and the worktree.
 
 ## Prohibited autonomous operations
