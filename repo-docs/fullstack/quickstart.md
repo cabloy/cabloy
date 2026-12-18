@@ -60,6 +60,8 @@ Send the following prompt to have your assistant carry out the development tasks
 /cabloy-spec-execution-batch library management
 ```
 
+Once the batch is complete, use `cabloy-spec-generation` to add or change requirements, then use `cabloy-spec-execution-batch` to start the next development iteration.
+
 ## 1. Prerequisites
 
 Before creating a new Cabloy project, make sure your environment has:
