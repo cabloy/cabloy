@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.327
+
+### Improvements
+
+- Enhance specification-related skills.
+- Update the quickstart documentation.
+
 ## 5.1.326 (2026-12-17)
 
 - chore: release v5.1.326
