@@ -101,14 +101,14 @@ A direct-capable R2 scene uses an explicit lifecycle:
 create draft → browser raw provider transfer → finalize → ready
 ```
 
-1. `POST /file/direct-upload` creates a draft and returns a presigned raw-body target.
+1. `POST /file/direct-upload` checks scene size, MIME type, and filename-extension rules, then records the signed-in uploader on the draft and returns a presigned raw-body target.
 2. The browser sends the raw file with the returned method and headers, without adding Cabloy credentials.
-3. `POST /file/direct-upload/finalize` queries the persisted R2 object with `HeadObject`.
+3. `POST /file/direct-upload/finalize` checks that the signed-in user owns the draft, then queries the persisted R2 object with `HeadObject`.
 4. Vona verifies object existence, the reserved size, and content type; persists final metadata; and promotes the row to `ready`.
 
-A draft cannot resolve to a file view, receive a download URL, be downloaded, or become a business relation. The scheduled prune job runs every 30 minutes, handles at most 100 expired drafts per execution, deletes provider content, and then marks the row `expired`. Finalization and expiration share a per-file Redlock. If provider deletion fails, the draft remains eligible for a later pruning retry.
+A draft cannot resolve to a file view, receive a download URL, be downloaded, or become a business relation. The scheduled prune job runs every 30 minutes and handles at most 100 expired drafts per execution. Finalization and pruning use the same per-file Redlock and delete provider content before marking an overdue draft `expired`. If provider deletion fails, the draft remains eligible for a later pruning retry.
 
-Direct finalization validates provider metadata; it does not inspect file magic bytes or re-run filename-extension admission after provider transfer.
+After a successful finalization, the uploader can retry the same request to receive the same ready file ID and a fresh delivery URL. Filename-extension admission occurs before provider transfer. Older drafts without uploader information remain eligible for scheduled cleanup. Uploaders with an older draft can start a new upload after upgrading.
 
 ## Persist IDs; resolve safe views
 

@@ -4,6 +4,7 @@ import type { IFileProviderCloudflareClientOptions } from 'vona-module-file-clou
 
 import { catchError } from '@cabloy/utils';
 import assert from 'node:assert';
+import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { app } from 'vona-mock';
 import { ServiceFileCloudflare } from 'vona-module-file-cloudflare';
@@ -13,6 +14,7 @@ function assertPublicFieldsOnly(data: object) {
   assert.equal('resourceId' in data, false);
   assert.equal('clientName' in data, false);
   assert.equal('fileScene' in data, false);
+  assert.equal('uploaderUserId' in data, false);
   assert.equal('bucket' in data, false);
   assert.equal('objectKey' in data, false);
   assert.equal('etag' in data, false);
@@ -26,17 +28,18 @@ function assertPublicFieldsOnly(data: object) {
   assert.equal('finalizedAt' in data, false);
 }
 
-describe('fileCloudflareMapping.test.ts', () => {
+describe('fileCloudflareMapping.test.ts', { concurrency: false }, () => {
   it('action:file:cloudflare download url and direct upload mapping', async () => {
     await app.bean.executor.mockCtx(async () => {
       const fileCloudflare = app.bean._getBean(ServiceFileCloudflare);
       const finalizeDirectUploadRaw = fileCloudflare.finalizeDirectUpload;
+      const removeRaw = fileCloudflare.remove;
       const fileProvider = await app.bean.fileProvider.get({
         providerName: 'file-cloudflare:cloudflare',
         clientName: 'default',
       });
       const clientOptionsRaw = fileProvider.clientOptions;
-      let fileId: TableIdentity | undefined;
+      const fileIds: TableIdentity[] = [];
       const headObjectCalls: Array<{ bucket?: string; objectKey?: string }> = [];
       try {
         fileCloudflare.finalizeDirectUpload = async file => {
@@ -115,7 +118,7 @@ describe('fileCloudflareMapping.test.ts', () => {
             clientName: 'default',
           },
         );
-        fileId = beanDirectUpload.id;
+        fileIds.push(beanDirectUpload.id);
         assert.equal(beanDirectUpload.method, 'PUT');
         assert.equal(typeof beanDirectUpload.uploadUrl, 'string');
         assertPublicFieldsOnly(beanDirectUpload);
@@ -138,6 +141,10 @@ describe('fileCloudflareMapping.test.ts', () => {
         assert.equal(draftDownload, undefined);
         assert.equal(draftDownloadErr?.code, 403);
 
+        const [, ownerlessError] = await catchError(() =>
+          app.bean.file.finalizeDirectUpload(beanDirectUpload.id, randomUUID()),
+        );
+        assert.equal(ownerlessError?.code, 403);
         const finalizedDirectUpload = await app.bean.file.finalizeDirectUpload(beanDirectUpload.id);
         assert.equal(headObjectCalls.length, 1);
         assert.equal(headObjectCalls[0].bucket, 'bucket-a');
@@ -157,8 +164,40 @@ describe('fileCloudflareMapping.test.ts', () => {
         assert.equal(view.downloadUrl.includes('X-Amz-Algorithm='), true);
         assert.equal(view.signed, true);
         assertPublicFieldsOnly(view);
+
+        const expiringUpload = await app.bean.file.createDirectUpload(
+          'file-cloudflare:cloudflare',
+          { filename: 'expired.txt', contentType: 'text/plain' },
+        );
+        fileIds.push(expiringUpload.id);
+        await app.bean.file.scope.model.file.updateById(expiringUpload.id, {
+          draftExpiresAt: new Date(0),
+        });
+        const expiringFile = await app.bean.file.scope.model.file.getById(expiringUpload.id);
+        assert.ok(expiringFile?.objectKey);
+        const deletedObjects: string[] = [];
+        fileCloudflare.remove = async file => {
+          if (deletedObjects.length === 0) {
+            deletedObjects.push('first attempt failed');
+            throw new Error('test provider deletion failure');
+          }
+          assert.ok(file.objectKey);
+          deletedObjects.push(file.objectKey);
+        };
+        await assert.rejects(
+          () => app.bean.file.finalizeDirectUpload(expiringUpload.id),
+          /test provider deletion failure/,
+        );
+        assert.equal((await app.bean.file.get(expiringUpload.id))?.status, 'draft');
+        await app.bean.file.expireDraftFile(expiringUpload.id);
+        assert.equal((await app.bean.file.get(expiringUpload.id))?.status, 'expired');
+        assert.deepEqual(deletedObjects, ['first attempt failed', expiringFile.objectKey]);
+        assert.equal(headObjectCalls.length, 1);
       } finally {
-        if (fileId) await app.bean.file.scope.model.file.deleteById(fileId);
+        for (const fileId of fileIds.reverse()) {
+          await app.bean.file.scope.model.file.deleteById(fileId);
+        }
+        fileCloudflare.remove = removeRaw;
         fileCloudflare.finalizeDirectUpload = finalizeDirectUploadRaw;
         await app.bean.fileProvider.scope.model.fileProvider.updateById(fileProvider.id, {
           // Restore SQL NULL as well as configured JSON at the persistence boundary.

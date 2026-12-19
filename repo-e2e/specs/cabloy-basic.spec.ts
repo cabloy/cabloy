@@ -3721,6 +3721,102 @@ test(
 );
 
 test(
+  'Training Record keeps completed files when another attachment upload fails',
+  { tag: ['@admin', '@flow'] },
+  async ({ page }) => {
+    await loginAsAdmin(page);
+    const uploadedFiles: string[] = [];
+    await page.route('**/api/file/upload', async route => {
+      const body = route.request().postData();
+      const filename = body?.match(/filename="([^"]+)"/)?.[1];
+      expect(filename).toBeTruthy();
+      uploadedFiles.push(filename!);
+      if (filename === 'failed.txt') {
+        await route.fulfill({ status: 403, json: { code: 403, message: 'Upload rejected' } });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          code: 0,
+          data: { id: uploadedFiles.length, filename, size: 9, contentType: 'text/plain' },
+        },
+      });
+    });
+
+    const response = await page.goto('/admin/rest/resource/training-record%3Arecord/create');
+    expect(response?.ok()).toBeTruthy();
+    await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
+    const field = page.getByRole('group', { name: 'Dossier Files', exact: true });
+    await expect(field.getByRole('button', { name: 'Select File' })).toBeEnabled();
+    await field.locator('input[type=file]').setInputFiles(
+      ['first.txt', 'failed.txt', 'last.txt'].map(name => ({
+        name,
+        mimeType: 'text/plain',
+        buffer: Buffer.from('test file'),
+      })),
+    );
+    await expect(field.getByText('first.txt', { exact: true })).toBeVisible();
+    await expect(field.getByText('last.txt', { exact: true })).toBeVisible();
+    await expect(field.getByRole('alert')).toContainText('failed.txt');
+    await expect(field.getByRole('button', { name: 'Remove', exact: true })).toHaveCount(2);
+    expect(uploadedFiles).toEqual(['first.txt', 'failed.txt', 'last.txt']);
+  },
+);
+
+test(
+  'File field keeps the old file until a single-file replacement completes',
+  { tag: ['@admin', '@flow'] },
+  async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.route('**/api/file/upload-policy', route =>
+      route.fulfill({
+        json: {
+          code: 0,
+          data: { fileScene: 'training-record:dossierFile', multiple: false, directUpload: false },
+        },
+      }),
+    );
+    await page.route('**/api/file/upload', async route => {
+      const filename = route
+        .request()
+        .postData()
+        ?.match(/filename="([^"]+)"/)?.[1];
+      expect(filename).toBeTruthy();
+      if (filename === 'failed.txt') {
+        await route.fulfill({ status: 403, json: { code: 403, message: 'Upload rejected' } });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          code: 0,
+          data: { id: filename === 'first.txt' ? 1 : 2, filename, contentType: 'text/plain' },
+        },
+      });
+    });
+
+    const response = await page.goto('/admin/rest/resource/training-record%3Arecord/create');
+    expect(response?.ok()).toBeTruthy();
+    await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
+    const field = page.getByRole('group', { name: 'Dossier Files', exact: true });
+    const input = field.locator('input[type=file]');
+    const pickFile = (name: string) =>
+      input.setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('test file') });
+    await expect(field.getByRole('button', { name: 'Select File' })).toBeEnabled();
+    await pickFile('first.txt');
+    const replaceButton = field.getByRole('button', { name: 'Replace File' });
+    await expect(replaceButton).toBeEnabled();
+    await pickFile('failed.txt');
+    await expect(field.getByRole('alert')).toContainText('failed.txt');
+    await expect(field.getByText('first.txt', { exact: true })).toBeVisible();
+    await expect(replaceButton).toBeEnabled();
+    await pickFile('replacement.txt');
+    await expect(field.getByText('replacement.txt', { exact: true })).toBeVisible();
+    await expect(field.getByText('first.txt', { exact: true })).toHaveCount(0);
+    await expect(field.getByRole('alert')).toHaveCount(0);
+  },
+);
+
+test(
   'ATP-BASIC-DRAFT-01: default-on create recovery restores ordinary and nested fields without submitting',
   { tag: ['@admin', '@flow', '@ssr'] },
   async ({ page }) => {

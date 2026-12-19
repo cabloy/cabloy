@@ -70,7 +70,7 @@ The table cell does not resolve metadata from IDs. With one resolved item it ren
 | `minSize`      | Frontend-only minimum size.                                                                        |
 | `placeholder`  | Empty-field text.                                                                                  |
 
-For composed browser acceptance, explicit `accept` wins. Otherwise local MIME types and extensions are used by category, falling back to policy values for omitted categories. The server always validates the real upload; browser validation is UX, not a security or storage boundary.
+For the browser picker, explicit `accept` wins. Otherwise local MIME types and extensions are used by category, falling back to policy values for omitted categories. After selection, configured scene MIME and extension rules must each match. Local MIME types, extensions, and explicit `accept` add restrictions. When both the scene and field set a maximum size, the lower limit applies. Vona validates uploads independently.
 
 A scene can publish `multiple: true` while the field still retains only one item: set `maxCount` above `1` when the UI should allow multiple files.
 
@@ -113,16 +113,9 @@ The component supports raw-body `PUT`/`POST` targets, not HTML-form/presigned-PO
 
 After a ready ordinary upload or ready direct finalization, the controller rebuilds the ID value and relation in the same form operation. It keeps resolved data already supplied by the DTO, merges newly returned upload data, and uses an ID-only fallback only when metadata is unavailable.
 
-Removing an item changes form state only. It does not call a file-delete API or remove stored provider content.
+Removing an item changes form state only. In single-file mode, selecting a replacement keeps the existing file until the new upload completes.
 
-Multiple selected files are processed sequentially and are not transactional:
-
-- local validation failures can be skipped while later files continue;
-- a thrown upload or finalization failure prevents the current batch from committing its new IDs to the form;
-- an earlier successfully stored file is not automatically rolled back if a later file fails;
-- failed direct transfers/finalizations can leave a backend draft or object for lifecycle cleanup.
-
-Do not describe the form-state boundary as a storage rollback guarantee.
+Multiple selected files are processed sequentially. The field shows each failed filename and reason, continues with the remaining files, and adds completed IDs and their preview data to the form together. Failed direct transfers can leave drafts for scheduled cleanup.
 
 ## Delivery and SSR
 

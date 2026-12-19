@@ -6,6 +6,7 @@ import { catchError } from '@cabloy/utils';
 import fse from 'fs-extra';
 import assert from 'node:assert';
 import { Blob } from 'node:buffer';
+import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -21,6 +22,7 @@ function assertInternalFieldsAbsent(data: object) {
   assert.equal('resourceId' in data, false);
   assert.equal('clientName' in data, false);
   assert.equal('fileScene' in data, false);
+  assert.equal('uploaderUserId' in data, false);
   assert.equal('bucket' in data, false);
   assert.equal('objectKey' in data, false);
   assert.equal('etag' in data, false);
@@ -34,7 +36,7 @@ function assertInternalFieldsAbsent(data: object) {
   assert.equal('finalizedAt' in data, false);
 }
 
-describe('fileUpload.test.ts', () => {
+describe('fileUpload.test.ts', { concurrency: false }, () => {
   it('action:file:upload api requires auth', async () => {
     await app.bean.executor.mockCtx(async () => {
       const [res, err] = await catchError(async () => {
@@ -121,6 +123,7 @@ describe('fileUpload.test.ts', () => {
   it('action:file:direct-upload and upload-url api', async () => {
     await app.bean.executor.mockCtx(async () => {
       const jwt = await app.bean.passport.signinMock('admin');
+      const uploaderUserId = app.bean.passport.currentUser!.id;
       const provider = await app.bean.fileProvider.get({
         providerName: 'file-cloudflare:cloudflare',
         clientName: 'test-upload',
@@ -130,6 +133,8 @@ describe('fileUpload.test.ts', () => {
       const fileCloudflare = app.bean._getBean(ServiceFileCloudflare);
       const uploadRaw = fileCloudflare.upload;
       const uploadUrlRaw = fileCloudflare.uploadUrl;
+      const finalizeDirectUploadRaw = fileCloudflare.finalizeDirectUpload;
+      let finalizeCount = 0;
       try {
         const clientOptions: IFileProviderCloudflareClientOptions = {
           endpoint: 'https://account123.r2.cloudflarestorage.com',
@@ -173,6 +178,18 @@ describe('fileUpload.test.ts', () => {
             meta: input.meta,
           };
         };
+        fileCloudflare.finalizeDirectUpload = async file => {
+          finalizeCount++;
+          return {
+            resourceId: file.resourceId,
+            bucket: file.bucket,
+            objectKey: file.objectKey,
+            filename: file.filename,
+            contentType: file.contentType,
+            size: file.size,
+            public: file.public,
+          };
+        };
         const uploadPolicyUrl = app.util.getAbsoluteUrlByApiPath('/file/upload-policy');
         const uploadPolicyRes = await fetch(uploadPolicyUrl, {
           method: 'POST',
@@ -191,27 +208,73 @@ describe('fileUpload.test.ts', () => {
         assert.equal('clientName' in uploadPolicyData.data, false);
 
         const directUrl = app.util.getAbsoluteUrlByApiPath('/file/direct-upload');
-        const directRes = await fetch(directUrl, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${jwt.accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            fileScene: 'test-file:cloudflareFile',
-            size: textFile.length,
-            mimeType: 'text/plain',
-            filename: 'direct.txt',
-            contentType: 'text/plain',
-          }),
-        });
+        const createDirectUpload = (filename: string) =>
+          fetch(directUrl, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${jwt.accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              fileScene: 'test-file:cloudflareFile',
+              size: textFile.length,
+              mimeType: 'text/plain',
+              filename,
+              contentType: 'text/plain',
+            }),
+          });
+        const invalidDirectRes = await createDirectUpload('direct.pdf');
+        assert.equal(invalidDirectRes.status, 403);
+        const directRes = await createDirectUpload('direct.txt');
         assert.equal(directRes.ok, true);
         const directData = await directRes.json();
-        fileIds.push(directData.data.id);
+        const directId: TableIdentity = directData.data.id;
+        fileIds.push(directId);
         assert.equal(directData.data.method, 'PUT');
         assert.equal(typeof directData.data.uploadUrl, 'string');
         assert.equal(directData.data.public, false);
         assertInternalFieldsAbsent(directData.data);
+
+        const fileModel = app.bean.file.scope.model.file;
+        const draft = await fileModel.getById(directId);
+        assert.equal(String(draft?.uploaderUserId), String(uploaderUserId));
+        await app.bean.executor.mockCtx(async () => {
+          const [, error] = await catchError(() =>
+            app.bean.file.finalizeDirectUpload(directId, randomUUID()),
+          );
+          assert.equal(error?.code, 403);
+        });
+        assert.equal(finalizeCount, 0);
+
+        const finalizeUrl = app.util.getAbsoluteUrlByApiPath('/file/direct-upload/finalize');
+        const finalizeDirectUpload = () =>
+          fetch(finalizeUrl, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${jwt.accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ fileId: directId }),
+          });
+        const finalResponses = await Promise.all([finalizeDirectUpload(), finalizeDirectUpload()]);
+        for (const response of finalResponses) {
+          assert.equal(response.status, 200);
+          const { data } = await response.json();
+          assert.equal(data.id, directId);
+          assert.equal(data.filename, 'direct.txt');
+          assert.equal(data.size, textFile.length);
+          assert.equal(typeof data.url, 'string');
+          assertInternalFieldsAbsent(data);
+        }
+        assert.equal(finalizeCount, 1);
+        const ready = await fileModel.getById(directId);
+        assert.equal(ready?.status, 'ready');
+        assert.equal(String(ready?.uploaderUserId), String(uploaderUserId));
+        assert.ok(ready?.finalizedAt);
+        const [, retryError] = await catchError(() =>
+          app.bean.file.finalizeDirectUpload(directId, randomUUID()),
+        );
+        assert.equal(retryError?.code, 403);
 
         const uploadUrl = app.util.getAbsoluteUrlByApiPath('/file/upload-url');
         const uploadUrlRes = await fetch(uploadUrl, {
@@ -238,7 +301,8 @@ describe('fileUpload.test.ts', () => {
         assert.equal(uploadUrlData.data.url.includes('X-Amz-Algorithm='), true);
         assertInternalFieldsAbsent(uploadUrlData.data);
       } finally {
-        for (const fileId of fileIds) {
+        fileCloudflare.finalizeDirectUpload = finalizeDirectUploadRaw;
+        for (const fileId of fileIds.reverse()) {
           await app.bean.file.scope.model.file.deleteById(fileId);
         }
         fileCloudflare.upload = uploadRaw;

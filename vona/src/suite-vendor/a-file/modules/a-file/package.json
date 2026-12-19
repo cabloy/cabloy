@@ -45,7 +45,7 @@
   },
   "title": "a-file",
   "vonaModule": {
-    "fileVersion": 1,
+    "fileVersion": 2,
     "dependencies": {
       "a-orm": "5.0.0",
       "a-upload": "5.0.0",

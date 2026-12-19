@@ -34,6 +34,7 @@ interface IFileProviderContext<N extends keyof IFileProviderRecord = keyof IFile
 
 interface IInsertFileContext {
   fileScene?: keyof IFileSceneRecord;
+  uploaderUserId?: TableIdentity;
   public?: boolean;
   status?: EntityFile['status'];
   draftExpiresAt?: Date;
@@ -103,7 +104,9 @@ export class BeanFile extends BeanBase {
   async createDirectUpload<N extends keyof IFileProviderRecord>(
     providerName: N,
     input: IFileDirectUploadInput,
-    options?: IFileUploadOptions<TypeFileProviderClientOptionsByName<N>>,
+    options?: IFileUploadOptions<TypeFileProviderClientOptionsByName<N>> & {
+      uploaderUserId?: TableIdentity;
+    },
   ): Promise<IFileDirectUploadResponse> {
     const providerContext = await this._getProviderContextByInput(providerName, options);
     if (
@@ -126,6 +129,7 @@ export class BeanFile extends BeanBase {
       fileProviderResource,
       {
         fileScene: options?.fileScene,
+        uploaderUserId: options?.uploaderUserId,
         public: options?.public ?? input.public,
         status: 'draft',
         draftExpiresAt: this._resolveDirectUploadDraftExpiresAt(input.expiry),
@@ -134,16 +138,23 @@ export class BeanFile extends BeanBase {
     return this._createDirectUploadResponse(file, fileProviderResource);
   }
 
-  async finalizeDirectUpload(fileId: TableIdentity): Promise<IFileResource> {
+  async finalizeDirectUpload(
+    fileId: TableIdentity,
+    uploaderUserId?: TableIdentity,
+  ): Promise<IFileResource> {
     return await this.scope.redlock.lock(`file.directUpload.${fileId}`, async () => {
       const file = await this.scope.model.file.getById(fileId);
-      if (!file) throw new Error(`not found file: ${fileId}`);
+      if (!file) return this.app.throw(404);
+      this._assertDirectUploadOwner(file, uploaderUserId);
+      if (file.status === 'ready' && file.finalizedAt) {
+        return this._combineFileResource(file, await this._getFileProviderResource(file));
+      }
       if (file.status !== 'draft') {
         return this.app.throw(403, `file is not draft: ${fileId}`);
       }
       const draftExpiresAt = this._normalizeDate(file.draftExpiresAt);
-      if (draftExpiresAt && draftExpiresAt.getTime() < Date.now()) {
-        await this.scope.model.file.updateById(file.id, { status: 'expired' });
+      if (draftExpiresAt && draftExpiresAt.getTime() <= Date.now()) {
+        await this._expireDraftFile(file);
         return this.app.throw(403, `file draft expired: ${fileId}`);
       }
       const providerContext = await this._getProviderContext(file);
@@ -172,6 +183,7 @@ export class BeanFile extends BeanBase {
           finalizedAt,
         }),
       );
+      this.$logger.debug('file.directUpload.finalized');
       return this._combineFileResource({ ...file, ...fileUpdated }, fileProviderResource);
     });
   }
@@ -188,12 +200,16 @@ export class BeanFile extends BeanBase {
       const file = await this.scope.model.file.getById(fileId);
       if (!file || file.status !== 'draft') return;
       const draftExpiresAt = this._normalizeDate(file.draftExpiresAt);
-      if (!draftExpiresAt || draftExpiresAt.getTime() >= Date.now()) return;
-      const { beanFileProvider, clientOptions, onionOptions } =
-        await this._getProviderContext(file);
-      await beanFileProvider.delete(file, clientOptions, onionOptions);
-      await this.scope.model.file.updateById(file.id, { status: 'expired' });
+      if (!draftExpiresAt || draftExpiresAt.getTime() > Date.now()) return;
+      await this._expireDraftFile(file);
     });
+  }
+
+  private async _expireDraftFile(file: EntityFile) {
+    const { beanFileProvider, clientOptions, onionOptions } = await this._getProviderContext(file);
+    await beanFileProvider.delete(file, clientOptions, onionOptions);
+    await this.scope.model.file.updateById(file.id, { status: 'expired' });
+    this.$logger.debug('file.directUpload.expired');
   }
 
   async delete(fileId: TableIdentity) {
@@ -208,16 +224,10 @@ export class BeanFile extends BeanBase {
     const file = await this.scope.model.file.getById(fileId);
     if (!file) throw new Error(`not found file: ${fileId}`);
     this._assertFileReady(file);
-    const deliveryOptionsResolved = this._mergeDeliveryOptions(file, deliveryOptions);
-    const { beanFileProvider, clientOptions, onionOptions } = await this._getProviderContext(file);
-    if (this._shouldUseProxySignedDelivery(deliveryOptionsResolved, clientOptions)) {
-      return await this._createSignedDownloadUrl(file.id, deliveryOptionsResolved);
-    }
-    return await beanFileProvider.getDownloadUrl(
+    return await this._getDownloadUrl(
       file,
-      clientOptions,
-      onionOptions,
-      deliveryOptionsResolved,
+      await this._getProviderContext(file),
+      this._mergeDeliveryOptions(file, deliveryOptions),
     );
   }
 
@@ -262,13 +272,28 @@ export class BeanFile extends BeanBase {
     deliveryOptions?: IFileDeliveryOptions,
   ): Promise<IFileView | undefined> {
     if (!fileId) return;
-    const file = await this.get(fileId);
+    const file = await this.scope.model.file.getById(fileId);
     if (!file) return;
     this._assertFileReady(file);
     if (fileScene && file.fileScene !== fileScene) {
       throw new Error(`file scene mismatch: file=${file.fileScene}, expected=${fileScene}`);
     }
-    return await this._createFileView(file, deliveryOptions);
+    const providerContext = await this._getProviderContext(file);
+    const resource = this._combineFileResource(
+      file,
+      await this._getFileProviderResource(file, providerContext),
+    );
+    const deliveryOptionsResolved = this._mergeDeliveryOptions(file, deliveryOptions);
+    return {
+      id: resource.id,
+      filename: resource.filename,
+      contentType: resource.contentType,
+      size: resource.size,
+      public: resource.public,
+      uploadedAt: resource.uploadedAt,
+      downloadUrl: await this._getDownloadUrl(file, providerContext, deliveryOptionsResolved),
+      signed: deliveryOptionsResolved.protected,
+    };
   }
 
   async resolveViews(
@@ -302,8 +327,9 @@ export class BeanFile extends BeanBase {
     } satisfies IFileActionResponse;
   }
 
-  private async _getFileProviderResource(file: EntityFile) {
-    const { beanFileProvider, clientOptions, onionOptions } = await this._getProviderContext(file);
+  private async _getFileProviderResource(file: EntityFile, providerContext?: IFileProviderContext) {
+    const { beanFileProvider, clientOptions, onionOptions } =
+      providerContext ?? (await this._getProviderContext(file));
     return await beanFileProvider.get(file, clientOptions, onionOptions);
   }
 
@@ -432,18 +458,20 @@ export class BeanFile extends BeanBase {
     return user.id;
   }
 
-  private async _createFileView(file: IFileResource, deliveryOptions?: IFileDeliveryOptions) {
-    const deliveryOptionsResolved = this._mergeDeliveryOptions(file, deliveryOptions);
-    return {
-      id: file.id,
-      filename: file.filename,
-      contentType: file.contentType,
-      size: file.size,
-      public: file.public,
-      uploadedAt: file.uploadedAt,
-      downloadUrl: await this.getDownloadUrl(file.id, deliveryOptions),
-      signed: deliveryOptionsResolved.protected,
-    } satisfies IFileView;
+  private async _getDownloadUrl(
+    file: EntityFile,
+    { beanFileProvider, clientOptions, onionOptions }: IFileProviderContext,
+    deliveryOptions: IFileDeliveryOptionsResolved,
+  ) {
+    if (this._shouldUseProxySignedDelivery(deliveryOptions, clientOptions)) {
+      return await this._createSignedDownloadUrl(file.id, deliveryOptions);
+    }
+    return await beanFileProvider.getDownloadUrl(
+      file,
+      clientOptions,
+      onionOptions,
+      deliveryOptions,
+    );
   }
 
   private _createDirectUploadResponse(
@@ -485,6 +513,15 @@ export class BeanFile extends BeanBase {
     }
   }
 
+  private _assertDirectUploadOwner(file: EntityFile, uploaderUserId?: TableIdentity) {
+    const owner = file.uploaderUserId;
+    if (owner == null && uploaderUserId == null) return;
+    if (owner == null || uploaderUserId == null || String(owner) !== String(uploaderUserId)) {
+      this.$logger.debug('file.directUpload.ownerMismatch');
+      return this.app.throw(403);
+    }
+  }
+
   private _buildFilePersistData(
     fileProviderResource: IFileProviderResource | IFileProviderDirectUploadResource,
     context?: IInsertFileContext,
@@ -517,6 +554,7 @@ export class BeanFile extends BeanBase {
     return await this.scope.model.file.insert({
       providerName,
       clientName,
+      uploaderUserId: context?.uploaderUserId,
       ...this._buildFilePersistData(fileProviderResource, context),
     });
   }

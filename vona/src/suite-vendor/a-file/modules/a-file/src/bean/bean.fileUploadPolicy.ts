@@ -65,7 +65,14 @@ export class BeanFileUploadPolicy extends BeanBase {
     if (policy.mimeTypes?.length && !matchesFileMimeType(mimeType, policy.mimeTypes)) {
       return this.app.throw(403, `unsupported file mimeType: ${mimeType}`);
     }
-    const extension = getFileExtension(file.filename);
+    this.validateUploadFilename(file.filename, policy);
+  }
+
+  validateUploadFilename(
+    filename: string | undefined,
+    policy: Pick<IFileUploadPolicyResolved, 'extensions'>,
+  ) {
+    const extension = getFileExtension(filename);
     if (policy.extensions?.length && (!extension || !policy.extensions.includes(extension))) {
       return this.app.throw(403, `unsupported file extension: ${extension ?? '(none)'}`);
     }

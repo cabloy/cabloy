@@ -1,4 +1,5 @@
 import type { IUploadFile } from 'vona-module-a-upload';
+import type { IUser } from 'vona-module-a-user';
 import type { IDecoratorControllerOptions } from 'vona-module-a-web';
 
 import fse from 'fs-extra';
@@ -81,12 +82,13 @@ export class ControllerFile extends BeanBase {
 
   @Web.post('direct-upload')
   @Api.body(DtoFileDirectUploadResponse)
-  async createDirectUpload(@Arg.body() data: DtoFileDirectUploadRequest) {
+  async createDirectUpload(@Arg.body() data: DtoFileDirectUploadRequest, @Arg.user() user: IUser) {
     const policy = await this.bean.fileUploadPolicy.resolveUploadPolicy({
       fileScene: data.fileScene,
       size: data.size,
       mimeType: data.mimeType,
     });
+    this.bean.fileUploadPolicy.validateUploadFilename(data.filename, policy);
     return await this.bean.file.createDirectUpload(
       policy.providerName,
       {
@@ -101,14 +103,18 @@ export class ControllerFile extends BeanBase {
         meta: policy.meta,
         public: policy.public,
         fileScene: policy.fileScene,
+        uploaderUserId: user.id,
       },
     );
   }
 
   @Web.post('direct-upload/finalize')
   @Api.body(DtoFileDirectUploadFinalizeResponse)
-  async finalizeDirectUpload(@Arg.body() data: DtoFileDirectUploadFinalizeRequest) {
-    const file = await this.bean.file.finalizeDirectUpload(data.fileId);
+  async finalizeDirectUpload(
+    @Arg.body() data: DtoFileDirectUploadFinalizeRequest,
+    @Arg.user() user: IUser,
+  ) {
+    const file = await this.bean.file.finalizeDirectUpload(data.fileId, user.id);
     return await this.bean.file.createFileActionResponse(file);
   }
 

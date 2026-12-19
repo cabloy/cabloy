@@ -37,5 +37,11 @@ export class MetaVersion extends BeanBase implements IMetaVersionUpdate {
         table.dateTime(entityFile.finalizedAt);
       });
     }
+    if (options.version === 2) {
+      const entityFile = this.scope.entity.file;
+      await this.bean.model.schema.alterTable(entityFile.$table, table => {
+        table.tableIdentity(entityFile.uploaderUserId);
+      });
+    }
   }
 }

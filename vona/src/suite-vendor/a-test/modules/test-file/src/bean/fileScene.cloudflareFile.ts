@@ -10,6 +10,7 @@ import { FileScene } from 'vona-module-a-file';
   upload: {
     maxSize: 2 * 1024 * 1024,
     mimeTypes: ['text/plain'],
+    extensions: ['.txt'],
   },
 })
 export class FileSceneCloudflareFile extends BeanBase {}

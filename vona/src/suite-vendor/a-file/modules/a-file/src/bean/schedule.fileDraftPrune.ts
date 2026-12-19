@@ -23,7 +23,11 @@ export class ScheduleFileDraftPrune extends BeanBase implements IScheduleExecute
       limit: PruneBatchLimit,
     });
     for (const item of items) {
-      await this.bean.file.expireDraftFile(item.id);
+      try {
+        await this.bean.file.expireDraftFile(item.id);
+      } catch {
+        this.$logger.debug('file.draftPrune.failed', { fileId: item.id });
+      }
     }
   }
 }

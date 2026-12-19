@@ -1,3 +1,4 @@
+import type { TableIdentity } from 'table-identity';
 import type { IDecoratorEntityOptions } from 'vona-module-a-orm';
 
 import { Api, v } from 'vona-module-a-openapiutils';
@@ -53,6 +54,9 @@ export class EntityFile extends EntityBase {
 
   @Api.field(v.optional(), z.string())
   fileScene?: keyof IFileSceneRecord;
+
+  @Api.field(v.optional(), v.tableIdentity())
+  uploaderUserId?: TableIdentity;
 
   @Api.field(z.enum(['draft', 'ready', 'expired']))
   status: TypeFileStatus;
