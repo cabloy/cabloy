@@ -180,22 +180,6 @@ function getLastTag(): string | null {
   }
 }
 
-interface CommitInfo {
-  hash: string;
-  subject: string;
-}
-
-function getCommitsSinceTag(tag: string | null): CommitInfo[] {
-  const range = tag ? `${tag}..HEAD` : 'HEAD';
-  const logCmd = `git log ${range} --pretty=format:"%h|||%s" --no-merges -${COMMIT_CAP}`;
-  const result = execSync(logCmd, { cwd: ROOT_DIR, encoding: 'utf-8' }).trim();
-  if (!result) return [];
-  return result.split('\n').map(line => {
-    const [hash, subject] = line.split('|||');
-    return { hash: hash.trim(), subject: subject.trim() };
-  });
-}
-
 function bumpVersion(current: string, bumpType: 'patch' | 'minor' | 'major'): string {
   const parts = current.split('.').map(Number);
   if (parts.length !== 3) throw new Error(`Invalid version: ${current}`);
@@ -548,7 +532,7 @@ function regenerateVonaZovaCorePatch(
 function refreshVonaLockfile(dryRun?: boolean): void {
   // eslint-disable-next-line
   console.log('\n📦 Refreshing the Vona lockfile...');
-  execInherited(`pnpm --dir "${VONA_DIR}" install`, dryRun);
+  execInherited(`pnpm --dir "${VONA_DIR}" install --no-frozen-lockfile`, dryRun);
 }
 
 function verifyCompensationPatch(resumeSubprojects: boolean, dryRun?: boolean): void {
@@ -594,9 +578,13 @@ function prepareVonaZovaCorePatch(resumeSubprojects: boolean, dryRun?: boolean):
     return;
   }
 
-  if (localZovaCoreVersion !== currentPatchedVersion) {
+  const patchChanged = localZovaCoreVersion !== currentPatchedVersion;
+  if (patchChanged) {
     regenerateVonaZovaCorePatch(currentPatchedVersion, localZovaCoreVersion, resumeSubprojects);
-    refreshVonaLockfile();
+  }
+  // Lerna can bump Vona workspace dependencies even when the zova-core patch stays aligned.
+  refreshVonaLockfile();
+  if (patchChanged) {
     verifyCompensationPatch(resumeSubprojects);
   }
   assertVonaZovaCorePatch();
@@ -653,120 +641,55 @@ async function versionBump(
   return newVersion;
 }
 
-// --- Step 2: AI Changelog ---
-async function callAnthropic(commits: CommitInfo[], version: string): Promise<string> {
-  const token = process.env.ANTHROPIC_AUTH_TOKEN;
-  const baseUrl = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
-  const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514';
-
-  if (!token) throw new Error('ANTHROPIC_AUTH_TOKEN environment variable is not set');
-
-  const commitList = commits.map(c => `- ${c.subject}`).join('\n');
-
-  const prompt = `You are a changelog generator. Given the following git commit messages since the last release, generate a concise, well-organized changelog in markdown format for version ${version}.
-
-Group changes into these categories (only include categories that have entries):
-- **Features**: New features or capabilities
-- **Bug Fixes**: Bug fixes and corrections
-- **Improvements**: Performance improvements, refactoring, DX improvements
-- **Breaking Changes**: Any breaking changes
-
-For each entry, write a clear description in imperative mood. Do not include commit hashes.
-
-Commits:
-${commitList}
-
-Respond with ONLY the changelog content in markdown, starting with ## ${version}`;
-
-  const response = await fetch(`${baseUrl}/v1/messages`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': token,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 4096,
-      messages: [{ role: 'user', content: prompt }],
-    }),
+// --- Step 2: Changelog ---
+function getChangelogSection(content: string, version: string): string {
+  const heading = `## ${version}`;
+  const section = content.split(/(?=^## )/m).find(section => {
+    const title = section.split('\n', 1)[0].trimEnd();
+    return title === heading || title.startsWith(`${heading} (`);
   });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Anthropic API error: ${response.status} ${errorText}`);
-  }
-
-  const data = (await response.json()) as {
-    content?: Array<{ type: string; text?: string }>;
-    error?: { message: string };
-  };
-  if (data.error) {
-    throw new Error(`Anthropic API error: ${data.error.message}`);
-  }
-  const textBlock = data.content?.find(c => c.type === 'text');
-  const text = textBlock?.text;
-  if (!text) {
-    throw new Error(`Unexpected Anthropic API response: ${JSON.stringify(data)}`);
-  }
-  return text;
+  return section?.trim() ?? '';
 }
 
-async function generateChangelog(version: string, dryRun?: boolean, noAi?: boolean): Promise<void> {
+function generateChangelog(version: string, dryRun?: boolean): void {
   // eslint-disable-next-line
   console.log(`\n📝 Generating changelog for v${version}...`);
 
-  // Use the tag for the current version to find the previous tag
-  // After version bump, the current tag (e.g. cabloy@5.1.4) points to HEAD,
-  // so we need the tag BEFORE that to get the commit range
-  const currentTag = `${TAG_PREFIX}${version}`;
-  const allTags = execSync(`git tag -l '${TAG_PREFIX}*' --sort=-v:refname`, {
-    cwd: ROOT_DIR,
-    encoding: 'utf-8',
-  })
-    .trim()
-    .split('\n')
-    .filter(Boolean);
-  const currentTagIndex = allTags.indexOf(currentTag);
-  const previousTag =
-    currentTagIndex >= 0 && currentTagIndex < allTags.length - 1
-      ? allTags[currentTagIndex + 1]
-      : null;
-  const commits = getCommitsSinceTag(previousTag);
-
-  if (commits.length === 0) {
+  const existingContent = readFileIfExists(CHANGELOG_PATH) ?? '';
+  if (getChangelogSection(existingContent, version)) {
     // eslint-disable-next-line
-    console.log('No commits found. Skipping changelog generation.');
+    console.log('Changelog already contains this version.');
     return;
   }
 
-  let newSection: string;
+  const currentTag = `${TAG_PREFIX}${version}`;
+  const tags = exec(`git tag -l '${TAG_PREFIX}*' --sort=-v:refname`)
+    .split('\n')
+    .filter(tag => isValidVersion(tag.slice(TAG_PREFIX.length)));
+  const currentTagIndex = tags.indexOf(currentTag);
+  const previousTag = tags[currentTagIndex + 1];
+  // Dry runs preview the next release against HEAD before its tag exists.
+  const endRef = currentTagIndex === -1 ? 'HEAD' : currentTag;
+  const range = previousTag ? `${previousTag}..${endRef}` : endRef;
+  const releaseCommit =
+    /^(?:Publish|chore: (?:release v\d+\.\d+\.\d+|update CHANGELOG\.md for v\d+\.\d+\.\d+|pre-release commit|sync Vona lockfile after release))$/;
+  const subjects = exec(`git log ${range} --pretty=format:%s --no-merges -${COMMIT_CAP}`)
+    .split('\n')
+    .filter(subject => subject && !releaseCommit.test(subject));
 
-  if (noAi || dryRun) {
-    const commitList = commits.map(c => `- ${c.subject}`).join('\n');
-    newSection = `## ${version} (${getToday()})\n\n${commitList}`;
-  } else {
-    newSection = await callAnthropic(commits, version);
-    // Ensure the section starts with the version header if AI didn't include it
-    if (!newSection.startsWith(`## ${version}`)) {
-      newSection = `## ${version} (${getToday()})\n\n${newSection}`;
-    }
+  if (!subjects.length) {
+    // eslint-disable-next-line
+    console.log('No changelog entries found.');
+    return;
   }
 
-  // Read existing changelog or create new one
-  let existingContent = '';
-  if (existsSync(CHANGELOG_PATH)) {
-    existingContent = readFileSync(CHANGELOG_PATH, 'utf-8');
-  }
-
-  // Prepend new section
+  const entries = subjects.map(subject => `- ${subject}`).join('\n');
+  const newSection = `## ${version} (${getToday()})\n\n${entries}`;
   const header = '# Changelog\n\n';
-  let changelog: string;
-  if (existingContent.startsWith('# Changelog')) {
-    changelog = existingContent.replace('# Changelog\n\n', `${header + newSection}\n\n`);
-  } else {
-    changelog = `${header + newSection}\n\n${existingContent}`;
-  }
+  const previousSections = existingContent.startsWith(header)
+    ? existingContent.slice(header.length)
+    : existingContent;
+  const changelog = `${header}${newSection}\n\n${previousSections}`;
 
   if (dryRun) {
     // eslint-disable-next-line
@@ -802,21 +725,7 @@ async function githubRelease(version: string, dryRun?: boolean): Promise<void> {
   // eslint-disable-next-line
   console.log(`\n🏷️  Creating GitHub release for v${version}...`);
 
-  // Extract changelog section for this version
-  let notes = '';
-  if (existsSync(CHANGELOG_PATH)) {
-    const content = readFileSync(CHANGELOG_PATH, 'utf-8');
-    const versionHeader = `## ${version}`;
-    const startIdx = content.indexOf(versionHeader);
-    if (startIdx !== -1) {
-      const nextSectionIdx = content.indexOf('\n## ', startIdx + versionHeader.length);
-      notes =
-        nextSectionIdx !== -1
-          ? content.substring(startIdx, nextSectionIdx).trim()
-          : content.substring(startIdx).trim();
-    }
-  }
-
+  const notes = getChangelogSection(readFileIfExists(CHANGELOG_PATH) ?? '', version);
   const tag = `${TAG_PREFIX}${version}`;
 
   if (dryRun) {
@@ -840,9 +749,7 @@ async function githubRelease(version: string, dryRun?: boolean): Promise<void> {
       },
     );
   } finally {
-    if (existsSync(tmpFile)) {
-      execSync(`rm -f "${tmpFile}"`, { cwd: ROOT_DIR });
-    }
+    rmSync(tmpFile, { force: true });
   }
 }
 
@@ -856,7 +763,6 @@ interface ReleaseOptions {
   skipChangelog?: boolean;
   skipPublish?: boolean;
   skipRelease?: boolean;
-  noAi?: boolean;
   resumeSubprojects?: string;
 }
 
@@ -979,7 +885,7 @@ async function release(options: ReleaseOptions): Promise<void> {
 
   // Changelog
   if (!options.skipChangelog && !options.publishOnly && !options.releaseOnly) {
-    await generateChangelog(version, options.dryRun, options.noAi);
+    generateChangelog(version, options.dryRun);
   }
 
   // npm publish
@@ -1007,7 +913,6 @@ const args = minimist(process.argv.slice(2), {
     'skip-changelog',
     'skip-publish',
     'skip-release',
-    'no-ai',
   ],
   default: {
     'dry-run': false,
@@ -1017,7 +922,6 @@ const args = minimist(process.argv.slice(2), {
     'skip-changelog': false,
     'skip-publish': false,
     'skip-release': false,
-    'no-ai': false,
   },
 });
 
@@ -1037,7 +941,6 @@ release({
   skipChangelog: args['skip-changelog'],
   skipPublish: args['skip-publish'],
   skipRelease: args['skip-release'],
-  noAi: args['no-ai'],
   resumeSubprojects: args['resume-subprojects'],
 }).catch(err => {
   // eslint-disable-next-line

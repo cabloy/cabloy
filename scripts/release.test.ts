@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -37,6 +38,7 @@ function fixture(
     rootTags?: string[];
     missingPackageTag?: boolean;
     progressDuringSubprojects?: boolean;
+    fullRelease?: boolean;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'cabloy-release-'));
@@ -105,6 +107,7 @@ function fixture(
       import { dirname, join } from 'node:path';
       const root = process.cwd();
       let dirty = false;
+      const rootTags = ${JSON.stringify(options.rootTags ?? ['cabloy@5.1.252'])};
       function write(file, content) {
         mkdirSync(dirname(join(root, file)), { recursive: true });
         writeFileSync(join(root, file), content);
@@ -114,14 +117,26 @@ function fixture(
         if (command === 'git rev-parse --is-inside-work-tree') return 'true';
         if (command === 'git status --porcelain') return dirty ? ' M zova/pnpm-lock.yaml' : '';
         if (command === 'git tag -l') return ${JSON.stringify(options.missingPackageTag ? '' : 'zova-core@5.1.97\nzova-core@5.1.96')};
-        if (command.startsWith('git tag -l')) return ${JSON.stringify((options.rootTags ?? ['cabloy@5.1.252']).join('\n'))};
+        if (command.startsWith('git tag -l')) return rootTags.join('\n');
+        if (command.startsWith('git tag cabloy@')) {
+          rootTags.unshift(command.slice('git tag '.length));
+          return '';
+        }
+        if (command.startsWith('git log ')) {
+          return 'chore: release v5.1.253\nPublish\nfeat: improve image ||| upload\nchore: sync Vona lockfile after release';
+        }
+        if (command.startsWith('gh release create ')) {
+          const notesFile = command.match(/--notes-file "([^"]+)"$/)[1];
+          write('published-notes.md', readFileSync(notesFile, 'utf8'));
+          return '';
+        }
         if (command === 'lerna list --json') return JSON.stringify([JSON.parse(readFileSync(join(root, 'zova/packages-zova/zova-core/package.json'), 'utf8'))]);
         if (command.includes('diff --name-only')) return 'scripts/release.ts';
         if (command.startsWith('git commit')) { dirty = false; return ''; }
         if (/^git (add|tag|push)\b/.test(command)) return '';
         if (command.startsWith('lerna publish')) {
           if (${Boolean(options.failSubprojects)}) throw new Error('synthetic subproject failure');
-          if (command !== 'lerna publish from-package --yes') {
+          if (command !== 'lerna publish from-package --yes' && !${Boolean(options.fullRelease)}) {
             write('zova/packages-zova/zova-core/package.json', JSON.stringify({ name: 'zova-core', version: '5.1.97' }));
             dirty = true;
           }
@@ -140,7 +155,14 @@ function fixture(
         if (command === 'npm run tsc' && ${Boolean(options.failRootCheck)}) throw new Error('synthetic root check failure');
         if (command === 'pnpm install' || command.startsWith('pnpm --dir ')) {
           const workspace = readFileSync(join(root, 'vona/pnpm-workspace.yaml'), 'utf8');
-          write('vona/pnpm-lock.yaml', workspace.includes('zova-core@5.1.97:') ? 'zova-core@5.1.97:\n' : 'unpatched\n');
+          const patchedVersion = workspace.match(/zova-core@(\d+\.\d+\.\d+):/)?.[1];
+          const lockfile = patchedVersion ? 'zova-core@' + patchedVersion + ':\n' : 'unpatched\n';
+          if (${Boolean(options.fullRelease)} && command.startsWith('pnpm --dir ')) {
+            write('vona/pnpm-lock.yaml', lockfile + 'synced Vona module versions\n');
+            dirty = true;
+          } else {
+            write('vona/pnpm-lock.yaml', lockfile);
+          }
           if (options.cwd === join(root, 'zova')) write('zova/pnpm-lock.yaml', 'refreshed lockfile\n');
           return '';
         }
@@ -189,8 +211,7 @@ function fixture(
           '--import',
           './hooks.mjs',
           'scripts/release.ts',
-          '--skip-changelog',
-          '--skip-release',
+          ...(options.fullRelease ? [] : ['--skip-changelog', '--skip-release']),
           ...args,
         ],
         { cwd: dir, encoding: 'utf8', timeout: 30_000 },
@@ -237,6 +258,58 @@ test('synchronizes and verifies the patch after one subproject release and befor
       /zova-core@5\.1\.97/,
     );
     assert.equal(readFileSync(join(f.dir, 'zova/pnpm-lock.yaml'), 'utf8'), 'refreshed lockfile\n');
+  } finally {
+    f.dispose();
+  }
+});
+
+test('releases with an aligned patch, a refreshed Vona lockfile, and Git-based notes', () => {
+  const f = fixture({ fullRelease: true });
+  try {
+    const { status, stderr, calls } = f.run(['patch']);
+    assert.equal(status, 0, stderr);
+    const orderedCalls = [
+      calls.indexOf('lerna publish patch --yes'),
+      calls.findIndex(command => command.startsWith('pnpm --dir ')),
+      calls.indexOf('git commit -m "chore: pre-release commit"'),
+      calls.indexOf('git tag cabloy@5.1.253'),
+      calls.indexOf('git log cabloy@5.1.252..cabloy@5.1.253 --pretty=format:%s --no-merges -200'),
+      calls.indexOf('npm publish'),
+      calls.findIndex(command => command.startsWith('gh release create cabloy@5.1.253 ')),
+    ];
+    assert.ok(
+      orderedCalls.every((index, i) => index >= 0 && (i === 0 || index > orderedCalls[i - 1])),
+    );
+    assert.ok(!calls.some(command => command.startsWith('pnpm patch ')));
+    assert.equal(
+      readFileSync(join(f.dir, 'vona/pnpm-lock.yaml'), 'utf8'),
+      'zova-core@5.1.96:\nsynced Vona module versions\n',
+    );
+    const notes = readFileSync(join(f.dir, 'published-notes.md'), 'utf8');
+    assert.match(
+      notes,
+      /^## 5\.1\.253 \(\d{4}-\d{2}-\d{2}\)\n\n- feat: improve image \|\|\| upload$/,
+    );
+    assert.equal(
+      readFileSync(join(f.dir, 'CHANGELOG.md'), 'utf8').trim(),
+      `# Changelog\n\n${notes}`,
+    );
+    assert.ok(!existsSync(join(f.dir, '.release-notes.tmp.md')));
+  } finally {
+    f.dispose();
+  }
+});
+
+test('changelog-only preserves an existing version entry', () => {
+  const f = fixture({ fullRelease: true });
+  try {
+    const changelog = '# Changelog\n\n## 5.1.252\n\n- Reviewed release notes.\n';
+    const path = join(f.dir, 'CHANGELOG.md');
+    writeFileSync(path, changelog);
+    const { status, stderr, calls } = f.run(['--changelog-only']);
+    assert.equal(status, 0, stderr);
+    assert.ok(!calls.some(command => /^git (log|commit) /.test(command)));
+    assert.equal(readFileSync(path, 'utf8'), changelog);
   } finally {
     f.dispose();
   }

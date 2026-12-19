@@ -1,6 +1,6 @@
 ---
 name: release
-description: Run the cabloy release workflow. Use when the user asks to "release", "publish", "deploy", "bump version", "create release", "release patch", "release minor", or "release major". Handles version bump, AI changelog generation, npm publish, and GitHub release creation.
+description: Run the cabloy release workflow. Use when the user asks to "release", "publish", "deploy", "bump version", "create release", "release patch", "release minor", or "release major". Handles version bump, Git-based changelog generation, npm publish, and GitHub release creation.
 version: 1.0.0
 ---
 
@@ -15,8 +15,8 @@ This command applies only when the active checkout is unambiguously Cabloy Basic
 
 The release script at `scripts/release.ts` performs 4 steps for the public `cabloy` package:
 
-1. **Version bump** — Detects changes since last `cabloy@*` tag, bumps `package.json` version, commits + tags + pushes
-2. **AI Changelog** — Calls Anthropic API to summarize commits into categorized changelog, writes to `CHANGELOG.md`
+1. **Version bump** — Publishes changed subprojects, synchronizes the Vona lockfile, and bumps and tags the root version
+2. **Changelog** — Writes commit subjects between the Cabloy release tags to `CHANGELOG.md` and preserves an existing entry for that version
 3. **npm publish** — Publishes the package to npm registry
 4. **GitHub release** — Creates a GitHub release with changelog notes
 
@@ -39,16 +39,15 @@ Do not infer equivalent commands in Cabloy Start when this table is absent from 
 
 ## CLI Options
 
-| Option             | Description                                     |
-| ------------------ | ----------------------------------------------- |
-| `--dry-run`        | Show what would happen without executing        |
-| `--changelog-only` | Only generate changelog (no version bump)       |
-| `--publish-only`   | Only publish to npm                             |
-| `--release-only`   | Only create GitHub release                      |
-| `--skip-changelog` | Skip changelog generation                       |
-| `--skip-publish`   | Skip npm publish                                |
-| `--skip-release`   | Skip GitHub release                             |
-| `--no-ai`          | Use raw commit list instead of AI for changelog |
+| Option             | Description                               |
+| ------------------ | ----------------------------------------- |
+| `--dry-run`        | Show what would happen without executing  |
+| `--changelog-only` | Only generate changelog (no version bump) |
+| `--publish-only`   | Only publish to npm                       |
+| `--release-only`   | Only create GitHub release                |
+| `--skip-changelog` | Skip changelog generation                 |
+| `--skip-publish`   | Skip npm publish                          |
+| `--skip-release`   | Skip GitHub release                       |
 
 ## Execution
 
@@ -68,7 +67,5 @@ If a step fails partway through, the remaining steps can be run individually usi
 
 ### Environment Requirements
 
-- `ANTHROPIC_AUTH_TOKEN` — Required for AI changelog generation
-- `ANTHROPIC_BASE_URL` — Optional, defaults to `https://api.anthropic.com`
-- `ANTHROPIC_MODEL` — Optional, defaults to `claude-sonnet-4-20250514`
+- npm registry authentication with permission to publish the packages
 - `gh` CLI — Required for GitHub release, must be authenticated
