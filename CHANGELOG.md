@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.1.329 (2026-12-19)
+
+- enhance: release
+
 ## 5.1.328 (2026-12-19)
 
 - chore: release v5.1.328
