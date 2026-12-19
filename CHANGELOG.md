@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.328 (2026-12-19)
+
+- chore: release v5.1.328
+- Publish
+- feat: improve image uploads and processing
+- chore: update CHANGELOG.md for v5.1.327
+
 ## 5.1.327
 
 ### Improvements
