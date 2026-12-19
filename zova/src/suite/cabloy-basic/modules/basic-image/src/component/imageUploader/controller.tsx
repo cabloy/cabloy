@@ -254,9 +254,9 @@ export class ControllerImageUploader extends BeanControllerBase {
         );
         if (generation !== this._generation) return;
         results.push(result);
+        props.onUploaded?.(result);
       }
       if (results.length === 0 || generation !== this._generation) return;
-      for (const result of results) props.onUploaded?.(result);
       props.onUploadedBatch?.(results, policyState);
     } catch (error: unknown) {
       if (generation !== this._generation) return;

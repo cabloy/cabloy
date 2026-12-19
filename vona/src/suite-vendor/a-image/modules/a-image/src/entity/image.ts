@@ -1,3 +1,4 @@
+import type { TableIdentity } from 'table-identity';
 import type { IDecoratorEntityOptions } from 'vona-module-a-orm';
 
 import { $schema, Api, v } from 'vona-module-a-openapiutils';
@@ -55,6 +56,9 @@ export class EntityImage extends EntityBase {
 
   @Api.field(v.optional(), z.string())
   imageScene?: keyof IImageSceneRecord;
+
+  @Api.field(v.optional(), v.tableIdentity())
+  uploaderUserId?: TableIdentity;
 
   @Api.field(v.optional(), z.string())
   status?: TypeImageStatus;

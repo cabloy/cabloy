@@ -206,6 +206,7 @@ export interface IImageUploadOptions<
   clientOptions?: TClientOptions;
   meta?: TMeta;
   imageScene?: keyof IImageSceneRecord;
+  uploaderUserId?: TableIdentity;
 }
 
 export interface IImageUploadPolicyResolved<

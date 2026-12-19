@@ -101,8 +101,12 @@ export class ControllerFormFieldImage extends BeanControllerBase {
               onBeforeUpload={(fileCount, policy) => {
                 return this._validateUploadCount(fileCount, policy.multiple);
               }}
-              onUploadedBatch={(uploaded, policy) => {
-                this._handleUploaded(uploaded, propsBucket.disableNotifyChanged, policy.multiple);
+              onUploaded={uploaded => {
+                this._handleUploaded(
+                  [uploaded],
+                  propsBucket.disableNotifyChanged,
+                  this._getEffectiveMultiple(this.currentOptions),
+                );
               }}
               onError={error => {
                 this.errorMessage = error.message;
@@ -168,7 +172,7 @@ export class ControllerFormFieldImage extends BeanControllerBase {
     return (
       <div class={cardClass}>
         <div class="flex flex-wrap items-center gap-3">
-          {items.length < maxCount && (
+          {(!state.policy.multiple || items.length < maxCount) && (
             <button
               type="button"
               disabled={state.isUploading || state.policy.pending}
@@ -259,8 +263,7 @@ export class ControllerFormFieldImage extends BeanControllerBase {
   ) {
     const previewUrl = item.url ? this._resolvePreviewUrl(item.url) : undefined;
     const passportCode = this._getDeliveryPassportCode();
-    const src =
-      previewUrl && passportCode ? this._resolvePreviewUrl(previewUrl, passportCode) : undefined;
+    const src = previewUrl ? this._resolvePreviewUrl(previewUrl, passportCode) : undefined;
     return (
       <div
         key={`${item.id}-${index}`}

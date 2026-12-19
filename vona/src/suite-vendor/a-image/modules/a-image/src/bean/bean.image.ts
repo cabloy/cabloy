@@ -51,6 +51,7 @@ interface IImageDeliveryContext {
 
 interface IInsertImageContext {
   imageScene?: keyof IImageSceneRecord;
+  uploaderUserId?: TableIdentity;
   status?: EntityImage['status'];
   draftExpiresAt?: Date;
   finalizedAt?: Date;
@@ -134,6 +135,7 @@ export class BeanImage extends BeanBase {
       imageProviderResource,
       {
         imageScene: options?.imageScene,
+        uploaderUserId: options?.uploaderUserId,
         status: isDraft ? 'draft' : 'ready',
         draftExpiresAt,
       },
@@ -146,15 +148,26 @@ export class BeanImage extends BeanBase {
     } satisfies IImageDirectUploadResponse;
   }
 
-  async finalizeDirectUpload(imageId: TableIdentity): Promise<IImageFinalizeDirectUploadResult> {
+  async finalizeDirectUpload(
+    imageId: TableIdentity,
+    uploaderUserId?: TableIdentity,
+  ): Promise<IImageFinalizeDirectUploadResult> {
     return await this.scope.redlock.lock(`image.directUpload.${imageId}`, async () => {
       const image = await this.scope.model.image.getById(imageId);
       if (!image) throw new Error(`not found image: ${imageId}`);
+      this._assertDirectUploadOwner(image, uploaderUserId);
       if (image.status !== 'draft') {
+        if (image.status === 'ready' && image.uploaderUserId && uploaderUserId) {
+          const ready = await this.get(image.id);
+          if (ready) return ready;
+        }
         return this.app.throw(403, `image is not draft: ${imageId}`);
       }
       const draftExpiresAt = this._normalizeDate(image.draftExpiresAt);
       if (draftExpiresAt && draftExpiresAt.getTime() < Date.now()) {
+        const { beanImageProvider, clientOptions, onionOptions } =
+          await this._getProviderContext(image);
+        await beanImageProvider.delete(image, clientOptions, onionOptions);
         await this.scope.model.image.updateById(image.id, {
           status: 'expired',
         });
@@ -182,6 +195,7 @@ export class BeanImage extends BeanBase {
           status: 'ready',
           draftExpiresAt,
           finalizedAt,
+          uploaderUserId: image.uploaderUserId,
         }),
       );
       return this._combineImageResource(
@@ -603,10 +617,23 @@ export class BeanImage extends BeanBase {
       storagePath: imageProviderResource.storagePath,
       deliveryBaseUrl: imageProviderResource.deliveryBaseUrl,
       imageScene: context?.imageScene,
+      uploaderUserId: context?.uploaderUserId,
       status: context?.status,
       draftExpiresAt: context?.draftExpiresAt,
       finalizedAt: context?.finalizedAt,
     };
+  }
+
+  private _assertDirectUploadOwner(image: EntityImage, uploaderUserId?: TableIdentity) {
+    if (!image.uploaderUserId) {
+      if (uploaderUserId) {
+        return this.app.throw(403, `image direct upload owner missing: ${image.id}`);
+      }
+      return;
+    }
+    if (!uploaderUserId || String(image.uploaderUserId) !== String(uploaderUserId)) {
+      return this.app.throw(403, `image direct upload owner mismatch: ${image.id}`);
+    }
   }
 
   private async _insertImage(

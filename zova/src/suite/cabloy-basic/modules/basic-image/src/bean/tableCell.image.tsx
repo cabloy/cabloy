@@ -106,7 +106,7 @@ export class TableCellImage extends BeanBase implements ITableCellRender {
     previewUrl: string,
   ): VNode {
     const passportCode = this._getDeliveryPassportCode();
-    const src = passportCode ? this._resolvePreviewUrl(previewUrl, passportCode) : undefined;
+    const src = this._resolvePreviewUrl(previewUrl, passportCode);
     const size = options.size ?? 40;
     const style = {
       ...(options.style as any),

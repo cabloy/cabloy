@@ -1,4 +1,5 @@
 import type { IUploadFile } from 'vona-module-a-upload';
+import type { IUser } from 'vona-module-a-user';
 import type { IDecoratorControllerOptions } from 'vona-module-a-web';
 
 import fse from 'fs-extra';
@@ -97,7 +98,7 @@ export class ControllerImage extends BeanBase {
 
   @Web.post('direct-upload')
   @Api.body(DtoImageDirectUploadResponse)
-  async createDirectUpload(@Arg.body() data: DtoImageDirectUploadRequest) {
+  async createDirectUpload(@Arg.body() data: DtoImageDirectUploadRequest, @Arg.user() user: IUser) {
     const policy = await this.bean.imageUploadPolicy.resolveUploadPolicy({
       imageScene: data.imageScene,
       size: data.size,
@@ -116,14 +117,18 @@ export class ControllerImage extends BeanBase {
         clientName: policy.clientName,
         meta: policy.meta,
         imageScene: policy.imageScene,
+        uploaderUserId: user.id,
       },
     );
   }
 
   @Web.post('direct-upload/finalize')
   @Api.body(DtoImageDirectUploadFinalizeResponse)
-  async finalizeDirectUpload(@Arg.body() data: DtoImageDirectUploadFinalizeRequest) {
-    const image = await this.bean.image.finalizeDirectUpload(data.imageId);
+  async finalizeDirectUpload(
+    @Arg.body() data: DtoImageDirectUploadFinalizeRequest,
+    @Arg.user() user: IUser,
+  ) {
+    const image = await this.bean.image.finalizeDirectUpload(data.imageId, user.id);
     return await this.bean.image.createImageActionResponse(image);
   }
 

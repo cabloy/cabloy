@@ -47,17 +47,22 @@ export class ServiceImageNative extends BeanBase {
       options,
       input.file,
     );
-    await fse.ensureDir(path.dirname(targetPath));
-    await fse.copy(input.file, targetPath);
-    return await this._buildStoredResource(targetPath, {
-      resourceId,
-      filename: input.filename,
-      contentType: input.contentType,
-      meta: input.meta,
-      public: isPublic,
-      variants: options.variants ?? this.scope.config.imageNative.variants,
-      deliveryBaseUrl: options.deliveryBaseUrl,
-    });
+    try {
+      await fse.ensureDir(path.dirname(targetPath));
+      await fse.copy(input.file, targetPath);
+      return await this._buildStoredResource(targetPath, {
+        resourceId,
+        filename: input.filename,
+        contentType: input.contentType,
+        meta: input.meta,
+        public: isPublic,
+        variants: options.variants ?? this.scope.config.imageNative.variants,
+        deliveryBaseUrl: options.deliveryBaseUrl,
+      });
+    } catch (error) {
+      await fse.remove(targetPath).catch(() => undefined);
+      throw error;
+    }
   }
 
   async remove(image: IImageNativeStoredImage) {

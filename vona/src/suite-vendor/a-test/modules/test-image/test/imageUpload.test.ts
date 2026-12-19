@@ -363,6 +363,16 @@ describe('imageUpload.test.ts', { concurrency: false }, () => {
         assert.equal('status' in directData.data, false);
         assert.equal('draftExpiresAt' in directData.data, false);
 
+        const imageRecord = await app.bean.image.scope.model.image.getById(directData.data.id);
+        assert.equal(
+          String(imageRecord?.uploaderUserId),
+          String(app.bean.passport.currentUser?.id),
+        );
+        const [, ownerError] = await catchError(() =>
+          app.bean.image.finalizeDirectUpload(directData.data.id, randomUUID()),
+        );
+        assert.equal(ownerError?.code, 403);
+
         const finalizeUrl = app.util.getAbsoluteUrlByApiPath('/image/direct-upload/finalize');
         const finalizeRes = await fetch(finalizeUrl, {
           method: 'POST',
@@ -393,6 +403,19 @@ describe('imageUpload.test.ts', { concurrency: false }, () => {
         assert.equal('status' in finalizeData.data, false);
         assert.equal('draftExpiresAt' in finalizeData.data, false);
         assert.equal('finalizedAt' in finalizeData.data, false);
+
+        const finalizeAgainRes = await fetch(finalizeUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${jwt.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            imageId: directData.data.id,
+          }),
+        });
+        assert.equal(finalizeAgainRes.ok, true);
+        assert.equal((await finalizeAgainRes.json()).data.id, directData.data.id);
 
         const uploadUrl = app.util.getAbsoluteUrlByApiPath('/image/upload-url');
         const uploadUrlRes = await fetch(uploadUrl, {

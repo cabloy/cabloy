@@ -22,8 +22,13 @@ export class ScheduleImageDraftPrune extends BeanBase implements IScheduleExecut
       ],
       limit: PruneBatchLimit,
     });
-    for (const item of items) {
-      await this.bean.image.expireDraftImage(item.id);
-    }
+    const results = await Promise.allSettled(
+      items.map(item => this.bean.image.expireDraftImage(item.id)),
+    );
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        this.$logger.debug('image.draftPrune.failed', { imageId: items[index]!.id });
+      }
+    });
   }
 }
