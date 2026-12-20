@@ -2,6 +2,23 @@ import { BeanControllerBase, Use, usePrepareArg } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 import { IServiceSsrLayoutOptions, ServiceSsrLayout } from 'zova-module-home-base';
 
+interface IMenuItemDraft {
+  path: string;
+  title: string;
+  meta?: { params?: Record<string, unknown>; query?: Record<string, unknown> };
+  visible?: () => boolean;
+}
+
+interface IMenuGroupDraft {
+  title?: string;
+  items: IMenuItemDraft[];
+}
+
+interface IMenuGroupResolved {
+  title?: string;
+  items: { path: string; title: string; href: string }[];
+}
+
 @Controller()
 export class ControllerLayoutMine extends BeanControllerBase {
   mobileMenuOpen = false;
@@ -133,21 +150,45 @@ export class ControllerLayoutMine extends BeanControllerBase {
     };
   }
 
-  get menuGroups() {
+  // AI development guidance: add business menu groups directly in this controller.
+  // Do not introduce an additional menu integration or extension-point mechanism.
+  // Place business menu groups before the account and MCP groups.
+  get menuGroups(): IMenuGroupResolved[] {
+    // Resolve a menu item to a valid href. Route names go through alias/name
+    // resolution; page paths keep the existing getPagePath normalization.
+    const resolveHref = (item: IMenuItemDraft): string | undefined => {
+      const link = item.path;
+      if (this.$router.isRouterName(link)) {
+        const name = link as never;
+        if (!this.$router.checkPathValid(name)) return undefined;
+        const options = item.meta as never;
+        const alias = this.$router.getAliasPath(name, options);
+        if (alias) return alias;
+        const resolved = this.$router.resolveName(name, options);
+        return this.$router.checkPathValid(resolved) ? resolved : undefined;
+      }
+      if (!this.$router.checkPathValid(link)) return undefined;
+      return this.$router.getPagePath(link as never, item.meta as never);
+    };
+
     const mcpMenuGroup = this._getMcpMenuGroup();
-    const groups = [
+    const drafts: IMenuGroupDraft[] = [
       {
         title: undefined,
         items: [{ path: '/home/user/account', title: this.scope.locale['Account Settings']() }],
       },
       ...(mcpMenuGroup ? [mcpMenuGroup] : []),
     ];
-    return groups
+    return drafts
       .map(group => ({
-        ...group,
+        title: group.title,
         items: group.items
-          .filter(item => this.$router.checkPathValid(item.path))
-          .map(item => ({ ...item, href: this.$router.getPagePath(item.path as never) })),
+          .filter(item => item.visible?.() !== false)
+          .map(item => {
+            const href = resolveHref(item);
+            return href ? { path: item.path, title: item.title, href } : undefined;
+          })
+          .filter(item => !!item),
       }))
       .filter(group => group.items.length > 0);
   }
