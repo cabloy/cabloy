@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.1.333 (2026-12-20)
+
+- Update init.ts
+
 ## 5.1.332 (2026-12-20)
 
 - enhance: @typescript/native
