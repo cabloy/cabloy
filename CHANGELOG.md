@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.1.331 (2026-12-20)
+
+- Update controller.tsx
+
 ## 5.1.330 (2026-12-19)
 
 - enhance: file
