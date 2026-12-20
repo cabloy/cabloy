@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.1.332 (2026-12-20)
+
+- enhance: @typescript/native
+
 ## 5.1.331 (2026-12-20)
 
 - Update controller.tsx
