@@ -284,18 +284,15 @@ function initRepoDocs(): void {
   if (!existsSync(pkgPath)) return;
   // eslint-disable-next-line
   console.log('[init] Initializing repo-docs...');
-  pnpmInstall(REPO_DOCS_DIR);
+  pnpmInstall(REPO_DOCS_DIR, { frozenLockfile: false });
 }
 
 // --- Main ---
 
 checkNode();
-// npm omits the root lockfile from published packages. Check before `pnpm --version`
-// can create a lockfile that only records pnpm itself, not the project dependencies.
-const hasRootLockfile = existsSync(resolve(ROOT_DIR, 'pnpm-lock.yaml'));
 checkPnpm();
 exec('node scripts/bootstrapAgentGovernance.mjs');
-pnpmInstall(ROOT_DIR, { frozenLockfile: hasRootLockfile });
+pnpmInstall(ROOT_DIR, { frozenLockfile: false });
 setAppName();
 generateEnvProdLocal();
 generateEnvProdDockerLocal();
