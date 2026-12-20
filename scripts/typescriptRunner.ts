@@ -16,7 +16,7 @@ export function resolveTypeScriptCompiler(
     manifestPath = require.resolve(`${packageName}/package.json`);
   } catch (cause) {
     throw new Error(
-      `Cannot resolve ${packageName}. Install the ${compiler === 'native' ? 'native TypeScript alias (npm:typescript@7.0.2)' : 'TypeScript package'} in the project or its repository root.`,
+      `Cannot resolve ${packageName}. Install the ${compiler === 'native' ? 'native TypeScript alias (npm:typescript@7.1.2)' : 'TypeScript package'} in the project or its repository root.`,
       { cause },
     );
   }

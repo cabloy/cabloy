@@ -242,5 +242,5 @@ test('installation retains TS5 APIs and exact stable native compiler', () => {
     assert.match(ts.transpileModule('const value: number = 1;', {}).outputText, /value/);
   }
   const require = createRequire(path.join(root, 'package.json'));
-  assert.equal(require('@typescript/native/package.json').version, '7.0.2');
+  assert.equal(require('@typescript/native/package.json').version, '7.1.2');
 });

@@ -103,7 +103,7 @@
     "@playwright/test": "^1.62.1",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^26.1.2",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@typescript/native": "npm:typescript@7.1.2",
     "fflate": "^0.8.3",
     "husky": "^9.1.7",
     "lerna": "^10.1.3",
