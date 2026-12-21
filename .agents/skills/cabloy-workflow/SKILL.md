@@ -54,7 +54,7 @@ Use the fullstack path when the task spans backend and frontend or touches share
 Typical signals:
 
 - "fullstack"
-- "Cabloy"
+- an explicit request to coordinate backend + frontend work
 - backend + frontend in one request
 - OpenAPI + SDK + DTO + page generation
 - docs/rules/skills that must support both Vona and Zova

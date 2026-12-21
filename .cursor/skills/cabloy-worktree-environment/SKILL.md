@@ -17,7 +17,7 @@ Before proposing values or writing files:
 2. Run `git worktree list --porcelain -z` and parse its NUL-delimited records without shell word splitting. Require the current root to be registered.
 3. Compare absolute `git-dir` and `git-common-dir`. Equal paths identify the primary checkout (ordinal `0`), regardless of branch name. Otherwise, assign ordinals to linked worktrees in list order starting at `1`.
 4. Detect exactly one edition marker at the resolved root: `__CABLOY_BASIC__` for Cabloy Basic or `__CABLOY_START__` for Cabloy Start.
-5. Verify that `vona/env/`, `zova/env/`, and the required root scripts exist. Both editions use `npm run dev`, `npm run dev:zova:admin` or `npm run dev:zova:web`, and `npm run test:e2e` when separately needed. Only the linked branch offers `npm run init`; verify that script there.
+5. Verify that `vona/env/`, `zova/env/`, and the required root scripts exist. Both editions use `npm run dev`, `npm run dev:zova:admin` or `npm run dev:zova:web`, and `npm run test:e2e` when separately needed. Verify whether the root `npm run init` script exists in either checkout; command availability is separate from whether this skill offers initialization as a follow-up. Only successful linked-worktree setup asks whether to run it, while primary-checkout setup stops without offering or running initialization.
 
 Stop without edits if the root is unregistered, the edition is missing or ambiguous, or the required directories or scripts are unavailable. Work only in the validated checkout. Read [Parallel Worktree Environment](../../../repo-docs/fullstack/parallel-worktree-environment.md) as the canonical shared recipe.
 

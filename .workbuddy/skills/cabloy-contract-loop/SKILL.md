@@ -41,7 +41,7 @@ Inspect the task's changes and actual consumers. Synchronize as soon as downstre
 
 1. detect whether the active repository is Cabloy Basic or Cabloy Start
 2. classify whether the task truly crosses the backend/frontend contract boundary
-3. route the task into one of four modes: forward chain, reverse chain, consumer drift diagnosis, or local dependency drift recovery
+3. route the task into one of four drift-diagnosis modes—forward chain, reverse chain, consumer drift diagnosis, or local dependency drift recovery—or the separate independent SSR flavor/site orchestration mode
 4. keep the workflow contract-first instead of hand-patching generated frontend types or services
 5. prefer CLI-first regeneration paths on both Vona and Zova sides
 6. finish with end-to-end verification guidance that checks both contract production and consumption
@@ -62,7 +62,7 @@ Interpretation:
 
 Then classify whether the task is really a contract-loop task.
 
-These five modes are shared across Cabloy Basic and Cabloy Start. Edition detection chooses the operational branch, but does not change the core contract-loop model.
+The four drift-diagnosis modes are shared across Cabloy Basic and Cabloy Start. Independent SSR flavor/site work is a separate orchestration mode built on the same contract-loop model. Edition detection chooses the operational branch, but does not change the core contract-loop model.
 
 Use this skill in five common entry modes.
 

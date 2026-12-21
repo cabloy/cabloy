@@ -50,8 +50,8 @@ Representative Cabloy Basic admin flow:
 npm run zova :tools:metadata <module-name>
 npm run build:zova:admin
 npm run deps:vona
-cd vona && npm run tsc
-cd vona && npm test -- <resource-test>.test.ts
+npm run tsc:vona
+npm run test -- 'src/module/<module-name>/test/<resource-test>.test.ts'
 ```
 
 If the same handoff must also be available to Web, also run:

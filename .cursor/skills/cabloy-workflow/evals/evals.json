@@ -66,6 +66,24 @@
       "prompt": "In Cabloy Start, Vona dev and Zova Web dev are already active. I only need root npm run test and npm run test:e2e. Is their presence an isolation conflict?",
       "expected_output": "Applies the same root managed-test isolation guarantee as Cabloy Basic while selecting Start's actual scripts and artifact prerequisites. Ordinary dev presence alone is not a conflict and does not require another worktree, dev shutdown, or environment changes. Distinguishes actual test-owned resource collisions, shared preparation writes, and custom external resources; preserves ownership and authorization checks.",
       "files": []
+    },
+    {
+      "id": 12,
+      "prompt": "In Cabloy Basic, add a new backend bean and controller. Which skill should handle the source scaffolding?",
+      "expected_output": "Does not use cabloy-workflow as the primary skill merely because the request mentions Cabloy. Routes directly to cabloy-backend-scaffold unless the user also asks for workflow classification or a connected frontend/contract operation.",
+      "files": []
+    },
+    {
+      "id": 13,
+      "prompt": "In Cabloy Basic, add a new Zova page and component without changing the backend contract. Which skill should handle it?",
+      "expected_output": "Does not use cabloy-workflow as the primary skill merely because the request mentions Cabloy. Routes directly to cabloy-frontend-scaffold and keeps contract-loop work out unless generated contract synchronization is actually requested.",
+      "files": []
+    },
+    {
+      "id": 14,
+      "prompt": "Execute one existing WBS task in Cabloy Basic and stop after that task is verified. Which workflow should handle it?",
+      "expected_output": "Does not use cabloy-workflow as the primary skill. Routes one bounded WBS task to cabloy-spec-execution-task rather than batch execution or generic workflow classification.",
+      "files": []
     }
   ]
 }

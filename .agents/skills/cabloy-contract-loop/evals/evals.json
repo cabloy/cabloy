@@ -42,6 +42,12 @@
       "prompt": "A Vona consumer remains stale after an independent SSR flavor change. The new flavor artifacts appear correct. What is the safe Cabloy diagnosis order?",
       "expected_output": "Requires proving that the selected site-specific wrapper generated both SSR and REST artifacts, confirming the matching Vona bundle/type identity, and running deps:vona before calling it local dependency drift. Does not suggest REST-only rebuilding or default Admin/Web commands for the independent site. Only after the normal handoff is proved does it recommend repairing Vona local installation state.",
       "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "In Cabloy Basic, add an independently mounted SSR site with a new Zova flavor. Is this just an ordinary reverse-chain route change?",
+      "expected_output": "Selects the separate independent SSR flavor/site orchestration mode, not ordinary reverse-chain page work. Requires discovering and aligning the flavor, site ID, public path, bundle path, REST package, Vona site module, and paired SSR/REST wrapper before building or running deps:vona.",
+      "files": []
     }
   ]
 }

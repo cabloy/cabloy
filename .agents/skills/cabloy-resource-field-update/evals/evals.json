@@ -60,6 +60,12 @@
       "prompt": "In a checkout marked __CABLOY_START__, add a single image field to an existing resource. A sample from Cabloy Basic uses basic-image:formFieldImage and basic-image:image. Which renderer keys should this checkout use?",
       "expected_output": "Uses the Start marker and verifies the local renderer registrations. Selects start-image:formFieldImage for edit and readonly view and start-image:image for the list. Persists the completed Cabloy upload ID, pairs it with the resolved image relation, and preserves the fileVersion decision before migration edits.",
       "files": []
+    },
+    {
+      "id": 11,
+      "prompt": "The existing field update is complete and the custom renderer artifacts are correct, but someone suggested running cd vona && npm run tsc. What is the valid Vona typecheck command in this checkout?",
+      "expected_output": "Rejects cd vona && npm run tsc because vona/package.json does not provide that script. Uses the root npm run tsc:vona command (or the broader root npm run tsc when appropriate) and does not modify package scripts to accommodate the stale instruction.",
+      "files": []
     }
   ]
 }

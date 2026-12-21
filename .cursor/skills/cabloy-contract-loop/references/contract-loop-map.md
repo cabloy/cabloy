@@ -2,12 +2,14 @@
 
 Use this reference when a task crosses the backend/frontend contract boundary.
 
-This map is symmetric across Cabloy Basic and Cabloy Start. Detect the active edition to choose commands and output paths, but keep the same four-way diagnosis model:
+This map is symmetric across Cabloy Basic and Cabloy Start. Detect the active edition to choose commands and output paths. Use the four-way drift-diagnosis model for contract synchronization:
 
 - forward chain
 - reverse chain
 - consumer drift
 - local dependency drift
+
+Independent SSR flavor/site work is a separate orchestration mode, not an ordinary reverse-chain page change. Use it when adding a deployable Zova SSR surface that Vona must dispatch separately; discover the complete flavor/site identity tuple before choosing scripts or builds.
 
 ## Typical triggers
 

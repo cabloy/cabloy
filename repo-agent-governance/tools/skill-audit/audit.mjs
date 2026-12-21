@@ -77,6 +77,83 @@ function validateEval(name) {
   }
 }
 
+function canonicalFiles() {
+  const files = [];
+  function walk(directory) {
+    for (const entry of readdirSync(directory, { withFileTypes: true }).sort((left, right) =>
+      left.name.localeCompare(right.name),
+    )) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isFile()) files.push(path);
+    }
+  }
+  walk(CANONICAL_DIR);
+  return files;
+}
+
+function validateReferencePaths() {
+  for (const path of canonicalFiles()) {
+    if (!path.endsWith('.md')) continue;
+    const content = readFileSync(path, 'utf8');
+    for (const match of content.matchAll(/\]\(([^)]+)\)/g)) {
+      const destination = match[1].split('#', 1)[0];
+      if (
+        !destination ||
+        destination.startsWith('#') ||
+        destination.includes('<') ||
+        destination.includes('>') ||
+        /^[a-z][a-z0-9+.-]*:/i.test(destination)
+      )
+        continue;
+      const target = resolve(dirname(path), destination);
+      if (!existsSync(target)) {
+        fail(`Missing skill reference: ${relative(ROOT_DIR, path)} -> ${destination}`);
+      }
+    }
+  }
+}
+
+function validateCommandReferences() {
+  const vonaPackagePath = join(ROOT_DIR, 'vona/package.json');
+  if (!existsSync(vonaPackagePath)) return;
+  const vonaPackage = readJson(vonaPackagePath);
+  const scripts = new Set(Object.keys(vonaPackage.scripts ?? {}));
+  for (const path of canonicalFiles()) {
+    if (!path.endsWith('.md')) continue;
+    const content = readFileSync(path, 'utf8');
+    for (const match of content.matchAll(/\bcd\s+vona\s*&&\s*npm\s+run\s+([A-Za-z0-9:_-]+)/g)) {
+      if (!scripts.has(match[1])) {
+        fail(`Skill references missing Vona script: ${relative(ROOT_DIR, path)} -> npm run ${match[1]}`);
+      }
+    }
+    for (const match of content.matchAll(/\bcd\s+vona\s*&&\s*npm\s+test\b/g)) {
+      fail(`Skill must use a root test wrapper instead of cd vona && npm test: ${relative(ROOT_DIR, path)}`);
+    }
+  }
+}
+
+function validateSemanticBoundaries() {
+  const workflowPath = join(CANONICAL_DIR, 'cabloy-workflow/SKILL.md');
+  const contractPath = join(CANONICAL_DIR, 'cabloy-contract-loop/SKILL.md');
+  const contractMapPath = join(CANONICAL_DIR, 'cabloy-contract-loop/references/contract-loop-map.md');
+  const worktreePath = join(CANONICAL_DIR, 'cabloy-worktree-environment/SKILL.md');
+  const workflow = readFileSync(workflowPath, 'utf8');
+  const contract = readFileSync(contractPath, 'utf8');
+  const contractMap = readFileSync(contractMapPath, 'utf8');
+  const worktree = readFileSync(worktreePath, 'utf8');
+
+  if (/^- "Cabloy"$/m.test(workflow)) {
+    fail('Workflow skill must not use bare Cabloy as a fullstack trigger');
+  }
+  if (/one of four modes/.test(contract) || /same four-way diagnosis model/.test(contractMap)) {
+    fail('Contract-loop mode definitions must distinguish four drift modes from independent SSR-site orchestration');
+  }
+  if (/Only the linked branch offers `npm run init`/.test(worktree)) {
+    fail('Worktree skill must distinguish npm run init availability from follow-up policy');
+  }
+}
+
 function validateAdapters(skillNames) {
   const expected = new Set(skillNames);
   for (const root of ADAPTER_ROOTS) {
@@ -134,6 +211,9 @@ function main() {
   }
   validateAdapters(names);
   validateState(names);
+  validateReferencePaths();
+  validateCommandReferences();
+  validateSemanticBoundaries();
   const warnings = reportWorktreeWarnings();
   const warningText = warnings.length
     ? `\nWarnings: stale linked-worktree skills ${warnings.join(', ')}`

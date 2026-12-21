@@ -57,7 +57,7 @@ Apply when the user explicitly wants to demonstrate custom renderer development:
 
 ### Backend checks
 
-- relevant typecheck, such as `cd vona && npm run tsc`
+- relevant typecheck, such as `npm run tsc:vona`
 - focused managed tests, such as `npm run test -- 'src/module/<module-name>/test/**/*.ts'` from the repository root; resolve the actual path for suite-owned modules
 - if persistence, initialization, or seed behavior changed, cover that behavior in the managed run; focused tests still prepare a fresh isolated test database, so a `meta.version.ts` edit alone does not require the full suite
 - expand coverage according to actual impact, including upgrade behavior when applicable
@@ -75,8 +75,8 @@ Apply when the user explicitly wants to demonstrate custom renderer development:
 - `npm run zova :tools:metadata <module-name>`
 - resolve every affected flavor/site, identity, and output path from the active edition/version manifests; use the affected ordinary `build:zova*` wrapper when convenient or the universal paired command `npm run build:zova:isolated -- <affected-flavor> [<affected-flavor> ...]`
 - `npm run deps:vona` once all affected paired builds are complete
-- `cd vona && npm run tsc`
-- `cd vona && npm test -- <resource-test>.test.ts`
+- `npm run tsc:vona`
+- `npm run test -- 'src/module/<module-name>/test/<resource-test>.test.ts'`
 
 ## Common recovery rule
 
