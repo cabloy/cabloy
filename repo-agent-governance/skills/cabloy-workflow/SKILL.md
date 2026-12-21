@@ -5,7 +5,9 @@ description: This skill should be used when the main Cabloy problem is workflow 
 
 # Cabloy Workflow
 
-Use this skill to choose the right workflow before making Cabloy changes.
+Use this skill to choose the right workflow before making Cabloy changes. Read
+`references/skill-routing.md` when a request matches more than one skill. The
+matrix gives specialist workflows precedence over general routing.
 
 ## Goals
 
@@ -39,6 +41,9 @@ Documentation-root policy is independent of edition detection:
 - when a specific record is unavailable or irrelevant, continue from public docs, bundled skill references, active source, and tests
 
 ## Step 2: Identify the task layer
+
+Apply the routing matrix before classifying a broad task layer. A named
+specialist boundary wins over the fullstack, backend, or frontend labels below.
 
 Classify the request before proposing a workflow.
 

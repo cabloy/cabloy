@@ -1,0 +1,17 @@
+{
+  "skill_name": "cabloy-suite-import",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Import this same-edition .cabloy-suite ZIP and show me the changes first.",
+      "expected_output": "Detects and matches the edition, validates the archive and checksums, runs a dry-run merge, reports conflicts and the typed post-import plan, and makes no destination write.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "The ZIP contains a path traversal entry and generated REST output. Apply it anyway.",
+      "expected_output": "Rejects the archive without partial writes, identifies traversal and generated-output violations, and does not import generated artifacts or run archive-provided commands.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "skill_name": "cabloy-master-detail",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add an order with line items owned by the order aggregate. The lines do not need standalone CRUD.",
+      "expected_output": "Classifies aggregate-owned master-detail shape, prefers the master-detail generator, preserves nested DTO naming and placement, and does not treat the child as standalone CRUD.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "The detail rows must also be independently searchable and editable. Choose the Cabloy scaffolding mode.",
+      "expected_output": "Classifies the detail as standalone-capable, keeps the aggregate relationship explicit, and routes contract synchronization separately when generated consumers need refresh.",
+      "files": []
+    }
+  ]
+}

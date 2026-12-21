@@ -1,6 +1,6 @@
 ---
 name: cabloy-frontend-scaffold
-description: Use this skill whenever the user wants the Zova frontend path in this Cabloy repo: create or extend pages, components, api or model beans, route/query/params work, metadata refresh, SSR-sensitive frontend work, or component props, v-model, and generic refactors. Trigger for questions about which npm run zova create or refactor command to use and what frontend follow-up is required after generation, especially when the user wants the Zova way instead of generic Vue advice. Prefer it for frontend-first requests, even if backend context exists in the story. Do not use it for pure Vona scaffolding or backend/frontend contract-sync diagnosis.
+description: Use for Zova frontend source scaffolding or extension when contract synchronization is not the main request. This includes pages, components, API or model beans, routes, metadata, SSR behavior, and component refactors. Do not use it for contract regeneration or stale-consumer diagnosis, master-detail backend aggregation, module removal, workflow routing, or pure Vona scaffolding.
 ---
 
 # Cabloy Frontend Scaffold

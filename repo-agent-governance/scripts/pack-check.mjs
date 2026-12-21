@@ -21,6 +21,7 @@ const required = [
   'repo-agent-governance/tools/spec-audit/audit.mjs',
   'repo-agent-governance/tools/evidence-paths/sanitize.mjs',
   'repo-agent-governance/tools/worktree-environment/local-ports.mjs',
+  'repo-agent-governance/tools/skill-audit/audit.mjs',
   'repo-agent-governance/tools/spec-charts/spec-parser.mjs',
   'repo-agent-governance/tools/spec-charts/generate-implementation-charts.mjs',
   'repo-agent-governance/tools/spec-execution/next-wbs.mjs',

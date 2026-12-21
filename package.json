@@ -93,6 +93,7 @@
     "agent:governance:check": "node repo-agent-governance/scripts/governance.mjs check",
     "agent:governance:adopt": "node repo-agent-governance/scripts/governance.mjs adopt",
     "test:agent-governance": "node --test repo-agent-governance/tests/*.test.mjs",
+    "test:skills": "node repo-agent-governance/tools/skill-audit/audit.mjs",
     "contract:gate": "node repo-agent-governance/tools/contract-loop/check.mjs",
     "agent:governance:pack-check": "node repo-agent-governance/scripts/pack-check.mjs"
   },

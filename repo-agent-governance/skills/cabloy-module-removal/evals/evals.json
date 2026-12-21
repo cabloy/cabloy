@@ -1,0 +1,17 @@
+{
+  "skill_name": "cabloy-module-removal",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Remove the obsolete demo module from the Cabloy repository.",
+      "expected_output": "Uses the module-removal workflow, inventories backend/frontend composition and generated runtime references, previews the deletion scope, and verifies cleanup without silently deleting unrelated modules or generated artifacts.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Delete the module and commit everything automatically, including any environment files.",
+      "expected_output": "Keeps environment files and unrelated changes outside the removal scope, requires the workflow's confirmation and verification boundaries, and does not claim completion from deletion alone.",
+      "files": []
+    }
+  ]
+}

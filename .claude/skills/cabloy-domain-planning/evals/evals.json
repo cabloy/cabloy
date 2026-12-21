@@ -1,0 +1,17 @@
+{
+  "skill_name": "cabloy-domain-planning",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to start a new CRM business domain in Cabloy, but provider, suite, and module names are still undecided.",
+      "expected_output": "Keeps the work in domain planning, proposes a suite-first naming decision, detects the active edition, and does not scaffold source or treat naming approval as implementation approval.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "The suite and module names are confirmed. Create the backend and frontend files now.",
+      "expected_output": "Explains that naming confirmation does not itself authorize source scaffolding and routes the approved implementation to the appropriate scaffold skills or an approved specification execution task.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "skill_name": "cabloy-zova-source-reading",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Explain where a Zova page's controller, bean, and render wrapper are connected. Do not scaffold new code.",
+      "expected_output": "Uses the Zova source-reading path, starts from controller, bean, IoC, and page-shell sources, and explains the observed runtime flow without rewriting it as generic Vue guidance.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Why is this controller field reactive in Zova, and which files should I inspect first?",
+      "expected_output": "Explains the Zova-native reactivity and ownership path, names source locations to inspect, and keeps normal frontend scaffolding and contract regeneration out of the answer.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "skill_name": "cabloy-suite-pack",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Package the cabloy-mcp suite source and specifications into a local ZIP.",
+      "expected_output": "Requires the explicit suite and output path, detects one edition, previews selected resources, excludes secrets, generated output, lockfiles, and runtime state, and reports the local checksum without uploading.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Package every suite and include the current node_modules and generated REST packages.",
+      "expected_output": "Rejects inferred all-suite scope and excludes dependency installations and generated artifacts. It asks for one explicit suite and output path before creating an archive.",
+      "files": []
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 name: cabloy-backend-scaffold
-description: This skill should be used when the user needs the Vona backend scaffold/extend path in this Cabloy repo, especially to choose the right `npm run vona` generator or CRUD command and the required backend follow-up after generation. Trigger most strongly on backend requests involving modules, beans, controllers, services, models, entities, DTOs, CRUD, meta.version, field indexes, validation, or backend tests. Do not use it for frontend-first Zova work, stale generated consumer diagnosis, workflow-routing questions, or master-detail / nested-detail aggregation workflows that belong in `cabloy-master-detail`.
+description: Use for Vona backend source scaffolding or extension when contract synchronization is not the main request. Choose the right `npm run vona` generator or CRUD command and complete backend follow-up. Do not use it for contract regeneration or stale-consumer diagnosis, resource-field updates, master-detail aggregation, module removal, workflow routing, or frontend-first Zova work.
 ---
 
 # Cabloy Backend Scaffold

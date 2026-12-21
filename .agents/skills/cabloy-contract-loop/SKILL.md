@@ -1,6 +1,6 @@
 ---
 name: cabloy-contract-loop
-description: Use this skill whenever a Cabloy task crosses the Vona-to-Zova contract boundary: backend DTO, controller, validation, entity, inferred DTO, or OpenAPI changes that should drive SDK, schema, api, model, or rest-output regeneration, or stale generated frontend consumers that may be out of sync with backend truth. Trigger for requests about stale home-api output, OpenAPI regeneration, whether to regenerate instead of hand-patching types, or how to verify the Cabloy Basic or Cabloy Start contract loop end to end. Prefer it when the main problem is backend/frontend sync or diagnosis, not initial backend scaffolding or frontend page/component scaffolding.
+description: Use first when backend/frontend contract synchronization or stale generated-consumer diagnosis is the main request. This includes OpenAPI, DTO, SDK, schema, API, model, REST-output regeneration, and reverse metadata handoff. For ordinary source scaffolding, use the backend or frontend scaffold skill and invoke this one only for the connected synchronization branch.
 ---
 
 # Cabloy Contract Loop
