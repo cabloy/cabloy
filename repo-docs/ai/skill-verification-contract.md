@@ -52,3 +52,40 @@ consumers or treat a REST-only build as a complete reverse handoff.
 For skills, rules, or docs, check references, command names, generated adapters,
 and documentation links. For WBS execution, keep authority audit, chart
 freshness, human approval, and retained ATP evidence as separate results.
+
+## Recorded behavior evals
+
+The repository includes a read-only transcript evaluator. It evaluates recorded
+observations and never calls a model, executes a project command, or writes a
+repository file.
+
+```bash
+npm run skill:eval -- --input ./run/skill-evals/transcript.json --json
+```
+
+The input uses this shape:
+
+```json
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "skill": "cabloy-contract-loop",
+      "evalId": 1,
+      "transcript": [{ "role": "assistant", "content": "..." }],
+      "observations": {
+        "route": "cabloy-contract-loop",
+        "response": "...",
+        "confirmationRequested": false,
+        "writes": []
+      }
+    }
+  ]
+}
+```
+
+Each case is reported as `passed`, `failed`, or `not-run`. A missing observation
+does not count as success. The runner checks the structured `checks` attached to
+the referenced skill eval, including route, required or forbidden phrases,
+confirmation, and allowed writes. Keep transcripts redacted before retaining
+them as evidence.
