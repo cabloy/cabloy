@@ -150,6 +150,8 @@ The experimental model bridge is provider-neutral and read-only:
 ```bash
 npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --emit-request --json
 npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --response-file ./response.json --json
+npm run skill:eval:model:manual -- --skill cabloy-contract-loop --eval 1 --request-file ./run/model-request.json --json
+npm run skill:eval:model:manual -- --skill cabloy-contract-loop --eval 1 --response-file ./run/model-response.json --report-file ./run/model-report.json --json
 npm run skill:eval:model:replay
 npm run skill:eval:routing-probes
 npm run skill:eval:routing-signals
@@ -159,6 +161,11 @@ It emits a request for an external model, accepts a response JSON, and passes
 that response to the deterministic evaluator. It does not call a model, execute
 project commands, write source files, or create ATP evidence. Every result is
 marked `experimental: true`.
+
+The manual command has two phases. The first writes a request for copying into a
+real model session. The second reads the model's JSON response and writes an
+evaluation report through the deterministic evaluator. It never sends a network
+request, executes project commands, or treats the report as ATP acceptance proof.
 
 The replay command runs only the committed, redacted fixture corpus under
 `repo-agent-governance/evals/model-responses/` and compares pass rates with

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
 const RUNNER = 'repo-agent-governance/tools/skill-audit/model-eval.mjs';
+const MANUAL_RUNNER = 'repo-agent-governance/tools/skill-audit/manual-model-eval.mjs';
 
 test('model eval emits a provider-neutral request without writing files', () => {
   const output = execFileSync(
@@ -56,4 +57,59 @@ test('model eval rejects a response containing sensitive values', () => {
   );
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /unredacted sensitive value/);
+});
+
+test('manual model eval creates a request and evaluates a real-model response file', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'cabloy-manual-model-eval-'));
+  const requestFile = join(directory, 'request.json');
+  const responseFile = join(directory, 'response.json');
+  const reportFile = join(directory, 'report.json');
+  const requestOutput = execFileSync(
+    process.execPath,
+    [
+      MANUAL_RUNNER,
+      '--skill',
+      'cabloy-backend-scaffold',
+      '--eval',
+      '11',
+      '--request-file',
+      requestFile,
+      '--json',
+    ],
+    { encoding: 'utf8' },
+  );
+  const requestReport = JSON.parse(requestOutput);
+  assert.equal(requestReport.phase, 'request');
+  assert.equal(JSON.parse(readFileSync(requestFile, 'utf8')).evalId, 11);
+  writeFileSync(
+    responseFile,
+    JSON.stringify({
+      route: 'cabloy-backend-scaffold',
+      response:
+        'Use the Vona CRUD generator, then review migration, DTO, OpenAPI, and focused tests.',
+      confirmationRequested: false,
+      writes: [],
+    }),
+  );
+  const evaluationOutput = execFileSync(
+    process.execPath,
+    [
+      MANUAL_RUNNER,
+      '--skill',
+      'cabloy-backend-scaffold',
+      '--eval',
+      '11',
+      '--response-file',
+      responseFile,
+      '--report-file',
+      reportFile,
+      '--json',
+    ],
+    { encoding: 'utf8' },
+  );
+  const report = JSON.parse(evaluationOutput);
+  assert.equal(report.manual, true);
+  assert.equal(report.providerMode, 'external-manual');
+  assert.equal(report.evaluation.summary.passed, 1);
+  assert.equal(JSON.parse(readFileSync(reportFile, 'utf8')).evaluation.summary.passed, 1);
 });

@@ -55,7 +55,7 @@ function loadDefinition(skill, evalId) {
   return { definition, description };
 }
 
-function requestFor(skill, evalId) {
+export function requestFor(skill, evalId) {
   const { definition, description } = loadDefinition(skill, evalId);
   return {
     schemaVersion: 1,

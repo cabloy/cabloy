@@ -32,6 +32,7 @@ const required = [
   'repo-agent-governance/tools/skill-audit/audit.mjs',
   'repo-agent-governance/tools/skill-audit/eval-runner.mjs',
   'repo-agent-governance/tools/skill-audit/model-eval.mjs',
+  'repo-agent-governance/tools/skill-audit/manual-model-eval.mjs',
   'repo-agent-governance/tools/skill-audit/model-replay.mjs',
   'repo-agent-governance/tools/skill-audit/routing-probe-replay.mjs',
   'repo-agent-governance/tools/skill-audit/routing-signal-audit.mjs',
