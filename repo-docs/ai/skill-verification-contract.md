@@ -62,6 +62,8 @@ repository file.
 ```bash
 npm run skill:eval -- --input ./run/skill-evals/transcript.json --json
 npm run skill:eval:fixtures
+npm run agent:governance:report -- --json
+npm run agent:governance:context-report -- --json
 ```
 
 The input uses this shape:
@@ -94,3 +96,9 @@ are schema-checked and run in CI. Turn roles, response fields, confirmation
 flags, and writes use strict types. Writes must be relative POSIX paths, and
 common authorization, cookie, password, and token values are rejected unless
 they have been redacted.
+
+The governance report summarizes skill metadata, routing, behavior coverage,
+fixture results, review status, and adapter synchronization. The context report
+scans canonical `SKILL.md` paragraphs for exact duplicates and high-similarity
+pairs. Both commands are read-only. Similarity results are review candidates,
+not automatic rewrite instructions.

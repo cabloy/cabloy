@@ -28,6 +28,8 @@ const required = [
   'repo-agent-governance/tools/skill-audit/audit.mjs',
   'repo-agent-governance/tools/skill-audit/eval-runner.mjs',
   'repo-agent-governance/tools/skill-audit/eval-fixtures.mjs',
+  'repo-agent-governance/tools/skill-audit/governance-report.mjs',
+  'repo-agent-governance/tools/skill-audit/context-report.mjs',
   'repo-agent-governance/skills/cabloy-workflow/references/routing.json',
   ...transcriptFixtures,
   'repo-agent-governance/tools/spec-charts/spec-parser.mjs',
