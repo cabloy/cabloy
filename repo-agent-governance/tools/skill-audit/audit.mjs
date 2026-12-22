@@ -296,8 +296,17 @@ function validateReferencePaths() {
 function validateCommandReferences() {
   const packageScripts = new Map([
     ['root', new Set(Object.keys(readJson(join(ROOT_DIR, 'package.json')).scripts ?? {}))],
-    ['vona', new Set(Object.keys(readJson(join(ROOT_DIR, 'vona/package.json')).scripts ?? {}))],
-    ['zova', new Set(Object.keys(readJson(join(ROOT_DIR, 'zova/package.json')).scripts ?? {}))],
+    // Workspace package.json files are generated and ignored. The authored
+    // package.original.json manifests are the durable command sources and are
+    // available in a clean checkout.
+    [
+      'vona',
+      new Set(Object.keys(readJson(join(ROOT_DIR, 'vona/package.original.json')).scripts ?? {})),
+    ],
+    [
+      'zova',
+      new Set(Object.keys(readJson(join(ROOT_DIR, 'zova/package.original.json')).scripts ?? {})),
+    ],
   ]);
   const editionSpecific = /cabloy(?:Basic|Start)/;
   for (const path of canonicalFiles()) {
