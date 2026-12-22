@@ -33,6 +33,14 @@ jobs:
           npm run test:agent-governance
           node -e "require('fs').mkdirSync('run/governance-reports', { recursive: true })"
           npm run --silent agent:governance:gate -- --json --reports-dir run/governance-reports > run/governance-reports/gate.json
+      - name: publish governance summary
+        if: always()
+        run: |
+          if [ -f run/governance-reports/gate.json ]; then
+            npm run --silent agent:governance:summary -- --input run/governance-reports/gate.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: continue governance verification
+        run: |
           npm run agent:governance:check
           npm run agent:governance:pack-check
           npm run test:spec-charts

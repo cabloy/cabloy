@@ -44,6 +44,34 @@ test('governance gate turns integrity failures into a failed status', async () =
   assert.ok(report.failures.some(failure => failure.type === 'command-integrity'));
 });
 
+test('governance gate rejects incomplete baseline change records', async () => {
+  const { buildGovernanceGateReport } = await import('../tools/skill-audit/governance-gate.mjs');
+  const report = buildGovernanceGateReport({
+    skillAudit: { status: 'passed' },
+    governance: { review: { overdue: 0, behaviorCases: 1 }, adapters: [] },
+    context: {
+      summary: { unallowlistedExactDuplicates: 0, unresolvedSimilarPairs: 0 },
+      baseline: { newSimilarPairs: 0, removedSimilarPairs: 0 },
+    },
+    commands: {
+      summary: {
+        missing: 0,
+        wrapperIssues: 0,
+        semanticIssues: 0,
+        allowlistIssues: 0,
+        editionSpecific: 0,
+      },
+      baseline: { newReferences: 0, removedReferences: 0 },
+    },
+    fixtures: { summary: { failed: 0, notRun: 0, total: 1, passed: 1 } },
+    baselineChanges: {
+      entries: [],
+      failures: [{ type: 'incomplete-baseline-entry', id: 'change-1' }],
+    },
+  });
+  assert.equal(report.status, 'failed');
+});
+
 test('governance gate CLI emits JSON', () => {
   const output = execFileSync(
     process.execPath,
@@ -53,4 +81,22 @@ test('governance gate CLI emits JSON', () => {
   const report = JSON.parse(output);
   assert.equal(report.schemaVersion, 1);
   assert.equal(report.status, 'passed');
+});
+
+test('governance summary renders a compact markdown report', async () => {
+  const { renderGovernanceSummary } = await import('../tools/skill-audit/governance-summary.mjs');
+  const output = renderGovernanceSummary({
+    status: 'passed',
+    failures: [],
+    warnings: [],
+    review: [{ type: 'edition-specific-commands', count: 1 }],
+    summary: {
+      behaviorCases: 2,
+      fixtures: { passed: 1, total: 1 },
+      commands: { total: 3, missing: 0, semanticIssues: 0 },
+      context: { similarPairs: 1, unresolvedSimilarPairs: 0 },
+    },
+  });
+  assert.match(output, /## Agent governance/);
+  assert.match(output, /edition-specific-commands/);
 });

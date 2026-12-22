@@ -1,0 +1,61 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+function parseArgs(argv) {
+  const args = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    if (argv[index] === '--input' && argv[index + 1]) args.input = argv[++index];
+    else throw new Error(`Unknown argument: ${argv[index]}`);
+  }
+  if (!args.input) throw new Error('--input is required');
+  return args;
+}
+
+function readJson(path) {
+  return JSON.parse(readFileSync(resolve(process.cwd(), path), 'utf8'));
+}
+
+export function renderGovernanceSummary(report) {
+  const lines = [
+    '## Agent governance',
+    '',
+    `**Status:** ${report.status}`,
+    '',
+    '| Metric | Value |',
+    '| --- | ---: |',
+    `| Behavior cases | ${report.summary.behaviorCases} |`,
+    `| Fixture passed | ${report.summary.fixtures.passed}/${report.summary.fixtures.total} |`,
+    `| Command references | ${report.summary.commands.total} |`,
+    `| Missing commands | ${report.summary.commands.missing} |`,
+    `| Semantic issues | ${report.summary.commands.semanticIssues} |`,
+    `| Context similar pairs | ${report.summary.context.similarPairs} |`,
+    `| Context unresolved conflicts | ${report.summary.context.unresolvedSimilarPairs} |`,
+    `| Failures | ${report.failures.length} |`,
+    `| Warnings | ${report.warnings.length} |`,
+    `| Review items | ${report.review.length} |`,
+    '',
+  ];
+  if (report.failures.length) {
+    lines.push('### Failures', '', ...report.failures.map(item => `- \`${item.type}\``), '');
+  }
+  if (report.warnings.length) {
+    lines.push('### Warnings', '', ...report.warnings.map(item => `- \`${item.type}\``), '');
+  }
+  if (report.review.length) {
+    lines.push(
+      '### Review items',
+      '',
+      ...report.review.map(item => `- \`${item.type}\` (${item.count ?? 1})`),
+      '',
+    );
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+function main() {
+  const report = readJson(parseArgs(process.argv.slice(2)).input);
+  process.stdout.write(renderGovernanceSummary(report));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

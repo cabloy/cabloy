@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -9,6 +9,7 @@ import { createFixtureReport } from './eval-fixtures.mjs';
 import { createGovernanceReport } from './governance-report.mjs';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const BASELINE_CHANGES_PATH = join(ROOT_DIR, 'repo-agent-governance/baseline-changes.json');
 
 function runSkillAudit() {
   try {
@@ -22,7 +23,44 @@ function runSkillAudit() {
   }
 }
 
-export function buildGovernanceGateReport({ skillAudit, fixtures, governance, context, commands }) {
+function validateBaselineChanges() {
+  const value = JSON.parse(readFileSync(BASELINE_CHANGES_PATH, 'utf8'));
+  const entries = Array.isArray(value.entries) ? value.entries : [];
+  const failures = [];
+  const ids = new Set();
+  for (const entry of entries) {
+    if (!entry || typeof entry.id !== 'string' || ids.has(entry.id))
+      failures.push({ type: 'invalid-baseline-entry', id: entry?.id ?? null });
+    ids.add(entry?.id);
+    if (
+      !['command', 'context'].includes(entry?.scope) ||
+      !['add', 'remove'].includes(entry?.action)
+    ) {
+      failures.push({ type: 'invalid-baseline-scope', id: entry?.id ?? null });
+    }
+    if (
+      typeof entry?.fingerprint !== 'string' ||
+      !entry.fingerprint ||
+      typeof entry?.reason !== 'string' ||
+      !entry.reason ||
+      typeof entry?.owner !== 'string' ||
+      !entry.owner ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(entry?.reviewedAt ?? '')
+    ) {
+      failures.push({ type: 'incomplete-baseline-entry', id: entry?.id ?? null });
+    }
+  }
+  return { schemaVersion: value.schemaVersion, entries, failures };
+}
+
+export function buildGovernanceGateReport({
+  skillAudit,
+  fixtures,
+  governance,
+  context,
+  commands,
+  baselineChanges = { entries: [], failures: [] },
+}) {
   const failures = [];
   const warnings = [];
   const review = [];
@@ -58,6 +96,7 @@ export function buildGovernanceGateReport({ skillAudit, fixtures, governance, co
   }
   if (commands.summary.editionSpecific)
     review.push({ type: 'edition-specific-commands', count: commands.summary.editionSpecific });
+  if (baselineChanges.failures?.length) failures.push(...baselineChanges.failures);
   return {
     schemaVersion: 1,
     status: failures.length ? 'failed' : 'passed',
@@ -71,6 +110,7 @@ export function buildGovernanceGateReport({ skillAudit, fixtures, governance, co
       context: context.summary,
     },
     reports: { governance, context, commands, fixtures, skillAudit },
+    baselineChanges,
   };
 }
 
@@ -93,6 +133,7 @@ function main() {
     context: createContextReport(),
     commands: createCommandReport(),
   };
+  reports.baselineChanges = validateBaselineChanges();
   const report = buildGovernanceGateReport(reports);
   if (args.reportsDir) {
     const directory = resolve(ROOT_DIR, args.reportsDir);

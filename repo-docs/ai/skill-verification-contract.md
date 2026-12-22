@@ -134,7 +134,10 @@ reports as the `agent-governance-reports` artifact for review.
 The governance gate is the single CI decision entrypoint. It combines skill
 audit, fixture results, metadata review, context policy, command integrity, and
 baseline deltas. It reports `passed` or `failed`, then separates warnings and
-review items in the JSON output.
+review items in the JSON output. Baseline changes are recorded in
+`repo-agent-governance/baseline-changes.json` with scope, action, fingerprint,
+reason, owner, and review date. CI also writes a compact Markdown summary to
+the GitHub Actions job summary and keeps the full JSON reports as an artifact.
 
 Command allowlist entries carry a category, owner, review date, review interval,
 edition scope, and active status. The command report fails entries with missing
