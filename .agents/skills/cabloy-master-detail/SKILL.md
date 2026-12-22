@@ -173,7 +173,7 @@ Master-detail ownership is separate from Vona's tenant/instance boundary:
 - treat a missing parent or detail from the normal scoped aggregate flow as absent; do not add unscoped existence probes merely to distinguish a foreign-instance row
 - if a future multi-merchant design is needed, model merchant ownership explicitly within the instance in addition to the aggregate relation
 
-For the canonical tenancy explanation, read [Multi-Instance and Instance Resolution](../../../repo-docs/backend/multi-instance-and-instance-resolution.md) and [Model Guide](../../../repo-docs/backend/model-guide.md).
+[Shared tenant-boundary reference](../cabloy-workflow/references/shared-boundaries.md#tenant-boundary-reference) applies to this skill's resource or aggregate explanation.
 
 ## Step 7: Keep fullstack boundaries explicit
 

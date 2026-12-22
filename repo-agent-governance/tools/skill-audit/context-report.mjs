@@ -1,10 +1,12 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SKILLS_DIR = join(ROOT_DIR, 'repo-agent-governance/skills');
 const ALLOWLIST_PATH = join(ROOT_DIR, 'repo-agent-governance/context-allowlist.json');
+const BASELINE_PATH = join(ROOT_DIR, 'repo-agent-governance/context-baseline.json');
 const MIN_PARAGRAPH_LENGTH = 120;
 const SIMILARITY_THRESHOLD = 0.72;
 
@@ -23,13 +25,45 @@ function similarity(left, right) {
   return overlap / (a.size + b.size - overlap);
 }
 
+function fingerprint(left, right) {
+  const parts = [
+    left.toLowerCase().replace(/\s+/g, ' ').trim(),
+    right.toLowerCase().replace(/\s+/g, ' ').trim(),
+  ].sort();
+  return createHash('sha256').update(parts.join('\0')).digest('hex').slice(0, 16);
+}
+
+function topic(text) {
+  const value = text.toLowerCase();
+  if (/edition|caboy_basic|caboy_start|marker/.test(value)) return 'edition-detection';
+  if (/verification|evidence|test|check/.test(value)) return 'verification';
+  if (/approval|confirm|adr|todo\(confirm\)/.test(value)) return 'approval-boundary';
+  if (/generated|metadata|zova-rest|build:rest|artifact/.test(value)) return 'generated-artifact';
+  if (/ssr|flavor|site|hydration/.test(value)) return 'ssr-build';
+  if (/contract|openapi|sdk|consumer/.test(value)) return 'contract-loop';
+  if (/response pattern|report the|keep the response/.test(value)) return 'response-pattern';
+  return 'general';
+}
+
 function paragraphs(skill) {
   const path = join(SKILLS_DIR, skill, 'SKILL.md');
-  return readFileSync(path, 'utf8')
+  const content = readFileSync(path, 'utf8');
+  let offset = 0;
+  return content
     .split(/\n\s*\n/)
-    .map(text => text.replace(/^#+\s.*$/m, '').trim())
-    .filter(text => text.length >= MIN_PARAGRAPH_LENGTH)
-    .map(text => ({ skill, text, preview: text.replace(/\s+/g, ' ').slice(0, 180) }));
+    .map(block => {
+      const text = block.replace(/^#+\s.*$/m, '').trim();
+      const start = offset;
+      offset += block.length + 2;
+      return {
+        skill,
+        path: relative(ROOT_DIR, path),
+        line: content.slice(0, start).split('\n').length,
+        text,
+        preview: text.replace(/\s+/g, ' ').slice(0, 180),
+      };
+    })
+    .filter(item => item.text.length >= MIN_PARAGRAPH_LENGTH);
 }
 
 export function createContextReport() {
@@ -57,23 +91,50 @@ export function createContextReport() {
       allowlisted: allowlist.entries.some(
         entry => entry.type === 'exact' && entry.preview === group[0].preview,
       ),
+      classification: allowlist.entries.some(
+        entry => entry.type === 'exact' && entry.preview === group[0].preview,
+      )
+        ? 'intentional-shared'
+        : 'possible-conflict',
     }));
   const similar = [];
   for (let left = 0; left < all.length; left += 1) {
     for (let right = left + 1; right < all.length; right += 1) {
       if (all[left].skill === all[right].skill) continue;
+      if (
+        all[left].text.toLowerCase().replace(/\s+/g, ' ').trim() ===
+        all[right].text.toLowerCase().replace(/\s+/g, ' ').trim()
+      ) {
+        continue;
+      }
       const score = similarity(all[left].text, all[right].text);
       if (score >= SIMILARITY_THRESHOLD) {
+        const sameTopic = topic(all[left].text) === topic(all[right].text);
         similar.push({
           skills: [all[left].skill, all[right].skill],
           score: Number(score.toFixed(3)),
+          topic: sameTopic ? topic(all[left].text) : 'mixed',
+          classification: score >= 0.88 && sameTopic ? 'shared-candidate' : 'review',
+          leftPath: all[left].path,
+          leftLine: all[left].line,
+          rightPath: all[right].path,
+          rightLine: all[right].line,
           left: all[left].preview,
           right: all[right].preview,
+          leftText: all[left].text,
+          rightText: all[right].text,
+          fingerprint: fingerprint(all[left].text, all[right].text),
         });
       }
     }
   }
   similar.sort((left, right) => right.score - left.score);
+  const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+  if (baseline.schemaVersion !== 1 || !Array.isArray(baseline.similarFingerprints)) {
+    throw new Error('Invalid context baseline');
+  }
+  const baselineFingerprints = new Set(baseline.similarFingerprints);
+  const currentFingerprints = new Set(similar.map(item => item.fingerprint));
   return {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
@@ -86,6 +147,13 @@ export function createContextReport() {
       unallowlistedExactDuplicates: exactDuplicates.filter(item => !item.allowlisted).length,
     },
     allowlist: { entries: allowlist.entries.length },
+    baseline: {
+      status: 'current',
+      newSimilarPairs: similar.filter(item => !baselineFingerprints.has(item.fingerprint)).length,
+      removedSimilarPairs: baseline.similarFingerprints.filter(
+        item => !currentFingerprints.has(item),
+      ).length,
+    },
     exactDuplicates,
     similarPairs: similar,
   };
@@ -105,8 +173,13 @@ function main() {
     `Unallowlisted exact duplicate groups: ${report.summary.unallowlistedExactDuplicates}\n`,
   );
   process.stdout.write(`Similar paragraph pairs: ${report.summary.similarPairs}\n`);
+  process.stdout.write(
+    `Baseline delta: +${report.baseline.newSimilarPairs} new, -${report.baseline.removedSimilarPairs} removed\n`,
+  );
   for (const item of report.similarPairs.slice(0, 10)) {
-    process.stdout.write(`Similarity ${item.score}: ${item.skills.join(' <-> ')}\n`);
+    process.stdout.write(
+      `Similarity ${item.score} [${item.classification}/${item.topic}]: ${item.skills.join(' <-> ')}\n`,
+    );
   }
   if (report.summary.unallowlistedExactDuplicates) process.exitCode = 1;
 }

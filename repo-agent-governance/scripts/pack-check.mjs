@@ -31,6 +31,7 @@ const required = [
   'repo-agent-governance/tools/skill-audit/governance-report.mjs',
   'repo-agent-governance/tools/skill-audit/context-report.mjs',
   'repo-agent-governance/context-allowlist.json',
+  'repo-agent-governance/context-baseline.json',
   'repo-agent-governance/skills/cabloy-workflow/references/shared-boundaries.md',
   'repo-agent-governance/skills/cabloy-workflow/references/routing.json',
   ...transcriptFixtures,

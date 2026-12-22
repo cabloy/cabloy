@@ -104,4 +104,8 @@ pairs. Both commands are read-only. Similarity results are review candidates,
 not automatic rewrite instructions. Intentional exact duplicates must be
 recorded in `repo-agent-governance/context-allowlist.json` with a reason. CI
 fails on an exact duplicate that has no allowlist entry. High-similarity pairs
-remain advisory until their ownership and semantic boundary are reviewed.
+remain advisory until their ownership and semantic boundary are reviewed. The
+current similarity fingerprint baseline is stored in
+`repo-agent-governance/context-baseline.json`; the report shows new and removed
+pairs so future changes can be reviewed without treating ordinary wording
+changes as automatic failures.

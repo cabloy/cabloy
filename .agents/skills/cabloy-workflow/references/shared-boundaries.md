@@ -18,3 +18,7 @@ If the task is really a broad cross-stack workflow, consider whether the root `c
 ## Generated structure
 
 Do not throw away the generated structure and rewrite it from scratch unless the generator clearly does not match the task.
+
+## Tenant boundary reference
+
+For tenancy and instance-boundary explanations, use the canonical [Multi-Instance and Instance Resolution](../../../../repo-docs/backend/multi-instance-and-instance-resolution.md) and [Model Guide](../../../../repo-docs/backend/model-guide.md). Keep the explanation scoped to the current skill's resource or aggregate behavior.

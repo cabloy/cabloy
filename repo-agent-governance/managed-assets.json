@@ -32,7 +32,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "55cbecc4275e8aaef4034db47126de58112553fbe991789fce69e7ef369247ad",
+      "sha256": "98a848b22a29349060248b555fdb969b5930d599a51b2a5e908e69a8238d3caa",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".agents/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -151,7 +151,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "343d1c871b49850bc6f148cd5d82b9e25d0ddc7a6d4d36b7beae73eb830d4c28",
+      "sha256": "ba0a0a44a2851f62beac16f321a861763a0acb8c3289a3a01ed0d208d5b26b3d",
       "source": "skills/cabloy-master-detail/SKILL.md",
       "target": ".agents/skills/cabloy-master-detail/SKILL.md"
     },
@@ -466,7 +466,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "e982245db93b6423a8a0a21315ead6c02afb3bf32730241673e92917e7787149",
+      "sha256": "9b6998ce91ad6d0e9b2664aaaaaea9e08b4cd98ef33e005813565e2249b46d18",
       "source": "skills/cabloy-workflow/references/shared-boundaries.md",
       "target": ".agents/skills/cabloy-workflow/references/shared-boundaries.md"
     },
@@ -585,7 +585,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "55cbecc4275e8aaef4034db47126de58112553fbe991789fce69e7ef369247ad",
+      "sha256": "98a848b22a29349060248b555fdb969b5930d599a51b2a5e908e69a8238d3caa",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".claude/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -704,7 +704,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "343d1c871b49850bc6f148cd5d82b9e25d0ddc7a6d4d36b7beae73eb830d4c28",
+      "sha256": "ba0a0a44a2851f62beac16f321a861763a0acb8c3289a3a01ed0d208d5b26b3d",
       "source": "skills/cabloy-master-detail/SKILL.md",
       "target": ".claude/skills/cabloy-master-detail/SKILL.md"
     },
@@ -1019,7 +1019,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "e982245db93b6423a8a0a21315ead6c02afb3bf32730241673e92917e7787149",
+      "sha256": "9b6998ce91ad6d0e9b2664aaaaaea9e08b4cd98ef33e005813565e2249b46d18",
       "source": "skills/cabloy-workflow/references/shared-boundaries.md",
       "target": ".claude/skills/cabloy-workflow/references/shared-boundaries.md"
     },
@@ -1138,7 +1138,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "55cbecc4275e8aaef4034db47126de58112553fbe991789fce69e7ef369247ad",
+      "sha256": "98a848b22a29349060248b555fdb969b5930d599a51b2a5e908e69a8238d3caa",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".cursor/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -1257,7 +1257,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "343d1c871b49850bc6f148cd5d82b9e25d0ddc7a6d4d36b7beae73eb830d4c28",
+      "sha256": "ba0a0a44a2851f62beac16f321a861763a0acb8c3289a3a01ed0d208d5b26b3d",
       "source": "skills/cabloy-master-detail/SKILL.md",
       "target": ".cursor/skills/cabloy-master-detail/SKILL.md"
     },
@@ -1572,7 +1572,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "e982245db93b6423a8a0a21315ead6c02afb3bf32730241673e92917e7787149",
+      "sha256": "9b6998ce91ad6d0e9b2664aaaaaea9e08b4cd98ef33e005813565e2249b46d18",
       "source": "skills/cabloy-workflow/references/shared-boundaries.md",
       "target": ".cursor/skills/cabloy-workflow/references/shared-boundaries.md"
     },
@@ -1684,7 +1684,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "55cbecc4275e8aaef4034db47126de58112553fbe991789fce69e7ef369247ad",
+      "sha256": "98a848b22a29349060248b555fdb969b5930d599a51b2a5e908e69a8238d3caa",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".workbuddy/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -1803,7 +1803,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "343d1c871b49850bc6f148cd5d82b9e25d0ddc7a6d4d36b7beae73eb830d4c28",
+      "sha256": "ba0a0a44a2851f62beac16f321a861763a0acb8c3289a3a01ed0d208d5b26b3d",
       "source": "skills/cabloy-master-detail/SKILL.md",
       "target": ".workbuddy/skills/cabloy-master-detail/SKILL.md"
     },
@@ -2118,7 +2118,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "e982245db93b6423a8a0a21315ead6c02afb3bf32730241673e92917e7787149",
+      "sha256": "9b6998ce91ad6d0e9b2664aaaaaea9e08b4cd98ef33e005813565e2249b46d18",
       "source": "skills/cabloy-workflow/references/shared-boundaries.md",
       "target": ".workbuddy/skills/cabloy-workflow/references/shared-boundaries.md"
     },

@@ -20,6 +20,11 @@
       "type": "exact",
       "preview": "[Shared generated-structure boundary](../cabloy-workflow/references/shared-boundaries.md#generated-structure) applies after scaffolding.",
       "reason": "Backend and frontend scaffold skills both preserve the same generator boundary."
+    },
+    {
+      "type": "exact",
+      "preview": "[Shared tenant-boundary reference](../cabloy-workflow/references/shared-boundaries.md#tenant-boundary-reference) applies to this skill's resource or aggregate explanation.",
+      "reason": "Backend scaffold and master-detail share the same canonical tenancy references."
     }
   ]
 }

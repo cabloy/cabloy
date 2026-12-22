@@ -195,7 +195,7 @@ For normal resource persistence, preserve Vona's default active-instance scope:
 - use `disableInstance`, plain builders, or raw SQL only for an explicit global/system or otherwise authorized contract
 - model a future multi-merchant requirement as a separate boundary within an instance, with its own ownership and authorization rules
 
-For the canonical explanation, read [Multi-Instance and Instance Resolution](../../../repo-docs/backend/multi-instance-and-instance-resolution.md) and [Model Guide](../../../repo-docs/backend/model-guide.md).
+[Shared tenant-boundary reference](../cabloy-workflow/references/shared-boundaries.md#tenant-boundary-reference) applies to this skill's resource or aggregate explanation.
 
 ### Cross-module resource lookup
 
