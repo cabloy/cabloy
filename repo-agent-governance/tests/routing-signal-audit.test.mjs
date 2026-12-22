@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 test('routing signal audit accepts current resolved boundaries', async () => {
@@ -13,6 +14,7 @@ test('routing signal audit accepts current resolved boundaries', async () => {
     resolved: 2,
     resolutionRecords: 2,
     resolutionIssues: 0,
+    stale: 0,
     active: 2,
     expiring: 0,
     overdue: 0,
@@ -48,7 +50,8 @@ test('routing signal audit detects duplicate and unresolved signals', async () =
 });
 
 test('routing signal audit rejects an expired resolution', async () => {
-  const { auditRoutingSignals } = await import('../tools/skill-audit/routing-signal-audit.mjs');
+  const { auditRoutingSignals, resolutionFingerprint } =
+    await import('../tools/skill-audit/routing-signal-audit.mjs');
   const routing = {
     schemaVersion: 1,
     routes: [
@@ -70,10 +73,27 @@ test('routing signal audit rejects an expired resolution', async () => {
       },
     ],
   };
+  routing.signalBoundaryResolutions[0].fingerprint = resolutionFingerprint(
+    routing,
+    routing.signalBoundaryResolutions[0],
+  );
   const report = auditRoutingSignals(routing, { today: '2026-12-22' });
   assert.equal(report.summary.overdue, 1);
   assert.equal(report.summary.unresolved, 1);
   assert.ok(report.resolutionIssues.some(issue => issue.type === 'overdue-resolution'));
+});
+
+test('routing signal audit rejects a stale contract fingerprint', async () => {
+  const { auditRoutingSignals } = await import('../tools/skill-audit/routing-signal-audit.mjs');
+  const routing = JSON.parse(
+    readFileSync('repo-agent-governance/skills/cabloy-workflow/references/routing.json', 'utf8'),
+  );
+  const changed = structuredClone(routing);
+  changed.probes.find(probe => probe.id === 'one-wbs-task').prompt = 'Changed routing prompt';
+  const report = auditRoutingSignals(changed, { today: '2026-12-22' });
+  assert.equal(report.summary.stale, 1);
+  assert.equal(report.summary.unresolved, 2);
+  assert.ok(report.resolutionIssues.some(issue => issue.type === 'stale-resolution'));
 });
 
 test('routing signal audit CLI emits JSON', () => {

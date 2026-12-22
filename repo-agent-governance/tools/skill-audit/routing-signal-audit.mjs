@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -18,6 +19,32 @@ function readJson(path) {
 
 function normalizedSignals(route, key) {
   return new Set(route[key].map(signal => signal.trim().toLowerCase()));
+}
+
+export function resolutionFingerprint(routing, resolution) {
+  const routes = new Map(routing.routes.map(route => [route.skill, route]));
+  const probes = new Map(routing.probes.map(probe => [probe.id, probe]));
+  const payload = {
+    signal: resolution.signal.trim().toLowerCase(),
+    source: {
+      skill: resolution.sourceSkill,
+      priority: routes.get(resolution.sourceSkill)?.priority ?? null,
+    },
+    target: {
+      skill: resolution.targetSkill,
+      priority: routes.get(resolution.targetSkill)?.priority ?? null,
+    },
+    probes: resolution.probeIds.toSorted().map(id => {
+      const probe = probes.get(id);
+      return {
+        id,
+        prompt: probe?.prompt ?? null,
+        expectedSkill: probe?.expectedSkill ?? null,
+        forbiddenSkills: probe?.forbiddenSkills ?? null,
+      };
+    }),
+  };
+  return createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 16);
 }
 
 function parseArgs(argv) {
@@ -125,6 +152,16 @@ export function auditRoutingSignals(
       resolutionIssues.push({ type: 'resolution-probe-mismatch', id: resolution.id });
       continue;
     }
+    const currentFingerprint = resolutionFingerprint(routing, resolution);
+    if (resolution.fingerprint !== currentFingerprint) {
+      resolutionIssues.push({
+        type: 'stale-resolution',
+        id: resolution.id,
+        recorded: resolution.fingerprint ?? null,
+        current: currentFingerprint,
+      });
+      continue;
+    }
     const reviewedTimestamp = Date.parse(`${resolution.reviewedAt}T00:00:00Z`);
     const dueTimestamp = reviewedTimestamp + resolution.reviewIntervalDays * 24 * 60 * 60 * 1000;
     if (Number.isNaN(reviewedTimestamp)) {
@@ -163,6 +200,7 @@ export function auditRoutingSignals(
       resolved: resolved.length,
       resolutionRecords: resolutions.length,
       resolutionIssues: resolutionIssues.length,
+      stale: resolutionIssues.filter(issue => issue.type === 'stale-resolution').length,
       active: resolutionStatuses.filter(item => item.status === 'active').length,
       expiring: resolutionStatuses.filter(item => item.status === 'expiring').length,
       overdue: resolutionStatuses.filter(item => item.status === 'overdue').length,

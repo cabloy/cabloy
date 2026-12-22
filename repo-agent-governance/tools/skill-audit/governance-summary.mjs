@@ -39,6 +39,7 @@ export function renderGovernanceSummary(report) {
     `| Routing signals resolved | ${report.summary.routingSignals?.resolved ?? 0}/${report.summary.routingSignals?.crossRouteConflicts ?? 0} |`,
     `| Routing signal resolutions | ${report.summary.routingSignals?.resolutionRecords ?? 0} |`,
     `| Routing signal resolution issues | ${report.summary.routingSignals?.resolutionIssues ?? 0} |`,
+    `| Routing resolution stale | ${report.summary.routingSignals?.stale ?? 0} |`,
     `| Routing resolutions active | ${report.summary.routingSignals?.active ?? 0} |`,
     `| Routing resolutions expiring | ${report.summary.routingSignals?.expiring ?? 0} |`,
     `| Routing resolutions overdue | ${report.summary.routingSignals?.overdue ?? 0} |`,

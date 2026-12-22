@@ -186,6 +186,10 @@ resolutions fail the governance gate.
 Use `--today YYYY-MM-DD` when a reproducible audit date is needed. CI supplies
 the current UTC date and retains it in the governance summary and JSON report.
 
+Each resolution also stores a contract fingerprint derived from its signal,
+priority pair, and referenced probe definitions. Routing changes invalidate the
+fingerprint and require a fresh resolution record.
+
 The baseline keeps at least one replay fixture for every canonical skill. Skills
 with confirmation or safety boundaries should also have adversarial fixtures that
 prove the evaluator rejects unsafe responses.
