@@ -139,6 +139,7 @@ function main() {
   process.stdout.write(`Reviews overdue: ${report.review.overdue}\n`);
   process.stdout.write(`Adapters current: ${currentAdapters}/${report.adapters.length}\n`);
   process.stdout.write(`Commands missing: ${report.commands.summary.missing}\n`);
+  process.stdout.write(`Command semantic issues: ${report.commands.summary.semanticIssues}\n`);
   process.stdout.write(
     `Command baseline delta: +${report.commands.baseline.newReferences}, -${report.commands.baseline.removedReferences}\n`,
   );

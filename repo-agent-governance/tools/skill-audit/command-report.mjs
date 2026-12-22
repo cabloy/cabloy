@@ -33,8 +33,7 @@ function lineNumber(content, offset) {
 }
 
 function manifests() {
-  const readScripts = relativePath =>
-    new Set(Object.keys(readJson(join(ROOT_DIR, relativePath)).scripts ?? {}));
+  const readScripts = relativePath => readJson(join(ROOT_DIR, relativePath)).scripts ?? {};
   return {
     root: readScripts('package.json'),
     // Workspace package.json files are generated and ignored. The authored
@@ -43,6 +42,33 @@ function manifests() {
     vona: readScripts('vona/package.original.json'),
     zova: readScripts('zova/package.original.json'),
   };
+}
+
+export function semanticChecks(root, vona, zova) {
+  const issues = [];
+  const rootValue = (name, expected) => {
+    if (root[name] !== expected)
+      issues.push({ type: 'root-wrapper', command: name, expected, actual: root[name] ?? null });
+  };
+  rootValue('deps:vona', 'pnpm --dir vona run vona :tools:deps');
+  rootValue('deps:zova', 'pnpm --dir zova run zova :tools:deps');
+  rootValue('tsc', 'npm run tsc:zova && npm run tsc:vona');
+  for (const [name, value] of Object.entries(root)) {
+    if (name.startsWith('build:zova') && !value.includes('scripts/buildZovaIsolated.ts')) {
+      issues.push({ type: 'build-coordinator', command: name, actual: value });
+    }
+  }
+  for (const [name, value] of Object.entries(zova)) {
+    const match = name.match(/^build:(ssr|rest):(.+)$/);
+    if (!match) continue;
+    const operation = match[1];
+    const flavor = match[2];
+    if (flavor.endsWith('Batch')) continue;
+    const expected = `npm run build:isolated -- --operation ${operation} ${flavor}`;
+    if (value !== expected)
+      issues.push({ type: 'paired-build', command: name, expected, actual: value });
+  }
+  return issues;
 }
 
 function commandEditionSpecific(command) {
@@ -78,7 +104,12 @@ function classify(command, context, scripts, allowlist) {
 }
 
 export function createCommandReport() {
-  const scripts = manifests();
+  const manifestsValue = manifests();
+  const scripts = {
+    root: new Set(Object.keys(manifestsValue.root)),
+    vona: new Set(Object.keys(manifestsValue.vona)),
+    zova: new Set(Object.keys(manifestsValue.zova)),
+  };
   const allowlist = readJson(ALLOWLIST_PATH);
   if (allowlist.schemaVersion !== 1 || !Array.isArray(allowlist.entries)) {
     throw new Error('Invalid command allowlist');
@@ -121,6 +152,12 @@ export function createCommandReport() {
     missing: references.filter(item => item.status === 'missing').length,
     wrapperIssues: wrapperIssues().length,
   };
+  const semanticIssues = semanticChecks(
+    manifestsValue.root,
+    manifestsValue.vona,
+    manifestsValue.zova,
+  );
+  summary.semanticIssues = semanticIssues.length;
   const baseline = readJson(BASELINE_PATH);
   if (baseline.schemaVersion !== 1 || !Array.isArray(baseline.fingerprints)) {
     throw new Error('Invalid command baseline');
@@ -131,9 +168,9 @@ export function createCommandReport() {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     manifests: {
-      rootScripts: scripts.root.size,
-      vonaScripts: scripts.vona.size,
-      zovaScripts: scripts.zova.size,
+      rootScripts: Object.keys(manifestsValue.root).length,
+      vonaScripts: Object.keys(manifestsValue.vona).length,
+      zovaScripts: Object.keys(manifestsValue.zova).length,
     },
     summary,
     baseline: {
@@ -142,6 +179,7 @@ export function createCommandReport() {
         .length,
     },
     wrapperIssues: wrapperIssues(),
+    semanticIssues,
     unresolvedMissing: references.filter(item => item.status === 'missing'),
     references,
   };
@@ -158,13 +196,14 @@ function main() {
     process.stdout.write(`Allowlisted: ${report.summary.allowlisted}\n`);
     process.stdout.write(`Edition-specific: ${report.summary.editionSpecific}\n`);
     process.stdout.write(`Missing: ${report.summary.missing}\n`);
+    process.stdout.write(`Semantic issues: ${report.summary.semanticIssues}\n`);
     for (const item of report.unresolvedMissing) {
       process.stdout.write(
         `Missing ${item.context}:${item.command} at ${item.source}:${item.line}\n`,
       );
     }
   }
-  if (report.summary.missing) process.exitCode = 1;
+  if (report.summary.missing || report.summary.semanticIssues) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

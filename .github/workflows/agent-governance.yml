@@ -32,9 +32,10 @@ jobs:
         run: |
           npm run test:agent-governance
           npm run skill:eval:fixtures
-          npm run --silent agent:governance:report -- --json
-          npm run --silent agent:governance:context-report -- --json
-          npm run --silent agent:governance:command-report -- --json
+          node -e "require('fs').mkdirSync('run/governance-reports', { recursive: true })"
+          npm run --silent agent:governance:report -- --json > run/governance-reports/governance.json
+          npm run --silent agent:governance:context-report -- --json > run/governance-reports/context.json
+          npm run --silent agent:governance:command-report -- --json > run/governance-reports/commands.json
           npm run agent:governance:check
           npm run agent:governance:pack-check
           npm run test:spec-charts
@@ -42,6 +43,13 @@ jobs:
           npm run spec:charts:check -- home-user
       - name: build documentation
         run: npm run docs:build
+      - name: upload governance reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-governance-reports
+          path: run/governance-reports/*.json
+          if-no-files-found: ignore
 
   evidence-platforms:
     name: evidence paths (${{ matrix.os }})

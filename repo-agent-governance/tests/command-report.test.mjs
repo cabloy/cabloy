@@ -10,8 +10,29 @@ test('command report resolves current references and has no unresolved missing c
   assert.ok(report.summary.total > 0);
   assert.equal(report.summary.missing, 0);
   assert.equal(report.summary.wrapperIssues, 0);
+  assert.equal(report.summary.semanticIssues, 0);
   assert.equal(report.baseline.newReferences, 0);
   assert.ok(report.summary.editionSpecific >= 0);
+});
+
+test('semantic checks detect a broken coordinator and tsc order', async () => {
+  const { semanticChecks } = await import('../tools/skill-audit/command-report.mjs');
+  const issues = semanticChecks(
+    {
+      'deps:vona': 'pnpm --dir vona run vona :tools:deps',
+      'deps:zova': 'pnpm --dir zova run zova :tools:deps',
+      'tsc': 'npm run tsc:vona && npm run tsc:zova',
+      'build:zova:web': 'npm run build:ssr:cabloyBasicWeb',
+    },
+    {},
+    {
+      'build:ssr:demo': 'npm run build:isolated -- --operation ssr demo',
+      'build:rest:demo': 'npm run build:rest:demo',
+    },
+  );
+  assert.ok(issues.some(issue => issue.type === 'build-coordinator'));
+  assert.ok(issues.some(issue => issue.type === 'root-wrapper' && issue.command === 'tsc'));
+  assert.ok(issues.some(issue => issue.type === 'paired-build'));
 });
 
 test('command context fixtures match manifest semantics', async () => {

@@ -13,6 +13,7 @@ test('governance report includes routing, fixtures, reviews, and adapters', asyn
   assert.ok(report.adapters.every(adapter => adapter.status === 'current'));
   assert.equal(report.commands.summary.missing, 0);
   assert.equal(report.commands.summary.wrapperIssues, 0);
+  assert.equal(report.commands.summary.semanticIssues, 0);
   assert.equal(report.commands.baseline.newReferences, 0);
 });
 

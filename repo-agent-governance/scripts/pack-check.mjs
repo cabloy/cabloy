@@ -35,6 +35,7 @@ const required = [
   'repo-agent-governance/command-allowlist.json',
   'repo-agent-governance/command-baseline.json',
   'repo-agent-governance/evals/commands/command-context.json',
+  'repo-agent-governance/evals/commands/command-semantic.json',
   'repo-agent-governance/context-baseline.json',
   'repo-agent-governance/skills/cabloy-workflow/references/shared-boundaries.md',
   'repo-agent-governance/skills/cabloy-workflow/references/routing.json',

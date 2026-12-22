@@ -127,4 +127,5 @@ removed references, wrapper-target inconsistencies, and edition-specific
 references. A root wrapper that points to a missing authored workspace script
 is a hard failure. Nested workspace commands must be checked in their own
 context, and an illustrative or edition-specific command must remain explicit
-in the allowlist or report.
+in the allowlist or report. CI stores the governance, context, and command JSON
+reports as the `agent-governance-reports` artifact for review.

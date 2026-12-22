@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "expectations": {
+    "rootTscOrder": "npm run tsc:zova && npm run tsc:vona",
+    "rootDepsVona": "pnpm --dir vona run vona :tools:deps",
+    "rootDepsZova": "pnpm --dir zova run zova :tools:deps",
+    "buildCoordinator": "scripts/buildZovaIsolated.ts",
+    "pairedBuildOperations": ["ssr", "rest"]
+  },
+  "negativeCases": [
+    "root tsc order reversed",
+    "build:zova wrapper bypasses isolated coordinator",
+    "SSR/REST pair uses the wrong operation"
+  ]
+}
