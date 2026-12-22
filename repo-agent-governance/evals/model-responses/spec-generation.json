@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "Confirm the edition, suite identity, provider prefix, authority inputs, and output scope before generating the repo-specs document set.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

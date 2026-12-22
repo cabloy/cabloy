@@ -100,6 +100,7 @@ export function createModelReplayReport() {
       fixtures: results.length,
       matched,
       expectedByStatus,
+      bySkill,
       overallPassRate,
       failures: failures.length,
     },

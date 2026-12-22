@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-resource-field-update",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-resource-field-update",
+    "response": "Decide the fileVersion strategy first, then update the existing resource field through schema, DTO, API, migration or current version path, frontend metadata, and focused verification.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

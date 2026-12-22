@@ -19,7 +19,8 @@ test('governance gate passes the current repository', async () => {
   });
   assert.equal(report.status, 'passed');
   assert.deepEqual(report.failures, []);
-  assert.equal(report.summary.modelReplay.matched, 10);
+  assert.equal(report.summary.modelReplay.matched, 20);
+  assert.equal(Object.keys(report.summary.modelReplay.bySkill).length, 15);
 });
 
 test('governance gate turns integrity failures into a failed status', async () => {
@@ -170,7 +171,7 @@ test('governance gate CLI emits JSON', () => {
   const report = JSON.parse(output);
   assert.equal(report.schemaVersion, 1);
   assert.equal(report.status, 'passed');
-  assert.equal(report.summary.modelReplay.matched, 10);
+  assert.equal(report.summary.modelReplay.matched, 20);
 });
 
 test('governance summary renders a compact markdown report', async () => {
@@ -187,6 +188,13 @@ test('governance summary renders a compact markdown report', async () => {
         fixtures: 2,
         matched: 2,
         expectedByStatus: { passed: 1, failed: 1 },
+        bySkill: {
+          'cabloy-contract-loop': {
+            total: 2,
+            matched: 2,
+            expected: { passed: 1, failed: 1 },
+          },
+        },
       },
       commands: { total: 3, missing: 0, semanticIssues: 0 },
       context: { similarPairs: 1, unresolvedSimilarPairs: 0 },
@@ -196,4 +204,5 @@ test('governance summary renders a compact markdown report', async () => {
   assert.match(output, /edition-specific-commands/);
   assert.match(output, /Model replay matched/);
   assert.match(output, /Model replay expected rejections/);
+  assert.match(output, /Model replay by skill/);
 });

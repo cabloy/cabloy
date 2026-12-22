@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-workflow",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-workflow",
+    "response": "Detect the Cabloy edition first, inspect the root package and Vona and Zova command families, classify the cross-stack scope, and finish with targeted verification.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

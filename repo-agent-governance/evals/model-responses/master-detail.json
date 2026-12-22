@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-master-detail",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-master-detail",
+    "response": "Model the order as the owning Resource and the line items as an aggregate-owned detail. Generate the master and detail structure together, then verify nested writes and reads.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

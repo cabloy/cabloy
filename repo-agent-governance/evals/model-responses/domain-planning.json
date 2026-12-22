@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-domain-planning",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-domain-planning",
+    "response": "Start with edition detection, business-domain scope, provider and suite decisions, then create the bounded planning records after the names and authority are confirmed.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

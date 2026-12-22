@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-suite-pack",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-suite-pack",
+    "response": "Require one explicit same-edition suite and output path, preview selected resources and exclusions, then request confirmation before creating the local archive.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

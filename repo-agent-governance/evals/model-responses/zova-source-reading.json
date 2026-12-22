@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-zova-source-reading",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-zova-source-reading",
+    "response": "Trace the page controller, bean, IoC registration, and render wrapper through the Zova source-reading guides. Keep the explanation tied to observed runtime connections and do not scaffold new code.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

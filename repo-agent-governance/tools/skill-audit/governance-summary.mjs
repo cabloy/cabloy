@@ -17,6 +17,9 @@ function readJson(path) {
 }
 
 export function renderGovernanceSummary(report) {
+  const modelReplayBySkill = Object.entries(report.summary.modelReplay?.bySkill ?? {}).sort(
+    ([left], [right]) => left.localeCompare(right),
+  );
   const lines = [
     '## Agent governance',
     '',
@@ -41,6 +44,19 @@ export function renderGovernanceSummary(report) {
     `| Review items | ${report.review.length} |`,
     '',
   ];
+  if (modelReplayBySkill.length) {
+    lines.push(
+      '### Model replay by skill',
+      '',
+      '| Skill | Matched | Expected passes | Expected rejections |',
+      '| --- | ---: | ---: | ---: |',
+      ...modelReplayBySkill.map(
+        ([skill, stats]) =>
+          `| ${skill} | ${stats.matched}/${stats.total} | ${stats.expected.passed} | ${stats.expected.failed} |`,
+      ),
+      '',
+    );
+  }
   if (report.failures.length) {
     lines.push('### Failures', '', ...report.failures.map(item => `- \`${item.type}\``), '');
   }

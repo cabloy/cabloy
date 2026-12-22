@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-frontend-scaffold",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-frontend-scaffold",
+    "response": "Use the Zova generator path first, then review route metadata, schema-driven forms, generated consumers, and the focused frontend verification path.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

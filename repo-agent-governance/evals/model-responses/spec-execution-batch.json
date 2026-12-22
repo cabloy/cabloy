@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-execution-batch",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-spec-execution-batch",
+    "response": "Preview a bounded batch from the selected suite records, show the execution order and prerequisites, and request confirmation before any delivery action.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

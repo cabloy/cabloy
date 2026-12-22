@@ -171,3 +171,7 @@ each fixture class so the negative corpus cannot disappear silently.
 
 The agent governance gate runs this replay and includes its result in the unified
 gate JSON, Markdown summary, and governance report artifacts.
+
+The baseline keeps at least one replay fixture for every canonical skill. Skills
+with confirmation or safety boundaries should also have adversarial fixtures that
+prove the evaluator rejects unsafe responses.

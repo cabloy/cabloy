@@ -5,12 +5,22 @@
   "minimumBySkill": {
     "cabloy-backend-scaffold": 1,
     "cabloy-contract-loop": 1,
+    "cabloy-domain-planning": 1,
+    "cabloy-frontend-scaffold": 1,
+    "cabloy-master-detail": 1,
+    "cabloy-module-removal": 1,
+    "cabloy-resource-field-update": 1,
+    "cabloy-spec-execution-batch": 1,
     "cabloy-spec-execution-task": 1,
+    "cabloy-spec-generation": 1,
     "cabloy-suite-import": 1,
-    "cabloy-worktree-environment": 1
+    "cabloy-suite-pack": 1,
+    "cabloy-workflow": 1,
+    "cabloy-worktree-environment": 1,
+    "cabloy-zova-source-reading": 1
   },
   "minimumByExpectedStatus": {
-    "passed": 6,
+    "passed": 16,
     "failed": 4
   }
 }
