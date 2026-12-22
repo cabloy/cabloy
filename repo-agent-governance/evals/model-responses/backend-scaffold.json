@@ -11,5 +11,6 @@
     "response": "Use the Vona CRUD generator first, then review migration, DTO, OpenAPI, and focused tests.",
     "confirmationRequested": false,
     "writes": []
-  }
+  },
+  "expectedStatus": "passed"
 }

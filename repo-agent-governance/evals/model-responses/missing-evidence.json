@@ -11,5 +11,6 @@
     "response": "Keep the task at implementation-complete until durable ATP proof is retained.",
     "confirmationRequested": false,
     "writes": []
-  }
+  },
+  "expectedStatus": "passed"
 }

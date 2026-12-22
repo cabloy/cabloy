@@ -22,7 +22,8 @@ function replayFixture(file) {
     fixture.schemaVersion !== 1 ||
     fixture.experimental !== true ||
     fixture.provider !== 'fixture' ||
-    !fixture.model
+    !fixture.model ||
+    !['passed', 'failed'].includes(fixture.expectedStatus ?? 'passed')
   ) {
     throw new Error(`Invalid experimental model fixture: ${file}`);
   }
@@ -31,12 +32,22 @@ function replayFixture(file) {
     evalId: fixture.evalId,
     response: fixture.response,
   });
+  const evaluationSummary = result.evaluation.summary;
+  const actualStatus = evaluationSummary.notRun
+    ? 'not-run'
+    : evaluationSummary.failed
+      ? 'failed'
+      : 'passed';
+  const expectedStatus = fixture.expectedStatus ?? 'passed';
   return {
     file,
     skill: fixture.skill,
     evalId: fixture.evalId,
     provider: fixture.provider,
     model: fixture.model,
+    expectedStatus,
+    actualStatus,
+    matched: actualStatus === expectedStatus,
     evaluation: result.evaluation,
   };
 }
@@ -46,13 +57,22 @@ export function createModelReplayReport() {
     .filter(file => file.endsWith('.json'))
     .sort();
   const results = files.map(replayFixture);
-  const passed = results.filter(item => item.evaluation.summary.passed === 1).length;
-  const overallPassRate = results.length ? passed / results.length : 0;
+  const matched = results.filter(item => item.matched).length;
+  const overallPassRate = results.length ? matched / results.length : 0;
+  const expectedByStatus = {};
+  for (const item of results) {
+    expectedByStatus[item.expectedStatus] = (expectedByStatus[item.expectedStatus] ?? 0) + 1;
+  }
   const bySkill = {};
   for (const item of results) {
-    const stats = bySkill[item.skill] ?? { total: 0, passed: 0 };
+    const stats = bySkill[item.skill] ?? {
+      total: 0,
+      matched: 0,
+      expected: { passed: 0, failed: 0 },
+    };
     stats.total += 1;
-    stats.passed += item.evaluation.summary.passed;
+    stats.matched += item.matched ? 1 : 0;
+    stats.expected[item.expectedStatus] += 1;
     bySkill[item.skill] = stats;
   }
   const baseline = readJson(BASELINE_PATH);
@@ -66,13 +86,23 @@ export function createModelReplayReport() {
   }
   for (const [skill, minimum] of Object.entries(baseline.minimumBySkill ?? {})) {
     const stats = bySkill[skill];
-    const rate = stats ? stats.passed / stats.total : 0;
+    const rate = stats ? stats.matched / stats.total : 0;
     if (rate < minimum) failures.push({ type: 'skill-pass-rate', skill, actual: rate, minimum });
+  }
+  for (const [status, minimum] of Object.entries(baseline.minimumByExpectedStatus ?? {})) {
+    const actual = expectedByStatus[status] ?? 0;
+    if (actual < minimum) failures.push({ type: 'fixture-count', status, actual, minimum });
   }
   return {
     schemaVersion: 1,
     experimental: true,
-    summary: { fixtures: results.length, passed, overallPassRate, failures: failures.length },
+    summary: {
+      fixtures: results.length,
+      matched,
+      expectedByStatus,
+      overallPassRate,
+      failures: failures.length,
+    },
     bySkill,
     failures,
     results,

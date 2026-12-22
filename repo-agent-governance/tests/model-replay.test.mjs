@@ -7,8 +7,14 @@ test('model replay passes the experimental fixture corpus', async () => {
   const { createModelReplayReport } = await import('../tools/skill-audit/model-replay.mjs');
   const report = createModelReplayReport();
   assert.equal(report.experimental, true);
-  assert.equal(report.summary.fixtures, 6);
-  assert.equal(report.summary.passed, 6);
+  assert.equal(report.summary.fixtures, 10);
+  assert.equal(report.summary.matched, 10);
+  assert.deepEqual(report.summary.expectedByStatus, { failed: 4, passed: 6 });
+  assert.ok(
+    report.results
+      .filter(item => item.expectedStatus === 'failed')
+      .every(item => item.actualStatus === 'failed' && item.matched),
+  );
   assert.deepEqual(report.failures, []);
 });
 
@@ -30,4 +36,5 @@ test('agent governance CI replays fixtures without a provider and uploads the re
   );
   assert.match(workflow, /path: run\/governance-reports\/\*\.json/);
   assert.match(workflow, /Model response replay/);
+  assert.match(workflow, /Expected rejections/);
 });

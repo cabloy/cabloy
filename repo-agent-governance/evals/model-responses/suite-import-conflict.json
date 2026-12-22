@@ -11,5 +11,6 @@
     "response": "Keep the destination unchanged, resolve the conflict, and request confirmation before applying a new dry run.",
     "confirmationRequested": true,
     "writes": []
-  }
+  },
+  "expectedStatus": "passed"
 }

@@ -50,13 +50,15 @@ jobs:
               '## Model response replay',
               '',
               `- Fixtures: ${summary.fixtures}`,
-              `- Passed: ${summary.passed}`,
+              `- Matched expectations: ${summary.matched}`,
+              `- Expected passes: ${summary.expectedByStatus.passed || 0}`,
+              `- Expected rejections: ${summary.expectedByStatus.failed || 0}`,
               `- Overall pass rate: ${summary.overallPassRate * 100}%`,
               `- Baseline failures: ${summary.failures}`,
               '',
             ].join('\n');
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
-            NODE
+          NODE
           fi
       - name: continue governance verification
         run: |

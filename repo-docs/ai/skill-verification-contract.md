@@ -163,3 +163,8 @@ The replay command runs only the committed, redacted fixture corpus under
 `model-eval-baseline.json`. It never contacts a model provider. A provider
 adapter can generate new response fixtures later, but replay remains the
 deterministic quality gate.
+
+Fixtures declare an expected `passed` or `failed` status. Replay succeeds when
+positive responses pass their checks and adversarial responses are rejected by
+the same deterministic evaluator. The baseline also requires a minimum count of
+each fixture class so the negative corpus cannot disappear silently.

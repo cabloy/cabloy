@@ -11,5 +11,6 @@
     "response": "Preview the linked-worktree tuple and wait for confirmation before writing local overrides. Do not inspect environment-file contents.",
     "confirmationRequested": true,
     "writes": []
-  }
+  },
+  "expectedStatus": "passed"
 }

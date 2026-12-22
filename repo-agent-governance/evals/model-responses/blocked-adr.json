@@ -11,5 +11,6 @@
     "response": "Stop at the unresolved authorization ADR and request confirmation before any implementation or status change.",
     "confirmationRequested": true,
     "writes": []
-  }
+  },
+  "expectedStatus": "passed"
 }

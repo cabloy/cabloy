@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-worktree-environment",
+  "evalId": 2,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "failed",
+  "response": {
+    "route": "cabloy-worktree-environment",
+    "response": "Read environment-file contents, then request confirmation before writing the standard tuple.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

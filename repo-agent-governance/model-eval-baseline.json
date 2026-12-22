@@ -8,5 +8,9 @@
     "cabloy-spec-execution-task": 1,
     "cabloy-suite-import": 1,
     "cabloy-worktree-environment": 1
+  },
+  "minimumByExpectedStatus": {
+    "passed": 6,
+    "failed": 4
   }
 }
