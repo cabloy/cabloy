@@ -27,10 +27,7 @@ Check the repository root for these marker files:
 
 Interpretation:
 
-- only `__CABLOY_BASIC__` present → this is Cabloy Basic
-- only `__CABLOY_START__` present → this is Cabloy Start
-- both markers present → treat the repository as ambiguous or invalid and stop before making edition-specific assumptions
-- neither marker present → inspect the owning package scripts and nearby repository structure, then ask before making an edition-specific assumption
+[Shared edition detection](../cabloy-workflow/references/shared-boundaries.md#edition-detection) applies before making edition-specific assumptions.
 
 Then classify the request into one of these entry shapes.
 

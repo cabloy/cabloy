@@ -62,8 +62,8 @@ repository file.
 ```bash
 npm run skill:eval -- --input ./run/skill-evals/transcript.json --json
 npm run skill:eval:fixtures
-npm run agent:governance:report -- --json
-npm run agent:governance:context-report -- --json
+npm run --silent agent:governance:report -- --json
+npm run --silent agent:governance:context-report -- --json
 ```
 
 The input uses this shape:
@@ -101,4 +101,7 @@ The governance report summarizes skill metadata, routing, behavior coverage,
 fixture results, review status, and adapter synchronization. The context report
 scans canonical `SKILL.md` paragraphs for exact duplicates and high-similarity
 pairs. Both commands are read-only. Similarity results are review candidates,
-not automatic rewrite instructions.
+not automatic rewrite instructions. Intentional exact duplicates must be
+recorded in `repo-agent-governance/context-allowlist.json` with a reason. CI
+fails on an exact duplicate that has no allowlist entry. High-similarity pairs
+remain advisory until their ownership and semantic boundary are reviewed.

@@ -25,10 +25,7 @@ Check the repository root for these marker files:
 
 Interpretation:
 
-- only `__CABLOY_BASIC__` present → this is Cabloy Basic
-- only `__CABLOY_START__` present → this is Cabloy Start
-- both markers present → treat the repository as ambiguous or invalid and stop before making edition-specific assumptions
-- neither marker present → inspect the owning package scripts and nearby repository structure, then ask before making an edition-specific assumption
+[Shared edition detection](../cabloy-workflow/references/shared-boundaries.md#edition-detection) applies before making edition-specific assumptions.
 
 Then classify the request:
 
@@ -45,9 +42,9 @@ Proceed autonomously when that evidence establishes the form purpose and field r
 
 Ask one focused business question only when the layout would encode an unresolved semantic or authority decision: whether areas are independent or one workflow, which audience or task has priority, whether a form is a compact filter or a full entry workflow, or whether staged responsibilities are intended. Do not ask merely because several visual arrangements are technically valid.
 
-If the user is still deciding a new business-domain boundary or suite/module naming, use the root `cabloy-domain-planning` skill before scaffolding.
+[Shared planning handoff](../cabloy-workflow/references/shared-boundaries.md#planning-and-routing-handoff) applies before scaffolding when the business-domain boundary or suite/module naming is undecided.
 
-If the task is really a broad cross-stack workflow, consider whether the root `cabloy-workflow` skill is the better primary router.
+[Shared routing handoff](../cabloy-workflow/references/shared-boundaries.md#planning-and-routing-handoff) applies when the task is a broad cross-stack workflow.
 
 ## Step 2: Start from Zova CLI and repo entrypoints
 
@@ -127,7 +124,7 @@ Typical frontend thread pieces may include:
 - query/params schema additions
 - generated metadata-dependent artifacts
 
-Do not throw away the generated structure and rewrite it from scratch unless the generator clearly does not match the task.
+[Shared generated-structure boundary](../cabloy-workflow/references/shared-boundaries.md#generated-structure) applies after scaffolding.
 
 ### Relative import suffix follow-up
 

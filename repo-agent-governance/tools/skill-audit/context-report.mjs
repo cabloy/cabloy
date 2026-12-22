@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SKILLS_DIR = join(ROOT_DIR, 'repo-agent-governance/skills');
+const ALLOWLIST_PATH = join(ROOT_DIR, 'repo-agent-governance/context-allowlist.json');
 const MIN_PARAGRAPH_LENGTH = 120;
 const SIMILARITY_THRESHOLD = 0.72;
 
@@ -44,11 +45,18 @@ export function createContextReport() {
     group.push(paragraph);
     exact.set(key, group);
   }
+  const allowlist = JSON.parse(readFileSync(ALLOWLIST_PATH, 'utf8'));
+  if (allowlist.schemaVersion !== 1 || !Array.isArray(allowlist.entries)) {
+    throw new Error('Invalid context allowlist');
+  }
   const exactDuplicates = [...exact.values()]
     .filter(group => new Set(group.map(item => item.skill)).size > 1)
     .map(group => ({
       skills: Array.from(new Set(group.map(item => item.skill))).toSorted(),
       preview: group[0].preview,
+      allowlisted: allowlist.entries.some(
+        entry => entry.type === 'exact' && entry.preview === group[0].preview,
+      ),
     }));
   const similar = [];
   for (let left = 0; left < all.length; left += 1) {
@@ -75,7 +83,9 @@ export function createContextReport() {
       paragraphs: all.length,
       exactDuplicates: exactDuplicates.length,
       similarPairs: similar.length,
+      unallowlistedExactDuplicates: exactDuplicates.filter(item => !item.allowlisted).length,
     },
+    allowlist: { entries: allowlist.entries.length },
     exactDuplicates,
     similarPairs: similar,
   };
@@ -91,10 +101,14 @@ function main() {
   process.stdout.write(`Skills: ${report.summary.skills}\n`);
   process.stdout.write(`Paragraphs scanned: ${report.summary.paragraphs}\n`);
   process.stdout.write(`Exact duplicate groups: ${report.summary.exactDuplicates}\n`);
+  process.stdout.write(
+    `Unallowlisted exact duplicate groups: ${report.summary.unallowlistedExactDuplicates}\n`,
+  );
   process.stdout.write(`Similar paragraph pairs: ${report.summary.similarPairs}\n`);
   for (const item of report.similarPairs.slice(0, 10)) {
     process.stdout.write(`Similarity ${item.score}: ${item.skills.join(' <-> ')}\n`);
   }
+  if (report.summary.unallowlistedExactDuplicates) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

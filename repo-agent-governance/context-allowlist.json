@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "type": "exact",
+      "preview": "[Shared edition detection](../cabloy-workflow/references/shared-boundaries.md#edition-detection) applies before making edition-specific assumptions.",
+      "reason": "Direct skills retain a short link to the shared edition contract."
+    },
+    {
+      "type": "exact",
+      "preview": "[Shared planning handoff](../cabloy-workflow/references/shared-boundaries.md#planning-and-routing-handoff) applies before scaffolding when the business-domain boundary or suite/mod",
+      "reason": "Backend and frontend scaffold skills both expose the same planning handoff."
+    },
+    {
+      "type": "exact",
+      "preview": "[Shared routing handoff](../cabloy-workflow/references/shared-boundaries.md#planning-and-routing-handoff) applies when the task is a broad cross-stack workflow.",
+      "reason": "Backend and frontend scaffold skills both expose the same routing handoff."
+    },
+    {
+      "type": "exact",
+      "preview": "[Shared generated-structure boundary](../cabloy-workflow/references/shared-boundaries.md#generated-structure) applies after scaffolding.",
+      "reason": "Backend and frontend scaffold skills both preserve the same generator boundary."
+    }
+  ]
+}
