@@ -234,6 +234,42 @@
       "prompt": "Remove an obsolete demo module and clean its generated references.",
       "expectedSkill": "cabloy-module-removal",
       "forbiddenSkills": ["cabloy-backend-scaffold", "cabloy-workflow"]
+    },
+    {
+      "id": "backend-contract-overlap",
+      "prompt": "Change a Vona DTO and refresh the generated Zova SDK after the response shape changes.",
+      "expectedSkill": "cabloy-contract-loop",
+      "forbiddenSkills": ["cabloy-backend-scaffold", "cabloy-workflow"]
+    },
+    {
+      "id": "frontend-contract-overlap",
+      "prompt": "The Zova model is stale after a Vona API response change. Diagnose the generated consumer contract.",
+      "expectedSkill": "cabloy-contract-loop",
+      "forbiddenSkills": ["cabloy-frontend-scaffold", "cabloy-workflow"]
+    },
+    {
+      "id": "task-batch-boundary",
+      "prompt": "Execute one selected WBS task with its dossier and acceptance evidence, not the remaining phase.",
+      "expectedSkill": "cabloy-spec-execution-task",
+      "forbiddenSkills": ["cabloy-spec-execution-batch", "cabloy-workflow"]
+    },
+    {
+      "id": "suite-pack-import-boundary",
+      "prompt": "Create a local same-edition suite ZIP and preview its selected source files before writing it.",
+      "expectedSkill": "cabloy-suite-pack",
+      "forbiddenSkills": ["cabloy-suite-import", "cabloy-workflow"]
+    },
+    {
+      "id": "removal-module-boundary",
+      "prompt": "Retire an obsolete module and inspect its owned references before removing it.",
+      "expectedSkill": "cabloy-module-removal",
+      "forbiddenSkills": ["cabloy-backend-scaffold", "cabloy-workflow"]
+    },
+    {
+      "id": "specialist-workflow-boundary",
+      "prompt": "Add a new Zova page and follow the frontend generator and route verification path.",
+      "expectedSkill": "cabloy-frontend-scaffold",
+      "forbiddenSkills": ["cabloy-workflow"]
     }
   ]
 }

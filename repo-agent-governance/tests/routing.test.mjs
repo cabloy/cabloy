@@ -45,3 +45,22 @@ test('specialist routing precedes general workflow routing', () => {
     priority.get('cabloy-spec-execution-task') < priority.get('cabloy-spec-execution-batch'),
   );
 });
+
+test('boundary probes preserve specialist and workflow priority relationships', () => {
+  const priority = new Map(routing.routes.map(route => [route.skill, route.priority]));
+  const probes = new Map(routing.probes.map(probe => [probe.id, probe]));
+  const boundaries = [
+    ['backend-contract-overlap', 'cabloy-backend-scaffold'],
+    ['frontend-contract-overlap', 'cabloy-frontend-scaffold'],
+    ['task-batch-boundary', 'cabloy-spec-execution-batch'],
+    ['suite-pack-import-boundary', 'cabloy-suite-import'],
+    ['removal-module-boundary', 'cabloy-backend-scaffold'],
+    ['specialist-workflow-boundary', 'cabloy-workflow'],
+  ];
+  for (const [id, competingSkill] of boundaries) {
+    const probe = probes.get(id);
+    assert.ok(probe);
+    assert.ok(probe.forbiddenSkills.includes(competingSkill));
+    assert.ok(priority.get(probe.expectedSkill) <= priority.get(competingSkill));
+  }
+});

@@ -7,7 +7,7 @@ test('governance report includes routing, fixtures, reviews, and adapters', asyn
   const report = module.createGovernanceReport();
   assert.equal(report.schemaVersion, 1);
   assert.equal(report.skills.total, 15);
-  assert.equal(report.routing.probes, 8);
+  assert.equal(report.routing.probes, 14);
   assert.equal(report.fixtures.passed, report.fixtures.total);
   assert.equal(report.review.overdue, 0);
   assert.ok(report.adapters.every(adapter => adapter.status === 'current'));
