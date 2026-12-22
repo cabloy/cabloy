@@ -31,6 +31,8 @@ export function renderGovernanceSummary(report) {
     `| Semantic issues | ${report.summary.commands.semanticIssues} |`,
     `| Context similar pairs | ${report.summary.context.similarPairs} |`,
     `| Context unresolved conflicts | ${report.summary.context.unresolvedSimilarPairs} |`,
+    `| Baseline changes accepted | ${report.summary.baselineChanges?.accepted ?? 0} |`,
+    `| Baseline changes invalid | ${report.summary.baselineChanges?.invalid ?? 0} |`,
     `| Failures | ${report.failures.length} |`,
     `| Warnings | ${report.warnings.length} |`,
     `| Review items | ${report.review.length} |`,

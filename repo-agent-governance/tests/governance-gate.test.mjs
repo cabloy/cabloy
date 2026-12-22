@@ -72,6 +72,57 @@ test('governance gate rejects incomplete baseline change records', async () => {
   assert.equal(report.status, 'failed');
 });
 
+test('baseline change validation matches action to current fingerprints', async () => {
+  const { validateBaselineChanges } = await import('../tools/skill-audit/governance-gate.mjs');
+  const valid = validateBaselineChanges({
+    commands: { references: [{ fingerprint: 'command-current' }] },
+    context: { similarPairs: [{ fingerprint: 'context-current' }] },
+    ledger: {
+      schemaVersion: 1,
+      entries: [
+        {
+          id: 'add-command',
+          scope: 'command',
+          action: 'add',
+          fingerprint: 'command-current',
+          reason: 'accepted',
+          owner: 'test',
+          reviewedAt: '2026-12-22',
+        },
+        {
+          id: 'remove-context',
+          scope: 'context',
+          action: 'remove',
+          fingerprint: 'context-removed',
+          reason: 'removed',
+          owner: 'test',
+          reviewedAt: '2026-12-22',
+        },
+      ],
+    },
+  });
+  assert.equal(valid.failures.length, 0);
+  const invalid = validateBaselineChanges({
+    commands: { references: [{ fingerprint: 'command-current' }] },
+    context: { similarPairs: [] },
+    ledger: {
+      schemaVersion: 1,
+      entries: [
+        {
+          id: 'bad-remove',
+          scope: 'command',
+          action: 'remove',
+          fingerprint: 'command-current',
+          reason: 'bad',
+          owner: 'test',
+          reviewedAt: '2026-12-22',
+        },
+      ],
+    },
+  });
+  assert.ok(invalid.failures.some(failure => failure.type === 'removed-fingerprint-still-current'));
+});
+
 test('governance gate CLI emits JSON', () => {
   const output = execFileSync(
     process.execPath,

@@ -23,11 +23,16 @@ function runSkillAudit() {
   }
 }
 
-function validateBaselineChanges() {
-  const value = JSON.parse(readFileSync(BASELINE_CHANGES_PATH, 'utf8'));
+export function validateBaselineChanges({ commands, context, ledger } = {}) {
+  const value = ledger ?? JSON.parse(readFileSync(BASELINE_CHANGES_PATH, 'utf8'));
   const entries = Array.isArray(value.entries) ? value.entries : [];
   const failures = [];
   const ids = new Set();
+  const current = {
+    command: new Set(commands?.references?.map(item => item.fingerprint) ?? []),
+    context: new Set(context?.similarPairs?.map(item => item.fingerprint) ?? []),
+  };
+  const seen = new Set();
   for (const entry of entries) {
     if (!entry || typeof entry.id !== 'string' || ids.has(entry.id))
       failures.push({ type: 'invalid-baseline-entry', id: entry?.id ?? null });
@@ -49,8 +54,28 @@ function validateBaselineChanges() {
     ) {
       failures.push({ type: 'incomplete-baseline-entry', id: entry?.id ?? null });
     }
+    if (
+      ['command', 'context'].includes(entry?.scope) &&
+      ['add', 'remove'].includes(entry?.action)
+    ) {
+      const key = `${entry.scope}:${entry.fingerprint}`;
+      if (seen.has(key)) failures.push({ type: 'duplicate-baseline-fingerprint', id: entry.id });
+      seen.add(key);
+      if (entry.action === 'add' && !current[entry.scope].has(entry.fingerprint)) {
+        failures.push({ type: 'added-fingerprint-not-current', id: entry.id });
+      }
+      if (entry.action === 'remove' && current[entry.scope].has(entry.fingerprint)) {
+        failures.push({ type: 'removed-fingerprint-still-current', id: entry.id });
+      }
+    }
   }
-  return { schemaVersion: value.schemaVersion, entries, failures };
+  return {
+    schemaVersion: value.schemaVersion,
+    entries,
+    failures,
+    accepted: entries.length - failures.length,
+    invalid: failures.length,
+  };
 }
 
 export function buildGovernanceGateReport({
@@ -59,7 +84,7 @@ export function buildGovernanceGateReport({
   governance,
   context,
   commands,
-  baselineChanges = { entries: [], failures: [] },
+  baselineChanges = { entries: [], failures: [], accepted: 0, invalid: 0 },
 }) {
   const failures = [];
   const warnings = [];
@@ -108,6 +133,7 @@ export function buildGovernanceGateReport({
       fixtures: fixtures.summary,
       commands: commands.summary,
       context: context.summary,
+      baselineChanges: { accepted: baselineChanges.accepted, invalid: baselineChanges.invalid },
     },
     reports: { governance, context, commands, fixtures, skillAudit },
     baselineChanges,
@@ -133,7 +159,10 @@ function main() {
     context: createContextReport(),
     commands: createCommandReport(),
   };
-  reports.baselineChanges = validateBaselineChanges();
+  reports.baselineChanges = validateBaselineChanges({
+    commands: reports.commands,
+    context: reports.context,
+  });
   const report = buildGovernanceGateReport(reports);
   if (args.reportsDir) {
     const directory = resolve(ROOT_DIR, args.reportsDir);
