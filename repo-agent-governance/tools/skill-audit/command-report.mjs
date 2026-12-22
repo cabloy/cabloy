@@ -103,6 +103,53 @@ function classify(command, context, scripts, allowlist) {
   return { status: 'missing' };
 }
 
+function allowlistReview(allowlist, references) {
+  const today = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+  const allowedCategories = new Set([
+    'nested-workspace',
+    'illustrative-example',
+    'edition-specific',
+    'legacy-compatibility',
+  ]);
+  const issues = [];
+  const used = new Set(
+    references
+      .filter(item => item.status === 'allowlisted')
+      .map(item => `${item.context}:${item.command}`),
+  );
+  for (const entry of allowlist.entries) {
+    const label = entry.key ?? 'unknown';
+    if (
+      !entry.reason ||
+      !entry.owner ||
+      !entry.category ||
+      !allowedCategories.has(entry.category)
+    ) {
+      issues.push({ type: 'invalid-metadata', key: label });
+    }
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(entry.lastReviewed ?? '') ||
+      !Number.isInteger(entry.reviewIntervalDays) ||
+      entry.reviewIntervalDays < 1
+    ) {
+      issues.push({ type: 'invalid-review', key: label });
+    } else if (
+      Date.parse(`${entry.lastReviewed}T00:00:00Z`) + entry.reviewIntervalDays * 86400000 <
+      today
+    ) {
+      issues.push({ type: 'overdue', key: label });
+    }
+    if (
+      !Array.isArray(entry.editionScope) ||
+      entry.editionScope.some(item => !['basic', 'start'].includes(item))
+    ) {
+      issues.push({ type: 'invalid-edition-scope', key: label });
+    }
+    if (!used.has(entry.key)) issues.push({ type: 'unused', key: label });
+  }
+  return issues;
+}
+
 export function createCommandReport() {
   const manifestsValue = manifests();
   const scripts = {
@@ -152,6 +199,8 @@ export function createCommandReport() {
     missing: references.filter(item => item.status === 'missing').length,
     wrapperIssues: wrapperIssues().length,
   };
+  const allowlistIssues = allowlistReview(allowlist, references);
+  summary.allowlistIssues = allowlistIssues.length;
   const semanticIssues = semanticChecks(
     manifestsValue.root,
     manifestsValue.vona,
@@ -180,6 +229,7 @@ export function createCommandReport() {
     },
     wrapperIssues: wrapperIssues(),
     semanticIssues,
+    allowlistIssues,
     unresolvedMissing: references.filter(item => item.status === 'missing'),
     references,
   };
@@ -197,13 +247,15 @@ function main() {
     process.stdout.write(`Edition-specific: ${report.summary.editionSpecific}\n`);
     process.stdout.write(`Missing: ${report.summary.missing}\n`);
     process.stdout.write(`Semantic issues: ${report.summary.semanticIssues}\n`);
+    process.stdout.write(`Allowlist issues: ${report.summary.allowlistIssues}\n`);
     for (const item of report.unresolvedMissing) {
       process.stdout.write(
         `Missing ${item.context}:${item.command} at ${item.source}:${item.line}\n`,
       );
     }
   }
-  if (report.summary.missing || report.summary.semanticIssues) process.exitCode = 1;
+  if (report.summary.missing || report.summary.semanticIssues || report.summary.allowlistIssues)
+    process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

@@ -14,6 +14,7 @@ test('governance report includes routing, fixtures, reviews, and adapters', asyn
   assert.equal(report.commands.summary.missing, 0);
   assert.equal(report.commands.summary.wrapperIssues, 0);
   assert.equal(report.commands.summary.semanticIssues, 0);
+  assert.equal(report.commands.summary.allowlistIssues, 0);
   assert.equal(report.commands.baseline.newReferences, 0);
 });
 

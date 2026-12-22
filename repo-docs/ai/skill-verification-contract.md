@@ -129,3 +129,9 @@ is a hard failure. Nested workspace commands must be checked in their own
 context, and an illustrative or edition-specific command must remain explicit
 in the allowlist or report. CI stores the governance, context, and command JSON
 reports as the `agent-governance-reports` artifact for review.
+
+Command allowlist entries carry a category, owner, review date, review interval,
+edition scope, and active status. The command report fails entries with missing
+metadata or overdue review, and reports unused entries for cleanup. Categories
+include `nested-workspace`, `illustrative-example`, `edition-specific`, and
+`legacy-compatibility`.

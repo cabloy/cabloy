@@ -11,6 +11,7 @@ test('command report resolves current references and has no unresolved missing c
   assert.equal(report.summary.missing, 0);
   assert.equal(report.summary.wrapperIssues, 0);
   assert.equal(report.summary.semanticIssues, 0);
+  assert.equal(report.summary.allowlistIssues, 0);
   assert.equal(report.baseline.newReferences, 0);
   assert.ok(report.summary.editionSpecific >= 0);
 });
