@@ -35,8 +35,11 @@ function manifests() {
     new Set(Object.keys(readJson(join(ROOT_DIR, relativePath)).scripts ?? {}));
   return {
     root: readScripts('package.json'),
-    vona: readScripts('vona/package.json'),
-    zova: readScripts('zova/package.json'),
+    // Workspace package.json files are generated and ignored. The authored
+    // package.original.json manifests are the durable command sources and are
+    // available in a clean checkout.
+    vona: readScripts('vona/package.original.json'),
+    zova: readScripts('zova/package.original.json'),
   };
 }
 
