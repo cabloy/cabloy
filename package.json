@@ -96,6 +96,7 @@
     "test:skills": "node repo-agent-governance/tools/skill-audit/audit.mjs",
     "skill:eval": "node repo-agent-governance/tools/skill-audit/eval-runner.mjs",
     "skill:eval:model": "node repo-agent-governance/tools/skill-audit/model-eval.mjs",
+    "skill:eval:model:replay": "node repo-agent-governance/tools/skill-audit/model-replay.mjs",
     "skill:eval:fixtures": "node repo-agent-governance/tools/skill-audit/eval-fixtures.mjs",
     "agent:governance:report": "node repo-agent-governance/tools/skill-audit/governance-report.mjs",
     "agent:governance:context-report": "node repo-agent-governance/tools/skill-audit/context-report.mjs",

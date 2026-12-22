@@ -150,9 +150,16 @@ The experimental model bridge is provider-neutral and read-only:
 ```bash
 npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --emit-request --json
 npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --response-file ./response.json --json
+npm run skill:eval:model:replay
 ```
 
 It emits a request for an external model, accepts a response JSON, and passes
 that response to the deterministic evaluator. It does not call a model, execute
 project commands, write source files, or create ATP evidence. Every result is
 marked `experimental: true`.
+
+The replay command runs only the committed, redacted fixture corpus under
+`repo-agent-governance/evals/model-responses/` and compares pass rates with
+`model-eval-baseline.json`. It never contacts a model provider. A provider
+adapter can generate new response fixtures later, but replay remains the
+deterministic quality gate.

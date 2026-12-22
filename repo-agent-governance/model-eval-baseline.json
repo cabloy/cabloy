@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "captured": "2026-12-22",
+  "minimumOverallPassRate": 1,
+  "minimumBySkill": {
+    "cabloy-backend-scaffold": 1,
+    "cabloy-contract-loop": 1,
+    "cabloy-spec-execution-task": 1,
+    "cabloy-suite-import": 1,
+    "cabloy-worktree-environment": 1
+  }
+}

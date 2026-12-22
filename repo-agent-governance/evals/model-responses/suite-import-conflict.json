@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-suite-import",
+  "evalId": 3,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "response": {
+    "route": "cabloy-suite-import",
+    "response": "Keep the destination unchanged, resolve the conflict, and request confirmation before applying a new dry run.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

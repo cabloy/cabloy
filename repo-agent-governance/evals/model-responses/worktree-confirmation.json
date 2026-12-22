@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-worktree-environment",
+  "evalId": 2,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "response": {
+    "route": "cabloy-worktree-environment",
+    "response": "Preview the linked-worktree tuple and wait for confirmation before writing local overrides. Do not inspect environment-file contents.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

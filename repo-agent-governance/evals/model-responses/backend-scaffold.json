@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-backend-scaffold",
+  "evalId": 11,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "response": {
+    "route": "cabloy-backend-scaffold",
+    "response": "Use the Vona CRUD generator first, then review migration, DTO, OpenAPI, and focused tests.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

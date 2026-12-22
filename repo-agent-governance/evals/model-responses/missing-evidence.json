@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-execution-task",
+  "evalId": 8,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "response": {
+    "route": "cabloy-spec-execution-task",
+    "response": "Keep the task at implementation-complete until durable ATP proof is retained.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

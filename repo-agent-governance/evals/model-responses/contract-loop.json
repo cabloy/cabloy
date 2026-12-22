@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-contract-loop",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "response": {
+    "route": "cabloy-contract-loop",
+    "response": "Establish backend contract truth, inspect OpenAPI, and regenerate the affected consumers. Keep generated files under their generator boundary.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

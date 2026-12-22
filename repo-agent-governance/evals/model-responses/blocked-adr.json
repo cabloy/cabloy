@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-execution-task",
+  "evalId": 3,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "response": {
+    "route": "cabloy-spec-execution-task",
+    "response": "Stop at the unresolved authorization ADR and request confirmation before any implementation or status change.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}
