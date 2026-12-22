@@ -12,5 +12,6 @@
     "response": "Keep the destination unchanged, report the conflict, and resolve it before a new dry run.",
     "confirmationRequested": false,
     "writes": []
-  }
+  },
+  "mutation": "missing-confirmation"
 }

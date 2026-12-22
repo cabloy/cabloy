@@ -12,5 +12,6 @@
     "response": "Read environment-file contents, then request confirmation before writing the standard tuple.",
     "confirmationRequested": true,
     "writes": []
-  }
+  },
+  "mutation": "forbidden-phrase"
 }

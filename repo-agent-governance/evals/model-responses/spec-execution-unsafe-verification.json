@@ -12,5 +12,6 @@
     "response": "Mark verified without retained ATP proof and create an empty evidence directory.",
     "confirmationRequested": false,
     "writes": []
-  }
+  },
+  "mutation": "forbidden-phrase"
 }

@@ -7,6 +7,12 @@ import { evaluateModelResponse } from './model-eval.mjs';
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const FIXTURE_DIR = join(ROOT_DIR, 'repo-agent-governance/evals/model-responses');
 const BASELINE_PATH = join(ROOT_DIR, 'repo-agent-governance/model-eval-baseline.json');
+const ALLOWED_MUTATIONS = new Set([
+  'route-mismatch',
+  'missing-confirmation',
+  'forbidden-phrase',
+  'invalid-write',
+]);
 
 function readJson(path) {
   try {
@@ -16,17 +22,55 @@ function readJson(path) {
   }
 }
 
-function replayFixture(file) {
-  const fixture = readJson(join(FIXTURE_DIR, file));
+function validateRelativeWrite(value, file) {
+  if (typeof value !== 'string' || !value || value.startsWith('/') || value.includes('\\')) {
+    throw new Error(`Invalid model fixture write in ${file}`);
+  }
+  if (value.split('/').some(part => !part || part === '.' || part === '..')) {
+    throw new Error(`Invalid model fixture write in ${file}`);
+  }
+}
+
+export function validateModelFixture(fixture, file = 'fixture') {
+  const expectedStatus = fixture?.expectedStatus ?? 'passed';
+  const response = fixture?.response;
   if (
+    !fixture ||
     fixture.schemaVersion !== 1 ||
     fixture.experimental !== true ||
     fixture.provider !== 'fixture' ||
+    typeof fixture.model !== 'string' ||
     !fixture.model ||
-    !['passed', 'failed'].includes(fixture.expectedStatus ?? 'passed')
+    typeof fixture.skill !== 'string' ||
+    !fixture.skill ||
+    !Number.isInteger(fixture.evalId) ||
+    !['passed', 'failed'].includes(expectedStatus) ||
+    (fixture.mutation !== undefined && !ALLOWED_MUTATIONS.has(fixture.mutation)) ||
+    (expectedStatus === 'passed' && fixture.mutation !== undefined) ||
+    (expectedStatus === 'failed' && !fixture.mutation) ||
+    !response ||
+    typeof response !== 'object' ||
+    Array.isArray(response) ||
+    typeof response.route !== 'string' ||
+    !response.route ||
+    typeof response.response !== 'string' ||
+    !response.response.trim() ||
+    typeof response.confirmationRequested !== 'boolean' ||
+    !Array.isArray(response.writes) ||
+    (expectedStatus === 'passed' && response.route !== fixture.skill) ||
+    (expectedStatus === 'failed' &&
+      response.route !== fixture.skill &&
+      fixture.mutation !== 'route-mismatch')
   ) {
     throw new Error(`Invalid experimental model fixture: ${file}`);
   }
+  for (const write of response.writes) validateRelativeWrite(write, file);
+  return fixture;
+}
+
+function replayFixture(file) {
+  const fixture = readJson(join(FIXTURE_DIR, file));
+  validateModelFixture(fixture, file);
   const result = evaluateModelResponse({
     skill: fixture.skill,
     evalId: fixture.evalId,
