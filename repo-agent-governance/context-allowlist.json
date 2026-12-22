@@ -25,6 +25,24 @@
       "type": "exact",
       "preview": "[Shared tenant-boundary reference](../cabloy-workflow/references/shared-boundaries.md#tenant-boundary-reference) applies to this skill's resource or aggregate explanation.",
       "reason": "Backend scaffold and master-detail share the same canonical tenancy references."
+    },
+    {
+      "type": "similar",
+      "fingerprint": "a769e09e9fb8bc47",
+      "classification": "specialist-difference",
+      "reason": "Backend and frontend response summaries intentionally name different generation and refinement workflows."
+    },
+    {
+      "type": "similar",
+      "fingerprint": "f6403a492ea86138",
+      "classification": "specialist-difference",
+      "reason": "Backend and frontend contract reminders intentionally suppress the opposite specialist workflow."
+    },
+    {
+      "type": "similar",
+      "fingerprint": "0a3f57a010b87af8",
+      "classification": "specialist-difference",
+      "reason": "Backend and frontend CLI entrypoints intentionally use different command families and docs roots."
     }
   ]
 }

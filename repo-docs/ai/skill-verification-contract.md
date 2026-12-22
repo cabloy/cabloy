@@ -108,4 +108,7 @@ remain advisory until their ownership and semantic boundary are reviewed. The
 current similarity fingerprint baseline is stored in
 `repo-agent-governance/context-baseline.json`; the report shows new and removed
 pairs so future changes can be reviewed without treating ordinary wording
-changes as automatic failures.
+changes as automatic failures. An intentional specialist difference can use a
+`similar` allowlist entry with `classification: "specialist-difference"`.
+Unresolved `possible-conflict` pairs fail the report, while accepted specialist
+differences remain visible in the audit output.

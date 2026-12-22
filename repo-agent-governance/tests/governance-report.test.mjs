@@ -38,5 +38,7 @@ test('context report returns deterministic duplicate and similarity sections', a
   assert.ok(Array.isArray(report.similarPairs));
   assert.ok(report.summary.paragraphs > 0);
   assert.equal(report.summary.unallowlistedExactDuplicates, 0);
+  assert.equal(report.summary.acceptedSimilarPairs, 3);
+  assert.equal(report.summary.unresolvedSimilarPairs, 0);
   assert.equal(report.baseline.newSimilarPairs, 0);
 });

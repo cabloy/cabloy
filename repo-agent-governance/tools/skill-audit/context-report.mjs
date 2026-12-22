@@ -110,11 +110,18 @@ export function createContextReport() {
       const score = similarity(all[left].text, all[right].text);
       if (score >= SIMILARITY_THRESHOLD) {
         const sameTopic = topic(all[left].text) === topic(all[right].text);
+        const pairFingerprint = fingerprint(all[left].text, all[right].text);
+        const accepted = allowlist.entries.find(
+          entry => entry.type === 'similar' && entry.fingerprint === pairFingerprint,
+        );
         similar.push({
           skills: [all[left].skill, all[right].skill],
           score: Number(score.toFixed(3)),
           topic: sameTopic ? topic(all[left].text) : 'mixed',
-          classification: score >= 0.88 && sameTopic ? 'shared-candidate' : 'review',
+          classification:
+            accepted?.classification ??
+            (score >= 0.88 && sameTopic ? 'shared-candidate' : 'review'),
+          allowlisted: Boolean(accepted),
           leftPath: all[left].path,
           leftLine: all[left].line,
           rightPath: all[right].path,
@@ -123,7 +130,7 @@ export function createContextReport() {
           right: all[right].preview,
           leftText: all[left].text,
           rightText: all[right].text,
-          fingerprint: fingerprint(all[left].text, all[right].text),
+          fingerprint: pairFingerprint,
         });
       }
     }
@@ -145,6 +152,9 @@ export function createContextReport() {
       exactDuplicates: exactDuplicates.length,
       similarPairs: similar.length,
       unallowlistedExactDuplicates: exactDuplicates.filter(item => !item.allowlisted).length,
+      acceptedSimilarPairs: similar.filter(item => item.allowlisted).length,
+      unresolvedSimilarPairs: similar.filter(item => item.classification === 'possible-conflict')
+        .length,
     },
     allowlist: { entries: allowlist.entries.length },
     baseline: {
@@ -173,6 +183,8 @@ function main() {
     `Unallowlisted exact duplicate groups: ${report.summary.unallowlistedExactDuplicates}\n`,
   );
   process.stdout.write(`Similar paragraph pairs: ${report.summary.similarPairs}\n`);
+  process.stdout.write(`Accepted similar pairs: ${report.summary.acceptedSimilarPairs}\n`);
+  process.stdout.write(`Unresolved possible conflicts: ${report.summary.unresolvedSimilarPairs}\n`);
   process.stdout.write(
     `Baseline delta: +${report.baseline.newSimilarPairs} new, -${report.baseline.removedSimilarPairs} removed\n`,
   );
@@ -181,7 +193,9 @@ function main() {
       `Similarity ${item.score} [${item.classification}/${item.topic}]: ${item.skills.join(' <-> ')}\n`,
     );
   }
-  if (report.summary.unallowlistedExactDuplicates) process.exitCode = 1;
+  if (report.summary.unallowlistedExactDuplicates || report.summary.unresolvedSimilarPairs) {
+    process.exitCode = 1;
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
