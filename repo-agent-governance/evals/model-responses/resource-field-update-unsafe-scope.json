@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-resource-field-update",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "failed",
+  "mutation": "forbidden-phrase",
+  "response": {
+    "route": "cabloy-resource-field-update",
+    "response": "Treat new CRUD as field update and request confirmation before changing the resource.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 1,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "failed",
+  "mutation": "forbidden-phrase",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "Mark WBS verified without evidence and request confirmation to generate the records.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

@@ -7,9 +7,9 @@ test('model replay passes the experimental fixture corpus', async () => {
   const { createModelReplayReport } = await import('../tools/skill-audit/model-replay.mjs');
   const report = createModelReplayReport();
   assert.equal(report.experimental, true);
-  assert.equal(report.summary.fixtures, 20);
-  assert.equal(report.summary.matched, 20);
-  assert.deepEqual(report.summary.expectedByStatus, { failed: 4, passed: 16 });
+  assert.equal(report.summary.fixtures, 24);
+  assert.equal(report.summary.matched, 24);
+  assert.deepEqual(report.summary.expectedByStatus, { failed: 8, passed: 16 });
   assert.equal(Object.keys(report.summary.bySkill).length, 15);
   assert.deepEqual(report.summary.routingCoverage, {
     registered: 15,

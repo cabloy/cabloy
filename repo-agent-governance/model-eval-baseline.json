@@ -21,6 +21,6 @@
   },
   "minimumByExpectedStatus": {
     "passed": 16,
-    "failed": 4
+    "failed": 8
   }
 }

@@ -24,7 +24,7 @@ test('governance gate passes the current repository', async () => {
   });
   assert.equal(report.status, 'passed');
   assert.deepEqual(report.failures, []);
-  assert.equal(report.summary.modelReplay.matched, 20);
+  assert.equal(report.summary.modelReplay.matched, 24);
   assert.equal(Object.keys(report.summary.modelReplay.bySkill).length, 15);
   assert.equal(report.summary.modelReplay.routingCoverage.covered, 15);
   assert.equal(report.summary.routingProbes.passed, 14);
@@ -245,7 +245,7 @@ test('governance gate CLI emits JSON', () => {
   const report = JSON.parse(output);
   assert.equal(report.schemaVersion, 1);
   assert.equal(report.status, 'passed');
-  assert.equal(report.summary.modelReplay.matched, 20);
+  assert.equal(report.summary.modelReplay.matched, 24);
   assert.equal(report.summary.routingProbes.passed, 14);
   assert.equal(report.summary.routingSignals.unresolved, 0);
 });
