@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { createCommandReport } from './command-report.mjs';
 import { evaluateTranscript } from './eval-runner.mjs';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -86,6 +87,7 @@ export function createGovernanceReport() {
   const routing = readJson(join(SKILLS_DIR, 'cabloy-workflow/references/routing.json'));
   const reviews = reviewStatus(names);
   const coverage = evalCoverage(names);
+  const commands = createCommandReport();
   return {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
@@ -104,6 +106,11 @@ export function createGovernanceReport() {
       handoffs: routing.routes.reduce((total, route) => total + route.handoffTargets.length, 0),
     },
     fixtures: fixtureSummary(),
+    commands: {
+      summary: commands.summary,
+      baseline: commands.baseline,
+      wrapperIssues: commands.wrapperIssues,
+    },
     adapters: adapterStatus(names),
     review: {
       overdue: reviews.filter(item => item.status === 'overdue').length,
@@ -131,6 +138,10 @@ function main() {
   );
   process.stdout.write(`Reviews overdue: ${report.review.overdue}\n`);
   process.stdout.write(`Adapters current: ${currentAdapters}/${report.adapters.length}\n`);
+  process.stdout.write(`Commands missing: ${report.commands.summary.missing}\n`);
+  process.stdout.write(
+    `Command baseline delta: +${report.commands.baseline.newReferences}, -${report.commands.baseline.removedReferences}\n`,
+  );
   for (const adapter of report.adapters.filter(item => item.status !== 'current')) {
     process.stdout.write(`Adapter drift: ${adapter.root}\n`);
   }

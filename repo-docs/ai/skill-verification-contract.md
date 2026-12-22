@@ -120,3 +120,11 @@ edition-specific flavors, and missing commands. Add a command to
 `repo-agent-governance/command-allowlist.json` only when the reference is an
 intentional example, placeholder, or nested workspace command, and record the
 reason there. Unexplained missing commands fail the report.
+
+The command baseline records source/context/command fingerprints in
+`repo-agent-governance/command-baseline.json`. The report exposes added and
+removed references, wrapper-target inconsistencies, and edition-specific
+references. A root wrapper that points to a missing authored workspace script
+is a hard failure. Nested workspace commands must be checked in their own
+context, and an illustrative or edition-specific command must remain explicit
+in the allowlist or report.

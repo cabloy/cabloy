@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const ALLOWLIST_PATH = join(ROOT_DIR, 'repo-agent-governance/command-allowlist.json');
+const BASELINE_PATH = join(ROOT_DIR, 'repo-agent-governance/command-baseline.json');
 const SOURCES = ['repo-agent-governance/skills', 'repo-docs'];
 
 function readJson(path) {
@@ -47,6 +49,25 @@ function commandEditionSpecific(command) {
   return /cabloy(?:Basic|Start)/.test(command);
 }
 
+function referenceFingerprint(source, context, command) {
+  return createHash('sha256')
+    .update(`${source}\0${context}\0${command}`)
+    .digest('hex')
+    .slice(0, 16);
+}
+
+function wrapperIssues() {
+  const root = readJson(join(ROOT_DIR, 'package.json')).scripts ?? {};
+  const issues = [];
+  for (const [name, value] of Object.entries(root)) {
+    const match = typeof value === 'string' && value.match(/^cd (vona|zova) && npm run ([\w:-]+)$/);
+    if (!match) continue;
+    const workspace = readJson(join(ROOT_DIR, `${match[1]}/package.original.json`)).scripts ?? {};
+    if (!workspace[match[2]]) issues.push({ wrapper: name, context: match[1], target: match[2] });
+  }
+  return issues;
+}
+
 function classify(command, context, scripts, allowlist) {
   const key = `${context}:${command}`;
   const allowed = allowlist.entries.find(entry => entry.key === key);
@@ -81,6 +102,7 @@ export function createCommandReport() {
             context,
             command,
             editionSpecific: commandEditionSpecific(command),
+            fingerprint: referenceFingerprint(relative(ROOT_DIR, path), context, command),
             ...classification,
           });
         }
@@ -97,7 +119,14 @@ export function createCommandReport() {
     allowlisted: references.filter(item => item.status === 'allowlisted').length,
     editionSpecific: references.filter(item => item.status === 'edition-specific').length,
     missing: references.filter(item => item.status === 'missing').length,
+    wrapperIssues: wrapperIssues().length,
   };
+  const baseline = readJson(BASELINE_PATH);
+  if (baseline.schemaVersion !== 1 || !Array.isArray(baseline.fingerprints)) {
+    throw new Error('Invalid command baseline');
+  }
+  const currentFingerprints = new Set(references.map(item => item.fingerprint));
+  const baselineFingerprints = new Set(baseline.fingerprints);
   return {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
@@ -107,6 +136,12 @@ export function createCommandReport() {
       zovaScripts: scripts.zova.size,
     },
     summary,
+    baseline: {
+      newReferences: references.filter(item => !baselineFingerprints.has(item.fingerprint)).length,
+      removedReferences: baseline.fingerprints.filter(item => !currentFingerprints.has(item))
+        .length,
+    },
+    wrapperIssues: wrapperIssues(),
     unresolvedMissing: references.filter(item => item.status === 'missing'),
     references,
   };

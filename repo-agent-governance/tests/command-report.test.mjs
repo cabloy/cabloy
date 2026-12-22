@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 test('command report resolves current references and has no unresolved missing commands', async () => {
@@ -8,7 +9,23 @@ test('command report resolves current references and has no unresolved missing c
   assert.equal(report.schemaVersion, 1);
   assert.ok(report.summary.total > 0);
   assert.equal(report.summary.missing, 0);
+  assert.equal(report.summary.wrapperIssues, 0);
+  assert.equal(report.baseline.newReferences, 0);
   assert.ok(report.summary.editionSpecific >= 0);
+});
+
+test('command context fixtures match manifest semantics', async () => {
+  const report = (await import('../tools/skill-audit/command-report.mjs')).createCommandReport();
+  const fixture = JSON.parse(
+    readFileSync('repo-agent-governance/evals/commands/command-context.json', 'utf8'),
+  );
+  for (const item of fixture.cases) {
+    const found = report.references.find(
+      reference => reference.context === item.context && reference.command === item.command,
+    );
+    if (item.expectedStatus === 'edition-specific') assert.ok(found?.editionSpecific);
+    else assert.equal(found?.status, item.expectedStatus, item.id);
+  }
 });
 
 test('command report supports JSON and text output', () => {

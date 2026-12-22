@@ -11,6 +11,9 @@ test('governance report includes routing, fixtures, reviews, and adapters', asyn
   assert.equal(report.fixtures.passed, report.fixtures.total);
   assert.equal(report.review.overdue, 0);
   assert.ok(report.adapters.every(adapter => adapter.status === 'current'));
+  assert.equal(report.commands.summary.missing, 0);
+  assert.equal(report.commands.summary.wrapperIssues, 0);
+  assert.equal(report.commands.baseline.newReferences, 0);
 });
 
 test('governance report CLI supports JSON and text output', () => {

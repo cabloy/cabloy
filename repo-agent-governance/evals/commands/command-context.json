@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "root-vona-wrapper",
+      "context": "root",
+      "command": "deps:vona",
+      "expectedStatus": "current"
+    },
+    {
+      "id": "root-zova-paired-build",
+      "context": "root",
+      "command": "build:zova:isolated",
+      "expectedStatus": "current"
+    },
+    {
+      "id": "vona-typecheck",
+      "context": "vona",
+      "command": "tsc",
+      "expectedStatus": "current"
+    },
+    {
+      "id": "zova-rest-build",
+      "context": "zova",
+      "command": "build:rest:cabloyBasicAdmin",
+      "expectedStatus": "current"
+    },
+    {
+      "id": "edition-flavor",
+      "context": "zova",
+      "command": "dev:ssr:cabloyStartAdmin",
+      "expectedStatus": "edition-specific"
+    }
+  ]
+}
