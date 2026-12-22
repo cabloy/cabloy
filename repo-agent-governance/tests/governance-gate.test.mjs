@@ -11,6 +11,7 @@ test('governance gate passes the current repository', async () => {
   const { createModelReplayReport } = await import('../tools/skill-audit/model-replay.mjs');
   const { createRoutingProbeReplayReport } =
     await import('../tools/skill-audit/routing-probe-replay.mjs');
+  const { auditRoutingSignals } = await import('../tools/skill-audit/routing-signal-audit.mjs');
   const report = module.buildGovernanceGateReport({
     skillAudit: { status: 'passed' },
     governance: createGovernanceReport(),
@@ -19,6 +20,7 @@ test('governance gate passes the current repository', async () => {
     fixtures: createFixtureReport(),
     modelReplay: createModelReplayReport(),
     routingProbes: createRoutingProbeReplayReport(),
+    routingSignals: auditRoutingSignals(),
   });
   assert.equal(report.status, 'passed');
   assert.deepEqual(report.failures, []);
@@ -26,6 +28,7 @@ test('governance gate passes the current repository', async () => {
   assert.equal(Object.keys(report.summary.modelReplay.bySkill).length, 15);
   assert.equal(report.summary.modelReplay.routingCoverage.covered, 15);
   assert.equal(report.summary.routingProbes.passed, 14);
+  assert.equal(report.summary.routingSignals.unresolved, 0);
 });
 
 test('governance gate turns integrity failures into a failed status', async () => {
@@ -115,6 +118,40 @@ test('governance gate turns a routing probe failure into a failed status', async
   });
   assert.equal(report.status, 'failed');
   assert.ok(report.failures.some(failure => failure.type === 'routing-probes'));
+});
+
+test('governance gate turns an unresolved routing signal into a failed status', async () => {
+  const { buildGovernanceGateReport } = await import('../tools/skill-audit/governance-gate.mjs');
+  const report = buildGovernanceGateReport({
+    skillAudit: { status: 'passed' },
+    governance: { review: { overdue: 0, behaviorCases: 1 }, adapters: [] },
+    context: {
+      summary: { unallowlistedExactDuplicates: 0, unresolvedSimilarPairs: 0 },
+      baseline: { newSimilarPairs: 0, removedSimilarPairs: 0 },
+    },
+    commands: {
+      summary: {
+        missing: 0,
+        wrapperIssues: 0,
+        semanticIssues: 0,
+        allowlistIssues: 0,
+        editionSpecific: 0,
+      },
+      baseline: { newReferences: 0, removedReferences: 0 },
+    },
+    fixtures: { summary: { failed: 0, notRun: 0, total: 1, passed: 1 } },
+    routingSignals: {
+      summary: {
+        duplicatePositive: 0,
+        sameRouteOverlap: 0,
+        crossRouteConflicts: 1,
+        unresolved: 1,
+        review: 0,
+      },
+    },
+  });
+  assert.equal(report.status, 'failed');
+  assert.ok(report.failures.some(failure => failure.type === 'routing-signal-conflict'));
 });
 
 test('governance gate rejects incomplete baseline change records', async () => {
@@ -207,6 +244,7 @@ test('governance gate CLI emits JSON', () => {
   assert.equal(report.status, 'passed');
   assert.equal(report.summary.modelReplay.matched, 20);
   assert.equal(report.summary.routingProbes.passed, 14);
+  assert.equal(report.summary.routingSignals.unresolved, 0);
 });
 
 test('governance summary renders a compact markdown report', async () => {
@@ -233,6 +271,13 @@ test('governance summary renders a compact markdown report', async () => {
         routingCoverage: { registered: 1, covered: 1, missing: [], extra: [] },
       },
       routingProbes: { probes: 2, passed: 2, failed: 0, failures: 0 },
+      routingSignals: {
+        duplicatePositive: 0,
+        sameRouteOverlap: 0,
+        crossRouteConflicts: 1,
+        unresolved: 0,
+        review: 1,
+      },
       commands: { total: 3, missing: 0, semanticIssues: 0 },
       context: { similarPairs: 1, unresolvedSimilarPairs: 0 },
     },
@@ -243,5 +288,7 @@ test('governance summary renders a compact markdown report', async () => {
   assert.match(output, /Model replay expected rejections/);
   assert.match(output, /Model replay route coverage/);
   assert.match(output, /Routing probes passed/);
+  assert.match(output, /Routing signal conflicts/);
+  assert.match(output, /Routing signal review items/);
   assert.match(output, /Model replay by skill/);
 });

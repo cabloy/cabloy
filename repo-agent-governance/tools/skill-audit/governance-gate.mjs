@@ -9,6 +9,7 @@ import { createFixtureReport } from './eval-fixtures.mjs';
 import { createGovernanceReport } from './governance-report.mjs';
 import { createModelReplayReport } from './model-replay.mjs';
 import { createRoutingProbeReplayReport } from './routing-probe-replay.mjs';
+import { auditRoutingSignals } from './routing-signal-audit.mjs';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const BASELINE_CHANGES_PATH = join(ROOT_DIR, 'repo-agent-governance/baseline-changes.json');
@@ -91,6 +92,15 @@ export function buildGovernanceGateReport({
     summary: { probes: 0, passed: 0, failed: 0, passRate: 1, failures: 0 },
     failures: [],
   },
+  routingSignals = {
+    summary: {
+      duplicatePositive: 0,
+      sameRouteOverlap: 0,
+      crossRouteConflicts: 0,
+      unresolved: 0,
+      review: 0,
+    },
+  },
   governance,
   context,
   commands,
@@ -109,6 +119,9 @@ export function buildGovernanceGateReport({
   }
   if (routingProbes.summary.failed || routingProbes.failures?.length) {
     failures.push({ type: 'routing-probes', detail: routingProbes });
+  }
+  if (routingSignals.summary.unresolved) {
+    failures.push({ type: 'routing-signal-conflict', detail: routingSignals });
   }
   if (governance.review.overdue)
     failures.push({ type: 'review-overdue', count: governance.review.overdue });
@@ -149,11 +162,21 @@ export function buildGovernanceGateReport({
       fixtures: fixtures.summary,
       modelReplay: modelReplay.summary,
       routingProbes: routingProbes.summary,
+      routingSignals: routingSignals.summary,
       commands: commands.summary,
       context: context.summary,
       baselineChanges: { accepted: baselineChanges.accepted, invalid: baselineChanges.invalid },
     },
-    reports: { governance, context, commands, fixtures, modelReplay, routingProbes, skillAudit },
+    reports: {
+      governance,
+      context,
+      commands,
+      fixtures,
+      modelReplay,
+      routingProbes,
+      routingSignals,
+      skillAudit,
+    },
     baselineChanges,
   };
 }
@@ -175,6 +198,7 @@ function main() {
     fixtures: createFixtureReport(),
     modelReplay: createModelReplayReport(),
     routingProbes: createRoutingProbeReplayReport(),
+    routingSignals: auditRoutingSignals(),
     governance: createGovernanceReport(),
     context: createContextReport(),
     commands: createCommandReport(),
@@ -207,6 +231,10 @@ function main() {
     writeFileSync(
       join(directory, 'routing-probes.json'),
       `${JSON.stringify(reports.routingProbes, null, 2)}\n`,
+    );
+    writeFileSync(
+      join(directory, 'routing-signals.json'),
+      `${JSON.stringify(reports.routingSignals, null, 2)}\n`,
     );
   }
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);

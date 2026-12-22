@@ -152,6 +152,7 @@ npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --emit-request
 npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --response-file ./response.json --json
 npm run skill:eval:model:replay
 npm run skill:eval:routing-probes
+npm run skill:eval:routing-signals
 ```
 
 It emits a request for an external model, accepts a response JSON, and passes
@@ -175,6 +176,9 @@ gate JSON, Markdown summary, and governance report artifacts.
 
 The routing-probe command replays the committed observations for every routing
 probe and checks the observed skill against the expected and forbidden routes.
+
+The routing-signal command audits positive and negative signal collisions. A
+cross-skill collision is accepted only when a boundary probe resolves it.
 
 The baseline keeps at least one replay fixture for every canonical skill. Skills
 with confirmation or safety boundaries should also have adversarial fixtures that
