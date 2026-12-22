@@ -32,12 +32,31 @@ jobs:
         run: |
           npm run test:agent-governance
           node -e "require('fs').mkdirSync('run/governance-reports', { recursive: true })"
+          npm run --silent skill:eval:model:replay > run/governance-reports/model-replay.json
           npm run --silent agent:governance:gate -- --json --reports-dir run/governance-reports > run/governance-reports/gate.json
       - name: publish governance summary
         if: always()
         run: |
           if [ -f run/governance-reports/gate.json ]; then
             npm run --silent agent:governance:summary -- --input run/governance-reports/gate.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f run/governance-reports/model-replay.json ]; then
+            node <<'NODE'
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('run/governance-reports/model-replay.json', 'utf8'));
+            const summary = report.summary;
+            const markdown = [
+              '',
+              '## Model response replay',
+              '',
+              `- Fixtures: ${summary.fixtures}`,
+              `- Passed: ${summary.passed}`,
+              `- Overall pass rate: ${summary.overallPassRate * 100}%`,
+              `- Baseline failures: ${summary.failures}`,
+              '',
+            ].join('\n');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
+            NODE
           fi
       - name: continue governance verification
         run: |

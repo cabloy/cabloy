@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 test('model replay passes the experimental fixture corpus', async () => {
@@ -19,4 +20,14 @@ test('model replay CLI emits JSON', () => {
   );
   const report = JSON.parse(output);
   assert.equal(report.summary.overallPassRate, 1);
+});
+
+test('agent governance CI replays fixtures without a provider and uploads the report', () => {
+  const workflow = readFileSync('.github/workflows/agent-governance.yml', 'utf8');
+  assert.match(
+    workflow,
+    /npm run --silent skill:eval:model:replay > run\/governance-reports\/model-replay\.json/,
+  );
+  assert.match(workflow, /path: run\/governance-reports\/\*\.json/);
+  assert.match(workflow, /Model response replay/);
 });
