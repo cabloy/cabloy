@@ -27,6 +27,7 @@ const required = [
   'repo-agent-governance/tools/worktree-environment/local-ports.mjs',
   'repo-agent-governance/tools/skill-audit/audit.mjs',
   'repo-agent-governance/tools/skill-audit/eval-runner.mjs',
+  'repo-agent-governance/tools/skill-audit/model-eval.mjs',
   'repo-agent-governance/tools/skill-audit/eval-fixtures.mjs',
   'repo-agent-governance/tools/skill-audit/governance-report.mjs',
   'repo-agent-governance/tools/skill-audit/context-report.mjs',

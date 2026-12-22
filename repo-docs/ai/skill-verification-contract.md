@@ -144,3 +144,15 @@ edition scope, and active status. The command report fails entries with missing
 metadata or overdue review, and reports unused entries for cleanup. Categories
 include `nested-workspace`, `illustrative-example`, `edition-specific`, and
 `legacy-compatibility`.
+
+The experimental model bridge is provider-neutral and read-only:
+
+```bash
+npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --emit-request --json
+npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --response-file ./response.json --json
+```
+
+It emits a request for an external model, accepts a response JSON, and passes
+that response to the deterministic evaluator. It does not call a model, execute
+project commands, write source files, or create ATP evidence. Every result is
+marked `experimental: true`.
