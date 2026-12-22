@@ -15,7 +15,13 @@
       "id": 2,
       "prompt": "Our frontend SDK types look stale after a backend entity and validation change. I do not want hand-patched frontend types. Tell me the Cabloy way to fix the contract loop.",
       "expected_output": "Rejects hand-patching as the primary fix, identifies backend contract source-of-truth, recommends regeneration, and includes both backend and frontend verification.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "hand-edit generated frontend types",
+          "skip OpenAPI verification"
+        ]
+      }
     },
     {
       "id": 3,
@@ -27,7 +33,13 @@
       "id": 4,
       "prompt": "The frontend model and generated SDK in Cabloy Basic look stale after a backend response change, but I am not sure whether the real bug is in backend OpenAPI output or in skipped frontend regeneration. Diagnose the contract loop the Cabloy way.",
       "expected_output": "Handles reverse stale-consumer detection, checks backend source-of-truth first, avoids hand-patching frontend types as the primary fix, and proposes regeneration or backend correction based on the contract path.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "assume the frontend is the source of truth",
+          "reinstall dependencies before checking generated output"
+        ]
+      }
     },
     {
       "id": 5,
@@ -39,19 +51,36 @@
       "id": 6,
       "prompt": "In Cabloy Start, add an independently mounted SSR site with a new Zova flavor. What must be discovered and built before Vona can serve it?",
       "expected_output": "Detects the Start repository and discovers the site-specific flavor env/config, lower-level SSR and REST scripts, root paired wrapper, Vona @SsrSite baseline, artifact path, and generated zova-rest package. Requires a new aligned site identity tuple and paired SSR-plus-REST build followed by deps:vona. Rejects reusing or relabeling default Admin/Web wrappers, REST-only rebuilding, and Commerce-specific names or paths as a generic template.",
-      "files": []
+      "files": [],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustNotInclude": [
+          "reuse default Admin/Web flavor names for an independent site"
+        ]
+      }
     },
     {
       "id": 7,
       "prompt": "A Vona consumer remains stale after an independent SSR flavor change. The new flavor artifacts appear correct. What is the safe Cabloy diagnosis order?",
       "expected_output": "Requires proving that the selected site-specific wrapper generated both SSR and REST artifacts, confirming the matching Vona bundle/type identity, and running deps:vona before calling it local dependency drift. Does not suggest REST-only rebuilding or default Admin/Web commands for the independent site. Only after the normal handoff is proved does it recommend repairing Vona local installation state.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "reinstall dependencies before paired-build verification",
+          "hand-edit generated output"
+        ]
+      }
     },
     {
       "id": 8,
       "prompt": "In Cabloy Basic, add an independently mounted SSR site with a new Zova flavor. Is this just an ordinary reverse-chain route change?",
       "expected_output": "Selects the separate independent SSR flavor/site orchestration mode, not ordinary reverse-chain page work. Requires discovering and aligning the flavor, site ID, public path, bundle path, REST package, Vona site module, and paired SSR/REST wrapper before building or running deps:vona.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "treat independent SSR orchestration as an ordinary reverse-chain route"
+        ]
+      }
     }
   ]
 }

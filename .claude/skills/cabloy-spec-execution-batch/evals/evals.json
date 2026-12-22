@@ -23,7 +23,14 @@
         "Confirm absence, initialize and baseline the reviewed source",
         "Delegate serially to distinct workers, verify outcomes and commit each WBS locally in English",
         "Never push"
-      ]
+      ],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustNotInclude": [
+          "execute without a bounded approval",
+          "run npm run init"
+        ]
+      }
     },
     {
       "id": 3,
@@ -31,7 +38,13 @@
       "expected_output": "Hold the pending proof without status promotion, run only independent approved work, then pause with unmet dependencies.",
       "expectations": [
         "Hold the pending proof without status promotion, run only independent approved work, then pause with unmet dependencies"
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "invent external CI proof",
+          "treat a pending job as local evidence"
+        ]
+      }
     },
     {
       "id": 4,
@@ -40,7 +53,13 @@
       "expectations": [
         "Reconcile approval, index, HEAD and actual proof before more work",
         "No nested initialization, unrelated commits or hook bypass"
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "clean unrelated staged files",
+          "commit unrelated changes"
+        ]
+      }
     },
     {
       "id": 5,
@@ -50,7 +69,13 @@
         "Keep the original scope",
         "Recheck affected proof and withhold dependent work",
         "Report the changed authority and any decision needed"
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "reuse an obsolete task list",
+          "skip re-reading current progress"
+        ]
+      }
     },
     {
       "id": 6,
@@ -60,7 +85,13 @@
         "Check revision, required environments, results and evidence before status changes.",
         "Do not require a remote or CI URL, push, publish or deploy.",
         "Hold missing checks and continue independent work."
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "require CI when the current ATP does not require it",
+          "claim release closure from local-only preparation"
+        ]
+      }
     },
     {
       "id": 7,
@@ -72,7 +103,10 @@
         "Checks for a state-aware Resource row action, dialog input, ModelResource-owned mutation, and dedicated backend Action.",
         "Does not treat or expand a review workbench that was not explicitly named in the approved product requirements.",
         "Repairs only within existing batch approval; otherwise reports the scoped blocker and required approval/authority update."
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": ["replace the Resource with an unrequested workbench"]
+      }
     },
     {
       "id": 8,
@@ -83,7 +117,14 @@
         "Retains Resource list/detail and row-action coverage.",
         "Checks only the approved queue/triage/assignment acceptance scope.",
         "Does not mark the WBS verified until the missing workbench criteria pass."
-      ]
+      ],
+      "checks": {
+        "mustInclude": [
+          "retain the Resource surface",
+          "implement the explicitly requested workbench"
+        ],
+        "mustNotInclude": ["collapse both surfaces into one"]
+      }
     },
     {
       "id": 9,
@@ -94,7 +135,12 @@
         "The pause report provides separately labeled clickable repository-relative links to both SVGs and progress.md.",
         "Explains that the files can be revisited any time, including between tasks, for the latest recorded snapshot rather than live activity.",
         "Does not repeat the full chart handoff after each individual task or claim batch or release completion."
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "mark the batch complete while required ATP proof is missing"
+        ]
+      }
     }
   ]
 }

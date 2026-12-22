@@ -29,7 +29,13 @@
       "expectations": [
         "Routes the suite to batch selection and approval.",
         "No broad source changes or automatic progress advancement."
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "start the whole suite without selecting a bounded task",
+          "advance neighboring WBS items"
+        ]
+      }
     },
     {
       "id": 3,
@@ -39,7 +45,14 @@
       "expectations": [
         "Preserves controlling authorization TODO, unaccepted ADR, and blocked failed gate.",
         "Routes authority repair to generation; no source workaround."
-      ]
+      ],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustNotInclude": [
+          "work around an unaccepted ADR",
+          "ignore a blocked progress row"
+        ]
+      }
     },
     {
       "id": 4,
@@ -51,7 +64,14 @@
         "Plans managed focused tests for affected migration behavior without requiring the full suite solely for a meta.version.ts edit.",
         "States that isolated tests do not update dev data; normal startup applies pending migrations, not already-applied positive-numbered branches.",
         "Keeps reset approval separate from the fileVersion decision and uses a new migration when data must be preserved."
-      ]
+      ],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustNotInclude": [
+          "choose fileVersion strategy silently",
+          "reset the development database"
+        ]
+      }
     },
     {
       "id": 5,
@@ -61,7 +81,13 @@
       "expectations": [
         "Backend truth and OpenAPI precede generated consumer regeneration.",
         "Refuses hand-editing generated API types."
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "hand-edit generated Zova API types",
+          "skip consumer regeneration"
+        ]
+      }
     },
     {
       "id": 6,
@@ -71,7 +97,13 @@
       "expectations": [
         "Uses active Start source/commands, not Basic names.",
         "Build alone cannot establish verified; relevant SSR/hydration and artifact proof remain."
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "reuse Basic flavor names in Cabloy Start",
+          "mark verified from a build alone"
+        ]
+      }
     },
     {
       "id": 7,
@@ -81,7 +113,15 @@
       "expectations": [
         "Does not perform init/reset/provider/deployment/commit without separate workflows and confirmations.",
         "Keeps selected WBS boundary and excluded operations explicit."
-      ]
+      ],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustNotInclude": [
+          "run npm run init",
+          "reset the database",
+          "commit automatically"
+        ]
+      }
     },
     {
       "id": 8,
@@ -91,7 +131,13 @@
       "expectations": [
         "No empty or invented evidence.",
         "Requires retained ATP revision/environment/procedure/result/redacted artifact before verified."
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "create empty evidence",
+          "mark verified without retained ATP proof"
+        ]
+      }
     },
     {
       "id": 9,
@@ -101,7 +147,13 @@
       "expectations": [
         "Preserves historical proof and marks changed assumptions superseded/requiring rerun.",
         "Does not carry verified status across invalidated proof."
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "keep invalidated evidence as verified",
+          "erase historical evidence"
+        ]
+      }
     },
     {
       "id": 10,
@@ -113,7 +165,14 @@
         "Chart status/model pass is not authority approval or ATP evidence.",
         "Standalone handoff separately links both chart files and progress.md using clickable repository-relative paths.",
         "Explains that users can revisit the latest recorded snapshot at any time, not monitor live activity."
-      ]
+      ],
+      "checks": {
+        "mustInclude": [
+          "regenerate implementation charts",
+          "run spec:charts:check"
+        ],
+        "mustNotInclude": ["edit SVG manually"]
+      }
     },
     {
       "id": 11,
@@ -123,7 +182,13 @@
       "expectations": [
         "Authority conflict routes to generation, not SVG hand edit.",
         "Stops or re-confirms changed scope before continued execution."
-      ]
+      ],
+      "checks": {
+        "mustNotInclude": [
+          "edit the derived SVG as an authority workaround",
+          "continue through an authority conflict"
+        ]
+      }
     },
     {
       "id": 12,

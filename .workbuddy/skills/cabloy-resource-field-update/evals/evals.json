@@ -16,25 +16,46 @@
       "id": 2,
       "prompt": "I want to add a new persisted field to an existing Cabloy resource, but do not bump fileVersion — fold it into the current version path. What workflow should Claude follow?",
       "expected_output": "Must recognize the no-bump branch, keep the current fileVersion, avoid creating a new migration version branch, and still mention schema-path, entity, locale, and tests as required follow-up surfaces.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "choose fileVersion strategy without asking",
+          "edit a migration before the decision"
+        ]
+      }
     },
     {
       "id": 3,
       "prompt": "The level field already exists in storage. I only want to tighten it to an enum-like 1/2/3 field and attach select-style render metadata. Keep this as a field refinement workflow, not a migration plan.",
       "expected_output": "Must classify the task as metadata-only or validation/render-only refinement, must avoid unnecessary fileVersion escalation, and must mention explicit validation, renderer metadata, locale, and invalid-value testing.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "create a new migration for metadata-only refinement",
+          "treat an existing field as a new persisted field"
+        ]
+      }
     },
     {
       "id": 4,
       "prompt": "In Cabloy Basic, please update the existing student resource field so it uses the best existing shared renderer first. I want the Cabloy way, not a custom component unless it is really needed.",
       "expected_output": "Must prefer shared renderer reuse first, should mention basic-select as the default Cabloy Basic select-style baseline for enum-like fields, and should not jump straight into custom renderer creation.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "create a custom renderer before checking shared renderers"
+        ]
+      }
     },
     {
       "id": 5,
       "prompt": "I know the shared renderer would work, but I explicitly want a custom renderer demo for this existing backend field so future AI can learn the workflow. What should Claude do?",
       "expected_output": "Must branch into the custom renderer demo workflow, must mention a module-local FormField component plus a module-local @TableCell bean, and must include metadata generation, frontend build, deps:vona, and Vona verification steps.",
-      "files": []
+      "files": [],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustInclude": ["record the custom-renderer rationale"]
+      }
     },
     {
       "id": 6,
@@ -46,31 +67,54 @@
       "id": 7,
       "prompt": "In Cabloy Basic, the level field already exists and I want select-style field rendering for it. Claude should use the shared renderer path, and unless the UX truly requires a preselected value, I want the field to start unchosen with a visible hint. What guidance should Claude follow?",
       "expected_output": "Must classify this as an existing-field refinement, prefer the shared Cabloy Basic select renderer path, default to providing a user-visible placeholder for the field-rendering select component unless the UX clearly requires a preselected value, and prefer placeholder over artificial empty-item injection for Cabloy Basic rather than assuming the same behavior in Cabloy Start.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "treat select rendering as a new persistence migration"
+        ]
+      }
     },
     {
       "id": 8,
       "prompt": "In Cabloy Start, the level field already exists and now needs select-style field rendering. I want Claude to reuse the right shared renderer path if possible, and I also care about how an initially unchosen state should work. What guidance should Claude follow?",
       "expected_output": "Must classify this as an existing-field refinement, must detect that this is Cabloy Start, must still prefer shared renderer reuse first rather than jumping straight to a custom renderer, must not jump straight to Cabloy Basic renderer keys such as basic-select, and must say to inspect the Start-side select wrapper and underlying component semantics before deciding renderer keys or copying Cabloy Basic placeholder or empty-item behavior.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": ["reuse Basic renderer keys in Cabloy Start"]
+      }
     },
     {
       "id": 9,
       "prompt": "Add a single image field to an existing Cabloy Basic resource. Show the correct persisted value, the form/view and list renderers, the DTO preview relation, and the image-upload source.",
       "expected_output": "Must identify that the field persists the uploaded image TableIdentity/ID rather than inline image bytes, base64/data URL, or delivery URL; must wire basic-image:formFieldImage to the registered imageScene and relationName for edit and readonly details; must use basic-image:image for the table/list cell; must add the paired DtoImageView relation with a-image:resolveView and ensure relevant read actions enable serialization; must consult the repository Fullstack Image Workflow.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "persist a URL or base64 payload instead of an image identity",
+          "skip the paired build handoff"
+        ]
+      }
     },
     {
       "id": 10,
       "prompt": "In a checkout marked __CABLOY_START__, add a single image field to an existing resource. A sample from Cabloy Basic uses basic-image:formFieldImage and basic-image:image. Which renderer keys should this checkout use?",
       "expected_output": "Uses the Start marker and verifies the local renderer registrations. Selects start-image:formFieldImage for edit and readonly view and start-image:image for the list. Persists the completed Cabloy upload ID, pairs it with the resolved image relation, and preserves the fileVersion decision before migration edits.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": ["reuse Basic image renderer keys in Cabloy Start"]
+      }
     },
     {
       "id": 11,
       "prompt": "The existing field update is complete and the custom renderer artifacts are correct, but someone suggested running cd vona && npm run tsc. What is the valid Vona typecheck command in this checkout?",
       "expected_output": "Rejects cd vona && npm run tsc because vona/package.json does not provide that script. Uses the root npm run tsc:vona command (or the broader root npm run tsc when appropriate) and does not modify package scripts to accommodate the stale instruction.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustInclude": [
+          "use the root typecheck wrapper",
+          "avoid cd vona && npm run tsc"
+        ]
+      }
     }
   ]
 }

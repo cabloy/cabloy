@@ -8,6 +8,8 @@ description: This skill should be used when the main Cabloy problem is workflow 
 Use this skill to choose the right workflow before making Cabloy changes. Read
 `references/skill-routing.md` when a request matches more than one skill. The
 matrix gives specialist workflows precedence over general routing.
+Read `references/skill-metadata.md` when changing activation, risk, write scope,
+review, or handoff behavior.
 
 ## Goals
 

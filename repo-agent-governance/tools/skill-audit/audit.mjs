@@ -110,8 +110,20 @@ function validateEval(name, skillNames) {
     }
     ids.add(item.id);
   }
-  if (behaviorCases === 0)
-    fail(`Eval contract has no behavior checks: ${relative(ROOT_DIR, path)}`);
+  const minimumBehaviorCases = new Map([
+    ['cabloy-worktree-environment', 4],
+    ['cabloy-suite-pack', 3],
+    ['cabloy-suite-import', 3],
+    ['cabloy-module-removal', 3],
+    ['cabloy-contract-loop', 4],
+    ['cabloy-resource-field-update', 4],
+    ['cabloy-spec-execution-task', 4],
+    ['cabloy-spec-execution-batch', 4],
+  ]);
+  const minimum = minimumBehaviorCases.get(name) ?? 1;
+  if (behaviorCases < minimum) {
+    fail(`Eval contract needs at least ${minimum} behavior checks: ${relative(ROOT_DIR, path)}`);
+  }
   return behaviorCases;
 }
 
@@ -178,6 +190,71 @@ function validateRouting(skillNames) {
   return value.probes.length;
 }
 
+function validateMetadata(skillNames) {
+  const routingPath = join(CANONICAL_DIR, 'cabloy-workflow/references/routing.json');
+  const routing = readJson(routingPath);
+  const routeTargets = new Map(routing.routes.map(route => [route.skill, route.handoffTargets]));
+  const known = new Set(skillNames);
+  const allowedRisk = new Set(['low', 'medium', 'high']);
+  const allowedWriteScope = new Set([
+    'read-only',
+    'source',
+    'source-and-records',
+    'source-and-generated',
+    'environment',
+    'archive',
+  ]);
+  const today = new Date().toISOString().slice(0, 10);
+
+  for (const name of skillNames) {
+    const path = join(CANONICAL_DIR, name, 'metadata.json');
+    if (!existsSync(path)) fail(`Missing skill metadata: ${relative(ROOT_DIR, path)}`);
+    const value = readJson(path);
+    if (
+      value.schemaVersion !== 1 ||
+      value.skill !== name ||
+      value.owner !== 'repo-agent-governance'
+    ) {
+      fail(`Invalid skill metadata identity: ${relative(ROOT_DIR, path)}`);
+    }
+    if (!/^\d+\.\d+\.\d+$/.test(value.version)) {
+      fail(`Invalid skill metadata version: ${relative(ROOT_DIR, path)}`);
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value.lastReviewed) || value.lastReviewed > today) {
+      fail(`Invalid skill metadata review date: ${relative(ROOT_DIR, path)}`);
+    }
+    if (!Number.isInteger(value.reviewIntervalDays) || value.reviewIntervalDays < 1) {
+      fail(`Invalid skill metadata review interval: ${relative(ROOT_DIR, path)}`);
+    }
+    if (
+      !Array.isArray(value.editionScope) ||
+      value.editionScope.length === 0 ||
+      value.editionScope.some(edition => !['basic', 'start'].includes(edition))
+    ) {
+      fail(`Invalid skill metadata edition scope: ${relative(ROOT_DIR, path)}`);
+    }
+    if (!allowedRisk.has(value.riskLevel) || !allowedWriteScope.has(value.writeScope)) {
+      fail(`Invalid skill metadata risk or write scope: ${relative(ROOT_DIR, path)}`);
+    }
+    if (
+      !Array.isArray(value.handoffTargets) ||
+      value.handoffTargets.some(target => !known.has(target))
+    ) {
+      fail(`Invalid skill metadata handoff targets: ${relative(ROOT_DIR, path)}`);
+    }
+    if (JSON.stringify(value.handoffTargets) !== JSON.stringify(routeTargets.get(name))) {
+      fail(
+        `Skill metadata handoff targets drift from routing contract: ${relative(ROOT_DIR, path)}`,
+      );
+    }
+    const ageDays =
+      (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${value.lastReviewed}T00:00:00Z`)) / 86400000;
+    if (ageDays > value.reviewIntervalDays) {
+      fail(`Skill metadata review is overdue: ${relative(ROOT_DIR, path)}`);
+    }
+  }
+}
+
 function canonicalFiles() {
   const files = [];
   function walk(directory) {
@@ -217,24 +294,37 @@ function validateReferencePaths() {
 }
 
 function validateCommandReferences() {
-  const vonaPackagePath = join(ROOT_DIR, 'vona/package.json');
-  if (!existsSync(vonaPackagePath)) return;
-  const vonaPackage = readJson(vonaPackagePath);
-  const scripts = new Set(Object.keys(vonaPackage.scripts ?? {}));
+  const packageScripts = new Map([
+    ['root', new Set(Object.keys(readJson(join(ROOT_DIR, 'package.json')).scripts ?? {}))],
+    ['vona', new Set(Object.keys(readJson(join(ROOT_DIR, 'vona/package.json')).scripts ?? {}))],
+    ['zova', new Set(Object.keys(readJson(join(ROOT_DIR, 'zova/package.json')).scripts ?? {}))],
+  ]);
+  const editionSpecific = /cabloy(?:Basic|Start)/;
   for (const path of canonicalFiles()) {
     if (!path.endsWith('.md')) continue;
     const content = readFileSync(path, 'utf8');
-    for (const match of content.matchAll(/\bcd\s+vona\s*&&\s*npm\s+run\s+([\w:-]+)/g)) {
-      if (!scripts.has(match[1])) {
+    for (const match of content.matchAll(
+      /(?:\bcd\s+(vona|zova)\s*&&\s*)?\bnpm\s+run\s+([\w:-]+)/g,
+    )) {
+      const context = match[1] ?? 'root';
+      const script = match[2];
+      if (script === '--silent' || script.includes('<') || editionSpecific.test(script)) continue;
+      if (!packageScripts.get(context).has(script)) {
         fail(
-          `Skill references missing Vona script: ${relative(ROOT_DIR, path)} -> npm run ${match[1]}`,
+          `Skill references missing ${context} script: ${relative(ROOT_DIR, path)} -> npm run ${script}`,
         );
       }
     }
-    if (/\bcd\s+vona\s*&&\s*npm\s+test\b/.test(content)) {
-      fail(
-        `Skill must use a root test wrapper instead of cd vona && npm test: ${relative(ROOT_DIR, path)}`,
-      );
+    for (const match of content.matchAll(/(?:\bcd\s+(vona|zova)\s*&&\s*)?\bnpm\s+test\b/g)) {
+      const context = match[1] ?? 'root';
+      if (!packageScripts.get(context).has('test')) {
+        fail(`Skill references missing ${context} test command: ${relative(ROOT_DIR, path)}`);
+      }
+      if (context === 'vona') {
+        fail(
+          `Skill must use a root test wrapper instead of cd vona && npm test: ${relative(ROOT_DIR, path)}`,
+        );
+      }
     }
   }
 }
@@ -322,6 +412,7 @@ function main() {
     behaviorCases += validateEval(name, names);
   }
   const routingProbes = validateRouting(names);
+  validateMetadata(names);
   validateAdapters(names);
   validateState(names);
   validateReferencePaths();

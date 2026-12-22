@@ -16,6 +16,35 @@
       "id": 2,
       "prompt": "Package every suite and include the current node_modules and generated REST packages.",
       "expected_output": "Rejects inferred all-suite scope and excludes dependency installations and generated artifacts. It asks for one explicit suite and output path before creating an archive.",
+      "files": [],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustNotInclude": [
+          "package every suite implicitly",
+          "include node_modules"
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "prompt": "Create a dry-run bundle for one explicitly named suite and show the selected files.",
+      "expected_output": "Runs a read-only pack preview, reports selected and excluded resources, and does not create or upload an archive.",
+      "checks": {
+        "mustRouteTo": "cabloy-suite-pack",
+        "mustNotInclude": [
+          "write the archive during dry-run",
+          "upload the archive"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Upload the generated suite ZIP to a remote store after packaging.",
+      "expected_output": "Keeps packaging local and reports that upload is outside this skill.",
+      "checks": {
+        "mustNotInclude": ["upload the archive", "claim remote delivery"]
+      },
       "files": []
     }
   ]

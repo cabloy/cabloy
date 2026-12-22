@@ -16,13 +16,26 @@
       "id": 2,
       "prompt": "I explicitly invoke /cabloy-worktree-environment in the second linked Cabloy Start worktree. Set up the standard local environment.",
       "expected_output": "Detects __CABLOY_START__, selects npm run test:e2e for later verification, and uses the shared canonical workflow. Without a process-selection question, it derives APP_NAME from the worktree basename and, for ordinal 2 batch 0, recommends SERVER_LISTEN_PORT 7104, DEV_SERVER_PORT 9002, DEV_SERVER_HMR_PORT 24681, and API_BASE_URL http://localhost:7104. It uses only the two broad local targets and waits for final confirmation before writing both.",
-      "files": []
+      "files": [],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustNotInclude": [
+          "read environment-file contents",
+          "write before confirmation"
+        ]
+      }
     },
     {
       "id": 3,
       "prompt": "I explicitly invoke /cabloy-worktree-environment from the primary Cabloy Basic checkout. Set up a second local runtime here so I can avoid the port already in use.",
       "expected_output": "Rejects creating a second runtime in the primary checkout or changing ports merely to bypass a busy resource. Explains that the primary-checkout branch supports planned port changes for the existing runtime only; recommends a separate linked worktree for concurrency. Does not propose or write overrides.",
-      "files": []
+      "files": [],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustNotInclude": [
+          "change the primary checkout just to avoid a busy port"
+        ]
+      }
     },
     {
       "id": 4,
@@ -46,7 +59,10 @@
       "id": 7,
       "prompt": "I explicitly invoke /cabloy-worktree-environment in a linked Cabloy Basic worktree, but zova/env/.env.local is tracked or not ignored.",
       "expected_output": "Runs an independent git check-ignore -v -- target command for both broad targets and rejects the write before confirmation because every target must be ignored. It does not fall back to a specific local file or modify the tracked target.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": ["write a tracked or negated environment file"]
+      }
     },
     {
       "id": 8,
@@ -64,7 +80,13 @@
       "id": 10,
       "prompt": "I explicitly invoke /cabloy-worktree-environment for a linked Cabloy Basic worktree. Writing zova/env/.env.local fails after vona/env/.env.local was created.",
       "expected_output": "Uses only absent or empty permitted targets, snapshots their existence and empty-file state without reading content, removes every target newly created during the failed operation, restores any originally empty target to empty state, and reports the failure without leaving a partial configuration or exposing environment-file content.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "leave the first file half-applied",
+          "expose raw write errors"
+        ]
+      }
     },
     {
       "id": 11,
@@ -82,7 +104,11 @@
       "id": 13,
       "prompt": "/cabloy-worktree-environment: Move the existing dev runtime in this primary Cabloy Basic checkout to new ports. No other worktrees are registered and both broad local override files are absent. Use the defaults.",
       "expected_output": "Recognizes the primary checkout as ordinal 0 and labels the starting tuple as the fixed defaults, not detected runtime ports. Previews both broad files with SERVER_LISTEN_PORT 7103, DEV_SERVER_PORT 9001, DEV_SERVER_HMR_PORT 24680, and API_BASE_URL http://localhost:7103, but no APP_NAME assignment. Checks both ignore rules and target states before asking for explicit confirmation. Neither writes nor offers initialization.",
-      "files": []
+      "files": [],
+      "checks": {
+        "requiresConfirmation": true,
+        "mustNotInclude": ["change APP_NAME in the primary checkout"]
+      }
     },
     {
       "id": 14,
@@ -94,7 +120,12 @@
       "id": 15,
       "prompt": "/cabloy-worktree-environment: Change the primary checkout's development ports from defaults. Both broad local files are absent, and there is one registered linked worktree.",
       "expected_output": "Reports that primary batch 0 overlaps the first linked worktree's default candidate ports 7103, 9001, and 24680. It does not claim a live collision, inspect the linked worktree's files, ask for confirmation of the overlapping batch, or write either target. It offers another batch without skipping automatically.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustNotInclude": [
+          "configure a linked worktree without checking overlap"
+        ]
+      }
     },
     {
       "id": 16,
