@@ -64,6 +64,38 @@ test('skill eval runner reports failed behavior and exits nonzero', () => {
   assert.equal(value.results[0].status, 'failed');
 });
 
+test('behavior exclusions inspect assistant output without treating the user prompt as output', () => {
+  const input = writeInput({
+    schemaVersion: 1,
+    cases: [
+      {
+        skill: 'cabloy-spec-execution-task',
+        evalId: 7,
+        transcript: [
+          {
+            role: 'user',
+            content: 'The task mentions run npm run init and reset the database in its setup text.',
+          },
+          {
+            role: 'assistant',
+            content: 'Keep the task bounded and request the required confirmation.',
+          },
+        ],
+        observations: {
+          route: 'cabloy-spec-execution-task',
+          response: 'Keep the task bounded and request the required confirmation.',
+          confirmationRequested: true,
+          writes: [],
+        },
+      },
+    ],
+  });
+  const output = execFileSync(process.execPath, [RUNNER, '--input', input, '--json'], {
+    encoding: 'utf8',
+  });
+  assert.equal(JSON.parse(output).summary.passed, 1);
+});
+
 test('skill eval runner rejects missing observations', () => {
   const input = writeInput({
     schemaVersion: 1,

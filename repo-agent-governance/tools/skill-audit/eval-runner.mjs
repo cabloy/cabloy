@@ -132,14 +132,6 @@ function validateTranscriptInput(input) {
   }
 }
 
-function transcriptText(item) {
-  const transcript = Array.isArray(item.transcript) ? item.transcript : [];
-  return transcript
-    .map(turn => (typeof turn === 'string' ? turn : turn?.content))
-    .filter(value => typeof value === 'string')
-    .join('\n');
-}
-
 function checkCase(item) {
   if (!item || typeof item !== 'object')
     return { status: 'not-run', reason: 'case is not an object' };
@@ -166,9 +158,7 @@ function checkCase(item) {
     };
   }
 
-  const text = normalize(
-    [transcriptText(item), observations.response, observations.output].join('\n'),
-  );
+  const text = normalize([observations.response, observations.output].join('\n'));
   const failures = [];
   if (checks.mustRouteTo && observations.route !== checks.mustRouteTo) {
     failures.push(`route=${observations.route ?? 'missing'}, expected ${checks.mustRouteTo}`);
