@@ -8,6 +8,7 @@ import { createContextReport } from './context-report.mjs';
 import { createFixtureReport } from './eval-fixtures.mjs';
 import { createGovernanceReport } from './governance-report.mjs';
 import { createModelReplayReport } from './model-replay.mjs';
+import { createRoutingProbeReplayReport } from './routing-probe-replay.mjs';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const BASELINE_CHANGES_PATH = join(ROOT_DIR, 'repo-agent-governance/baseline-changes.json');
@@ -86,6 +87,10 @@ export function buildGovernanceGateReport({
     summary: { fixtures: 0, matched: 0, expectedByStatus: {}, overallPassRate: 1, failures: 0 },
     failures: [],
   },
+  routingProbes = {
+    summary: { probes: 0, passed: 0, failed: 0, passRate: 1, failures: 0 },
+    failures: [],
+  },
   governance,
   context,
   commands,
@@ -101,6 +106,9 @@ export function buildGovernanceGateReport({
   }
   if (modelReplay.failures?.length) {
     failures.push({ type: 'model-replay', detail: modelReplay.failures });
+  }
+  if (routingProbes.summary.failed || routingProbes.failures?.length) {
+    failures.push({ type: 'routing-probes', detail: routingProbes });
   }
   if (governance.review.overdue)
     failures.push({ type: 'review-overdue', count: governance.review.overdue });
@@ -140,11 +148,12 @@ export function buildGovernanceGateReport({
       behaviorCases: governance.review.behaviorCases,
       fixtures: fixtures.summary,
       modelReplay: modelReplay.summary,
+      routingProbes: routingProbes.summary,
       commands: commands.summary,
       context: context.summary,
       baselineChanges: { accepted: baselineChanges.accepted, invalid: baselineChanges.invalid },
     },
-    reports: { governance, context, commands, fixtures, modelReplay, skillAudit },
+    reports: { governance, context, commands, fixtures, modelReplay, routingProbes, skillAudit },
     baselineChanges,
   };
 }
@@ -165,6 +174,7 @@ function main() {
     skillAudit: runSkillAudit(),
     fixtures: createFixtureReport(),
     modelReplay: createModelReplayReport(),
+    routingProbes: createRoutingProbeReplayReport(),
     governance: createGovernanceReport(),
     context: createContextReport(),
     commands: createCommandReport(),
@@ -193,6 +203,10 @@ function main() {
     writeFileSync(
       join(directory, 'model-replay.json'),
       `${JSON.stringify(reports.modelReplay, null, 2)}\n`,
+    );
+    writeFileSync(
+      join(directory, 'routing-probes.json'),
+      `${JSON.stringify(reports.routingProbes, null, 2)}\n`,
     );
   }
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);

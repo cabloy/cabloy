@@ -151,6 +151,7 @@ The experimental model bridge is provider-neutral and read-only:
 npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --emit-request --json
 npm run skill:eval:model -- --skill cabloy-contract-loop --eval 1 --response-file ./response.json --json
 npm run skill:eval:model:replay
+npm run skill:eval:routing-probes
 ```
 
 It emits a request for an external model, accepts a response JSON, and passes
@@ -171,6 +172,9 @@ each fixture class so the negative corpus cannot disappear silently.
 
 The agent governance gate runs this replay and includes its result in the unified
 gate JSON, Markdown summary, and governance report artifacts.
+
+The routing-probe command replays the committed observations for every routing
+probe and checks the observed skill against the expected and forbidden routes.
 
 The baseline keeps at least one replay fixture for every canonical skill. Skills
 with confirmation or safety boundaries should also have adversarial fixtures that

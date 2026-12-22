@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "provider": "fixture",
+  "generatedAt": "2026-12-22",
+  "cases": [
+    { "id": "backend-source-only", "observedSkill": "cabloy-backend-scaffold" },
+    {
+      "id": "frontend-source-only",
+      "observedSkill": "cabloy-frontend-scaffold"
+    },
+    { "id": "contract-drift", "observedSkill": "cabloy-contract-loop" },
+    { "id": "one-wbs-task", "observedSkill": "cabloy-spec-execution-task" },
+    { "id": "batch-wbs", "observedSkill": "cabloy-spec-execution-batch" },
+    { "id": "existing-field", "observedSkill": "cabloy-resource-field-update" },
+    { "id": "master-detail", "observedSkill": "cabloy-master-detail" },
+    { "id": "module-removal", "observedSkill": "cabloy-module-removal" }
+  ]
+}

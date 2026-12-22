@@ -9,6 +9,8 @@ test('governance gate passes the current repository', async () => {
   const { createCommandReport } = await import('../tools/skill-audit/command-report.mjs');
   const { createFixtureReport } = await import('../tools/skill-audit/eval-fixtures.mjs');
   const { createModelReplayReport } = await import('../tools/skill-audit/model-replay.mjs');
+  const { createRoutingProbeReplayReport } =
+    await import('../tools/skill-audit/routing-probe-replay.mjs');
   const report = module.buildGovernanceGateReport({
     skillAudit: { status: 'passed' },
     governance: createGovernanceReport(),
@@ -16,12 +18,14 @@ test('governance gate passes the current repository', async () => {
     commands: createCommandReport(),
     fixtures: createFixtureReport(),
     modelReplay: createModelReplayReport(),
+    routingProbes: createRoutingProbeReplayReport(),
   });
   assert.equal(report.status, 'passed');
   assert.deepEqual(report.failures, []);
   assert.equal(report.summary.modelReplay.matched, 20);
   assert.equal(Object.keys(report.summary.modelReplay.bySkill).length, 15);
   assert.equal(report.summary.modelReplay.routingCoverage.covered, 15);
+  assert.equal(report.summary.routingProbes.passed, 8);
 });
 
 test('governance gate turns integrity failures into a failed status', async () => {
@@ -82,6 +86,35 @@ test('governance gate turns a model replay baseline failure into a failed status
   });
   assert.equal(report.status, 'failed');
   assert.ok(report.failures.some(failure => failure.type === 'model-replay'));
+});
+
+test('governance gate turns a routing probe failure into a failed status', async () => {
+  const { buildGovernanceGateReport } = await import('../tools/skill-audit/governance-gate.mjs');
+  const report = buildGovernanceGateReport({
+    skillAudit: { status: 'passed' },
+    governance: { review: { overdue: 0, behaviorCases: 1 }, adapters: [] },
+    context: {
+      summary: { unallowlistedExactDuplicates: 0, unresolvedSimilarPairs: 0 },
+      baseline: { newSimilarPairs: 0, removedSimilarPairs: 0 },
+    },
+    commands: {
+      summary: {
+        missing: 0,
+        wrapperIssues: 0,
+        semanticIssues: 0,
+        allowlistIssues: 0,
+        editionSpecific: 0,
+      },
+      baseline: { newReferences: 0, removedReferences: 0 },
+    },
+    fixtures: { summary: { failed: 0, notRun: 0, total: 1, passed: 1 } },
+    routingProbes: {
+      summary: { probes: 1, passed: 0, failed: 1, passRate: 0, failures: 0 },
+      failures: [],
+    },
+  });
+  assert.equal(report.status, 'failed');
+  assert.ok(report.failures.some(failure => failure.type === 'routing-probes'));
 });
 
 test('governance gate rejects incomplete baseline change records', async () => {
@@ -173,6 +206,7 @@ test('governance gate CLI emits JSON', () => {
   assert.equal(report.schemaVersion, 1);
   assert.equal(report.status, 'passed');
   assert.equal(report.summary.modelReplay.matched, 20);
+  assert.equal(report.summary.routingProbes.passed, 8);
 });
 
 test('governance summary renders a compact markdown report', async () => {
@@ -198,6 +232,7 @@ test('governance summary renders a compact markdown report', async () => {
         },
         routingCoverage: { registered: 1, covered: 1, missing: [], extra: [] },
       },
+      routingProbes: { probes: 2, passed: 2, failed: 0, failures: 0 },
       commands: { total: 3, missing: 0, semanticIssues: 0 },
       context: { similarPairs: 1, unresolvedSimilarPairs: 0 },
     },
@@ -207,5 +242,6 @@ test('governance summary renders a compact markdown report', async () => {
   assert.match(output, /Model replay matched/);
   assert.match(output, /Model replay expected rejections/);
   assert.match(output, /Model replay route coverage/);
+  assert.match(output, /Routing probes passed/);
   assert.match(output, /Model replay by skill/);
 });

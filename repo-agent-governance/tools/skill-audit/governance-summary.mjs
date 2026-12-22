@@ -33,6 +33,7 @@ export function renderGovernanceSummary(report) {
     `| Model replay expected passes | ${report.summary.modelReplay?.expectedByStatus?.passed ?? 0} |`,
     `| Model replay expected rejections | ${report.summary.modelReplay?.expectedByStatus?.failed ?? 0} |`,
     `| Model replay route coverage | ${report.summary.modelReplay?.routingCoverage?.covered ?? 0}/${report.summary.modelReplay?.routingCoverage?.registered ?? 0} |`,
+    `| Routing probes passed | ${report.summary.routingProbes?.passed ?? 0}/${report.summary.routingProbes?.probes ?? 0} |`,
     `| Command references | ${report.summary.commands.total} |`,
     `| Missing commands | ${report.summary.commands.missing} |`,
     `| Semantic issues | ${report.summary.commands.semanticIssues} |`,
@@ -69,6 +70,15 @@ export function renderGovernanceSummary(report) {
       ...(routingCoverage.extra?.length
         ? [`- Unregistered fixtures: ${routingCoverage.extra.join(', ')}`]
         : []),
+      '',
+    );
+  }
+  if (report.summary.routingProbes?.failed || report.summary.routingProbes?.failures) {
+    lines.push(
+      '### Routing probe failures',
+      '',
+      `- Failed probes: ${report.summary.routingProbes.failed}`,
+      `- Input failures: ${report.summary.routingProbes.failures}`,
       '',
     );
   }
