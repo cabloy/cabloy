@@ -65,6 +65,7 @@ npm run skill:eval:fixtures
 npm run --silent agent:governance:report -- --json
 npm run --silent agent:governance:context-report -- --json
 npm run --silent agent:governance:command-report -- --json
+npm run --silent agent:governance:gate -- --json
 ```
 
 The input uses this shape:
@@ -129,6 +130,11 @@ is a hard failure. Nested workspace commands must be checked in their own
 context, and an illustrative or edition-specific command must remain explicit
 in the allowlist or report. CI stores the governance, context, and command JSON
 reports as the `agent-governance-reports` artifact for review.
+
+The governance gate is the single CI decision entrypoint. It combines skill
+audit, fixture results, metadata review, context policy, command integrity, and
+baseline deltas. It reports `passed` or `failed`, then separates warnings and
+review items in the JSON output.
 
 Command allowlist entries carry a category, owner, review date, review interval,
 edition scope, and active status. The command report fails entries with missing

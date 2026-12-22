@@ -99,6 +99,7 @@
     "agent:governance:report": "node repo-agent-governance/tools/skill-audit/governance-report.mjs",
     "agent:governance:context-report": "node repo-agent-governance/tools/skill-audit/context-report.mjs",
     "agent:governance:command-report": "node repo-agent-governance/tools/skill-audit/command-report.mjs",
+    "agent:governance:gate": "node repo-agent-governance/tools/skill-audit/governance-gate.mjs",
     "test:skill-evals": "node --test repo-agent-governance/tests/skill-eval-runner.test.mjs repo-agent-governance/tests/routing.test.mjs",
     "contract:gate": "node repo-agent-governance/tools/contract-loop/check.mjs",
     "agent:governance:pack-check": "node repo-agent-governance/scripts/pack-check.mjs"

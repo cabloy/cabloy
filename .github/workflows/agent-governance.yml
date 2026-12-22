@@ -31,11 +31,8 @@ jobs:
       - name: verify agent-governance assets
         run: |
           npm run test:agent-governance
-          npm run skill:eval:fixtures
           node -e "require('fs').mkdirSync('run/governance-reports', { recursive: true })"
-          npm run --silent agent:governance:report -- --json > run/governance-reports/governance.json
-          npm run --silent agent:governance:context-report -- --json > run/governance-reports/context.json
-          npm run --silent agent:governance:command-report -- --json > run/governance-reports/commands.json
+          npm run --silent agent:governance:gate -- --json --reports-dir run/governance-reports > run/governance-reports/gate.json
           npm run agent:governance:check
           npm run agent:governance:pack-check
           npm run test:spec-charts

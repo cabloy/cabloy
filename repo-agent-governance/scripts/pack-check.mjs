@@ -31,6 +31,7 @@ const required = [
   'repo-agent-governance/tools/skill-audit/governance-report.mjs',
   'repo-agent-governance/tools/skill-audit/context-report.mjs',
   'repo-agent-governance/tools/skill-audit/command-report.mjs',
+  'repo-agent-governance/tools/skill-audit/governance-gate.mjs',
   'repo-agent-governance/context-allowlist.json',
   'repo-agent-governance/command-allowlist.json',
   'repo-agent-governance/command-baseline.json',

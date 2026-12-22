@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { evaluateTranscript } from './eval-runner.mjs';
 
@@ -15,7 +15,7 @@ function readJson(path) {
   }
 }
 
-function main() {
+export function createFixtureReport() {
   const files = readdirSync(FIXTURE_DIR)
     .filter(file => file.endsWith('.json'))
     .sort();
@@ -34,10 +34,13 @@ function main() {
     },
     { total: 0, passed: 0, failed: 0, notRun: 0 },
   );
-  process.stdout.write(
-    `${JSON.stringify({ schemaVersion: 1, fixtures: reports, summary }, null, 2)}\n`,
-  );
-  if (summary.failed || summary.notRun) process.exitCode = 1;
+  return { schemaVersion: 1, fixtures: reports, summary };
 }
 
-main();
+function main() {
+  const report = createFixtureReport();
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  if (report.summary.failed || report.summary.notRun) process.exitCode = 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
