@@ -4,8 +4,9 @@ import test from 'node:test';
 
 test('routing signal audit accepts current resolved boundaries', async () => {
   const { auditRoutingSignals } = await import('../tools/skill-audit/routing-signal-audit.mjs');
-  const report = auditRoutingSignals();
+  const report = auditRoutingSignals(undefined, { today: '2026-12-22' });
   assert.deepEqual(report.summary, {
+    auditDate: '2026-12-22',
     duplicatePositive: 0,
     sameRouteOverlap: 0,
     crossRouteConflicts: 2,
@@ -78,9 +79,10 @@ test('routing signal audit rejects an expired resolution', async () => {
 test('routing signal audit CLI emits JSON', () => {
   const output = execFileSync(
     process.execPath,
-    ['repo-agent-governance/tools/skill-audit/routing-signal-audit.mjs'],
+    ['repo-agent-governance/tools/skill-audit/routing-signal-audit.mjs', '--today', '2026-12-22'],
     { encoding: 'utf8' },
   );
   const report = JSON.parse(output);
+  assert.equal(report.summary.auditDate, '2026-12-22');
   assert.equal(report.summary.unresolved, 0);
 });

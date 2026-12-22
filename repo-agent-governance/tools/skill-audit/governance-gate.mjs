@@ -186,6 +186,7 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === '--json') args.json = true;
     else if (argv[index] === '--reports-dir' && argv[index + 1]) args.reportsDir = argv[++index];
+    else if (argv[index] === '--today' && argv[index + 1]) args.today = argv[++index];
     else throw new Error(`Unknown argument: ${argv[index]}`);
   }
   return args;
@@ -198,7 +199,7 @@ function main() {
     fixtures: createFixtureReport(),
     modelReplay: createModelReplayReport(),
     routingProbes: createRoutingProbeReplayReport(),
-    routingSignals: auditRoutingSignals(),
+    routingSignals: auditRoutingSignals(undefined, { today: args.today }),
     governance: createGovernanceReport(),
     context: createContextReport(),
     commands: createCommandReport(),

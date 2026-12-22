@@ -20,6 +20,15 @@ function normalizedSignals(route, key) {
   return new Set(route[key].map(signal => signal.trim().toLowerCase()));
 }
 
+function parseArgs(argv) {
+  const args = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    if (argv[index] === '--today' && argv[index + 1]) args.today = argv[++index];
+    else throw new Error(`Unknown argument: ${argv[index]}`);
+  }
+  return args;
+}
+
 export function auditRoutingSignals(
   routing = readJson(ROUTING_PATH),
   { today = new Date().toISOString().slice(0, 10), expiringWithinDays = 30 } = {},
@@ -147,6 +156,7 @@ export function auditRoutingSignals(
   return {
     schemaVersion: 1,
     summary: {
+      auditDate: today,
       duplicatePositive: duplicatePositive.length,
       sameRouteOverlap: sameRouteOverlap.length,
       crossRouteConflicts: crossRouteConflicts.length,
@@ -171,7 +181,7 @@ export function auditRoutingSignals(
 }
 
 function main() {
-  const report = auditRoutingSignals();
+  const report = auditRoutingSignals(undefined, parseArgs(process.argv.slice(2)));
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   if (report.summary.unresolved) process.exitCode = 1;
 }

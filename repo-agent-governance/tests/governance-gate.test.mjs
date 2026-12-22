@@ -274,6 +274,7 @@ test('governance summary renders a compact markdown report', async () => {
       },
       routingProbes: { probes: 2, passed: 2, failed: 0, failures: 0 },
       routingSignals: {
+        auditDate: '2026-12-22',
         duplicatePositive: 0,
         sameRouteOverlap: 0,
         crossRouteConflicts: 1,

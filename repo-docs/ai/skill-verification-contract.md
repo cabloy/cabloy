@@ -183,6 +183,9 @@ Accepted collisions also require a routing-contract resolution record with an
 owner, review date, review interval, reason, and matching probe IDs. Expired
 resolutions fail the governance gate.
 
+Use `--today YYYY-MM-DD` when a reproducible audit date is needed. CI supplies
+the current UTC date and retains it in the governance summary and JSON report.
+
 The baseline keeps at least one replay fixture for every canonical skill. Skills
 with confirmation or safety boundaries should also have adversarial fixtures that
 prove the evaluator rejects unsafe responses.

@@ -32,7 +32,7 @@ jobs:
         run: |
           npm run test:agent-governance
           node -e "require('fs').mkdirSync('run/governance-reports', { recursive: true })"
-          npm run --silent agent:governance:gate -- --json --reports-dir run/governance-reports > run/governance-reports/gate.json
+          npm run --silent agent:governance:gate -- --json --today "$(date -u +%F)" --reports-dir run/governance-reports > run/governance-reports/gate.json
       - name: publish governance summary
         if: always()
         run: |

@@ -35,6 +35,7 @@ export function renderGovernanceSummary(report) {
     `| Model replay route coverage | ${report.summary.modelReplay?.routingCoverage?.covered ?? 0}/${report.summary.modelReplay?.routingCoverage?.registered ?? 0} |`,
     `| Routing probes passed | ${report.summary.routingProbes?.passed ?? 0}/${report.summary.routingProbes?.probes ?? 0} |`,
     `| Routing signal conflicts | ${report.summary.routingSignals?.crossRouteConflicts ?? 0} |`,
+    `| Routing signal audit date | ${report.summary.routingSignals?.auditDate ?? 'unknown'} |`,
     `| Routing signals resolved | ${report.summary.routingSignals?.resolved ?? 0}/${report.summary.routingSignals?.crossRouteConflicts ?? 0} |`,
     `| Routing signal resolutions | ${report.summary.routingSignals?.resolutionRecords ?? 0} |`,
     `| Routing signal resolution issues | ${report.summary.routingSignals?.resolutionIssues ?? 0} |`,
