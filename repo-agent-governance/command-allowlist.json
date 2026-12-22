@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "key": "root:cov",
+      "reason": "Documentation describes Vona's nested coverage script in prose and examples."
+    },
+    {
+      "key": "root:dev:ssr:admin",
+      "reason": "Documentation shows the nested Zova script surface inside a package JSON example."
+    },
+    {
+      "key": "root:build:ssr:admin",
+      "reason": "Documentation shows the nested Zova script surface inside a package JSON example."
+    },
+    {
+      "key": "root:preview:ssr:admin",
+      "reason": "Documentation shows the nested Zova script surface inside a package JSON example."
+    },
+    {
+      "key": "root:prerun",
+      "reason": "Documentation discusses nested Zova preparation scripts and does not claim a root script."
+    },
+    {
+      "key": "root:build:isolated",
+      "reason": "Documentation discusses the nested Zova isolated build entrypoint."
+    },
+    {
+      "key": "root:tsc:native",
+      "reason": "Documentation discusses a nested workspace compiler script."
+    },
+    {
+      "key": "root:tsc:legacy",
+      "reason": "Documentation discusses a nested workspace compiler script."
+    },
+    {
+      "key": "zova:dev:ssr:exampleWeb",
+      "reason": "Documentation uses an explicitly illustrative future flavor name."
+    },
+    {
+      "key": "zova:dev:ssr:exampleAdmin",
+      "reason": "Documentation uses an explicitly illustrative future flavor name."
+    }
+  ]
+}

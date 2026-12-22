@@ -1,0 +1,132 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const ALLOWLIST_PATH = join(ROOT_DIR, 'repo-agent-governance/command-allowlist.json');
+const SOURCES = ['repo-agent-governance/skills', 'repo-docs'];
+
+function readJson(path) {
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+function filesUnder(root) {
+  const output = [];
+  function walk(directory) {
+    for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isFile() && path.endsWith('.md')) output.push(path);
+    }
+  }
+  walk(join(ROOT_DIR, root));
+  return output;
+}
+
+function lineNumber(content, offset) {
+  return content.slice(0, offset).split('\n').length;
+}
+
+function manifests() {
+  const readScripts = relativePath =>
+    new Set(Object.keys(readJson(join(ROOT_DIR, relativePath)).scripts ?? {}));
+  return {
+    root: readScripts('package.json'),
+    vona: readScripts('vona/package.json'),
+    zova: readScripts('zova/package.json'),
+  };
+}
+
+function commandEditionSpecific(command) {
+  return /cabloy(?:Basic|Start)/.test(command);
+}
+
+function classify(command, context, scripts, allowlist) {
+  const key = `${context}:${command}`;
+  const allowed = allowlist.entries.find(entry => entry.key === key);
+  if (allowed) return { status: 'allowlisted', reason: allowed.reason };
+  if (scripts[context].has(command)) return { status: 'current' };
+  if (commandEditionSpecific(command)) return { status: 'edition-specific' };
+  return { status: 'missing' };
+}
+
+export function createCommandReport() {
+  const scripts = manifests();
+  const allowlist = readJson(ALLOWLIST_PATH);
+  if (allowlist.schemaVersion !== 1 || !Array.isArray(allowlist.entries)) {
+    throw new Error('Invalid command allowlist');
+  }
+  const references = [];
+  for (const source of SOURCES) {
+    for (const path of filesUnder(source)) {
+      const content = readFileSync(path, 'utf8');
+      const patterns = [
+        /(?:cd\s+(vona|zova)\s*&&\s*)?npm\s+run\s+(?:--silent\s+)?([\w:-]+)/g,
+        /pnpm\s+--dir\s+(vona|zova)\s+run\s+([\w:-]+)/g,
+      ];
+      for (const pattern of patterns) {
+        for (const match of content.matchAll(pattern)) {
+          const context = match[1] ?? 'root';
+          const command = match[2];
+          const classification = classify(command, context, scripts, allowlist);
+          references.push({
+            source: relative(ROOT_DIR, path),
+            line: lineNumber(content, match.index),
+            context,
+            command,
+            editionSpecific: commandEditionSpecific(command),
+            ...classification,
+          });
+        }
+      }
+    }
+  }
+  references.sort(
+    (a, b) =>
+      a.source.localeCompare(b.source) || a.line - b.line || a.command.localeCompare(b.command),
+  );
+  const summary = {
+    total: references.length,
+    current: references.filter(item => item.status === 'current').length,
+    allowlisted: references.filter(item => item.status === 'allowlisted').length,
+    editionSpecific: references.filter(item => item.status === 'edition-specific').length,
+    missing: references.filter(item => item.status === 'missing').length,
+  };
+  return {
+    schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
+    manifests: {
+      rootScripts: scripts.root.size,
+      vonaScripts: scripts.vona.size,
+      zovaScripts: scripts.zova.size,
+    },
+    summary,
+    unresolvedMissing: references.filter(item => item.status === 'missing'),
+    references,
+  };
+}
+
+function main() {
+  const report = createCommandReport();
+  if (process.argv.includes('--json')) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else {
+    process.stdout.write('Command reference report\n');
+    process.stdout.write(`References: ${report.summary.total}\n`);
+    process.stdout.write(`Current: ${report.summary.current}\n`);
+    process.stdout.write(`Allowlisted: ${report.summary.allowlisted}\n`);
+    process.stdout.write(`Edition-specific: ${report.summary.editionSpecific}\n`);
+    process.stdout.write(`Missing: ${report.summary.missing}\n`);
+    for (const item of report.unresolvedMissing) {
+      process.stdout.write(
+        `Missing ${item.context}:${item.command} at ${item.source}:${item.line}\n`,
+      );
+    }
+  }
+  if (report.summary.missing) process.exitCode = 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

@@ -64,6 +64,7 @@ npm run skill:eval -- --input ./run/skill-evals/transcript.json --json
 npm run skill:eval:fixtures
 npm run --silent agent:governance:report -- --json
 npm run --silent agent:governance:context-report -- --json
+npm run --silent agent:governance:command-report -- --json
 ```
 
 The input uses this shape:
@@ -112,3 +113,10 @@ changes as automatic failures. An intentional specialist difference can use a
 `similar` allowlist entry with `classification: "specialist-difference"`.
 Unresolved `possible-conflict` pairs fail the report, while accepted specialist
 differences remain visible in the audit output.
+
+The command report resolves references against the root, Vona, and Zova
+manifests. It distinguishes current commands, allowlisted nested examples,
+edition-specific flavors, and missing commands. Add a command to
+`repo-agent-governance/command-allowlist.json` only when the reference is an
+intentional example, placeholder, or nested workspace command, and record the
+reason there. Unexplained missing commands fail the report.

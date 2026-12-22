@@ -34,6 +34,7 @@ jobs:
           npm run skill:eval:fixtures
           npm run --silent agent:governance:report -- --json
           npm run --silent agent:governance:context-report -- --json
+          npm run --silent agent:governance:command-report -- --json
           npm run agent:governance:check
           npm run agent:governance:pack-check
           npm run test:spec-charts
