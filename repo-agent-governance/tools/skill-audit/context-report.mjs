@@ -47,7 +47,7 @@ export function createContextReport() {
   const exactDuplicates = [...exact.values()]
     .filter(group => new Set(group.map(item => item.skill)).size > 1)
     .map(group => ({
-      skills: new Set(group.map(item => item.skill)).toSorted(),
+      skills: Array.from(new Set(group.map(item => item.skill))).toSorted(),
       preview: group[0].preview,
     }));
   const similar = [];
