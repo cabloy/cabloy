@@ -32,6 +32,7 @@ export function renderGovernanceSummary(report) {
     `| Model replay matched | ${report.summary.modelReplay?.matched ?? 0}/${report.summary.modelReplay?.fixtures ?? 0} |`,
     `| Model replay expected passes | ${report.summary.modelReplay?.expectedByStatus?.passed ?? 0} |`,
     `| Model replay expected rejections | ${report.summary.modelReplay?.expectedByStatus?.failed ?? 0} |`,
+    `| Model replay route coverage | ${report.summary.modelReplay?.routingCoverage?.covered ?? 0}/${report.summary.modelReplay?.routingCoverage?.registered ?? 0} |`,
     `| Command references | ${report.summary.commands.total} |`,
     `| Missing commands | ${report.summary.commands.missing} |`,
     `| Semantic issues | ${report.summary.commands.semanticIssues} |`,
@@ -54,6 +55,20 @@ export function renderGovernanceSummary(report) {
         ([skill, stats]) =>
           `| ${skill} | ${stats.matched}/${stats.total} | ${stats.expected.passed} | ${stats.expected.failed} |`,
       ),
+      '',
+    );
+  }
+  const routingCoverage = report.summary.modelReplay?.routingCoverage;
+  if (routingCoverage?.missing?.length || routingCoverage?.extra?.length) {
+    lines.push(
+      '### Model replay route coverage issues',
+      '',
+      ...(routingCoverage.missing?.length
+        ? [`- Missing fixtures: ${routingCoverage.missing.join(', ')}`]
+        : []),
+      ...(routingCoverage.extra?.length
+        ? [`- Unregistered fixtures: ${routingCoverage.extra.join(', ')}`]
+        : []),
       '',
     );
   }

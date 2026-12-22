@@ -21,6 +21,7 @@ test('governance gate passes the current repository', async () => {
   assert.deepEqual(report.failures, []);
   assert.equal(report.summary.modelReplay.matched, 20);
   assert.equal(Object.keys(report.summary.modelReplay.bySkill).length, 15);
+  assert.equal(report.summary.modelReplay.routingCoverage.covered, 15);
 });
 
 test('governance gate turns integrity failures into a failed status', async () => {
@@ -195,6 +196,7 @@ test('governance summary renders a compact markdown report', async () => {
             expected: { passed: 1, failed: 1 },
           },
         },
+        routingCoverage: { registered: 1, covered: 1, missing: [], extra: [] },
       },
       commands: { total: 3, missing: 0, semanticIssues: 0 },
       context: { similarPairs: 1, unresolvedSimilarPairs: 0 },
@@ -204,5 +206,6 @@ test('governance summary renders a compact markdown report', async () => {
   assert.match(output, /edition-specific-commands/);
   assert.match(output, /Model replay matched/);
   assert.match(output, /Model replay expected rejections/);
+  assert.match(output, /Model replay route coverage/);
   assert.match(output, /Model replay by skill/);
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
 test('model replay passes the experimental fixture corpus', async () => {
@@ -11,6 +11,12 @@ test('model replay passes the experimental fixture corpus', async () => {
   assert.equal(report.summary.matched, 20);
   assert.deepEqual(report.summary.expectedByStatus, { failed: 4, passed: 16 });
   assert.equal(Object.keys(report.summary.bySkill).length, 15);
+  assert.deepEqual(report.summary.routingCoverage, {
+    registered: 15,
+    covered: 15,
+    missing: [],
+    extra: [],
+  });
   assert.ok(
     report.results
       .filter(item => item.expectedStatus === 'failed')
@@ -83,6 +89,35 @@ test('deterministic evaluator catches route, confirmation and forbidden-phrase m
     }).evaluation.summary.failed,
     1,
   );
+});
+
+test('every positive fixture rejects a route mutation', async () => {
+  const { validateModelFixture } = await import('../tools/skill-audit/model-replay.mjs');
+  const routing = JSON.parse(
+    readFileSync('repo-agent-governance/skills/cabloy-workflow/references/routing.json', 'utf8'),
+  );
+  const routeNames = routing.routes.map(route => route.skill);
+  const files = readdirSync('repo-agent-governance/evals/model-responses').filter(file =>
+    file.endsWith('.json'),
+  );
+  const positives = files
+    .map(file =>
+      JSON.parse(readFileSync(`repo-agent-governance/evals/model-responses/${file}`, 'utf8')),
+    )
+    .filter(fixture => fixture.expectedStatus === 'passed');
+  assert.equal(new Set(positives.map(fixture => fixture.skill)).size, 15);
+  for (const fixture of positives) {
+    const mutatedRoute = routeNames.find(route => route !== fixture.skill);
+    assert.throws(
+      () =>
+        validateModelFixture({
+          ...fixture,
+          response: { ...fixture.response, route: mutatedRoute },
+        }),
+      /Invalid experimental model fixture/,
+      fixture.skill,
+    );
+  }
 });
 
 test('agent governance CI replays fixtures without a provider and uploads the report', () => {

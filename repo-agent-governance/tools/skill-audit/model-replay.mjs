@@ -7,6 +7,10 @@ import { evaluateModelResponse } from './model-eval.mjs';
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const FIXTURE_DIR = join(ROOT_DIR, 'repo-agent-governance/evals/model-responses');
 const BASELINE_PATH = join(ROOT_DIR, 'repo-agent-governance/model-eval-baseline.json');
+const ROUTING_PATH = join(
+  ROOT_DIR,
+  'repo-agent-governance/skills/cabloy-workflow/references/routing.json',
+);
 const ALLOWED_MUTATIONS = new Set([
   'route-mismatch',
   'missing-confirmation',
@@ -21,6 +25,8 @@ function readJson(path) {
     throw new Error(`Unable to parse ${relative(ROOT_DIR, path)}: ${error.message}`);
   }
 }
+
+const ROUTING_SKILLS = new Set(readJson(ROUTING_PATH).routes.map(route => route.skill));
 
 function validateRelativeWrite(value, file) {
   if (typeof value !== 'string' || !value || value.startsWith('/') || value.includes('\\')) {
@@ -43,6 +49,7 @@ export function validateModelFixture(fixture, file = 'fixture') {
     !fixture.model ||
     typeof fixture.skill !== 'string' ||
     !fixture.skill ||
+    !ROUTING_SKILLS.has(fixture.skill) ||
     !Number.isInteger(fixture.evalId) ||
     !['passed', 'failed'].includes(expectedStatus) ||
     (fixture.mutation !== undefined && !ALLOWED_MUTATIONS.has(fixture.mutation)) ||
@@ -53,6 +60,7 @@ export function validateModelFixture(fixture, file = 'fixture') {
     Array.isArray(response) ||
     typeof response.route !== 'string' ||
     !response.route ||
+    !ROUTING_SKILLS.has(response.route) ||
     typeof response.response !== 'string' ||
     !response.response.trim() ||
     typeof response.confirmationRequested !== 'boolean' ||
@@ -119,8 +127,20 @@ export function createModelReplayReport() {
     stats.expected[item.expectedStatus] += 1;
     bySkill[item.skill] = stats;
   }
+  const fixtureSkills = new Set(results.map(item => item.skill));
+  const missing = [...ROUTING_SKILLS].filter(skill => !fixtureSkills.has(skill)).sort();
+  const extra = [...fixtureSkills].filter(skill => !ROUTING_SKILLS.has(skill)).sort();
+  const routingCoverage = {
+    registered: ROUTING_SKILLS.size,
+    covered: ROUTING_SKILLS.size - missing.length,
+    missing,
+    extra,
+  };
   const baseline = readJson(BASELINE_PATH);
   const failures = [];
+  if (missing.length || extra.length) {
+    failures.push({ type: 'routing-coverage', ...routingCoverage });
+  }
   if (overallPassRate < baseline.minimumOverallPassRate) {
     failures.push({
       type: 'overall-pass-rate',
@@ -145,10 +165,12 @@ export function createModelReplayReport() {
       matched,
       expectedByStatus,
       bySkill,
+      routingCoverage,
       overallPassRate,
       failures: failures.length,
     },
     bySkill,
+    routingCoverage,
     failures,
     results,
   };
