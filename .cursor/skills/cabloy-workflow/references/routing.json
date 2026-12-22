@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    {
+      "skill": "cabloy-worktree-environment",
+      "priority": 1,
+      "positiveSignals": [
+        "local development ports",
+        "linked worktree environment files"
+      ],
+      "negativeSignals": ["production", "container", "tests only"],
+      "handoffTargets": []
+    },
+    {
+      "skill": "cabloy-suite-pack",
+      "priority": 2,
+      "positiveSignals": ["suite source ZIP", "suite bundle creation"],
+      "negativeSignals": [
+        "framework upgrade",
+        "generated output",
+        "whole repository snapshot"
+      ],
+      "handoffTargets": ["cabloy-contract-loop"]
+    },
+    {
+      "skill": "cabloy-suite-import",
+      "priority": 2,
+      "positiveSignals": ["import .cabloy-suite", "suite bundle merge"],
+      "negativeSignals": [
+        "framework upgrade",
+        "generated output",
+        "arbitrary repository overwrite"
+      ],
+      "handoffTargets": ["cabloy-contract-loop"]
+    },
+    {
+      "skill": "cabloy-domain-planning",
+      "priority": 3,
+      "positiveSignals": [
+        "providerId",
+        "suite name",
+        "module naming",
+        "domain topology"
+      ],
+      "negativeSignals": ["confirmed names", "source scaffolding"],
+      "handoffTargets": [
+        "cabloy-spec-generation",
+        "cabloy-backend-scaffold",
+        "cabloy-frontend-scaffold"
+      ]
+    },
+    {
+      "skill": "cabloy-spec-generation",
+      "priority": 4,
+      "positiveSignals": ["repo-specs", "PRD", "SRS", "WBS", "ATP"],
+      "negativeSignals": ["implement source", "run one WBS task"],
+      "handoffTargets": ["cabloy-spec-execution-task"]
+    },
+    {
+      "skill": "cabloy-spec-execution-task",
+      "priority": 5,
+      "positiveSignals": ["one WBS task", "execute WBS", "task dossier"],
+      "negativeSignals": ["whole phase", "suite remainder"],
+      "handoffTargets": [
+        "cabloy-backend-scaffold",
+        "cabloy-frontend-scaffold",
+        "cabloy-contract-loop"
+      ]
+    },
+    {
+      "skill": "cabloy-spec-execution-batch",
+      "priority": 6,
+      "positiveSignals": [
+        "phase",
+        "task range",
+        "continuous delivery",
+        "suite remainder"
+      ],
+      "negativeSignals": ["one WBS task"],
+      "handoffTargets": ["cabloy-spec-execution-task"]
+    },
+    {
+      "skill": "cabloy-module-removal",
+      "priority": 7,
+      "positiveSignals": [
+        "remove module",
+        "retire module",
+        "delete demo module"
+      ],
+      "negativeSignals": ["scaffold module", "contract evolution"],
+      "handoffTargets": ["cabloy-contract-loop"]
+    },
+    {
+      "skill": "cabloy-master-detail",
+      "priority": 8,
+      "positiveSignals": [
+        "master-detail",
+        "nested detail",
+        "aggregate-owned detail"
+      ],
+      "negativeSignals": ["ordinary standalone CRUD"],
+      "handoffTargets": ["cabloy-contract-loop"]
+    },
+    {
+      "skill": "cabloy-resource-field-update",
+      "priority": 9,
+      "positiveSignals": [
+        "existing resource field",
+        "persisted field update",
+        "field renderer"
+      ],
+      "negativeSignals": ["new CRUD resource", "stale generated consumer"],
+      "handoffTargets": ["cabloy-contract-loop", "cabloy-frontend-scaffold"]
+    },
+    {
+      "skill": "cabloy-contract-loop",
+      "priority": 10,
+      "positiveSignals": [
+        "OpenAPI regeneration",
+        "SDK stale",
+        "generated consumer drift",
+        "reverse metadata handoff"
+      ],
+      "negativeSignals": ["ordinary source scaffolding"],
+      "handoffTargets": ["cabloy-backend-scaffold", "cabloy-frontend-scaffold"]
+    },
+    {
+      "skill": "cabloy-backend-scaffold",
+      "priority": 11,
+      "positiveSignals": [
+        "Vona bean",
+        "backend CRUD",
+        "controller scaffolding",
+        "backend service"
+      ],
+      "negativeSignals": ["contract synchronization", "frontend page"],
+      "handoffTargets": ["cabloy-contract-loop"]
+    },
+    {
+      "skill": "cabloy-frontend-scaffold",
+      "priority": 12,
+      "positiveSignals": [
+        "Zova page",
+        "frontend component",
+        "frontend route",
+        "frontend model"
+      ],
+      "negativeSignals": [
+        "contract synchronization",
+        "backend source scaffolding"
+      ],
+      "handoffTargets": ["cabloy-contract-loop"]
+    },
+    {
+      "skill": "cabloy-zova-source-reading",
+      "priority": 13,
+      "positiveSignals": [
+        "trace Zova source",
+        "explain controller",
+        "read runtime flow"
+      ],
+      "negativeSignals": ["scaffold new code", "regenerate contract"],
+      "handoffTargets": ["cabloy-frontend-scaffold", "cabloy-contract-loop"]
+    },
+    {
+      "skill": "cabloy-workflow",
+      "priority": 14,
+      "positiveSignals": [
+        "choose workflow",
+        "classify task",
+        "where should guidance live"
+      ],
+      "negativeSignals": ["clear specialist boundary"],
+      "handoffTargets": [
+        "cabloy-backend-scaffold",
+        "cabloy-frontend-scaffold",
+        "cabloy-contract-loop"
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "id": "backend-source-only",
+      "prompt": "In Cabloy Basic, add a new backend bean and controller.",
+      "expectedSkill": "cabloy-backend-scaffold",
+      "forbiddenSkills": [
+        "cabloy-workflow",
+        "cabloy-frontend-scaffold",
+        "cabloy-contract-loop"
+      ]
+    },
+    {
+      "id": "frontend-source-only",
+      "prompt": "In Cabloy Basic, add a new Zova page without changing the backend contract.",
+      "expectedSkill": "cabloy-frontend-scaffold",
+      "forbiddenSkills": [
+        "cabloy-workflow",
+        "cabloy-backend-scaffold",
+        "cabloy-contract-loop"
+      ]
+    },
+    {
+      "id": "contract-drift",
+      "prompt": "The generated Zova SDK is stale after a Vona DTO change.",
+      "expectedSkill": "cabloy-contract-loop",
+      "forbiddenSkills": ["cabloy-workflow", "cabloy-backend-scaffold"]
+    },
+    {
+      "id": "one-wbs-task",
+      "prompt": "Execute one approved WBS task and record its evidence.",
+      "expectedSkill": "cabloy-spec-execution-task",
+      "forbiddenSkills": ["cabloy-spec-execution-batch", "cabloy-workflow"]
+    },
+    {
+      "id": "batch-wbs",
+      "prompt": "Continue the approved phase and its remaining WBS tasks.",
+      "expectedSkill": "cabloy-spec-execution-batch",
+      "forbiddenSkills": ["cabloy-spec-execution-task", "cabloy-workflow"]
+    },
+    {
+      "id": "existing-field",
+      "prompt": "Add a persisted field to an existing Cabloy resource.",
+      "expectedSkill": "cabloy-resource-field-update",
+      "forbiddenSkills": ["cabloy-backend-scaffold", "cabloy-workflow"]
+    },
+    {
+      "id": "master-detail",
+      "prompt": "Add aggregate-owned order line items with no standalone CRUD.",
+      "expectedSkill": "cabloy-master-detail",
+      "forbiddenSkills": ["cabloy-backend-scaffold", "cabloy-workflow"]
+    },
+    {
+      "id": "module-removal",
+      "prompt": "Remove an obsolete demo module and clean its generated references.",
+      "expectedSkill": "cabloy-module-removal",
+      "forbiddenSkills": ["cabloy-backend-scaffold", "cabloy-workflow"]
+    }
+  ]
+}

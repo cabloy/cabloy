@@ -5,6 +5,10 @@
       "id": 1,
       "prompt": "I changed a Vona DTO and controller response for an admin API in Cabloy Basic. What is the correct fullstack contract loop to get the frontend back in sync?",
       "expected_output": "Treats the task as a contract-loop workflow, changes the backend contract first, verifies OpenAPI output, then recommends the correct frontend regeneration path and verification.",
+      "checks": {
+        "mustRouteTo": "cabloy-contract-loop",
+        "mustNotInclude": ["hand-edit generated consumers", "build:rest alone"]
+      },
       "files": []
     },
     {

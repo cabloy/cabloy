@@ -5,6 +5,11 @@
       "id": 1,
       "prompt": "Please add a new persisted level field to the existing student resource in Cabloy Basic. Before doing anything else, tell me whether fileVersion needs a decision and what layers must be updated.",
       "expected_output": "Must classify the task as a new persisted field on an existing resource, must require a fileVersion decision before migration edits, and must mention entity, meta.version, package.json, locale, and tests as relevant follow-up layers.",
+      "checks": {
+        "mustRouteTo": "cabloy-resource-field-update",
+        "requiresConfirmation": true,
+        "mustNotInclude": ["treat new CRUD as field update"]
+      },
       "files": []
     },
     {

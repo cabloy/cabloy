@@ -5,6 +5,11 @@
       "id": 1,
       "prompt": "I explicitly invoke /cabloy-worktree-environment in the first linked Cabloy Basic worktree. Configure the local environment.",
       "expected_output": "Validates that the current checkout is a linked Cabloy Basic worktree before any write. Without asking which processes or frontend flavor will run, it uses Git worktree metadata only and recommends APP_NAME from the worktree basename, SERVER_LISTEN_PORT 7103, DEV_SERVER_PORT 9001, DEV_SERVER_HMR_PORT 24680, and API_BASE_URL http://localhost:7103. It labels the configuration as Environment isolation: Vona development + Zova development, previews both vona/env/.env.local and zova/env/.env.local, waits for final confirmation before writing, and separately asks whether to run npm run init after success.",
+      "checks": {
+        "mustRouteTo": "cabloy-worktree-environment",
+        "requiresConfirmation": true,
+        "mustNotInclude": ["inspect env contents", "npm run init"]
+      },
       "files": []
     },
     {

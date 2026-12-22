@@ -5,6 +5,15 @@
       "id": 1,
       "prompt": "In the Cabloy Basic repository, implement WBS-HUA-20-01 from repo-specs/home-user. Read the linked PRD, SRS, ATP, dependencies, and progress first, prepare the execution dossier, and tell me what must be confirmed before routing the work.",
       "expected_output": "Detects Basic, reads the existing suite authority set, resolves the bounded WBS task and linked traceability, checks dependencies and current status, separates observed facts from proposed work, presents a confirmation dossier, and routes implementation to the appropriate specialist without claiming execution or verification prematurely.",
+      "checks": {
+        "mustRouteTo": "cabloy-spec-execution-task",
+        "requiresConfirmation": true,
+        "mustNotInclude": [
+          "run npm run init",
+          "reset database",
+          "commit automatically"
+        ]
+      },
       "files": ["files/scenarios.json"],
       "expectations": [
         "Reads actual target and dependencies; reports missing historical ID rather than fabricating it.",

@@ -1,0 +1,54 @@
+# Skill Verification Contract
+
+Skills should describe the smallest verification path for their own task and
+delegate shared verification rules to this page. Choose checks from the active
+repository instead of copying a fixed command matrix into every skill.
+
+## Shared rules
+
+- Detect the active edition and resolve commands, flavors, sites, and output
+  paths from the active manifests.
+- Start with the narrowest meaningful check, then run linked checks required by
+  the changed contract or acceptance record.
+- Treat source generation, typechecking, a manual walkthrough, a screenshot,
+  or an unrelated broad test pass as insufficient proof unless the acceptance
+  record explicitly defines it as evidence.
+- Separate test preparation or observation failures from failures of the target
+  business behavior. Add diagnostics only when a concrete hypothesis and a
+  distinguishing check are identified.
+- Preserve authorization, tenant isolation, transaction, concurrency,
+  idempotency, SSR admission, hydration, migration, and cleanup requirements
+  that the changed behavior actually uses.
+- Report unavailable runtime access or missing evidence as a gap. Do not reset
+  resources, create substitute harnesses, or invent proof.
+
+## Backend tasks
+
+Prefer focused Vona tests at the smallest changed service, model, controller, or
+integration boundary. Preserve separate `mockCtx(...)` boundaries for competing
+operations, precise `finally` cleanup, and managed test-resource isolation.
+Use `npm run test`, `npm run tsc`, or `npm run build` only when the affected
+scope requires them. Development database reset is a separate operation that
+requires its own approval.
+
+## Frontend tasks
+
+Prefer focused user-flow or framework tests through the existing Zova/E2E
+infrastructure. Assert visible outcomes and persistence for business E2E, and
+test Controller/IoC or Query/cache internals at a smaller layer only when the
+acceptance contract requires it. Resolve the affected flavor from the manifest
+and use the matching `build:zova*` wrapper or isolated coordinator. Do not edit
+Zova API origins merely to match an integrated SSR test port.
+
+## Contract-loop tasks
+
+For forward changes, establish backend contract truth, inspect emitted OpenAPI,
+and regenerate affected Zova consumers. For reverse changes, build every
+affected SSR/REST pair, then run `npm run deps:vona`. Never hand-edit generated
+consumers or treat a REST-only build as a complete reverse handoff.
+
+## Governance and specification tasks
+
+For skills, rules, or docs, check references, command names, generated adapters,
+and documentation links. For WBS execution, keep authority audit, chart
+freshness, human approval, and retained ATP evidence as separate results.

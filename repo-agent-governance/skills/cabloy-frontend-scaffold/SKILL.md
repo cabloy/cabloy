@@ -297,30 +297,13 @@ Especially relevant pages include:
 
 ## Step 7: Verification guidance
 
-Always end with a verification path that matches the scope of the frontend change.
-
-For ordinary frontend changes, prefer a few critical user flows through the existing E2E infrastructure, selected by affected behavior with spec names, tags, or `--grep`. Reuse existing scenarios or extend them narrowly; do not require exhaustive isolated-test matrices, extensive fake dependencies, or custom source-evaluation loaders before delivery. When an actual problem is fixed, add focused regression coverage. Targeted unit or framework tests remain useful when they efficiently prove the behavior being changed; this is not a ban on existing tests or managed test-resource isolation.
-
-Business E2E should primarily assert user actions, visible business outcomes, and persistence after save/reload. Do not turn architecture guidance into default browser assertions about Controller/IoC object identity, model instances, or Query/cache internals. Assert those internals only for an explicit architecture/framework acceptance contract or a focused regression, preferably at the smallest suitable unit, framework, or integration layer. This does not remove architecture requirements or server-side safety checks.
-
-When verification fails, distinguish test preparation/observation failures from target business failures before assigning cause. Any added diagnostic or repeated attempt should name a concrete hypothesis, the smallest distinguishing check, and expected new information; do not keep repairing an internal probe without a business-contract basis. Keep conclusions within observed evidence and preserve business/safety assertions and operation approvals. See [Attribute failures and keep diagnostics focused](../../../repo-docs/frontend/scripts.md#attribute-failures-and-keep-diagnostics-focused).
-
-Keep relevant format, lint, and type checks lightweight and scope-dependent. Prepare only the affected flavor's required artifacts for runtime verification. Preserve applicable route, SSR/hydration, authentication, authorization, contract, and acceptance checks; frontend E2E does not replace server-side enforcement. If runtime verification is unavailable or not authorized, report the gap rather than building a substitute harness. See [Frontend Scripts](../../../repo-docs/frontend/scripts.md) for edition-aware preparation and filtered E2E commands.
-
-Shared checks, when applicable, include:
-
-- `npm run tsc`
-- `npm run build:zova`
-
-If the task is inside `zova/` rather than the monorepo root wrapper path, use the smallest correct `zova/` script surface for the affected flavor or generation path.
-
-Narrower checks may include:
-
-- metadata refresh verification
-- page route verification
-- component wrapper or `v-model` behavior verification
-- SSR or flavor-specific build verification
-- edition-specific frontend script verification
+Use the [Skill Verification Contract](../../../repo-docs/ai/skill-verification-contract.md)
+for shared E2E, failure-attribution, SSR, and evidence rules. Prefer a few
+critical user flows and visible business outcomes. Resolve the affected flavor
+from the active manifest and use the smallest matching root or `zova/` command.
+Keep route, authentication, contract, and hydration checks applicable to the
+changed page. Do not create a substitute harness when runtime verification is
+unavailable.
 
 ## Response pattern
 

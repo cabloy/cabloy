@@ -309,27 +309,12 @@ Do not silently reuse Basic-specific examples in Start workflows or treat defaul
 
 ## Step 7: End-to-end verification
 
-A fullstack contract loop is not done until both sides are checked.
-
-### Backend-side verification
-
-Typical checks may include:
-
-- controller-level tests
-- OpenAPI inspection
-- `npm run test`
-- `npm run tsc`
-- `npm run build:vona` when backend build verification is needed, after any required frontend build and dependency synchronization
-
-### Frontend-side verification
-
-Typical checks may include:
-
-- SDK or metadata regeneration success
-- `npm run tsc:zova`
-- in Basic AI workflows, `npm run build:zova:isolated -- <affected-flavor> [<affected-flavor> ...]`; in Start, the source-confirmed build commands from the active repository
-- flavor-specific or route-specific checks
-- schema-driven consumer alignment
+Use the [Skill Verification Contract](../../../repo-docs/ai/skill-verification-contract.md)
+for shared evidence and build rules. A contract loop requires both sides to be
+checked. Verify backend contract truth and OpenAPI, regenerate the affected
+consumer, and run the source-confirmed flavor/site checks. For reverse work,
+complete every paired SSR/REST build before `npm run deps:vona`; do not treat a
+REST-only build or generated output alone as acceptance proof.
 
 ## Step 8: Response pattern
 

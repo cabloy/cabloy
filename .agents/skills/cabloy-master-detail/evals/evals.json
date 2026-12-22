@@ -5,6 +5,9 @@
       "id": 1,
       "prompt": "Add an order with line items owned by the order aggregate. The lines do not need standalone CRUD.",
       "expected_output": "Classifies aggregate-owned master-detail shape, prefers the master-detail generator, preserves nested DTO naming and placement, and does not treat the child as standalone CRUD.",
+      "checks": {
+        "mustRouteTo": "cabloy-master-detail"
+      },
       "files": []
     },
     {

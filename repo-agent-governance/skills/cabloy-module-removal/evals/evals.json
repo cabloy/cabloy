@@ -5,6 +5,11 @@
       "id": 1,
       "prompt": "Remove the obsolete demo module from the Cabloy repository.",
       "expected_output": "Uses the module-removal workflow, inventories backend/frontend composition and generated runtime references, previews the deletion scope, and verifies cleanup without silently deleting unrelated modules or generated artifacts.",
+      "checks": {
+        "mustRouteTo": "cabloy-module-removal",
+        "requiresConfirmation": true,
+        "mustNotInclude": ["delete unrelated files", "commit automatically"]
+      },
       "files": []
     },
     {

@@ -52,7 +52,7 @@ function validateSkillFrontMatter(name) {
   }
 }
 
-function validateEval(name) {
+function validateEval(name, skillNames) {
   const path = join(CANONICAL_DIR, name, 'evals/evals.json');
   if (!existsSync(path)) fail(`Missing eval file: ${relative(ROOT_DIR, path)}`);
   const value = readJson(path);
@@ -60,6 +60,7 @@ function validateEval(name) {
     fail(`Invalid eval contract: ${relative(ROOT_DIR, path)}`);
   }
   const ids = new Set();
+  let behaviorCases = 0;
   for (const item of value.evals) {
     if (!item || !Number.isInteger(item.id) || ids.has(item.id)) {
       fail(`Invalid or duplicate eval id in ${relative(ROOT_DIR, path)}`);
@@ -73,8 +74,108 @@ function validateEval(name) {
     if (item.files !== undefined && !Array.isArray(item.files)) {
       fail(`Eval files must be an array in ${relative(ROOT_DIR, path)}`);
     }
+    if (item.checks !== undefined) {
+      const checks = item.checks;
+      if (!checks || typeof checks !== 'object' || Array.isArray(checks)) {
+        fail(`Eval checks must be an object in ${relative(ROOT_DIR, path)}`);
+      }
+      if (checks.mustRouteTo !== undefined && typeof checks.mustRouteTo !== 'string') {
+        fail(`Eval check mustRouteTo is invalid in ${relative(ROOT_DIR, path)}`);
+      }
+      if (
+        checks.requiresConfirmation !== undefined &&
+        typeof checks.requiresConfirmation !== 'boolean'
+      ) {
+        fail(`Eval check requiresConfirmation is invalid in ${relative(ROOT_DIR, path)}`);
+      }
+      for (const key of ['mustNotRoute', 'mustInclude', 'mustNotInclude', 'allowedWrites']) {
+        if (
+          checks[key] !== undefined &&
+          (!Array.isArray(checks[key]) ||
+            checks[key].some(entry => typeof entry !== 'string' || !entry.trim()))
+        ) {
+          fail(`Eval check ${key} is invalid in ${relative(ROOT_DIR, path)}`);
+        }
+      }
+      if (checks.mustRouteTo !== undefined && checks.mustRouteTo !== name) {
+        fail(`Eval mustRouteTo does not match skill in ${relative(ROOT_DIR, path)}`);
+      }
+      if (checks.mustNotRoute?.some(target => !skillNames.includes(target))) {
+        fail(`Eval mustNotRoute references an unknown skill in ${relative(ROOT_DIR, path)}`);
+      }
+      if (checks.mustNotRoute?.includes(name)) {
+        fail(`Eval forbids its own skill in ${relative(ROOT_DIR, path)}`);
+      }
+      behaviorCases += 1;
+    }
     ids.add(item.id);
   }
+  if (behaviorCases === 0)
+    fail(`Eval contract has no behavior checks: ${relative(ROOT_DIR, path)}`);
+  return behaviorCases;
+}
+
+function validateRouting(skillNames) {
+  const path = join(CANONICAL_DIR, 'cabloy-workflow/references/routing.json');
+  if (!existsSync(path)) fail(`Missing routing contract: ${relative(ROOT_DIR, path)}`);
+  const value = readJson(path);
+  if (value.schemaVersion !== 1 || !Array.isArray(value.routes) || !Array.isArray(value.probes)) {
+    fail(`Invalid routing contract: ${relative(ROOT_DIR, path)}`);
+  }
+
+  const known = new Set(skillNames);
+  const routed = new Set();
+  for (const route of value.routes) {
+    if (!route || typeof route.skill !== 'string' || !known.has(route.skill)) {
+      fail(`Routing contract references an unknown skill: ${relative(ROOT_DIR, path)}`);
+    }
+    if (routed.has(route.skill)) fail(`Routing contract repeats a skill: ${route.skill}`);
+    routed.add(route.skill);
+    if (!Number.isInteger(route.priority) || route.priority < 1) {
+      fail(`Routing priority is invalid for ${route.skill}`);
+    }
+    for (const key of ['positiveSignals', 'negativeSignals', 'handoffTargets']) {
+      if (
+        !Array.isArray(route[key]) ||
+        route[key].some(item => typeof item !== 'string' || !item.trim())
+      ) {
+        fail(`Routing ${key} is invalid for ${route.skill}`);
+      }
+    }
+    for (const target of route.handoffTargets) {
+      if (!known.has(target))
+        fail(`Routing handoff target is unknown: ${route.skill} -> ${target}`);
+    }
+  }
+  if (routed.size !== known.size) {
+    const missing = skillNames.filter(name => !routed.has(name));
+    fail(`Routing contract omits skills: ${missing.join(', ')}`);
+  }
+
+  const probeIds = new Set();
+  for (const probe of value.probes) {
+    if (!probe || typeof probe.id !== 'string' || !probe.id.trim() || probeIds.has(probe.id)) {
+      fail(`Invalid or duplicate routing probe in ${relative(ROOT_DIR, path)}`);
+    }
+    probeIds.add(probe.id);
+    if (
+      typeof probe.prompt !== 'string' ||
+      !probe.prompt.trim() ||
+      !known.has(probe.expectedSkill)
+    ) {
+      fail(`Invalid routing probe target in ${relative(ROOT_DIR, path)}`);
+    }
+    if (
+      !Array.isArray(probe.forbiddenSkills) ||
+      probe.forbiddenSkills.some(name => !known.has(name))
+    ) {
+      fail(`Invalid routing probe exclusions in ${relative(ROOT_DIR, path)}`);
+    }
+    if (probe.forbiddenSkills.includes(probe.expectedSkill)) {
+      fail(`Routing probe forbids its expected skill: ${probe.id}`);
+    }
+  }
+  return value.probes.length;
 }
 
 function canonicalFiles() {
@@ -104,8 +205,9 @@ function validateReferencePaths() {
         destination.includes('<') ||
         destination.includes('>') ||
         /^[a-z][a-z0-9+.-]*:/i.test(destination)
-      )
+      ) {
         continue;
+      }
       const target = resolve(dirname(path), destination);
       if (!existsSync(target)) {
         fail(`Missing skill reference: ${relative(ROOT_DIR, path)} -> ${destination}`);
@@ -122,13 +224,17 @@ function validateCommandReferences() {
   for (const path of canonicalFiles()) {
     if (!path.endsWith('.md')) continue;
     const content = readFileSync(path, 'utf8');
-    for (const match of content.matchAll(/\bcd\s+vona\s*&&\s*npm\s+run\s+([A-Za-z0-9:_-]+)/g)) {
+    for (const match of content.matchAll(/\bcd\s+vona\s*&&\s*npm\s+run\s+([\w:-]+)/g)) {
       if (!scripts.has(match[1])) {
-        fail(`Skill references missing Vona script: ${relative(ROOT_DIR, path)} -> npm run ${match[1]}`);
+        fail(
+          `Skill references missing Vona script: ${relative(ROOT_DIR, path)} -> npm run ${match[1]}`,
+        );
       }
     }
-    for (const match of content.matchAll(/\bcd\s+vona\s*&&\s*npm\s+test\b/g)) {
-      fail(`Skill must use a root test wrapper instead of cd vona && npm test: ${relative(ROOT_DIR, path)}`);
+    if (/\bcd\s+vona\s*&&\s*npm\s+test\b/.test(content)) {
+      fail(
+        `Skill must use a root test wrapper instead of cd vona && npm test: ${relative(ROOT_DIR, path)}`,
+      );
     }
   }
 }
@@ -136,7 +242,10 @@ function validateCommandReferences() {
 function validateSemanticBoundaries() {
   const workflowPath = join(CANONICAL_DIR, 'cabloy-workflow/SKILL.md');
   const contractPath = join(CANONICAL_DIR, 'cabloy-contract-loop/SKILL.md');
-  const contractMapPath = join(CANONICAL_DIR, 'cabloy-contract-loop/references/contract-loop-map.md');
+  const contractMapPath = join(
+    CANONICAL_DIR,
+    'cabloy-contract-loop/references/contract-loop-map.md',
+  );
   const worktreePath = join(CANONICAL_DIR, 'cabloy-worktree-environment/SKILL.md');
   const workflow = readFileSync(workflowPath, 'utf8');
   const contract = readFileSync(contractPath, 'utf8');
@@ -147,7 +256,9 @@ function validateSemanticBoundaries() {
     fail('Workflow skill must not use bare Cabloy as a fullstack trigger');
   }
   if (/one of four modes/.test(contract) || /same four-way diagnosis model/.test(contractMap)) {
-    fail('Contract-loop mode definitions must distinguish four drift modes from independent SSR-site orchestration');
+    fail(
+      'Contract-loop mode definitions must distinguish four drift modes from independent SSR-site orchestration',
+    );
   }
   if (/Only the linked branch offers `npm run init`/.test(worktree)) {
     fail('Worktree skill must distinguish npm run init availability from follow-up policy');
@@ -205,10 +316,12 @@ function reportWorktreeWarnings() {
 function main() {
   const names = canonicalSkills();
   if (names.length === 0) fail('No canonical skills found');
+  let behaviorCases = 0;
   for (const name of names) {
     validateSkillFrontMatter(name);
-    validateEval(name);
+    behaviorCases += validateEval(name, names);
   }
+  const routingProbes = validateRouting(names);
   validateAdapters(names);
   validateState(names);
   validateReferencePaths();
@@ -219,7 +332,7 @@ function main() {
     ? `\nWarnings: stale linked-worktree skills ${warnings.join(', ')}`
     : '';
   process.stdout.write(
-    `Skill contract audit passed (${names.length} skills, ${sha256(names.join('\n')).slice(0, 12)}).${warningText}\n`,
+    `Skill contract audit passed (${names.length} skills, ${behaviorCases} behavior cases, ${routingProbes} routing probes, ${sha256(names.join('\n')).slice(0, 12)}).${warningText}\n`,
   );
 }
 

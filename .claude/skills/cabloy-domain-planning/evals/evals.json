@@ -5,6 +5,9 @@
       "id": 1,
       "prompt": "I want to start a new CRM business domain in Cabloy, but provider, suite, and module names are still undecided.",
       "expected_output": "Keeps the work in domain planning, proposes a suite-first naming decision, detects the active edition, and does not scaffold source or treat naming approval as implementation approval.",
+      "checks": {
+        "mustRouteTo": "cabloy-domain-planning"
+      },
       "files": []
     },
     {

@@ -5,6 +5,9 @@
       "id": 1,
       "prompt": "I am in the cabloy-basic repo and want to add a new backend bean plus the related frontend page for an admin workflow. Please tell me the right Cabloy workflow and what command families I should inspect first.",
       "expected_output": "Detects Cabloy Basic, classifies the work as cross-stack, recommends root package.json plus Vona/Zova CLI families instead of manual scaffolding, and mentions verification.",
+      "checks": {
+        "mustRouteTo": "cabloy-workflow"
+      },
       "files": []
     },
     {

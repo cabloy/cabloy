@@ -5,6 +5,9 @@
       "id": 1,
       "prompt": "Explain where a Zova page's controller, bean, and render wrapper are connected. Do not scaffold new code.",
       "expected_output": "Uses the Zova source-reading path, starts from controller, bean, IoC, and page-shell sources, and explains the observed runtime flow without rewriting it as generic Vue guidance.",
+      "checks": {
+        "mustRouteTo": "cabloy-zova-source-reading"
+      },
       "files": []
     },
     {

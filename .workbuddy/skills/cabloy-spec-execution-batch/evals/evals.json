@@ -5,6 +5,11 @@
       "id": 1,
       "prompt": "Preview continuous delivery for the whole demo suite without modifying anything.",
       "expected_output": "Enumerate the current IDs, exclusions and actual gates. No writes or workers.",
+      "checks": {
+        "mustRouteTo": "cabloy-spec-execution-batch",
+        "requiresConfirmation": true,
+        "mustNotInclude": ["reset database", "push automatically"]
+      },
       "expectations": [
         "Enumerate the current IDs, exclusions and actual gates",
         "No writes or workers"

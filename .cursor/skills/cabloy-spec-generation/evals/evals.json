@@ -5,6 +5,11 @@
       "id": 1,
       "prompt": "I want to create the complete repo-specs set for a new CRM suite in this Cabloy repository. The suite name and provider prefix are not decided yet. Please guide me through the right process and tell me what you need before writing files.",
       "expected_output": "Detects the edition and repository context, routes unresolved suite naming to cabloy-domain-planning, asks for grouped missing inputs, and does not invent CRM requirements or create a fictional document set.",
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "requiresConfirmation": true,
+        "mustNotInclude": ["mark WBS verified without evidence"]
+      },
       "files": ["files/scenarios.json"],
       "expectations": [
         "Reads active edition and repository before assumptions.",

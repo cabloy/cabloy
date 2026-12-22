@@ -1,5 +1,10 @@
 # Skill Routing Matrix
 
+`routing.json` is the machine-readable source for route priorities, boundaries,
+handoff targets, and representative routing probes. Keep this Markdown matrix
+aligned with that file. The audit rejects unknown skills, duplicate priorities,
+invalid handoff targets, and malformed probes.
+
 Use this matrix when a request could match more than one Cabloy skill. Choose the
 first applicable row. A specialist row takes precedence over a general row.
 

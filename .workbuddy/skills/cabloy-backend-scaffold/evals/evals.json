@@ -5,6 +5,9 @@
       "id": 11,
       "prompt": "I want to add an invoice backend feature in Cabloy. Please do not give me a generic architecture essay — tell me exactly whether I should start with create:bean commands or the CRUD generator, and what backend layers are mandatory to review after generation.",
       "expected_output": "Must explicitly choose the CRUD generator or the precise Vona generator path first, must state that backend follow-up review is mandatory, and must mention at least migration/version plus DTO/OpenAPI or tests.",
+      "checks": {
+        "mustRouteTo": "cabloy-backend-scaffold"
+      },
       "files": []
     },
     {

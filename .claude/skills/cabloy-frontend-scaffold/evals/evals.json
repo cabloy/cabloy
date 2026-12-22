@@ -5,6 +5,9 @@
       "id": 1,
       "prompt": "I need to add a new frontend page for invoice management in Cabloy. Please tell me the right Zova workflow and what I should generate first.",
       "expected_output": "Chooses a frontend scaffolding path, prefers Zova page generation or closely related CLI generation, and mentions follow-up layers like route/query/params, model/API, metadata, or verification.",
+      "checks": {
+        "mustRouteTo": "cabloy-frontend-scaffold"
+      },
       "files": []
     },
     {
