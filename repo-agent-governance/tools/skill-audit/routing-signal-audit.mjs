@@ -71,19 +71,76 @@ export function auditRoutingSignals(routing = readJson(ROUTING_PATH)) {
       }
     }
   }
-  const unresolved = crossRouteConflicts.filter(conflict => !conflict.boundaryProbe);
+  const probeMap = new Map(routing.probes.map(probe => [probe.id, probe]));
+  const resolutions = Array.isArray(routing.signalBoundaryResolutions)
+    ? routing.signalBoundaryResolutions
+    : [];
+  const resolutionIssues = [];
+  const resolutionMap = new Map();
+  for (const resolution of resolutions) {
+    const key = `${resolution?.signal?.trim().toLowerCase()}\0${resolution?.sourceSkill}\0${resolution?.targetSkill}`;
+    if (
+      !resolution ||
+      typeof resolution.id !== 'string' ||
+      typeof resolution.signal !== 'string' ||
+      typeof resolution.sourceSkill !== 'string' ||
+      typeof resolution.targetSkill !== 'string' ||
+      !Array.isArray(resolution.probeIds) ||
+      !resolution.probeIds.length ||
+      typeof resolution.reason !== 'string' ||
+      !resolution.reason.trim() ||
+      typeof resolution.owner !== 'string' ||
+      !resolution.owner.trim() ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(resolution.reviewedAt ?? '') ||
+      resolutionMap.has(key)
+    ) {
+      resolutionIssues.push({ type: 'invalid-resolution', id: resolution?.id ?? null });
+      continue;
+    }
+    const probesValid = resolution.probeIds.every(probeId => {
+      const probe = probeMap.get(probeId);
+      return (
+        probe?.expectedSkill === resolution.sourceSkill &&
+        probe.forbiddenSkills.includes(resolution.targetSkill)
+      );
+    });
+    if (!probesValid) {
+      resolutionIssues.push({ type: 'resolution-probe-mismatch', id: resolution.id });
+      continue;
+    }
+    resolutionMap.set(key, resolution);
+  }
+  const resolved = [];
+  const unresolvedCross = [];
+  for (const conflict of crossRouteConflicts) {
+    const key = `${conflict.signal}\0${conflict.sourceSkill}\0${conflict.targetSkill}`;
+    if (conflict.boundaryProbe && resolutionMap.has(key)) resolved.push(conflict);
+    else unresolvedCross.push(conflict);
+  }
+  const unresolved = [
+    ...duplicatePositive,
+    ...sameRouteOverlap,
+    ...unresolvedCross,
+    ...resolutionIssues,
+  ];
   return {
     schemaVersion: 1,
     summary: {
       duplicatePositive: duplicatePositive.length,
       sameRouteOverlap: sameRouteOverlap.length,
       crossRouteConflicts: crossRouteConflicts.length,
-      unresolved: duplicatePositive.length + sameRouteOverlap.length + unresolved.length,
-      review: crossRouteConflicts.filter(conflict => conflict.boundaryProbe).length,
+      resolved: resolved.length,
+      resolutionRecords: resolutions.length,
+      resolutionIssues: resolutionIssues.length,
+      unresolved: unresolved.length,
+      review: unresolvedCross.length,
     },
     duplicatePositive,
     sameRouteOverlap,
     crossRouteConflicts,
+    resolutions,
+    resolved,
+    resolutionIssues,
     unresolved,
   };
 }

@@ -179,6 +179,8 @@ probe and checks the observed skill against the expected and forbidden routes.
 
 The routing-signal command audits positive and negative signal collisions. A
 cross-skill collision is accepted only when a boundary probe resolves it.
+Accepted collisions also require a routing-contract resolution record with an
+owner, review date, reason, and matching probe IDs.
 
 The baseline keeps at least one replay fixture for every canonical skill. Skills
 with confirmation or safety boundaries should also have adversarial fixtures that

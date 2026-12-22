@@ -9,8 +9,11 @@ test('routing signal audit accepts current resolved boundaries', async () => {
     duplicatePositive: 0,
     sameRouteOverlap: 0,
     crossRouteConflicts: 2,
+    resolved: 2,
+    resolutionRecords: 2,
+    resolutionIssues: 0,
     unresolved: 0,
-    review: 2,
+    review: 0,
   });
 });
 
@@ -36,6 +39,7 @@ test('routing signal audit detects duplicate and unresolved signals', async () =
   });
   assert.equal(report.summary.duplicatePositive, 1);
   assert.equal(report.summary.sameRouteOverlap, 1);
+  assert.equal(report.summary.resolutionRecords, 0);
   assert.equal(report.summary.unresolved, 2);
 });
 

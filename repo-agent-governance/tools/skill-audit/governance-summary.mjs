@@ -35,6 +35,9 @@ export function renderGovernanceSummary(report) {
     `| Model replay route coverage | ${report.summary.modelReplay?.routingCoverage?.covered ?? 0}/${report.summary.modelReplay?.routingCoverage?.registered ?? 0} |`,
     `| Routing probes passed | ${report.summary.routingProbes?.passed ?? 0}/${report.summary.routingProbes?.probes ?? 0} |`,
     `| Routing signal conflicts | ${report.summary.routingSignals?.crossRouteConflicts ?? 0} |`,
+    `| Routing signals resolved | ${report.summary.routingSignals?.resolved ?? 0}/${report.summary.routingSignals?.crossRouteConflicts ?? 0} |`,
+    `| Routing signal resolutions | ${report.summary.routingSignals?.resolutionRecords ?? 0} |`,
+    `| Routing signal resolution issues | ${report.summary.routingSignals?.resolutionIssues ?? 0} |`,
     `| Routing signal unresolved | ${report.summary.routingSignals?.unresolved ?? 0} |`,
     `| Command references | ${report.summary.commands.total} |`,
     `| Missing commands | ${report.summary.commands.missing} |`,
@@ -89,6 +92,14 @@ export function renderGovernanceSummary(report) {
       '### Routing signal review items',
       '',
       `- Boundary-resolved cross-signal conflicts: ${report.summary.routingSignals.review}`,
+      '',
+    );
+  }
+  if (report.summary.routingSignals?.resolved) {
+    lines.push(
+      '### Routing signal resolutions',
+      '',
+      `- Registered boundary resolutions: ${report.summary.routingSignals.resolved}`,
       '',
     );
   }

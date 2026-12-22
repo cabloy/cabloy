@@ -459,7 +459,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "795af20fb9608343d9a4f2404f6c4829f0a05131afc88ca764b57fb0163ebb27",
+      "sha256": "21f9c1362876bc6e5589613a1146ce3263616974d4e36573b39c4b4f39ba51c8",
       "source": "skills/cabloy-workflow/references/routing.json",
       "target": ".agents/skills/cabloy-workflow/references/routing.json"
     },
@@ -1012,7 +1012,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "795af20fb9608343d9a4f2404f6c4829f0a05131afc88ca764b57fb0163ebb27",
+      "sha256": "21f9c1362876bc6e5589613a1146ce3263616974d4e36573b39c4b4f39ba51c8",
       "source": "skills/cabloy-workflow/references/routing.json",
       "target": ".claude/skills/cabloy-workflow/references/routing.json"
     },
@@ -1565,7 +1565,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "795af20fb9608343d9a4f2404f6c4829f0a05131afc88ca764b57fb0163ebb27",
+      "sha256": "21f9c1362876bc6e5589613a1146ce3263616974d4e36573b39c4b4f39ba51c8",
       "source": "skills/cabloy-workflow/references/routing.json",
       "target": ".cursor/skills/cabloy-workflow/references/routing.json"
     },
@@ -2111,7 +2111,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "795af20fb9608343d9a4f2404f6c4829f0a05131afc88ca764b57fb0163ebb27",
+      "sha256": "21f9c1362876bc6e5589613a1146ce3263616974d4e36573b39c4b4f39ba51c8",
       "source": "skills/cabloy-workflow/references/routing.json",
       "target": ".workbuddy/skills/cabloy-workflow/references/routing.json"
     },

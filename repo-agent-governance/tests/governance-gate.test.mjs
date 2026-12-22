@@ -29,6 +29,7 @@ test('governance gate passes the current repository', async () => {
   assert.equal(report.summary.modelReplay.routingCoverage.covered, 15);
   assert.equal(report.summary.routingProbes.passed, 14);
   assert.equal(report.summary.routingSignals.unresolved, 0);
+  assert.equal(report.summary.routingSignals.resolved, 2);
 });
 
 test('governance gate turns integrity failures into a failed status', async () => {
@@ -275,8 +276,11 @@ test('governance summary renders a compact markdown report', async () => {
         duplicatePositive: 0,
         sameRouteOverlap: 0,
         crossRouteConflicts: 1,
+        resolved: 1,
+        resolutionRecords: 1,
+        resolutionIssues: 0,
         unresolved: 0,
-        review: 1,
+        review: 0,
       },
       commands: { total: 3, missing: 0, semanticIssues: 0 },
       context: { similarPairs: 1, unresolvedSimilarPairs: 0 },
@@ -289,6 +293,7 @@ test('governance summary renders a compact markdown report', async () => {
   assert.match(output, /Model replay route coverage/);
   assert.match(output, /Routing probes passed/);
   assert.match(output, /Routing signal conflicts/);
-  assert.match(output, /Routing signal review items/);
+  assert.match(output, /Routing signals resolved/);
+  assert.match(output, /Routing signal resolutions/);
   assert.match(output, /Model replay by skill/);
 });

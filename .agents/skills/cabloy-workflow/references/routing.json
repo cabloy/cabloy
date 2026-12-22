@@ -271,5 +271,27 @@
       "expectedSkill": "cabloy-frontend-scaffold",
       "forbiddenSkills": ["cabloy-workflow"]
     }
+  ],
+  "signalBoundaryResolutions": [
+    {
+      "id": "wbs-task-signal-boundary",
+      "signal": "one WBS task",
+      "sourceSkill": "cabloy-spec-execution-task",
+      "targetSkill": "cabloy-spec-execution-batch",
+      "probeIds": ["one-wbs-task", "task-batch-boundary"],
+      "reason": "The signal is intentionally positive for one-task execution and negative for batch execution.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-22"
+    },
+    {
+      "id": "wbs-batch-signal-boundary",
+      "signal": "suite remainder",
+      "sourceSkill": "cabloy-spec-execution-batch",
+      "targetSkill": "cabloy-spec-execution-task",
+      "probeIds": ["batch-wbs"],
+      "reason": "The signal is intentionally positive for batch execution and outside the single-task boundary.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-22"
+    }
   ]
 }
