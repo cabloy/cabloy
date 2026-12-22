@@ -8,15 +8,18 @@ test('governance gate passes the current repository', async () => {
   const { createContextReport } = await import('../tools/skill-audit/context-report.mjs');
   const { createCommandReport } = await import('../tools/skill-audit/command-report.mjs');
   const { createFixtureReport } = await import('../tools/skill-audit/eval-fixtures.mjs');
+  const { createModelReplayReport } = await import('../tools/skill-audit/model-replay.mjs');
   const report = module.buildGovernanceGateReport({
     skillAudit: { status: 'passed' },
     governance: createGovernanceReport(),
     context: createContextReport(),
     commands: createCommandReport(),
     fixtures: createFixtureReport(),
+    modelReplay: createModelReplayReport(),
   });
   assert.equal(report.status, 'passed');
   assert.deepEqual(report.failures, []);
+  assert.equal(report.summary.modelReplay.matched, 10);
 });
 
 test('governance gate turns integrity failures into a failed status', async () => {
@@ -42,6 +45,41 @@ test('governance gate turns integrity failures into a failed status', async () =
   });
   assert.equal(report.status, 'failed');
   assert.ok(report.failures.some(failure => failure.type === 'command-integrity'));
+});
+
+test('governance gate turns a model replay baseline failure into a failed status', async () => {
+  const { buildGovernanceGateReport } = await import('../tools/skill-audit/governance-gate.mjs');
+  const report = buildGovernanceGateReport({
+    skillAudit: { status: 'passed' },
+    governance: { review: { overdue: 0, behaviorCases: 1 }, adapters: [] },
+    context: {
+      summary: { unallowlistedExactDuplicates: 0, unresolvedSimilarPairs: 0 },
+      baseline: { newSimilarPairs: 0, removedSimilarPairs: 0 },
+    },
+    commands: {
+      summary: {
+        missing: 0,
+        wrapperIssues: 0,
+        semanticIssues: 0,
+        allowlistIssues: 0,
+        editionSpecific: 0,
+      },
+      baseline: { newReferences: 0, removedReferences: 0 },
+    },
+    fixtures: { summary: { failed: 0, notRun: 0, total: 1, passed: 1 } },
+    modelReplay: {
+      summary: {
+        fixtures: 1,
+        matched: 0,
+        expectedByStatus: { failed: 1 },
+        overallPassRate: 0,
+        failures: 1,
+      },
+      failures: [{ type: 'overall-pass-rate' }],
+    },
+  });
+  assert.equal(report.status, 'failed');
+  assert.ok(report.failures.some(failure => failure.type === 'model-replay'));
 });
 
 test('governance gate rejects incomplete baseline change records', async () => {
@@ -132,6 +170,7 @@ test('governance gate CLI emits JSON', () => {
   const report = JSON.parse(output);
   assert.equal(report.schemaVersion, 1);
   assert.equal(report.status, 'passed');
+  assert.equal(report.summary.modelReplay.matched, 10);
 });
 
 test('governance summary renders a compact markdown report', async () => {
@@ -144,10 +183,17 @@ test('governance summary renders a compact markdown report', async () => {
     summary: {
       behaviorCases: 2,
       fixtures: { passed: 1, total: 1 },
+      modelReplay: {
+        fixtures: 2,
+        matched: 2,
+        expectedByStatus: { passed: 1, failed: 1 },
+      },
       commands: { total: 3, missing: 0, semanticIssues: 0 },
       context: { similarPairs: 1, unresolvedSimilarPairs: 0 },
     },
   });
   assert.match(output, /## Agent governance/);
   assert.match(output, /edition-specific-commands/);
+  assert.match(output, /Model replay matched/);
+  assert.match(output, /Model replay expected rejections/);
 });

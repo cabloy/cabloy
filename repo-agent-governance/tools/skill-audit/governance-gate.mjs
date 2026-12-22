@@ -7,6 +7,7 @@ import { createCommandReport } from './command-report.mjs';
 import { createContextReport } from './context-report.mjs';
 import { createFixtureReport } from './eval-fixtures.mjs';
 import { createGovernanceReport } from './governance-report.mjs';
+import { createModelReplayReport } from './model-replay.mjs';
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const BASELINE_CHANGES_PATH = join(ROOT_DIR, 'repo-agent-governance/baseline-changes.json');
@@ -81,6 +82,10 @@ export function validateBaselineChanges({ commands, context, ledger } = {}) {
 export function buildGovernanceGateReport({
   skillAudit,
   fixtures,
+  modelReplay = {
+    summary: { fixtures: 0, matched: 0, expectedByStatus: {}, overallPassRate: 1, failures: 0 },
+    failures: [],
+  },
   governance,
   context,
   commands,
@@ -93,6 +98,9 @@ export function buildGovernanceGateReport({
     failures.push({ type: 'skill-audit', detail: skillAudit.detail });
   if (fixtures.summary.failed || fixtures.summary.notRun) {
     failures.push({ type: 'fixtures', detail: fixtures.summary });
+  }
+  if (modelReplay.failures?.length) {
+    failures.push({ type: 'model-replay', detail: modelReplay.failures });
   }
   if (governance.review.overdue)
     failures.push({ type: 'review-overdue', count: governance.review.overdue });
@@ -131,11 +139,12 @@ export function buildGovernanceGateReport({
     summary: {
       behaviorCases: governance.review.behaviorCases,
       fixtures: fixtures.summary,
+      modelReplay: modelReplay.summary,
       commands: commands.summary,
       context: context.summary,
       baselineChanges: { accepted: baselineChanges.accepted, invalid: baselineChanges.invalid },
     },
-    reports: { governance, context, commands, fixtures, skillAudit },
+    reports: { governance, context, commands, fixtures, modelReplay, skillAudit },
     baselineChanges,
   };
 }
@@ -155,6 +164,7 @@ function main() {
   const reports = {
     skillAudit: runSkillAudit(),
     fixtures: createFixtureReport(),
+    modelReplay: createModelReplayReport(),
     governance: createGovernanceReport(),
     context: createContextReport(),
     commands: createCommandReport(),
@@ -179,6 +189,10 @@ function main() {
     writeFileSync(
       join(directory, 'fixtures.json'),
       `${JSON.stringify(reports.fixtures, null, 2)}\n`,
+    );
+    writeFileSync(
+      join(directory, 'model-replay.json'),
+      `${JSON.stringify(reports.modelReplay, null, 2)}\n`,
     );
   }
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);

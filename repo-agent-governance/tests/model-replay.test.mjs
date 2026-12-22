@@ -32,9 +32,7 @@ test('agent governance CI replays fixtures without a provider and uploads the re
   const workflow = readFileSync('.github/workflows/agent-governance.yml', 'utf8');
   assert.match(
     workflow,
-    /npm run --silent skill:eval:model:replay > run\/governance-reports\/model-replay\.json/,
+    /npm run --silent agent:governance:gate -- --json --reports-dir run\/governance-reports/,
   );
   assert.match(workflow, /path: run\/governance-reports\/\*\.json/);
-  assert.match(workflow, /Model response replay/);
-  assert.match(workflow, /Expected rejections/);
 });
