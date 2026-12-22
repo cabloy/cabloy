@@ -20,7 +20,10 @@ function normalizedSignals(route, key) {
   return new Set(route[key].map(signal => signal.trim().toLowerCase()));
 }
 
-export function auditRoutingSignals(routing = readJson(ROUTING_PATH)) {
+export function auditRoutingSignals(
+  routing = readJson(ROUTING_PATH),
+  { today = new Date().toISOString().slice(0, 10), expiringWithinDays = 30 } = {},
+) {
   if (
     routing?.schemaVersion !== 1 ||
     !Array.isArray(routing.routes) ||
@@ -77,6 +80,9 @@ export function auditRoutingSignals(routing = readJson(ROUTING_PATH)) {
     : [];
   const resolutionIssues = [];
   const resolutionMap = new Map();
+  const resolutionStatuses = [];
+  const todayTimestamp = Date.parse(`${today}T00:00:00Z`);
+  if (Number.isNaN(todayTimestamp)) throw new TypeError('Invalid audit date');
   for (const resolution of resolutions) {
     const key = `${resolution?.signal?.trim().toLowerCase()}\0${resolution?.sourceSkill}\0${resolution?.targetSkill}`;
     if (
@@ -92,6 +98,8 @@ export function auditRoutingSignals(routing = readJson(ROUTING_PATH)) {
       typeof resolution.owner !== 'string' ||
       !resolution.owner.trim() ||
       !/^\d{4}-\d{2}-\d{2}$/.test(resolution.reviewedAt ?? '') ||
+      !Number.isInteger(resolution.reviewIntervalDays) ||
+      resolution.reviewIntervalDays < 1 ||
       resolutionMap.has(key)
     ) {
       resolutionIssues.push({ type: 'invalid-resolution', id: resolution?.id ?? null });
@@ -107,6 +115,19 @@ export function auditRoutingSignals(routing = readJson(ROUTING_PATH)) {
     if (!probesValid) {
       resolutionIssues.push({ type: 'resolution-probe-mismatch', id: resolution.id });
       continue;
+    }
+    const reviewedTimestamp = Date.parse(`${resolution.reviewedAt}T00:00:00Z`);
+    const dueTimestamp = reviewedTimestamp + resolution.reviewIntervalDays * 24 * 60 * 60 * 1000;
+    if (Number.isNaN(reviewedTimestamp)) {
+      resolutionIssues.push({ type: 'invalid-resolution-date', id: resolution.id });
+      continue;
+    }
+    const daysUntilDue = Math.ceil((dueTimestamp - todayTimestamp) / (24 * 60 * 60 * 1000));
+    const status =
+      daysUntilDue < 0 ? 'overdue' : daysUntilDue <= expiringWithinDays ? 'expiring' : 'active';
+    resolutionStatuses.push({ id: resolution.id, status, daysUntilDue });
+    if (status === 'overdue') {
+      resolutionIssues.push({ type: 'overdue-resolution', id: resolution.id });
     }
     resolutionMap.set(key, resolution);
   }
@@ -132,6 +153,9 @@ export function auditRoutingSignals(routing = readJson(ROUTING_PATH)) {
       resolved: resolved.length,
       resolutionRecords: resolutions.length,
       resolutionIssues: resolutionIssues.length,
+      active: resolutionStatuses.filter(item => item.status === 'active').length,
+      expiring: resolutionStatuses.filter(item => item.status === 'expiring').length,
+      overdue: resolutionStatuses.filter(item => item.status === 'overdue').length,
       unresolved: unresolved.length,
       review: unresolvedCross.length,
     },
@@ -139,6 +163,7 @@ export function auditRoutingSignals(routing = readJson(ROUTING_PATH)) {
     sameRouteOverlap,
     crossRouteConflicts,
     resolutions,
+    resolutionStatuses,
     resolved,
     resolutionIssues,
     unresolved,

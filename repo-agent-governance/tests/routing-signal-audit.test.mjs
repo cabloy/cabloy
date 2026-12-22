@@ -12,6 +12,9 @@ test('routing signal audit accepts current resolved boundaries', async () => {
     resolved: 2,
     resolutionRecords: 2,
     resolutionIssues: 0,
+    active: 2,
+    expiring: 0,
+    overdue: 0,
     unresolved: 0,
     review: 0,
   });
@@ -41,6 +44,35 @@ test('routing signal audit detects duplicate and unresolved signals', async () =
   assert.equal(report.summary.sameRouteOverlap, 1);
   assert.equal(report.summary.resolutionRecords, 0);
   assert.equal(report.summary.unresolved, 2);
+});
+
+test('routing signal audit rejects an expired resolution', async () => {
+  const { auditRoutingSignals } = await import('../tools/skill-audit/routing-signal-audit.mjs');
+  const routing = {
+    schemaVersion: 1,
+    routes: [
+      { skill: 'one', priority: 1, positiveSignals: ['shared'], negativeSignals: [] },
+      { skill: 'two', priority: 2, positiveSignals: [], negativeSignals: ['shared'] },
+    ],
+    probes: [{ id: 'one-probe', expectedSkill: 'one', forbiddenSkills: ['two'] }],
+    signalBoundaryResolutions: [
+      {
+        id: 'expired',
+        signal: 'shared',
+        sourceSkill: 'one',
+        targetSkill: 'two',
+        probeIds: ['one-probe'],
+        reason: 'test resolution',
+        owner: 'test',
+        reviewedAt: '2026-01-01',
+        reviewIntervalDays: 1,
+      },
+    ],
+  };
+  const report = auditRoutingSignals(routing, { today: '2026-12-22' });
+  assert.equal(report.summary.overdue, 1);
+  assert.equal(report.summary.unresolved, 1);
+  assert.ok(report.resolutionIssues.some(issue => issue.type === 'overdue-resolution'));
 });
 
 test('routing signal audit CLI emits JSON', () => {

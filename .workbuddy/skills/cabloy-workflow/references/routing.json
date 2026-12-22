@@ -281,7 +281,8 @@
       "probeIds": ["one-wbs-task", "task-batch-boundary"],
       "reason": "The signal is intentionally positive for one-task execution and negative for batch execution.",
       "owner": "repo-agent-governance",
-      "reviewedAt": "2026-12-22"
+      "reviewedAt": "2026-12-22",
+      "reviewIntervalDays": 365
     },
     {
       "id": "wbs-batch-signal-boundary",
@@ -291,7 +292,8 @@
       "probeIds": ["batch-wbs"],
       "reason": "The signal is intentionally positive for batch execution and outside the single-task boundary.",
       "owner": "repo-agent-governance",
-      "reviewedAt": "2026-12-22"
+      "reviewedAt": "2026-12-22",
+      "reviewIntervalDays": 365
     }
   ]
 }
