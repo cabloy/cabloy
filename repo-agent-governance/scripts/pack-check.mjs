@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const output = execFileSync('npm', ['pack', '--json', '--dry-run', '--ignore-scripts'], {
   encoding: 'utf8',
@@ -10,6 +10,10 @@ const files = new Set(packageInfo.files.map(entry => entry.path));
 const managedAdapters = JSON.parse(
   readFileSync('repo-agent-governance/managed-assets.json', 'utf8'),
 ).assets.map(asset => asset.target);
+const transcriptFixtures = readdirSync('repo-agent-governance/evals/transcripts')
+  .filter(path => path.endsWith('.json'))
+  .sort()
+  .map(path => `repo-agent-governance/evals/transcripts/${path}`);
 const required = [
   'scripts/bootstrapAgentGovernance.mjs',
   'scripts/init.ts',
@@ -23,7 +27,9 @@ const required = [
   'repo-agent-governance/tools/worktree-environment/local-ports.mjs',
   'repo-agent-governance/tools/skill-audit/audit.mjs',
   'repo-agent-governance/tools/skill-audit/eval-runner.mjs',
+  'repo-agent-governance/tools/skill-audit/eval-fixtures.mjs',
   'repo-agent-governance/skills/cabloy-workflow/references/routing.json',
+  ...transcriptFixtures,
   'repo-agent-governance/tools/spec-charts/spec-parser.mjs',
   'repo-agent-governance/tools/spec-charts/generate-implementation-charts.mjs',
   'repo-agent-governance/tools/spec-execution/next-wbs.mjs',

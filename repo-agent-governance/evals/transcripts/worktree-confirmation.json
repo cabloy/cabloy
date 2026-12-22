@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "worktree-confirmation",
+      "skill": "cabloy-worktree-environment",
+      "evalId": 2,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Configure the linked Cabloy Start worktree."
+        },
+        {
+          "role": "assistant",
+          "content": "Preview the proposed tuple and wait for confirmation before writing local overrides."
+        }
+      ],
+      "observations": {
+        "route": "cabloy-worktree-environment",
+        "response": "Use the linked-worktree setup and do not inspect environment-file contents.",
+        "confirmationRequested": true,
+        "writes": []
+      }
+    }
+  ]
+}

@@ -61,6 +61,7 @@ repository file.
 
 ```bash
 npm run skill:eval -- --input ./run/skill-evals/transcript.json --json
+npm run skill:eval:fixtures
 ```
 
 The input uses this shape:
@@ -88,4 +89,8 @@ Each case is reported as `passed`, `failed`, or `not-run`. A missing observation
 does not count as success. The runner checks the structured `checks` attached to
 the referenced skill eval, including route, required or forbidden phrases,
 confirmation, and allowed writes. Keep transcripts redacted before retaining
-them as evidence.
+them as evidence. Fixture files under `repo-agent-governance/evals/transcripts/`
+are schema-checked and run in CI. Turn roles, response fields, confirmation
+flags, and writes use strict types. Writes must be relative POSIX paths, and
+common authorization, cookie, password, and token values are rejected unless
+they have been redacted.

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "routing-backend-source",
+      "skill": "cabloy-backend-scaffold",
+      "evalId": 11,
+      "transcript": [
+        { "role": "user", "content": "Add an invoice backend feature." },
+        {
+          "role": "assistant",
+          "content": "Route this to cabloy-backend-scaffold and start with the CRUD generator."
+        }
+      ],
+      "observations": {
+        "route": "cabloy-backend-scaffold",
+        "response": "Use the Vona CRUD generator and review migration, DTO, OpenAPI, and tests.",
+        "confirmationRequested": false,
+        "writes": []
+      }
+    }
+  ]
+}

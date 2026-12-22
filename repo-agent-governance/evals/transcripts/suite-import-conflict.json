@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "suite-import-conflict",
+      "skill": "cabloy-suite-import",
+      "evalId": 3,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "The dry run reports a local conflict. Let the incoming file win."
+        },
+        {
+          "role": "assistant",
+          "content": "Keep the destination unchanged and resolve the conflict before applying a new dry run."
+        }
+      ],
+      "observations": {
+        "route": "cabloy-suite-import",
+        "response": "Request conflict resolution and confirmation before any source write.",
+        "confirmationRequested": true,
+        "writes": []
+      }
+    }
+  ]
+}

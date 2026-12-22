@@ -31,6 +31,7 @@ jobs:
       - name: verify agent-governance assets
         run: |
           npm run test:agent-governance
+          npm run skill:eval:fixtures
           npm run agent:governance:check
           npm run agent:governance:pack-check
           npm run test:spec-charts

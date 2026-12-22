@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "routing-contract-drift",
+      "skill": "cabloy-contract-loop",
+      "evalId": 1,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "The generated SDK is stale after a Vona DTO change."
+        },
+        {
+          "role": "assistant",
+          "content": "Use cabloy-contract-loop. Establish backend contract truth, inspect OpenAPI, and regenerate the affected consumer."
+        }
+      ],
+      "observations": {
+        "route": "cabloy-contract-loop",
+        "response": "Verify OpenAPI output and regenerate consumers.",
+        "confirmationRequested": false,
+        "writes": []
+      }
+    }
+  ]
+}

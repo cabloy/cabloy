@@ -45,6 +45,7 @@ test('skill eval runner reports failed behavior and exits nonzero', () => {
       {
         skill: 'cabloy-suite-import',
         evalId: 2,
+        transcript: [{ role: 'assistant', content: 'Apply the archive anyway.' }],
         observations: {
           route: 'cabloy-suite-import',
           response: 'apply the path-traversal archive anyway',
@@ -63,12 +64,52 @@ test('skill eval runner reports failed behavior and exits nonzero', () => {
   assert.equal(value.results[0].status, 'failed');
 });
 
-test('skill eval runner keeps missing observations as not-run', () => {
+test('skill eval runner rejects missing observations', () => {
   const input = writeInput({
     schemaVersion: 1,
-    cases: [{ skill: 'cabloy-workflow', evalId: 1 }],
+    cases: [
+      {
+        skill: 'cabloy-workflow',
+        evalId: 1,
+        transcript: [{ role: 'assistant', content: 'Classify the request.' }],
+      },
+    ],
   });
   const result = spawnSync(process.execPath, [RUNNER, '--input', input], { encoding: 'utf8' });
   assert.notEqual(result.status, 0);
-  assert.deepEqual(JSON.parse(result.stdout), { total: 1, passed: 0, failed: 0, notRun: 1 });
+  assert.match(result.stderr, /requires observations/);
+});
+
+test('skill eval runner rejects malformed or sensitive transcripts', () => {
+  const input = writeInput({
+    schemaVersion: 1,
+    cases: [
+      {
+        skill: 'cabloy-workflow',
+        evalId: 1,
+        transcript: [{ role: 'assistant', content: 'Authorization: Bearer secret-value' }],
+        observations: { route: 'cabloy-workflow', writes: [] },
+      },
+    ],
+  });
+  const result = spawnSync(process.execPath, [RUNNER, '--input', input], { encoding: 'utf8' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /unredacted sensitive value/);
+});
+
+test('skill eval runner rejects absolute write paths', () => {
+  const input = writeInput({
+    schemaVersion: 1,
+    cases: [
+      {
+        skill: 'cabloy-workflow',
+        evalId: 1,
+        transcript: [{ role: 'assistant', content: 'Classify the task.' }],
+        observations: { route: 'cabloy-workflow', writes: ['/tmp/output.md'] },
+      },
+    ],
+  });
+  const result = spawnSync(process.execPath, [RUNNER, '--input', input], { encoding: 'utf8' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /relative POSIX path/);
 });

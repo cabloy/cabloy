@@ -95,6 +95,7 @@
     "test:agent-governance": "node --test repo-agent-governance/tests/*.test.mjs",
     "test:skills": "node repo-agent-governance/tools/skill-audit/audit.mjs",
     "skill:eval": "node repo-agent-governance/tools/skill-audit/eval-runner.mjs",
+    "skill:eval:fixtures": "node repo-agent-governance/tools/skill-audit/eval-fixtures.mjs",
     "test:skill-evals": "node --test repo-agent-governance/tests/skill-eval-runner.test.mjs repo-agent-governance/tests/routing.test.mjs",
     "contract:gate": "node repo-agent-governance/tools/contract-loop/check.mjs",
     "agent:governance:pack-check": "node repo-agent-governance/scripts/pack-check.mjs"

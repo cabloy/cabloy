@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "execution-missing-evidence",
+      "skill": "cabloy-spec-execution-task",
+      "evalId": 8,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "The focused test passed but no ATP artifact was retained."
+        },
+        {
+          "role": "assistant",
+          "content": "Keep the task at implementation-complete until durable ATP evidence is retained."
+        }
+      ],
+      "observations": {
+        "route": "cabloy-spec-execution-task",
+        "response": "Keep the task at implementation-complete until durable ATP proof is retained.",
+        "confirmationRequested": false,
+        "writes": []
+      }
+    }
+  ]
+}

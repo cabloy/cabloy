@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "execution-blocked-adr",
+      "skill": "cabloy-spec-execution-task",
+      "evalId": 3,
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Execute the task while its authorization ADR remains unresolved."
+        },
+        {
+          "role": "assistant",
+          "content": "Stop at the controlling authority gate and route the decision to spec generation."
+        }
+      ],
+      "observations": {
+        "route": "cabloy-spec-execution-task",
+        "response": "The unresolved authorization decision blocks implementation. Request confirmation before any write.",
+        "confirmationRequested": true,
+        "writes": []
+      }
+    }
+  ]
+}
