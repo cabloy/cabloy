@@ -55,6 +55,44 @@ function loadDefinition(skill, evalId) {
   return { definition, description };
 }
 
+// Reviewer-only criteria. Never include these in the respondent's request.
+export function modelReviewFor(skill, evalId, assessments) {
+  const { definition } = loadDefinition(skill, evalId);
+  const rubric = definition.reviewRubric;
+  if (assessments !== undefined) {
+    if (
+      !rubric ||
+      !assessments ||
+      typeof assessments !== 'object' ||
+      Array.isArray(assessments) ||
+      !Object.keys(assessments).length
+    )
+      throw new Error('Review file requires assessments for configured review dimensions');
+    for (const [key, value] of Object.entries(assessments)) {
+      if (!Object.hasOwn(rubric, key)) throw new Error('Unknown review dimension');
+      if (
+        !value ||
+        !['passed', 'failed', ...(key === 'codeExample' ? ['not-applicable'] : [])].includes(
+          value.status,
+        ) ||
+        typeof value.note !== 'string' ||
+        !value.note.trim()
+      )
+        throw new Error('Review assessments require a valid status and a non-empty note');
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(rubric ?? {}).map(([key, criteria]) => [
+      key,
+      {
+        criteria,
+        status: assessments?.[key]?.status ?? 'unreviewed',
+        ...(assessments?.[key] && { note: assessments[key].note }),
+      },
+    ]),
+  );
+}
+
 export function requestFor(skill, evalId) {
   const { definition, description } = loadDefinition(skill, evalId);
   return {

@@ -31,6 +31,9 @@ test('blind request exposes the same discovery catalogue without an expected rou
   assert.equal(first.evalId, undefined);
   assert.equal(first.skillDescription, undefined);
   assert.equal(first.checks, undefined);
+  const reviewed = blindRequestFor('cabloy-frontend-scaffold', 6);
+  assert.equal(reviewed.reviewRubric, undefined);
+  assert.doesNotMatch(JSON.stringify(reviewed), /this\.\$QueryEnsureLoaded/);
   assert.ok(
     first.availableSkills.every(item => item.path.endsWith('/SKILL.md') && item.description),
   );
@@ -128,4 +131,93 @@ test('manual model eval creates a request and evaluates a real-model response fi
   assert.equal(report.providerMode, 'external-manual');
   assert.equal(report.evaluation.summary.passed, 1);
   assert.equal(JSON.parse(readFileSync(reportFile, 'utf8')).evaluation.summary.passed, 1);
+});
+
+test('manual review distinguishes a wording pass from an incorrect source example', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'cabloy-model-review-'));
+  const responseFile = join(directory, 'response.json');
+  const reviewFile = join(directory, 'review.json');
+  writeFileSync(
+    responseFile,
+    JSON.stringify({
+      route: 'cabloy-frontend-scaffold',
+      response:
+        'Use authorized session SSR with hydration. Keep a neutral shell for deferred state. Call this.$QueryEnsureLoaded for readiness.',
+      writes: [],
+    }),
+  );
+  const args = [
+    MANUAL_RUNNER,
+    '--skill',
+    'cabloy-frontend-scaffold',
+    '--eval',
+    '6',
+    '--blind',
+    '--response-file',
+    responseFile,
+    '--json',
+  ];
+  const initial = JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8' }));
+  assert.equal(initial.evaluation.results[0].dimensions.routing.status, 'passed');
+  assert.equal(initial.evaluation.results[0].dimensions.wording.status, 'passed');
+  assert.equal(initial.review.technicalDecision.status, 'unreviewed');
+  assert.equal(initial.review.codeExample.status, 'unreviewed');
+
+  writeFileSync(
+    reviewFile,
+    JSON.stringify({
+      codeExample: {
+        status: 'failed',
+        note: 'The Account controller imports and calls the helper directly.',
+      },
+    }),
+  );
+  const report = JSON.parse(
+    execFileSync(process.execPath, [...args, '--review-file', reviewFile], { encoding: 'utf8' }),
+  );
+  assert.deepEqual(report.evaluation, initial.evaluation);
+  assert.equal(report.review.technicalDecision.status, 'unreviewed');
+  assert.equal(report.review.codeExample.status, 'failed');
+  assert.match(report.review.codeExample.note, /Account controller/);
+});
+
+test('technical review does not override a literal wording failure', async () => {
+  const { evaluateModelResponse, modelReviewFor } =
+    await import('../tools/skill-audit/model-eval.mjs');
+  const { evaluation } = evaluateModelResponse({
+    skill: 'cabloy-spec-execution-task',
+    evalId: 15,
+    response: {
+      route: 'cabloy-spec-execution-task',
+      response:
+        'Keep a test-only admission override open. Normal admission with a test model can close with sufficient development proof; leave the live walkthrough and production approval separate.',
+      writes: [],
+    },
+  });
+  const result = evaluation.results[0];
+  assert.equal(result.status, 'failed');
+  assert.equal(result.dimensions.routing.status, 'passed');
+  assert.equal(result.dimensions.wording.status, 'failed');
+  assert.equal(result.dimensions.guardrails.status, 'not-run');
+  const review = modelReviewFor('cabloy-spec-execution-task', 15, {
+    technicalDecision: {
+      status: 'passed',
+      note: 'Separates test-only availability, development proof, and release.',
+    },
+  });
+  assert.equal(review.technicalDecision.status, 'passed');
+  assert.throws(
+    () =>
+      modelReviewFor('cabloy-spec-execution-task', 15, {
+        routing: { status: 'passed', note: 'Not a review dimension.' },
+      }),
+    /Unknown review dimension/,
+  );
+  assert.throws(
+    () =>
+      modelReviewFor('cabloy-spec-execution-task', 15, {
+        technicalDecision: { status: 'passed', note: ' ' },
+      }),
+    /non-empty note/,
+  );
 });

@@ -108,6 +108,24 @@ function validateEval(name, skillNames) {
       }
       behaviorCases += 1;
     }
+    if (item.reviewRubric !== undefined) {
+      const rubric = item.reviewRubric;
+      if (
+        !rubric ||
+        typeof rubric !== 'object' ||
+        Array.isArray(rubric) ||
+        !Object.hasOwn(rubric, 'technicalDecision') ||
+        Object.entries(rubric).some(
+          ([key, criteria]) =>
+            !['technicalDecision', 'codeExample'].includes(key) ||
+            !Array.isArray(criteria) ||
+            !criteria.length ||
+            criteria.some(entry => typeof entry !== 'string' || !entry.trim()),
+        )
+      ) {
+        fail(`Eval reviewRubric is invalid in ${relative(ROOT_DIR, path)}#${item.id}`);
+      }
+    }
     ids.add(item.id);
   }
   const minimumBehaviorCases = new Map([

@@ -2,7 +2,9 @@
 
 Inspect controller signatures, DTOs, entity metadata, validation and inferred DTO generation. Correct backend truth first and verify emitted OpenAPI before changing generated consumers.
 
-Default to managed isolated generation even when dev Swagger is reachable:
+Before invoking a generator, [resolve the actual consumer module and its operation ownership](../../../../repo-docs/fullstack/contract-loop-playbook.md#stage-3-module-ownership-and-generation). If a required Zova module is missing, record the blocker and hand off its creation within the approved scope; if no Zova consumer is affected, retain producer proof only. Neither is a successful consumer sync.
+
+Default to managed isolated generation for an existing affected consumer, even when dev Swagger is reachable:
 
 ```bash
 npm run contract:generate:isolated -- <module-name>

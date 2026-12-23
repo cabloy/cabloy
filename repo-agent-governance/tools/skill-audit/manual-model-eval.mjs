@@ -2,11 +2,16 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { blindRequestFor, evaluateModelResponse, requestFor } from './model-eval.mjs';
+import {
+  blindRequestFor,
+  evaluateModelResponse,
+  modelReviewFor,
+  requestFor,
+} from './model-eval.mjs';
 
 function usage() {
   process.stderr.write(
-    'Usage: npm run skill:eval:model:manual -- --skill <name> --eval <id> [--blind] [--request-file <file>] [--response-file <file>] [--report-file <file>] [--json]\n',
+    'Usage: npm run skill:eval:model:manual -- --skill <name> --eval <id> [--blind] [--request-file <file>] [--response-file <file>] [--report-file <file>] [--review-file <file>] [--json]\n',
   );
   process.exitCode = 2;
 }
@@ -22,9 +27,15 @@ function parseArgs(argv) {
     else if (value === '--request-file' && argv[index + 1]) args.requestFile = argv[++index];
     else if (value === '--response-file' && argv[index + 1]) args.responseFile = argv[++index];
     else if (value === '--report-file' && argv[index + 1]) args.reportFile = argv[++index];
+    else if (value === '--review-file' && argv[index + 1]) args.reviewFile = argv[++index];
     else return usage();
   }
-  if (!args.skill || !Number.isInteger(args.evalId) || (!args.requestFile && !args.responseFile)) {
+  if (
+    !args.skill ||
+    !Number.isInteger(args.evalId) ||
+    (!args.requestFile && !args.responseFile) ||
+    (args.reviewFile && !args.responseFile)
+  ) {
     return usage();
   }
   return args;
@@ -60,6 +71,11 @@ function main() {
   }
   const response = readResponse(args.responseFile);
   const evaluated = evaluateModelResponse({ skill: args.skill, evalId: args.evalId, response });
+  const review = modelReviewFor(
+    args.skill,
+    args.evalId,
+    args.reviewFile ? readResponse(args.reviewFile) : undefined,
+  );
   const report = {
     schemaVersion: 1,
     experimental: true,
@@ -68,6 +84,7 @@ function main() {
     skill: args.skill,
     evalId: args.evalId,
     evaluation: evaluated.evaluation,
+    ...(Object.keys(review).length && { review }),
   };
   if (args.reportFile) writeJson(args.reportFile, report);
   process.stdout.write(

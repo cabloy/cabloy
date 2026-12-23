@@ -55,6 +55,16 @@
         "mustRouteTo": "cabloy-frontend-scaffold",
         "mustInclude": ["authorized session SSR", "hydration", "neutral shell"],
         "mustNotInclude": ["privacy alone forces deferral"]
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Keeps authentication, Site/profile selection and own-data access separate; proves valid and invalid cookie admission without leaking private data.",
+          "Aligns model-owned query readiness, safe dehydration, identity and hydration; distinguishes browser persistence from state transfer.",
+          "Explains the matching SSR/client placeholder for deliberately deferred state and verifies raw HTML, transferred state and hydrated UI."
+        ],
+        "codeExample": [
+          "When using $QueryEnsureLoaded, verify it is imported from zova-module-a-model and called directly, not as this.$QueryEnsureLoaded; see the home-user Account controller."
+        ]
       }
     },
     {

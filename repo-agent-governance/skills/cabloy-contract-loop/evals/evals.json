@@ -104,6 +104,35 @@
           "site ID",
           "paired SSR/REST"
         ]
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Distinguishes a separately mounted Site from a route change and identifies the aligned Site, flavor, mount, owner, bundle and REST package.",
+          "Requires approval before creating the tuple and pairs SSR/REST before Vona synchronization; does not assume a new wrapper already runs."
+        ],
+        "codeExample": [
+          "If concrete commands or snippets are shown, verify their arguments, script mappings and paths against the active manifests and Site setup guide."
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "prompt": "The emitted Book OpenAPI is correct. The backend library-book module and the Zova suite root exist, but the required Zova consumer module has not been created. The current approved WBS task only verifies the producer. What should I do before running isolated generation? How would the plan differ if no frontend consumes this API at all?",
+      "expected_output": "Keeps verified producer evidence, records the missing consumer as a synchronization blocker, and verifies module ownership and composition before any generation. Does not create the missing module outside the approved task or call the generator for it. Reports no applicable consumer generation for a truly backend-only API without claiming a successful consumer sync.",
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-contract-loop",
+        "allowedWrites": []
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Checks actual Zova module existence, composition and operation ownership; does not infer the consumer from the backend module name.",
+          "Retains producer proof and records the missing required consumer as a synchronization blocker; defers creation to an approved prerequisite without creating a dependency cycle.",
+          "Distinguishes a genuinely unaffected frontend from a missing required consumer; neither is reported as a successful consumer handoff."
+        ],
+        "codeExample": [
+          "If commands are shown, do not instruct running either OpenAPI command against the absent module; scope generation to an existing, composed consumer after the prerequisite is complete."
+        ]
       }
     }
   ]

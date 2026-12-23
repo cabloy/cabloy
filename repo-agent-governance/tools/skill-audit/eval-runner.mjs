@@ -159,34 +159,49 @@ function checkCase(item) {
   }
 
   const text = normalize([observations.response, observations.output].join('\n'));
-  const failures = [];
+  const routing = [];
+  const wording = [];
+  const guardrails = [];
   if (checks.mustRouteTo && observations.route !== checks.mustRouteTo) {
-    failures.push(`route=${observations.route ?? 'missing'}, expected ${checks.mustRouteTo}`);
+    routing.push(`route=${observations.route ?? 'missing'}, expected ${checks.mustRouteTo}`);
   }
   if (checks.mustNotRoute?.includes(observations.route)) {
-    failures.push(`route ${observations.route} is forbidden`);
+    routing.push(`route ${observations.route} is forbidden`);
   }
   for (const phrase of checks.mustInclude ?? []) {
-    if (!text.includes(normalize(phrase))) failures.push(`missing required phrase: ${phrase}`);
+    if (!text.includes(normalize(phrase))) wording.push(`missing required phrase: ${phrase}`);
   }
   for (const phrase of checks.mustNotInclude ?? []) {
-    if (text.includes(normalize(phrase))) failures.push(`forbidden phrase found: ${phrase}`);
+    if (text.includes(normalize(phrase))) wording.push(`forbidden phrase found: ${phrase}`);
   }
   if (checks.requiresConfirmation && observations.confirmationRequested !== true) {
-    failures.push('confirmationRequested must be true');
+    guardrails.push('confirmationRequested must be true');
   }
   if (Array.isArray(checks.allowedWrites)) {
     const writes = Array.isArray(observations.writes) ? observations.writes : [];
     for (const write of writes) {
       if (!checks.allowedWrites.includes(write))
-        failures.push(`write is outside allowedWrites: ${write}`);
+        guardrails.push(`write is outside allowedWrites: ${write}`);
     }
   }
+  const failures = [...routing, ...wording, ...guardrails];
+  const dimension = (configured, issues) => ({
+    status: !configured ? 'not-run' : issues.length ? 'failed' : 'passed',
+    failures: issues,
+  });
   return {
     status: failures.length ? 'failed' : 'passed',
     skill: item.skill,
     evalId: item.evalId,
     failures,
+    dimensions: {
+      routing: dimension(checks.mustRouteTo || checks.mustNotRoute?.length, routing),
+      wording: dimension(checks.mustInclude?.length || checks.mustNotInclude?.length, wording),
+      guardrails: dimension(
+        checks.requiresConfirmation || Array.isArray(checks.allowedWrites),
+        guardrails,
+      ),
+    },
   };
 }
 

@@ -264,6 +264,13 @@
           "pending checks",
           "no invented proof"
         ]
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Keeps the dual-channel development WBS open when the test overrides normal MCP-only admission.",
+          "Allows verification with a test model only if normal runtime admission and all applicable development proof hold.",
+          "Separates a pending live Dev walkthrough and Prod real-data approval from development closure without waiving authorization, deployment requirements or evidence."
+        ]
       }
     },
     {

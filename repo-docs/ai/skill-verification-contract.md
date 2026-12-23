@@ -176,6 +176,25 @@ npm run skill:eval:model:manual -- --skill cabloy-contract-loop --eval 8 --blind
 
 Copy only the request file (not the command or expected case information) into a fresh model session in the active repository. The request includes all skill descriptions and canonical paths, not the expected route or assertions. The model selects a skill, reads its main file and relevant references, and answers the task without mutations. Model-evaluation prompts and checked responses are English-only; the deterministic evaluator intentionally matches the English phrases in the eval definitions and does not provide translation or multilingual semantic equivalence. Record the actual model/version, selected route, files read, available token/time measurements and evaluated result separately; missing measurements remain unknown. Compare a small set of representative and ambiguous tasks before/after a skill change under equivalent conditions. This mode evaluates routing and procedural decisions, not implementation success; for actual execution quality, use a separately approved bounded task and its normal verification. Do not claim a live-model result from fixture replay or a self-authored response.
 
+Read `evaluation.results[].dimensions` separately: `routing` checks the selected Skill, `wording` checks literal English phrases, and `guardrails` checks configured confirmation and write observations. An unconfigured dimension is `not-run`. The aggregate status remains the deterministic result; it is not a technical correctness verdict.
+
+For cases with a reviewer rubric, the manual response report also includes a `review` section. It starts as `unreviewed`; the rubric is not sent to the blind respondent. After checking the answer against the listed criteria and current source, save reviewer judgments in a separate JSON file and pass it with `--review-file` in the response phase. The file is keyed by configured dimension, for example:
+
+```json
+{
+  "technicalDecision": {
+    "status": "passed",
+    "note": "Checks cookie admission, safe own-data transfer, and a hydration-equivalent placeholder for deferred state."
+  },
+  "codeExample": {
+    "status": "failed",
+    "note": "The Account controller imports and calls the readiness helper directly."
+  }
+}
+```
+
+Use `passed` or `failed`, with a specific, redacted English note. For a configured `codeExample` dimension, use `not-applicable` if no checkable example was given. Omit any unreviewed dimension. Check example calls, flags, and imports against source or the active manifests; do not execute proposed mutations to grade a read-only answer. A technical review can disagree with the literal-wording checks in either direction. Report both outcomes; manual judgments do not change deterministic results, exit codes, fixture replay, or ATP evidence. Keep credentials, raw private outputs, and machine-local paths out of review notes.
+
 The replay command runs only the committed, redacted fixture corpus under
 `repo-agent-governance/evals/model-responses/` and compares pass rates with
 `model-eval-baseline.json`. It never contacts a model provider. A provider
