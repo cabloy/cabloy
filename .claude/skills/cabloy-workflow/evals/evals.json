@@ -26,19 +26,28 @@
       "id": 3,
       "prompt": "Please help me decide whether this new AI guidance belongs in public docs, repo-docs-internal, CLAUDE.md, or a skill. The guidance is about when to use npm run zova instead of hand-written scaffolding.",
       "expected_output": "Routes shared operational guidance to public docs and Claude rules/skills as appropriate, routes supporting maintainer rationale to repo-docs-internal, and reinforces the CLI-first principle without making an individual internal record a requirement.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-workflow"
+      }
     },
     {
       "id": 4,
       "prompt": "I found a Cabloy-like repo without __CABLOY_BASIC__ or __CABLOY_START__. Before I scaffold a frontend page, what should Claude verify so it does not assume the wrong edition?",
       "expected_output": "Does not force an edition, inspects the owning package scripts and nearby repo structure, and asks before making a strong edition-specific assumption.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-workflow"
+      }
     },
     {
       "id": 5,
       "prompt": "I want to update the public guidance for Cabloy contributors about using CLI generators first, but I also think Claude should follow the same rule automatically. Where should each part of that knowledge live?",
       "expected_output": "Splits the guidance across public docs and Claude rules/skills appropriately, keeping maintainer rationale out of public docs unless needed.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-workflow"
+      }
     },
     {
       "id": 6,
@@ -70,13 +79,19 @@
       "id": 8,
       "prompt": "I created a linked Cabloy Basic worktree and only need backend tests. What should I do for local environment isolation?",
       "expected_output": "Recognizes that Basic root npm run test already allocates isolated runtime and framework-managed data, including in a linked worktree. Does not require /cabloy-worktree-environment, local environment changes, another worktree, or dev shutdown for tests alone. Points to Repo Scripts, checks actual test-resource overlap and custom external resources, and coordinates any shared build/dependency preparation writes.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-workflow"
+      }
     },
     {
       "id": 9,
       "prompt": "I am in a Cabloy checkout where repo-docs-internal exists, but the named architecture record I expected is not available in this edition. I need shared agent guidance and some maintainer rationale. Where should each part go?",
       "expected_output": "Recognizes repo-docs-internal as the internal documentation home, routes shared operational guidance to public docs and Claude rules or skills, and treats the missing named record as non-blocking rather than inventing a replacement or moving rationale into public docs automatically.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-workflow"
+      }
     },
     {
       "id": 10,
@@ -106,19 +121,28 @@
       "id": 12,
       "prompt": "In Cabloy Basic, add a new backend bean and controller. Which skill should handle the source scaffolding?",
       "expected_output": "Does not use cabloy-workflow as the primary skill merely because the request mentions Cabloy. Routes directly to cabloy-backend-scaffold unless the user also asks for workflow classification or a connected frontend/contract operation.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-workflow"
+      }
     },
     {
       "id": 13,
       "prompt": "In Cabloy Basic, add a new Zova page and component without changing the backend contract. Which skill should handle it?",
       "expected_output": "Does not use cabloy-workflow as the primary skill merely because the request mentions Cabloy. Routes directly to cabloy-frontend-scaffold and keeps contract-loop work out unless generated contract synchronization is actually requested.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-workflow"
+      }
     },
     {
       "id": 14,
       "prompt": "Execute one existing WBS task in Cabloy Basic and stop after that task is verified. Which workflow should handle it?",
       "expected_output": "Does not use cabloy-workflow as the primary skill. Routes one bounded WBS task to cabloy-spec-execution-task rather than batch execution or generic workflow classification.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-workflow"
+      }
     }
   ]
 }

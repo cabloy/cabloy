@@ -27,7 +27,10 @@
       "id": 3,
       "prompt": "We are working in Cabloy Start and changed an API shape that affects the admin frontend. What should Claude do so the backend and frontend contracts stay aligned?",
       "expected_output": "Detects Start sensitivity, keeps the backend-first contract path clear, then gives Start-aware frontend regeneration and verification guidance.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-contract-loop"
+      }
     },
     {
       "id": 4,
@@ -45,7 +48,10 @@
       "id": 5,
       "prompt": "One persisted Order domain needs read-only Admin select/view operations through presetResource and customer Web list/detail reads. Should Admin and Web share one API and ModelResource, or should I use mine/viewMine-style Web operations and a separate Web model? Include the Cabloy contract-loop steps.",
       "expected_output": "Keeps one domain and persistence boundary while separating Admin select/view and explicit owner-scoped Web operations with audience-specific DTOs. Keeps ModelResource as the Admin Resource owner and accepts a dedicated Web model/pages only for the distinct self-service state. Requires backend-first OpenAPI inspection, constrained regeneration for all owned operations, and verification of Admin authorization, Web owner scope before pagination, SSR admission where relevant, and both consumer paths. Rejects forcing Web through presetResource and rejects a parallel Admin cache owner for an ordinary custom Admin action.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-contract-loop"
+      }
     },
     {
       "id": 6,

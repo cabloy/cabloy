@@ -61,7 +61,10 @@
       "id": 6,
       "prompt": "Create a brand new CRUD resource for courses in Cabloy and tell me the best generation path.",
       "expected_output": "Must not treat this as an existing-resource field-update workflow. It should indicate that initial CRUD/resource creation belongs to the backend scaffold or a broader workflow, not this skill.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-resource-field-update"
+      }
     },
     {
       "id": 7,

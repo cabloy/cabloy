@@ -14,7 +14,10 @@
       "id": 2,
       "prompt": "The detail rows must also be independently searchable and editable. Choose the Cabloy scaffolding mode.",
       "expected_output": "Classifies the detail as standalone-capable, keeps the aggregate relationship explicit, and routes contract synchronization separately when generated consumers need refresh.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-master-detail"
+      }
     }
   ]
 }

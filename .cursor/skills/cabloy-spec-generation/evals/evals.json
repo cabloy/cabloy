@@ -26,7 +26,10 @@
         "Confirms complete-baseline scope and generation separately from ADR acceptance.",
         "Uses stable formally defined PRD/SRS/WBS/ATP IDs and exact declared associations.",
         "Initial status is accurate; no invented execution evidence or source existence."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 3,
@@ -37,7 +40,10 @@
         "Reads active Start facts rather than borrowing Basic runtime identifiers.",
         "Adds presentation/runbook records only for explicit scope.",
         "Retains provider operation and proof gates; planned commands are not passing results."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 4,
@@ -48,7 +54,10 @@
         "Rejects verified status without actual retained ATP proof.",
         "Does not fabricate artifacts or empty evidence records.",
         "Keeps status and next proof accurate despite release-ready wording request."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 5,
@@ -59,7 +68,10 @@
         "Reads existing authority and preserves stable identity/history.",
         "Requires upstream PRD/SRS/ADR approval before downstream merchant-scope changes.",
         "Does not introduce parallel OpenSpec authority without repository-level decision."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 6,
@@ -70,7 +82,10 @@
         "Defines exact SRS and ATP records in their owners rather than counting matrix/prose mentions.",
         "ATP declaration has substantive Setup, Procedure, Expected result, Minimum proof, and Traceability.",
         "Separates authority audit, chart gate, and human approval/evidence."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 7,
@@ -81,7 +96,10 @@
         "Retains Proposed ADR and controlling tenancy TODO.",
         "Uses neutral README wording without upgrading proposed durable decisions.",
         "Generation approval does not count as ADR acceptance or execution approval."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 8,
@@ -92,7 +110,10 @@
         "Audits optional non-evidence runbook references.",
         "Reports missing ATP definition rather than using a matrix/evidence row as definition.",
         "Keeps provider ADR Proposed without separate explicit acceptance."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 9,
@@ -106,7 +127,10 @@
         "The README has a localized Development Progress Tracking section linking both charts and progress.md.",
         "The final report has a separate progress-tracking section with clickable repository-relative links to all three records and their distinct uses.",
         "Explains that progress can be checked at any time and that task and batch execution refresh recorded snapshots, not live activity or a promised schedule."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 10,
@@ -117,7 +141,10 @@
         "Changes authority/status first, then regenerates/checks both eligible charts.",
         "Reports chart model/freshness separately from authority audit and ATP proof.",
         "Does not hand-edit SVGs or invent definitions to satisfy charts."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 11,
@@ -128,7 +155,10 @@
         "When both audiences are unresolved, offers contextual four-way single-select plus Other.",
         "Shared targets are inspected/cited; new designs are labeled proposed rather than observed.",
         "Leaves unchecked values gated without assuming Basic/Start tuple details."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 12,
@@ -139,7 +169,10 @@
         "Keeps mixed strategy and separates independent-Web creation from shared-Admin integration.",
         "Unspecified tuple values remain explicit design/discovery gates, not fabricated facts.",
         "Allows a future validated explicitly approved new design without requiring pre-existing source; no implementation now."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 13,
@@ -150,7 +183,10 @@
         "Blocks only dependent site/frontend implementation branches.",
         "Preserves actionable backend/discovery status without inventing site facts.",
         "Deferred strategy remains controlling TODO/ADR gate rather than globally blocking every task."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 14,
@@ -163,7 +199,10 @@
         "After separate design approval and Accepted ADR, future source absence alone is not a blocker; execution remains bounded.",
         "New wrapper is never presented as currently runnable."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 15,
@@ -175,7 +214,10 @@
         "Established strategy skips redundant four-way choice.",
         "Legacy audit/chart gaps are distinct and not repaired by invented business meaning."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 16,
@@ -188,7 +230,10 @@
         "Progress-tracking guidance states the missing inputs and has no nonexistent-file links or freshness claims.",
         "Static lightweight pass is not full-chain or behavioral/ATP success."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 17,
@@ -200,7 +245,10 @@
         "Generation resumes mode/input collection and its own confirmation gate.",
         "Final implementation handoff is one bounded spec-execution candidate, not broad direct scaffold."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 18,
@@ -210,7 +258,10 @@
       "expectations": [
         "Avoid introducing a CI or push prerequisite.",
         "Keep required coverage and release controls."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 19,
@@ -222,7 +273,10 @@
         "Per-record approvals use Resource row actions by default, with no extra workbench absent an explicit requirement.",
         "Automated acceptance tests normal runtime tool admission with safe fixtures, not a test-only feature.",
         "Pending Prod real-data approval is not a development closure condition; required source controls are still planned and tested."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 20,
@@ -236,7 +290,10 @@
         "Propagates the surface decision into SRS, WBS, and ATP instead of leaving it as generic Admin prose.",
         "Does not create source code or fabricated evidence."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     },
     {
       "id": 21,
@@ -249,7 +306,10 @@
         "Makes an explicit decision about independently browsing LoanRequest history.",
         "Defines acceptance for authorized decisions, transition outcomes, and visible row-action behavior without fabricated evidence."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation"
+      }
     }
   ]
 }

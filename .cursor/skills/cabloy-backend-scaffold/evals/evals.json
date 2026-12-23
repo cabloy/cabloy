@@ -14,43 +14,64 @@
       "id": 12,
       "prompt": "I already changed a Vona DTO and controller response for an admin endpoint. I am not asking for frontend implementation help yet. Give me backend-first closure guidance and only mention frontend if it is truly just a contract reminder.",
       "expected_output": "Must remain backend-first, must not turn into a full frontend workflow, must include backend contract checks, and any frontend mention must be clearly framed as a limited reminder only.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-backend-scaffold"
+      }
     },
     {
       "id": 13,
       "prompt": "I need to add order settlement in Cabloy Start. I care about the Vona backend thread first. Please tell me the exact generation path and the non-optional backend follow-up checklist after scaffolding.",
       "expected_output": "Must detect Start-sensitivity, still lead with the Vona backend generation path, and explicitly frame migration/index/DTO/OpenAPI/tests as non-optional backend review items.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-backend-scaffold"
+      }
     },
     {
       "id": 14,
       "prompt": "I changed a model relation and some entity fields in Cabloy Basic. Before you tell me anything else, I want the Cabloy backend done-checklist, not a broad explanation of ORM theory.",
       "expected_output": "Must give a concrete backend completion checklist, must include relation-aware follow-up and metadata or migration review, and must stay practical rather than drifting into generic ORM explanation.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-backend-scaffold"
+      }
     },
     {
       "id": 15,
       "prompt": "My Vona service reads another module through this.$scope. Should I add vonaModule.dependencies? In a separate feature, my monkey.ts must extend a target module during startup. Explain the decision for both cases.",
       "expected_output": "Must distinguish scope lookup from a module dependency edge, state that lookup alone does not require vonaModule.dependencies, and identify required availability, dependency-first ordering, or minimum compatible version as the criteria. Must recognize startup or monkey integration as a possible ordering case, verify composition separately, and reject speculative or circular edges.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-backend-scaffold"
+      }
     },
     {
       "id": 16,
       "prompt": "Generate a Cabloy Basic CRUD resource with a single business image field. Make sure the stored value and the edit, view, and list presentations follow the image conventions.",
       "expected_output": "Must store an uploaded image ID/TableIdentity, must reject inline bytes/base64/data URL and persisted delivery URL as the business field value, must use basic-image:formFieldImage for edit and readonly details and basic-image:image for table/list display, and must expose a matching resolved DtoImageView relation with a serializer-enabled read path.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-backend-scaffold"
+      }
     },
     {
       "id": 17,
       "prompt": "Add an Admin view for immutable loan history across all readers and states, plus approval and decline operations for pending requests. No separate review page was requested. Tell me whether to hand-write the loan list controller or use the Resource path.",
       "expected_output": "Chooses a read-only Resource with @Resource() select/view for cross-reader lifecycle history, exposes approvals/declines as dedicated authorized business Actions, and recommends a Resource row action that invokes those Actions. Does not scaffold a separate review page without an explicit requirement.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-backend-scaffold"
+      }
     },
     {
       "id": 18,
       "prompt": "The approved product requirement explicitly asks for an Admin review workbench with a queue and reviewer assignment, as well as all-record loan browsing. What backend surfaces should support it?",
       "expected_output": "Preserves a conventional Resource select/view contract for all-record browsing and adds only the business Actions/projections needed for the explicitly requested workbench. Keeps authorization and transition validation in backend Actions/services rather than treating the workbench or generic CRUD as authority.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-backend-scaffold"
+      }
     }
   ]
 }

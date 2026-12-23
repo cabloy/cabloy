@@ -14,49 +14,73 @@
       "id": 2,
       "prompt": "Please help me add page params and page query support to an existing Zova page. I do not want generic Vue Router advice; I want the Cabloy way.",
       "expected_output": "Routes to the Zova frontend refactor thread, recommends the right refactor path, and includes metadata or route follow-up instead of generic framework advice.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-frontend-scaffold"
+      }
     },
     {
       "id": 3,
       "prompt": "I changed a route and component structure in Cabloy Basic and now I am not sure what else I should update. What should Claude check before saying the frontend work is done?",
       "expected_output": "Resolves the effective layout, authentication, and SSR-profile choices for each changed route; confirms static-name and ordinary-alias decisions, params/name implications, metadata regeneration, page/component/API/model or SSR impact, and route/SSR verification commands.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-frontend-scaffold"
+      }
     },
     {
       "id": 4,
       "prompt": "I updated a Zova page and component contract, but I do not want backend implementation help yet. Keep this frontend-first and only mention backend if it is truly a contract reminder.",
       "expected_output": "Stays frontend-first, covers page/component/metadata or model follow-up, and only adds a light backend-contract reminder if frontend work depends on backend OpenAPI or SDK output.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-frontend-scaffold"
+      }
     },
     {
       "id": 5,
       "prompt": "Help me add a new frontend page thread in Cabloy Start. I want the Zova way first, including what frontend follow-up review is mandatory after generation.",
       "expected_output": "Detects Start or Start-sensitive edition handling, recommends Zova scaffolding first, and treats metadata, routing, API/model or SSR checks, and verification as mandatory frontend follow-up rather than optional extras.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-frontend-scaffold"
+      }
     },
     {
       "id": 6,
       "prompt": "A personal authorization-records page uses requiresAuth: true and ssrProfile: 'session'. Its dedicated model currently has process.env.CLIENT and clientReady guards, persister: false, and ssr.dehydrate: false because the data is private. Must it stay post-hydration-only, or can it render the current user's safe list in SSR? Explain the coherent change and verification, including requests without a valid auth cookie and a public-profile or browser-only counterexample.",
       "expected_output": "Resolves the effective profile, request-cookie Passport recovery, admission, and the intended first-paint contract before choosing query timing. Recognizes that authorized session SSR may prepare safe private data and does not force deferral because of privacy or dedicated Web model ownership. Uses the existing Account model/controller as a source-confirmed specimen where available. Explains that session is not authentication or permission to serialize secrets; protected requests without usable auth redirect, while session documents remain private/no-store. Distinguishes persister: false from ssr.dehydrate: false and query execution, and disableSuspenseOnInit from readiness or no-fetch behavior. If choosing SSR, aligns query creation, an explicit readiness wait, safe dehydration, matching query identity, and hydration rather than merely deleting one guard. Retains neutral-shell/client-boundary handling for intentionally omitted public-profile, cookie-unavailable, or browser-only state. Verifies the chosen contract in raw HTML and transferred state as well as hydrated UI, without treating existing omission assertions as proof that private data cannot SSR.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-frontend-scaffold"
+      }
     },
     {
       "id": 7,
       "prompt": "On a Cabloy Basic page, make a business image field editable and show the same record in a view page and a list. Should the UI bind an input to the URL, or use the image resources?",
       "expected_output": "Must use basic-image:formFieldImage for editing and readonly detail presentation, basic-image:image for list/table rendering, and the paired resolved image relation for preview data. Must not make the business field an ID/URL text input or show only a URL string, and should refer to the Fullstack Image Workflow.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-frontend-scaffold"
+      }
     },
     {
       "id": 8,
       "prompt": "The Admin side needs all active and returned loans, plus approval/rejection of pending requests. The user has not requested a separate review page or workbench. How should the Zova UI use the Resource mechanism?",
       "expected_output": "Uses the generic Admin Resource page and ModelResource owner for conventional loan list/detail, including a read-only Resource when no CRUD mutations are needed. Exposes record-specific decisions through Resource row actions that open a form/dialog and call dedicated authorized business Actions through the same owner. Does not create a separate review page/workbench unless explicitly requested.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-frontend-scaffold"
+      }
     },
     {
       "id": 9,
       "prompt": "The user explicitly asks for a dedicated Admin review workbench with a queue, bulk triage, and reviewer assignment, alongside all-record loan history. Which frontend surfaces should I plan?",
       "expected_output": "Keeps the generic Resource list/detail for all-record loan history and adds the explicitly requested workbench for queue/triage/assignment. Reuses ModelResource for record state and follows dedicated authorized backend Actions for decisions. Does not replace Resource coverage with the workbench.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-frontend-scaffold"
+      }
     }
   ]
 }

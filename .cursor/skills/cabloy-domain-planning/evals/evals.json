@@ -14,7 +14,10 @@
       "id": 2,
       "prompt": "The suite and module names are confirmed. Create the backend and frontend files now.",
       "expected_output": "Explains that naming confirmation does not itself authorize source scaffolding and routes the approved implementation to the appropriate scaffold skills or an approved specification execution task.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-domain-planning"
+      }
     }
   ]
 }

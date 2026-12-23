@@ -14,7 +14,10 @@
       "id": 2,
       "prompt": "Why is this controller field reactive in Zova, and which files should I inspect first?",
       "expected_output": "Explains the Zova-native reactivity and ownership path, names source locations to inspect, and keeps normal frontend scaffolding and contract regeneration out of the answer.",
-      "files": []
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-zova-source-reading"
+      }
     }
   ]
 }

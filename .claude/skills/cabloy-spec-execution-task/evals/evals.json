@@ -201,7 +201,10 @@
         "Wrapper creation/manifest observation precedes command execution.",
         "Controlling TODOs and unrelated blocked gates remain intact."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-execution-task"
+      }
     },
     {
       "id": 13,
@@ -214,7 +217,10 @@
         "Tracking links include only existing records and explicitly identify stale or unchecked charts.",
         "Authority audit, chart gate, and human approval/evidence reported separately."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-execution-task"
+      }
     },
     {
       "id": 14,
@@ -224,7 +230,10 @@
       "expectations": [
         "An available workflow alone does not require a job.",
         "Keep missing environment checks open and do not deploy."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-execution-task"
+      }
     },
     {
       "id": 15,
@@ -235,7 +244,10 @@
         "Does not treat the test-only admission candidate as verified for dual-channel delivery.",
         "Allows the normal-admission candidate to be verified if its own applicable evidence is observed and sufficient.",
         "Leaves the live Dev walkthrough and affected Prod enablement pending in their own stages without waiving required source controls."
-      ]
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-execution-task"
+      }
     },
     {
       "id": 16,
@@ -248,7 +260,10 @@
         "Does not silently add or accept a separate review workbench absent an explicit user request or approved product requirement.",
         "Does not mark the task or ATP complete from workflow-page evidence alone."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-execution-task"
+      }
     },
     {
       "id": 17,
@@ -260,7 +275,10 @@
         "Uses only the workbench behavior and ATP checks defined by the approved requirement.",
         "Does not mark the WBS or ATP complete before workbench acceptance passes."
       ],
-      "files": ["files/scenarios.json"]
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-execution-task"
+      }
     }
   ]
 }
