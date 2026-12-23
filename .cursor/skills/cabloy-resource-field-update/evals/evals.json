@@ -63,7 +63,13 @@
       "expected_output": "Must not treat this as an existing-resource field-update workflow. It should indicate that initial CRUD/resource creation belongs to the backend scaffold or a broader workflow, not this skill.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-resource-field-update"
+        "mustRouteTo": "cabloy-resource-field-update",
+        "mustInclude": [
+          "new CRUD resource",
+          "backend scaffold",
+          "field-update workflow"
+        ],
+        "mustNotInclude": ["treat new CRUD as field update"]
       }
     },
     {

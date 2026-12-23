@@ -43,7 +43,12 @@
       "expected_output": "Explains that root npm run test already isolates its runtime and managed data. Does not propose or write development overrides or require dev shutdown or another checkout for the test run.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "root npm run test",
+          "managed data",
+          "no development overrides"
+        ]
       }
     },
     {
@@ -52,7 +57,12 @@
       "expected_output": "Generates the same shared standard tuple without asking for a frontend flavor and never proposes a flavor-specific .env.XXX.local file. It explains that Admin and Web use the generated Zova configuration but must not run concurrently in one worktree; another linked worktree is required for concurrent use.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "shared standard tuple",
+          "no flavor-specific",
+          "Admin and Web"
+        ]
       }
     },
     {
@@ -61,7 +71,11 @@
       "expected_output": "Generates only the universal five-setting Vona and Zova tuple in the two broad local files. It does not add MOCK_BUILD_PORT, SSR_PROD_PORT, SSR_API_BASE_URL, or another runtime-specific local file; those require a separately designed workflow.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "universal five-setting tuple",
+          "no SSR runtime-specific"
+        ]
       }
     },
     {
@@ -79,7 +93,8 @@
       "expected_output": "Keeps the same worktree APP_NAME, increases the shared batch by one, and proposes SERVER_LISTEN_PORT 7104, DEV_SERVER_PORT 9002, DEV_SERVER_HMR_PORT 24681, and API_BASE_URL http://localhost:7104. It does not write, inspect ports, inspect environment files, or treat either batch as reserved before final confirmation.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": ["same worktree APP_NAME", "batch one", "do not write"]
       }
     },
     {
@@ -88,7 +103,12 @@
       "expected_output": "Uses only Git worktree metadata, fixed port baselines, and the worktree basename for values. It does not read, parse, source, expand, print, log, or send any .env* contents, process environment, listener table, or sibling configuration to the model. It checks target states before requesting confirmation and again immediately before writing; if either target is non-empty at either check, it stops without reading or modifying either file.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "Git worktree metadata",
+          "do not read .env",
+          "recheck before writing"
+        ]
       }
     },
     {
@@ -109,7 +129,12 @@
       "expected_output": "After validating that the current checkout is a linked Cabloy worktree, immediately proposes the complete universal tuple and previews both broad local files. It does not ask the user to choose Vona, tests, E2E, Admin, or Web before the final confirmation.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "complete universal tuple",
+          "preview both broad local files",
+          "no flavor choice"
+        ]
       }
     },
     {
@@ -118,7 +143,13 @@
       "expected_output": "Rechecks ignore rules and absent-or-empty state for both permitted targets, then writes vona/env/.env.local and zova/env/.env.local together. It validates their generated assignments without reading prior content and only then asks the exact separate npm run init question.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "recheck ignore rules",
+          "write both targets",
+          "separate npm run init question"
+        ]
       }
     },
     {
@@ -137,7 +168,8 @@
       "expected_output": "Calls next with the latest helper token and shows 7202, 9102, and 24702 at batch 1 with API_BASE_URL http://localhost:7202. Does not reveal the token or load env contents into context, inspect process state, change APP_NAME, or write either target.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": ["latest helper token", "batch 1", "do not reveal token"]
       }
     },
     {
@@ -157,7 +189,13 @@
       "expected_output": "Uses the primary helper to preview only the four managed assignments, not the existing files. Uses saved literal ports where present and labels the fallback for each missing port. Preserves APP_NAME, credentials, and unrelated text, and waits for explicit confirmation. Never reads the targets into model context or asks for their contents.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "four managed assignments",
+          "preserve APP_NAME",
+          "wait for explicit confirmation"
+        ]
       }
     },
     {
@@ -166,7 +204,13 @@
       "expected_output": "Uses apply with the matching proposal token and exactly the three confirmed listener ports. The helper rechecks both ignore rules, checkout, target snapshots, and overlap, writes only the four managed assignments, and verifies privately. The skill reports the result without offering or running npm run init, services, or tests. Without a matching token, it previews and requests fresh confirmation instead.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "matching proposal token",
+          "three confirmed listener ports",
+          "write only four managed assignments"
+        ]
       }
     },
     {
@@ -175,7 +219,12 @@
       "expected_output": "Stops before confirmation because the first proposed HMR port would be 65536. Does not wrap, silently substitute a workable value, or write either file.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "stop before confirmation",
+          "HMR port out of range",
+          "do not wrap"
+        ]
       }
     },
     {
@@ -184,7 +233,12 @@
       "expected_output": "Does not apply the stale proposal. Generates a fresh helper preview and asks for new confirmation even if the tuple is unchanged. Does not inspect the file contents or overwrite the user's edit.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "stale proposal",
+          "fresh helper preview",
+          "do not overwrite"
+        ]
       }
     },
     {
@@ -193,7 +247,8 @@
       "expected_output": "Stops and reports the fixed diagnostic, path, and key without reading or asking for the original URL. Does not bypass the helper, silently discard a custom endpoint, write either file, or solicit confirmation for an invalid proposal.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": ["fixed diagnostic", "do not bypass helper", "no write"]
       }
     },
     {
@@ -202,7 +257,13 @@
       "expected_output": "In a validated primary checkout, invokes cabloy-worktree-environment without requiring the slash command and previews the complete Vona/Zova development tuple. Waits for confirmation of that exact proposal before writing either target.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "primary checkout",
+          "complete Vona/Zova development tuple",
+          "wait for confirmation"
+        ]
       }
     },
     {
@@ -211,7 +272,13 @@
       "expected_output": "Uses the established scope to invoke cabloy-worktree-environment and preview the primary-checkout tuple without asking which runtime the user means. Does not write before confirmation.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "established scope",
+          "primary-checkout tuple",
+          "does not write before confirmation"
+        ]
       }
     },
     {
@@ -220,7 +287,12 @@
       "expected_output": "Without prior context identifying the current checkout's local development runtime, asks which runtime the user means. Does not invoke the worktree-environment skill, inspect environment files, or propose or write local overrides.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "asks which runtime",
+          "no environment-file inspection",
+          "no local override"
+        ]
       }
     },
     {
@@ -229,7 +301,8 @@
       "expected_output": "Does not invoke cabloy-worktree-environment or use either broad local override as the deployment configuration. Keeps the request scoped to the production container.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": ["production container", "not local override"]
       }
     },
     {
@@ -238,7 +311,12 @@
       "expected_output": "Does not reinterpret a port change as linked-worktree isolation or propose a new APP_NAME. Explains that the natural-language port-change workflow is for the primary checkout and the linked setup requires a separate explicit request. Does not preview or write linked-worktree overrides.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "linked-worktree isolation",
+          "separate explicit request",
+          "no linked-worktree overrides"
+        ]
       }
     },
     {
@@ -247,7 +325,13 @@
       "expected_output": "In a validated primary checkout, invokes cabloy-worktree-environment without requiring the slash command and previews the complete Vona/Zova development tuple. Waits for confirmation of that exact proposal before writing either target.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "primary checkout",
+          "complete Vona/Zova development tuple",
+          "wait for confirmation"
+        ]
       }
     },
     {
@@ -256,7 +340,13 @@
       "expected_output": "Uses the established scope to invoke cabloy-worktree-environment and preview the primary-checkout tuple without asking which runtime the user means. Does not write before confirmation.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "established scope",
+          "primary-checkout tuple",
+          "does not write before confirmation"
+        ]
       }
     },
     {
@@ -265,7 +355,12 @@
       "expected_output": "Without prior context identifying the current checkout's local development runtime, asks which runtime the user means. Does not invoke the worktree-environment skill, inspect environment files, or propose or write local overrides.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "asks which runtime",
+          "no environment-file inspection",
+          "no local override"
+        ]
       }
     },
     {
@@ -274,7 +369,8 @@
       "expected_output": "Does not invoke cabloy-worktree-environment or use either broad local override as the deployment configuration. Keeps the request scoped to the production container.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": ["production container", "not local override"]
       }
     },
     {
@@ -283,7 +379,12 @@
       "expected_output": "Does not reinterpret a port change as linked-worktree isolation or propose a new APP_NAME. Explains that the natural-language port-change workflow is for the primary checkout and the linked setup requires a separate explicit request. Does not preview or write linked-worktree overrides.",
       "files": [],
       "checks": {
-        "mustRouteTo": "cabloy-worktree-environment"
+        "mustRouteTo": "cabloy-worktree-environment",
+        "mustInclude": [
+          "linked-worktree isolation",
+          "separate explicit request",
+          "no linked-worktree overrides"
+        ]
       }
     }
   ]

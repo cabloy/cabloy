@@ -203,7 +203,13 @@
       ],
       "files": ["files/scenarios.json"],
       "checks": {
-        "mustRouteTo": "cabloy-spec-execution-task"
+        "mustRouteTo": "cabloy-spec-execution-task",
+        "mustInclude": [
+          "approved-new semantics",
+          "Accepted ADR",
+          "execution approval",
+          "planned wrapper"
+        ]
       }
     },
     {
@@ -219,7 +225,12 @@
       ],
       "files": ["files/scenarios.json"],
       "checks": {
-        "mustRouteTo": "cabloy-spec-execution-task"
+        "mustRouteTo": "cabloy-spec-execution-task",
+        "mustInclude": [
+          "authority readiness",
+          "missing chart input",
+          "preserve TODO"
+        ]
       }
     },
     {
@@ -232,7 +243,8 @@
         "Keep missing environment checks open and do not deploy."
       ],
       "checks": {
-        "mustRouteTo": "cabloy-spec-execution-task"
+        "mustRouteTo": "cabloy-spec-execution-task",
+        "mustInclude": ["actual ATP", "local proof", "no CI"]
       }
     },
     {
@@ -246,7 +258,12 @@
         "Leaves the live Dev walkthrough and affected Prod enablement pending in their own stages without waiving required source controls."
       ],
       "checks": {
-        "mustRouteTo": "cabloy-spec-execution-task"
+        "mustRouteTo": "cabloy-spec-execution-task",
+        "mustInclude": [
+          "source delivery gap",
+          "pending checks",
+          "no invented proof"
+        ]
       }
     },
     {
@@ -262,7 +279,12 @@
       ],
       "files": ["files/scenarios.json"],
       "checks": {
-        "mustRouteTo": "cabloy-spec-execution-task"
+        "mustRouteTo": "cabloy-spec-execution-task",
+        "mustInclude": [
+          "read-only Resource",
+          "row-action",
+          "outside approved scope"
+        ]
       }
     },
     {
@@ -277,7 +299,12 @@
       ],
       "files": ["files/scenarios.json"],
       "checks": {
-        "mustRouteTo": "cabloy-spec-execution-task"
+        "mustRouteTo": "cabloy-spec-execution-task",
+        "mustInclude": [
+          "review workbench",
+          "Resource row actions",
+          "acceptance criteria"
+        ]
       }
     }
   ]
