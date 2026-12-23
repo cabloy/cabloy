@@ -64,7 +64,11 @@ Once the batch is complete, use `cabloy-spec-generation` to add or change requir
 
 ### Reference run with pi
 
-The library management system above can also serve as a reference for AI-assisted fullstack development. In one observed run, the system was developed and verified with the following setup:
+The library management system above can also serve as a reference for AI-assisted fullstack development. When using Pi, install the `pi-subagents` plugin first so Pi can delegate implementation, review, and verification tasks to subagents:
+
+```bash
+pi install npm:pi-subagents
+```
 
 | Item                   | Value                  |
 | ---------------------- | ---------------------- |
