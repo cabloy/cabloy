@@ -1,4 +1,23 @@
 {
   "schemaVersion": 1,
-  "entries": []
+  "entries": [
+    {
+      "id": "spec-generation-no-package-init",
+      "scope": "command",
+      "action": "add",
+      "fingerprint": "5fa050b6360aead5",
+      "reason": "Clarifies that the prohibition on automatic initialization refers to the existing root npm run init command, not explicitly approved local Git setup.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-23"
+    },
+    {
+      "id": "spec-discovery-no-package-init",
+      "scope": "command",
+      "action": "add",
+      "fingerprint": "cf768358427de334",
+      "reason": "Keeps the discovery reference consistent with the Skill's distinction between prohibited automatic package initialization and approved local Git setup.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-23"
+    }
+  ]
 }

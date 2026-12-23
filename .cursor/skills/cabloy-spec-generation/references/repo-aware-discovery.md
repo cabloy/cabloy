@@ -107,4 +107,4 @@ Actual synchronization belongs to `cabloy-contract-loop` under execution.
 
 Business planning belongs in `repo-specs/`; reusable guidance in `repo-docs/`; supporting cross-suite rationale in `repo-docs-internal/`; procedural behavior in authored governance skills. Do not introduce a parallel authority.
 
-Planning must not automatically run init, database reset/recreation, source scaffolding, acceptance tests, deployment, or provider operations. Static planning checks are not ATP evidence. Any meaningful retained verification needs a separately approved bounded scope and actual revision/environment/procedure/result/redacted artifact.
+Planning must not automatically run `npm run init`, database reset/recreation, source scaffolding, acceptance tests, deployment, or provider operations. Local Git initialization is a separate decision under the shared Git workflow. Static planning checks are not ATP evidence. Any meaningful retained verification needs a separately approved bounded scope and actual revision/environment/procedure/result/redacted artifact.

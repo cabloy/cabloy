@@ -24,7 +24,7 @@ Inspect the root, working tree, edition markers, root `package.json`, existing `
 - Both markers: stop; the checkout is invalid or ambiguous.
 - Neither: inspect the owning package and nearby structure, then ask before edition-sensitive planning.
 
-Cite inspected paths. Keep repository facts separate from user inputs, target design, and evidence. Inspect Git read-only using the shared procedure. Preview and discussion requests stay read-only. Never read or expose `.env*` contents to recommend worktree identity or ports.
+Cite inspected paths. Keep repository facts separate from user inputs, target design, and evidence. Inspect Git read-only using the shared procedure and classify its state. **No repository or unborn branch with eligible existing content is an explicit Git setup decision**, not just a discovery note: resolve it at the generation confirmation gate (section 6). Preview and discussion requests stay read-only. Never read or expose `.env*` contents to recommend worktree identity or ports.
 
 ## 2. Choose one planning mode
 
@@ -92,7 +92,7 @@ Before writing, present the edition/root, mode, identity/path, intended ownershi
 
 Compare the proposed scope with the user's stated requirements: preserve each material role, operation, channel, and target environment in the PRD and carry it through the SRS, WBS, and ATP. An exact-ID audit cannot detect a requirement omitted at intake. Surface any proposed narrowing or deferral in the existing scope confirmation; do not assume it is approved.
 
-Include the Git state, any required local initialization and baseline, and the planned scoped specification commit in the same confirmation. Use existing approval if it already covers those operations. If only the edits are approved, leave them in the worktree and report the Git operations separately.
+Include the Git state and planned scoped specification commit in the same confirmation. If discovery confirms no Git repository (or an unborn branch with eligible existing content) and setup has not been decided, **ask explicitly before writing**: initialize Git if absent, commit a reviewed project baseline, then commit the checked specs (recommended); or generate specs without Git setup/commits. A generic approval to generate specs is not a Git decision. Batch this choice with the other generation inputs; do not defer it to the first WBS. If the user already approved or declined applicable Git operations, honor that decision without asking again. See [Git state and decision](references/git-workflow.md#resolve-the-generation-git-decision). If only edits are authorized after this decision, leave them on disk and report the Git operations separately.
 
 Keep three approvals separate:
 
@@ -104,7 +104,7 @@ Do not treat silence, strategy selection, naming confirmation, or generation app
 
 ## 7. Write authority first
 
-Before writing approved records, prepare the approved Git baseline if needed. In an existing repository, reconcile the target paths with the working-tree snapshot. Resolve overlapping edits before writing affected files. If a Git issue only prevents initialization or a commit, finish the approved edits whose attribution is clear and report the pending Git operation.
+Before writing approved records, carry out the resolved Git decision: execute approved initialization/baseline preparation first and record the revision, or proceed without Git operations if declined. In an existing repository, reconcile the target paths with the working-tree snapshot. Resolve overlapping edits before writing affected files. If a concrete Git setup failure only prevents initialization or a commit, finish the approved edits whose attribution is clear and report the specific failure and pending operation; this exception does not bypass an unanswered Git setup decision.
 
 For a complete new baseline, create:
 
@@ -157,11 +157,11 @@ npm run spec:check -- <suite> --lightweight
 
 For incremental legacy gaps, report the missing definition/owner/link and affected chain without silently changing business meaning. If correction needs a new decision, request it and report the update as incomplete at that gate. Lightweight results must state skipped owners/chain coverage; never advertise a full-suite pass.
 
-Planning creation alone initializes delivery as `not-started`, `deferred`, or specifically `blocked`. `planning-complete` is only available to a formally opted-in documentary/design task after its own checks receive revision-scoped proof and a named-reviewer closure disposition; it is not ATP verification or permission to execute a successor. Preserve carried-forward observed evidence with its revision/authority limits. Do not run init, database reset, scaffolding, deployment/provider operations, or acceptance tests as an automatic consequence of planning.
+Planning creation alone initializes delivery as `not-started`, `deferred`, or specifically `blocked`. `planning-complete` is only available to a formally opted-in documentary/design task after its own checks receive revision-scoped proof and a named-reviewer closure disposition; it is not ATP verification or permission to execute a successor. Preserve carried-forward observed evidence with its revision/authority limits. Do not run `npm run init`, database reset, scaffolding, deployment/provider operations, or acceptance tests as an automatic consequence of planning.
 
 ## 10. Finish with a bounded execution handoff
 
-After the applicable checks pass, make the approved local specification commit using the shared Git procedure. Include only reviewed changes to the approved planning records and applicable derived charts. Use an English message such as `docs(spec): update billing suite specification`. Keep Git local and report the commit SHA or the reason the edits remain uncommitted. ADR acceptance, WBS execution approval and ATP proof retain their own requirements.
+After the applicable checks pass, make the approved local specification commit using the shared Git procedure. Include only reviewed changes to the approved planning records and applicable derived charts. Use an English message such as `docs(spec): update billing suite specification`. Keep Git local and report the initial baseline SHA (if created) and specification commit SHA, or the declined/failed/unapproved commit disposition. Do not describe files outside a Git repository as committed. ADR acceptance, WBS execution approval and ATP proof retain their own requirements.
 
 Check that each predecessor can close with evidence available at its own stage. Assign genuinely cross-task acceptance to an integration WBS with explicit dependencies. A required predecessor ATP that needs its successor creates a delivery deadlock even if the WBS graph is acyclic. Surface the conflict and resolve it through the owning planning records before dispatch. Preserve mandatory security, CI, integration and release gates. Include all required edges in task-level Dependencies when overriding phase defaults.
 

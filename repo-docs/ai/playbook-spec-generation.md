@@ -41,7 +41,12 @@ Use a different path when the task is already an approved bounded WBS increment,
 
 Before edits, AI checks the Git root, current revision and pending changes. It uses an existing repository, including an enclosing repository or linked checkout, and preserves your unrelated staged and unstaged changes. If your edits overlap the planning files, AI resolves attribution before writing those files.
 
-If the project has no Git repository, the approved generation scope can include initializing Git and committing a reviewed project baseline before writing the specification. Once the applicable checks pass, AI can make a separate English-language commit containing the approved planning records and any regenerated charts. If approval covers edits only, the files stay in the worktree. Both operations are local and require no remote.
+If AI confirms that the project has no Git repository, it must explicitly ask you to choose before generating the specification, unless you have already decided:
+
+1. **Recommended:** initialize a local Git repository and commit the reviewed existing project as a baseline before writing the specification. After the applicable checks pass, create a separate English-language commit for the approved planning records and regenerated charts.
+2. **Without Git:** generate the specification and run its applicable planning checks without initializing Git or creating commits.
+
+The choice is part of the normal generation confirmation, not a separate implementation task. A generic approval to generate specs does not decide Git setup. An existing repository without an initial commit needs only a reviewed baseline if it has eligible existing content, not another initialization. AI respects existing approval or refusal and does not ask again. An unexpected Git discovery/setup failure is reported separately, not treated as permission to initialize a new repository. Git operations are local, require no remote, and never push. AI reports the baseline and specification commit SHAs when created, or explains why the documents remain without commits. If a Git operation fails, AI preserves the approved edits whose attribution is clear and reports the failure.
 
 The specification commit identifies the reviewed version. ADR acceptance, WBS execution approval and ATP verification each still require their own evidence or approval.
 

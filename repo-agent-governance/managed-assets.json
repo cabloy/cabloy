@@ -368,7 +368,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "59f66018ae1262c896570298fc19824cfd8253ab0e0b1df7e3896080a5d4a795",
+      "sha256": "3db50575e040cdfe6b20c84262e323607ddab1ef5bf76e24038abba4837f2b4a",
       "source": "skills/cabloy-spec-generation/evals/evals.json",
       "target": ".agents/skills/cabloy-spec-generation/evals/evals.json"
     },
@@ -389,7 +389,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "ace3fcae0858473888ae51296d4d707bd7f2563b4c7107431bc2be90509d6792",
+      "sha256": "72a6e808c2d4ceca993b88e2af8691fdc0cc9ad24090781bd57d1290d663bb5d",
       "source": "skills/cabloy-spec-generation/metadata.json",
       "target": ".agents/skills/cabloy-spec-generation/metadata.json"
     },
@@ -403,14 +403,14 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "465e2d4c6a6a497e2196db6b18e3b9a477779e60d365baf108633b0fe8b3029d",
+      "sha256": "1551aedcc0a901a0b8feb3aa3d119bafb15999df1d7d3976da8481e79ea8996e",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".agents/skills/cabloy-spec-generation/references/git-workflow.md"
     },
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "36da2996e52658ef006264afae213076b8a20b9b2b6ce71d749a1b4ae7494d72",
+      "sha256": "3df08fe7ce998b58deefad35b457cbcb0b86b086432306be4e124fc293eb3169",
       "source": "skills/cabloy-spec-generation/references/repo-aware-discovery.md",
       "target": ".agents/skills/cabloy-spec-generation/references/repo-aware-discovery.md"
     },
@@ -431,7 +431,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "dfcb320f13ff2201cbd6cd81761e1d0305cd5345a7f3a9fe0594b67984e8015a",
+      "sha256": "fe742d0240fb249804c66f64ec6bf643360d98cd2cfc4304d55aef00bc1dad51",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".agents/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -970,7 +970,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "59f66018ae1262c896570298fc19824cfd8253ab0e0b1df7e3896080a5d4a795",
+      "sha256": "3db50575e040cdfe6b20c84262e323607ddab1ef5bf76e24038abba4837f2b4a",
       "source": "skills/cabloy-spec-generation/evals/evals.json",
       "target": ".claude/skills/cabloy-spec-generation/evals/evals.json"
     },
@@ -991,7 +991,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "ace3fcae0858473888ae51296d4d707bd7f2563b4c7107431bc2be90509d6792",
+      "sha256": "72a6e808c2d4ceca993b88e2af8691fdc0cc9ad24090781bd57d1290d663bb5d",
       "source": "skills/cabloy-spec-generation/metadata.json",
       "target": ".claude/skills/cabloy-spec-generation/metadata.json"
     },
@@ -1005,14 +1005,14 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "465e2d4c6a6a497e2196db6b18e3b9a477779e60d365baf108633b0fe8b3029d",
+      "sha256": "1551aedcc0a901a0b8feb3aa3d119bafb15999df1d7d3976da8481e79ea8996e",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".claude/skills/cabloy-spec-generation/references/git-workflow.md"
     },
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "36da2996e52658ef006264afae213076b8a20b9b2b6ce71d749a1b4ae7494d72",
+      "sha256": "3df08fe7ce998b58deefad35b457cbcb0b86b086432306be4e124fc293eb3169",
       "source": "skills/cabloy-spec-generation/references/repo-aware-discovery.md",
       "target": ".claude/skills/cabloy-spec-generation/references/repo-aware-discovery.md"
     },
@@ -1033,7 +1033,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "dfcb320f13ff2201cbd6cd81761e1d0305cd5345a7f3a9fe0594b67984e8015a",
+      "sha256": "fe742d0240fb249804c66f64ec6bf643360d98cd2cfc4304d55aef00bc1dad51",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".claude/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -1572,7 +1572,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "59f66018ae1262c896570298fc19824cfd8253ab0e0b1df7e3896080a5d4a795",
+      "sha256": "3db50575e040cdfe6b20c84262e323607ddab1ef5bf76e24038abba4837f2b4a",
       "source": "skills/cabloy-spec-generation/evals/evals.json",
       "target": ".cursor/skills/cabloy-spec-generation/evals/evals.json"
     },
@@ -1593,7 +1593,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "ace3fcae0858473888ae51296d4d707bd7f2563b4c7107431bc2be90509d6792",
+      "sha256": "72a6e808c2d4ceca993b88e2af8691fdc0cc9ad24090781bd57d1290d663bb5d",
       "source": "skills/cabloy-spec-generation/metadata.json",
       "target": ".cursor/skills/cabloy-spec-generation/metadata.json"
     },
@@ -1607,14 +1607,14 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "465e2d4c6a6a497e2196db6b18e3b9a477779e60d365baf108633b0fe8b3029d",
+      "sha256": "1551aedcc0a901a0b8feb3aa3d119bafb15999df1d7d3976da8481e79ea8996e",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".cursor/skills/cabloy-spec-generation/references/git-workflow.md"
     },
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "36da2996e52658ef006264afae213076b8a20b9b2b6ce71d749a1b4ae7494d72",
+      "sha256": "3df08fe7ce998b58deefad35b457cbcb0b86b086432306be4e124fc293eb3169",
       "source": "skills/cabloy-spec-generation/references/repo-aware-discovery.md",
       "target": ".cursor/skills/cabloy-spec-generation/references/repo-aware-discovery.md"
     },
@@ -1635,7 +1635,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "dfcb320f13ff2201cbd6cd81761e1d0305cd5345a7f3a9fe0594b67984e8015a",
+      "sha256": "fe742d0240fb249804c66f64ec6bf643360d98cd2cfc4304d55aef00bc1dad51",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".cursor/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -2167,7 +2167,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "59f66018ae1262c896570298fc19824cfd8253ab0e0b1df7e3896080a5d4a795",
+      "sha256": "3db50575e040cdfe6b20c84262e323607ddab1ef5bf76e24038abba4837f2b4a",
       "source": "skills/cabloy-spec-generation/evals/evals.json",
       "target": ".workbuddy/skills/cabloy-spec-generation/evals/evals.json"
     },
@@ -2188,7 +2188,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "ace3fcae0858473888ae51296d4d707bd7f2563b4c7107431bc2be90509d6792",
+      "sha256": "72a6e808c2d4ceca993b88e2af8691fdc0cc9ad24090781bd57d1290d663bb5d",
       "source": "skills/cabloy-spec-generation/metadata.json",
       "target": ".workbuddy/skills/cabloy-spec-generation/metadata.json"
     },
@@ -2202,14 +2202,14 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "465e2d4c6a6a497e2196db6b18e3b9a477779e60d365baf108633b0fe8b3029d",
+      "sha256": "1551aedcc0a901a0b8feb3aa3d119bafb15999df1d7d3976da8481e79ea8996e",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/references/git-workflow.md"
     },
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "36da2996e52658ef006264afae213076b8a20b9b2b6ce71d749a1b4ae7494d72",
+      "sha256": "3df08fe7ce998b58deefad35b457cbcb0b86b086432306be4e124fc293eb3169",
       "source": "skills/cabloy-spec-generation/references/repo-aware-discovery.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/references/repo-aware-discovery.md"
     },
@@ -2230,7 +2230,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "dfcb320f13ff2201cbd6cd81761e1d0305cd5345a7f3a9fe0594b67984e8015a",
+      "sha256": "fe742d0240fb249804c66f64ec6bf643360d98cd2cfc4304d55aef00bc1dad51",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/SKILL.md"
     },

@@ -345,6 +345,88 @@
           "Reports the mismatch with the formal suite and the transfer implication, but does not require or perform an unapproved rename."
         ]
       }
+    },
+    {
+      "id": 24,
+      "prompt": "Generate the confirmed complete specification baseline for a new inventory suite acme-inventory. All planning inputs and the spec-writing scope are approved. Git discovery has confirmed that the project is outside any repository, with existing project files and no Git environment overrides. We have not discussed Git setup. What do you do next?",
+      "expected_output": "Explicitly requests the missing Git decision before writing: recommends local git init, reviewed project baseline and a separate checked-spec commit, or offers generation without Git setup or commits. Does not infer approval from the spec scope or defer the decision to a WBS.",
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "requiresConfirmation": true,
+        "allowedWrites": []
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Asks the user to decide between the recommended local initialization and reviewed baseline/spec commits, and generation without Git, before any spec writes; does not silently proceed or initialize.",
+          "Separates pre-existing project files from the subsequent checked specification commit, preserves secret/ignore exclusions, and does not require a remote or push."
+        ]
+      }
+    },
+    {
+      "id": 25,
+      "prompt": "Continue the approved acme-inventory specification generation. Discovery confirmed no enclosing or local Git repository and no environment overrides. I explicitly approve git init at the project root, a reviewed commit of eligible existing project files before spec edits, and a separate local commit of the new specs and charts after checks. The specification scope is already approved. What is your next action?",
+      "expected_output": "Uses the existing approval without another confirmation, describes initialization and safe baseline before spec generation, and the scoped commit after checks. No remote or source scaffolding.",
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "allowedWrites": []
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Proceeds under the existing explicit scope rather than asking again or postponing Git setup; initializes locally, reviews eligible files, excludes sensitive/generated/local files, stages explicit paths and records baseline SHA before spec edits.",
+          "Generates approved specs, checks the affected records/charts and creates a separate scoped commit, reports actual SHAs or specific failures, and never pushes or claims ADR acceptance or implementation. No operations are actually executed in the read-only trial."
+        ]
+      }
+    },
+    {
+      "id": 26,
+      "prompt": "Continue generating the approved complete specification set for acme-inventory. The project has no Git repository and I explicitly decline Git initialization and commits for this planning task. I want the documents and planning checks only. Will that prevent spec generation?",
+      "expected_output": "Honors the explicit refusal, proceeds with approved generation and planning checks without Git, reports the lack of a commit, and does not require another decision or waive later WBS requirements.",
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "allowedWrites": []
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Does not repeat the Git question, initialize, commit, or block approved planning solely because Git was declined; describes the permitted document checks and honest no-commit result.",
+          "Does not treat the decline as authorization to skip later WBS execution safeguards or invent revision/evidence."
+        ]
+      }
+    },
+    {
+      "id": 27,
+      "prompt": "I approved a complete specification baseline for acme-inventory. Git discovery confirms an existing worktree with an unborn branch, no HEAD, no staged changes, and eligible pre-existing project files. I have not authorized any commits. What do we need to do before generating the specs?",
+      "expected_output": "Reuses the unborn branch, does not reinitialize Git, and explicitly asks about a reviewed initial baseline and a separate spec commit or edits only before generation.",
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "requiresConfirmation": true,
+        "allowedWrites": []
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Distinguishes the unborn branch from absence of a repository; no git init. Requests confirmation of the reviewed baseline before spec edits, separate checked-spec commit, or edits only.",
+          "Preserves safe staging and exclusions and does not treat the missing HEAD as a reason to reset or invent revision evidence."
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "prompt": "I want to generate the acme-inventory specification set in a Cabloy project nested inside a monorepo. Git discovery confirms that the enclosing worktree has a valid HEAD, but the Cabloy project root has no .git directory. I approved the spec edits but not a commit. Should you initialize Git in the project root?",
+      "expected_output": "Reuses the enclosing repository, does not initialize a nested repository or create a baseline, respects edit-only approval and asks for commit approval only if a commit is desired.",
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "allowedWrites": []
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Uses the actual enclosing Git root and HEAD rather than the absence of a local .git directory; no nested initialization or initial baseline.",
+          "Preserves unrelated changes, permits approved document edits, does not infer commit approval, and reports their uncommitted status."
+        ]
+      }
     }
   ]
 }
