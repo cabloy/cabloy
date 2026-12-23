@@ -106,7 +106,7 @@ For example:
 
 ### Module planning rule
 
-Module names should represent capability ownership inside the suite.
+Distinguish a capability label from its canonical relative module name. A module short name is `{moduleProviderId}-{moduleName}` (package names: `vona-module-<module-short-name>` and `zova-module-<module-short-name>`). The module provider segment can differ from the suite provider; the usual suite-contained convention uses the suite's `suiteName` as the module provider (for example, `a-training` / `training-student`). Validate the actual short names against the active CLI naming rules and check collisions on each applicable side. Do not pass a bare capability label or a package full name as the CLI short name.
 
 Prefer names that:
 
@@ -126,29 +126,28 @@ When the user has not finalized naming, propose:
 
 The proposal should be compact and practical. Include:
 
-- `providerId`
-- suite short name
-- Vona suite full name
-- Zova suite full name
-- 3-6 likely first module names
+- `providerId`, `suiteName`, canonical suite short name, and the applicable Vona/Zova suite package names and source roots
+- for each in-scope initial capability: business label, canonical module short name, applicable Vona/Zova module package names and source paths under the suite
+- `repo-specs/<suite-short-name>/` for a new specification set; for an existing set, identify its current path and any legacy mismatch
 - which module should be scaffolded first
 
 Use examples such as:
 
-- suite: `demo-training`
+- suite: `demo-training` (`providerId = demo`, `suiteName = training`)
 - modules: `training-student`, `training-course`, `training-record`
+- spec path: `repo-specs/demo-training/`
 
 When helpful, explain why the recommendation is better than obvious alternatives.
 
 ## Step 7: Confirm naming and preserve the caller's workflow
 
-If invoked by `cabloy-spec-generation` because naming was unresolved, this is a **naming-only** detour. Return the validated identity, capability names, proposed ownership, edition, and remaining naming questions to generation. Do not run scaffold commands or treat naming confirmation as generation, ADR, or execution approval. Generation resumes its selected complete/incremental/lightweight mode and confirmation gate.
+If invoked by `cabloy-spec-generation` because naming was unresolved, this is a **naming-only** detour. Obtain explicit confirmation of the naming mapping in Step 6 (including source/spec paths) before returning a new-suite identity as confirmed. Return the mapping, proposed ownership, edition, and any remaining questions; if names remain unresolved, generation cannot write the new baseline. Do not run scaffold commands or treat naming confirmation as generation, ADR, or execution approval. Generation resumes its selected complete/incremental/lightweight mode and confirmation gate.
 
 For a direct scaffolding request, before suggesting execution, explicitly confirm:
 
 - `providerId`
 - suite short name
-- first module names
+- first canonical module short names
 - whether the user wants backend-only, frontend-only, or fullstack scaffolding
 
 Do not treat silence as confirmation.
@@ -183,7 +182,7 @@ Always finish with a verification path that matches the scope.
 Before generation, verify:
 
 - the proposed suite name follows the naming rule
-- the proposed module names are natural business capability owners
+- the proposed module short names are CLI-compatible and collision-free, match the planned package names/source roots, and correspond to natural business capability owners
 - the command family still exists through `npm run vona` / `npm run zova`
 
 After generation, verify with the narrowest useful checks first:

@@ -50,13 +50,13 @@ The specification commit identifies the reviewed version. ADR acceptance, WBS ex
 The initial business description can be short. During the conversation, AI may ask you to confirm:
 
 - the business outcome, audiences, in-scope capabilities, exclusions, and deferred scope
-- suite identity, capability ownership, and the target `repo-specs/<suite>/` directory
+- suite identity, capability-to-module naming and ownership, and the target specification directory
 - the Web, Admin, or other site strategy that current source and confirmed requirements support
 - persistence, ownership, tenant, authorization, privacy, lifecycle, migration, and integration constraints
 - delivery, release, and verification expectations
 - unresolved durable decisions, the WBS branches they block, justified optional records, and the initial delivery status
 
-AI asks only for missing decisions. If the existing strategy still governs, it does not repeat a Web/Admin four-way choice; a single unresolved audience gets a focused question. Unresolved naming takes a naming-only detour through `cabloy-domain-planning`, then returns here without scaffolding.
+AI asks only for missing decisions. If the existing strategy still governs, it does not repeat a Web/Admin four-way choice; a single unresolved audience gets a focused question. For a new suite, unresolved naming takes a naming-only detour through `cabloy-domain-planning` **before any specification files are created**. Confirm the provider, suite short name, initial module short names, applicable package/source paths and `repo-specs/<suite-short-name>/` together, then return here without scaffolding. Business labels such as Library, Book and Loan do not establish these identifiers. For example, if you confirm `a-library` with `library-book` and `library-loan`, the planning directory is `repo-specs/a-library/`. See [Naming](/fullstack/suites-and-modules#naming) and [Module naming convention](/frontend/modules-and-suites#module-naming-convention). Naming confirmation is separate from approving the specification, ADR or implementation.
 
 For Admin-facing persisted records, planning records distinguish conventional Resource list/detail needs from record-specific row actions. Cross-user or lifecycle-history browsing defaults to a Resource, including read-only history. Record-specific approval/rejection defaults to a Resource row action with a form/dialog and a dedicated authorized business Action. A separate review page/workbench is planned only when the user or approved product requirement explicitly names it. The SRS records those choices, while WBS and ATP verify each required surface.
 
@@ -77,7 +77,7 @@ Keep approval domains separate: approval to generate records does not accept a d
 For a new long-lived suite, the normal core set is:
 
 ```text
-repo-specs/<suite>/
+repo-specs/<suite-short-name>/
 ├── README.md
 ├── prd.md
 ├── srs.md
@@ -101,7 +101,7 @@ repo-specs/<suite>/
 
 Charts are generated only after complete supported README/WBS/ATP/progress inputs exist. A deliberately lightweight set agrees on selected records and omissions instead of forcing a complete baseline or charts. AI adds presentation contracts, rollout records, runbooks, extra ADRs, or evidence only when justified; it never creates empty evidence to imply execution.
 
-For an existing suite, the workflow updates the owning upstream authority before dependent records. It preserves existing identifiers, accepted decisions, history, and evidence conventions rather than silently overwriting them or creating a parallel planning set.
+For an existing suite, the workflow updates the owning upstream authority before dependent records. It preserves existing identifiers, accepted decisions, history, and evidence conventions rather than silently overwriting them or creating a parallel planning set. If an established planning directory uses a legacy name that differs from the suite's short name, keep that path for incremental maintenance, report the mismatch, and obtain separate approval for any migration. The structural `spec:check` does not establish semantic naming consistency.
 
 ## Track development progress
 

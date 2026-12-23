@@ -40,9 +40,9 @@ A growing business domain defaults to the complete baseline. Ask before choosing
 
 ## 3. Resolve identity without changing the workflow
 
-For unresolved provider/suite/module naming, route to `cabloy-domain-planning` with a **naming-only return to generation**. Validate the returned names and resume this mode and its confirmation gate. Naming confirmation does not authorize source scaffolding.
+For a new suite, resolve and confirm the formal provider, suite and initial module identities **before choosing the specification directory or writing the baseline**. A business label such as `library`, `book` or `loan` is not a CLI-ready identifier. Route unresolved names to `cabloy-domain-planning` with a **naming-only return to generation**; validate its returned mapping, including package names, source roots and specification path. Do not defer missing naming decisions to an implementation WBS or write a provisional suite directory. Naming confirmation does not authorize specification generation, ADR acceptance or source scaffolding.
 
-For suite-first ownership, the short name is `{providerId}-{suiteName}`; `suiteName` uses lowercase English letters only, without another hyphen. Use capability names for modules. Reuse the stable existing suite/capability planning slug rather than creating a competing hierarchy.
+Use the confirmed canonical suite short name as the directory: `repo-specs/<suite-short-name>/` (for example, `repo-specs/a-library/` with modules `library-book` and `library-loan`). See [the naming and identity contract](references/repo-specs-document-set.md#naming-and-identity-contract). For incremental maintenance only, reuse the established, attributable planning directory even if its legacy slug differs from the canonical identity; report the mismatch (the suite packer requires a matching specification root) and seek separate approval for any rename. Do not create a competing hierarchy. If adding a module to an existing suite, resolve only its new naming mapping before writing module-specific plans; do not reopen confirmed identities.
 
 ## 4. Resolve only missing site strategy
 
@@ -64,7 +64,7 @@ Unknown or unchecked values stay `TODO(confirm)` with the exact missing design/s
 
 Ask only for missing inputs in a compact clarification pass:
 
-- identity/output path, outcomes, personas, journeys, scope, exclusions, and acceptance;
+- confirmed identity/output path from section 3, outcomes, personas, journeys, scope, exclusions, and acceptance;
 - for Web business pages intended for anonymous visitors, record route-locale URL behavior by default, including supported locale forms, default-locale URL handling, and the mapping from URL locale to rendered language. Record a reason for any locale-neutral exception. Do not make CDN/cache enablement or cache-hit behavior a business acceptance criterion;
 - modules and reused persistence/identity owners; audience strategy and target classification;
 - for Admin-visible persisted business objects, record which conventional Resource actions are required and who owns them. Cross-user or lifecycle-history list/view requirements default to Resource coverage, including read-only records. For record-specific approval/rejection decisions, default to a Resource row action with a form/dialog and a dedicated authorized business Action using the same Resource owner. A separate review page/workbench is in scope only when the user or approved product requirement explicitly names it. When named, record its distinct scope and acceptance alongside the Resource in the SRS, WBS, and ATP. Approval/rejection requirements alone do not imply a workbench;
@@ -109,7 +109,7 @@ Before writing approved records, prepare the approved Git baseline if needed. In
 For a complete new baseline, create:
 
 ```text
-repo-specs/<suite>/
+repo-specs/<suite-short-name>/
 ├── README.md
 ├── prd.md
 ├── srs.md
@@ -153,7 +153,7 @@ npm run spec:check -- <suite> --lightweight
 
 1. **Planning authority audit**: `spec:check` validates definition roles, exact references, PRD -> SRS -> WBS -> ATP associations, and local links. Explicit Traceability belongs in declaration bodies. Review gaps and decisions manually; a static pass is not design acceptance.
 2. **Chart model/freshness**: only with complete supported README/WBS/ATP/progress inputs, run `npm run spec:charts -- <suite>` then `npm run spec:charts:check -- <suite>`. This proves supported model consistency and SVG freshness only. Regenerate after WBS, test-plan, progress, or README title/language changes. No complete input means an explicit chart omission/blocker, not invented definitions or status.
-3. **Human approval/evidence**: review ADR status, controlling TODOs, scope, and evidence-backed status. Only retained applicable ATP proof can justify `verified`; neither audit nor charts can approve a design or implementation.
+3. **Human approval/evidence**: reconcile confirmed suite/module identity with the README/SRS/ADR, WBS paths, and specification directory (this semantic check is not provided by `spec:check`). Review ADR status, controlling TODOs, scope, and evidence-backed status. Only retained applicable ATP proof can justify `verified`; neither audit nor charts can approve a design or implementation.
 
 For incremental legacy gaps, report the missing definition/owner/link and affected chain without silently changing business meaning. If correction needs a new decision, request it and report the update as incomplete at that gate. Lightweight results must state skipped owners/chain coverage; never advertise a full-suite pass.
 

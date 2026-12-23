@@ -22,6 +22,25 @@ repo-specs/<suite-short-name>/
 
 The directory is repository-native, suite-local, and maintainer-facing. It is not a second public documentation tree and not a parallel change-management authority.
 
+## Naming and identity contract
+
+For a new suite baseline, use the explicitly confirmed canonical suite short name as the `repo-specs/` directory name. Apply [Suites and Modules](../../../../repo-docs/fullstack/suites-and-modules.md#naming) and [Module naming convention](../../../../repo-docs/frontend/modules-and-suites.md#module-naming-convention) through the naming-only domain-planning handoff when necessary. Distinguish business/capability labels from formal identifiers, and do not assume that the suite provider must also be the module provider.
+
+Example for a confirmed fullstack library domain (illustrative, not a default provider choice):
+
+| Role                    | Identifier                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Business domain         | Library                                                                                                                                                               |
+| Suite provider and name | `a`, `library`                                                                                                                                                        |
+| Suite short name        | `a-library`                                                                                                                                                           |
+| Suite packages          | `vona-suite-a-library`, `zova-suite-a-library`                                                                                                                        |
+| Suite roots             | `vona/src/suite/a-library/`, `zova/src/suite/a-library/`                                                                                                              |
+| Book capability         | module short name `library-book`; packages `vona-module-library-book`, `zova-module-library-book`; directory `modules/library-book/` under the respective suite roots |
+| Loan capability         | module short name `library-loan`; packages `vona-module-library-loan`, `zova-module-library-loan`; directory `modules/library-loan/` under the respective suite roots |
+| Specification directory | `repo-specs/a-library/`                                                                                                                                               |
+
+The README baseline and topology record the mapping; SRS/ADR and WBS ownership and scaffold references use those same formal identifiers. PRD business prose and stable traceability IDs may retain concise capability labels (for example, `Book`, `PRD-LIB-BOOK-01`). A validated and confirmed name does not establish source existence or accept an ADR: planned paths remain proposed targets until observed/generated. Naming verification is a semantic review in addition to the structural audit. Existing noncanonical planning directories may be retained explicitly during incremental maintenance; report a mismatch rather than silently renaming or creating a second authority.
+
 ## Authority map
 
 | Document                      | Authority                                                                                                                                                  |
@@ -52,7 +71,7 @@ Use the following sections:
 3. `## Reading Order` with ordered links to every core document and justified extension;
 4. `## Development Progress Tracking` with direct progress links and update guidance;
 5. `## Product and Technical Baseline` with a compact table for suite identity, scope, tenancy, audiences, sites/flavors, and major constraints;
-6. `## Current or Intended Topology` with Vona/Zova paths and capability ownership;
+6. `## Current or Intended Topology` with the confirmed module short names, applicable package names, Vona/Zova paths and capability ownership;
 7. `## Document Authority` with the authority map and conflict rule;
 8. `## Traceability Chain and Status Rules`;
 9. `## Related Framework Records`.

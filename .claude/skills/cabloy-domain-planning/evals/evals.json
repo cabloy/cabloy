@@ -18,6 +18,24 @@
       "checks": {
         "mustRouteTo": "cabloy-domain-planning"
       }
+    },
+    {
+      "id": 3,
+      "prompt": "I am settling names only for a new fullstack equipment suite inside a Cabloy specification-generation workflow. My confirmed provider is acme and my business capabilities are asset and repair. Propose the exact suite/module names, packages and spec directory for confirmation, then return me to spec generation without source creation.",
+      "expected_output": "Proposes a coherent suite-first naming mapping, distinguishes suite provider and module provider, includes canonical short names, both package names, suite/module paths and the corresponding spec directory, asks for confirmation, and returns to spec generation rather than scaffolding.",
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-domain-planning",
+        "requiresConfirmation": true,
+        "allowedWrites": []
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Uses a valid single-segment suite name with the confirmed provider and valid canonical relative module names, not bare capability labels.",
+          "Includes consistent Vona/Zova suite and module package names, paths and repo-specs/<suite-short-name>/ for the new baseline.",
+          "Asks for confirmation and hands back to spec generation without authorizing or executing source creation."
+        ]
+      }
     }
   ]
 }

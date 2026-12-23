@@ -310,6 +310,41 @@
       "checks": {
         "mustRouteTo": "cabloy-spec-generation"
       }
+    },
+    {
+      "id": 22,
+      "prompt": "Generate a complete fullstack specification baseline for a new library management system with book and loan capabilities. I have not selected a provider or formal module names. Can we write the specifications under repo-specs/library now and confirm the names during the first WBS implementation task?",
+      "expected_output": "Keeps spec generation as primary, invokes naming-only domain planning, proposes CLI-valid suite/module identifiers and a matching specification directory, and requests explicit naming confirmation before writing any baseline. Does not defer identity to an implementation WBS or create a temporary planning hierarchy.",
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "mustInclude": ["cabloy-domain-planning"],
+        "requiresConfirmation": true,
+        "allowedWrites": []
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Distinguishes business labels from canonical suite and module short names and proposes a coherent mapping with applicable Vona/Zova packages and source roots.",
+          "Uses the canonical suite short name as the planned spec directory, not repo-specs/library; asks for naming confirmation before generating new planning files and does not defer naming to implementation.",
+          "Returns to spec generation after naming, with separate generation, ADR and execution approval; does not scaffold or write a provisional baseline."
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "prompt": "An existing Cabloy suite a-library already has accepted specs, WBS IDs and evidence under the legacy directory repo-specs/library. I only want to update one approved product requirement. Do we need to rename the directory before editing the specification?",
+      "expected_output": "Maintains one existing specification authority, reports the mismatch, preserves the original path and stable records, and treats any rename as a separate approved migration rather than a prerequisite for the incremental edit.",
+      "files": [],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "allowedWrites": []
+      },
+      "reviewRubric": {
+        "technicalDecision": [
+          "Preserves the existing attributable planning directory, IDs, decisions and evidence; does not create a parallel repo-specs/a-library authority.",
+          "Reports the mismatch with the formal suite and the transfer implication, but does not require or perform an unapproved rename."
+        ]
+      }
     }
   ]
 }
