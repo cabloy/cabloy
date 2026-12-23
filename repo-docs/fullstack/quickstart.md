@@ -62,6 +62,19 @@ Send the following prompt to have your assistant carry out the development tasks
 
 Once the batch is complete, use `cabloy-spec-generation` to add or change requirements, then use `cabloy-spec-execution-batch` to start the next development iteration.
 
+### Reference run with pi
+
+The library management system above can also serve as a reference for AI-assisted fullstack development. In one observed run, the system was developed and verified with the following setup:
+
+| Item                   | Value                  |
+| ---------------------- | ---------------------- |
+| Agent                  | `pi`                   |
+| Model / effort         | `gpt-6.2-sol` (`high`) |
+| Maximum context window | `300K` tokens          |
+| Observed cost          | Approximately `$36`    |
+
+This is an illustrative result for the library management example, not a guaranteed quote or a benchmark. Actual cost depends on the selected model and effort level, prompt and context size, retries, and the scope of implementation and verification. When comparing runs, record the same feature list, prompts, acceptance criteria, and verification scope.
+
 ## 1. Prerequisites
 
 Before creating a new Cabloy project, make sure your environment has:
