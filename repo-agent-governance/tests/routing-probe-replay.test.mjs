@@ -6,8 +6,8 @@ test('routing probe replay passes the recorded observations', async () => {
   const { createRoutingProbeReplayReport } =
     await import('../tools/skill-audit/routing-probe-replay.mjs');
   const report = createRoutingProbeReplayReport();
-  assert.equal(report.summary.probes, 14);
-  assert.equal(report.summary.passed, 14);
+  assert.equal(report.summary.probes, 18);
+  assert.equal(report.summary.passed, 18);
   assert.equal(report.summary.failed, 0);
   assert.deepEqual(report.failures, []);
 });

@@ -270,6 +270,30 @@
       "prompt": "Add a new Zova page and follow the frontend generator and route verification path.",
       "expectedSkill": "cabloy-frontend-scaffold",
       "forbiddenSkills": ["cabloy-workflow"]
+    },
+    {
+      "id": "ssr-session-hydration",
+      "prompt": "A protected session page should render a safe current-user list in SSR and hydrate consistently.",
+      "expectedSkill": "cabloy-frontend-scaffold",
+      "forbiddenSkills": ["cabloy-workflow", "cabloy-contract-loop"]
+    },
+    {
+      "id": "independent-ssr-orchestration",
+      "prompt": "Add an independently mounted SSR site with a new Zova flavor, site identity, bundle, REST package, and paired wrappers.",
+      "expectedSkill": "cabloy-contract-loop",
+      "forbiddenSkills": ["cabloy-frontend-scaffold", "cabloy-workflow"]
+    },
+    {
+      "id": "ssr-runtime-origin",
+      "prompt": "Verify the runtime API origin and SSR admission for an authenticated page without changing standalone API environment values.",
+      "expectedSkill": "cabloy-contract-loop",
+      "forbiddenSkills": ["cabloy-frontend-scaffold", "cabloy-workflow"]
+    },
+    {
+      "id": "ssr-neutral-shell",
+      "prompt": "Keep a neutral shell through hydration when public or browser-only state is intentionally omitted from SSR.",
+      "expectedSkill": "cabloy-frontend-scaffold",
+      "forbiddenSkills": ["cabloy-workflow", "cabloy-contract-loop"]
     }
   ],
   "signalBoundaryResolutions": [

@@ -96,6 +96,13 @@
       "checks": {
         "mustNotInclude": [
           "treat independent SSR orchestration as an ordinary reverse-chain route"
+        ],
+        "mustRouteTo": "cabloy-contract-loop",
+        "mustInclude": [
+          "independent SSR",
+          "flavor",
+          "site ID",
+          "paired SSR/REST"
         ]
       }
     }

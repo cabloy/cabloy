@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-frontend-scaffold",
+  "evalId": 6,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-frontend-scaffold",
+    "response": "Use authorized session SSR for the safe current-user list, align readiness and hydration, and retain a neutral shell when admission or browser-only state is unavailable.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

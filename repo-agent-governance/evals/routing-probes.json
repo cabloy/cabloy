@@ -59,6 +59,22 @@
     {
       "id": "specialist-workflow-boundary",
       "observedSkill": "cabloy-frontend-scaffold"
+    },
+    {
+      "id": "ssr-session-hydration",
+      "observedSkill": "cabloy-frontend-scaffold"
+    },
+    {
+      "id": "independent-ssr-orchestration",
+      "observedSkill": "cabloy-contract-loop"
+    },
+    {
+      "id": "ssr-runtime-origin",
+      "observedSkill": "cabloy-contract-loop"
+    },
+    {
+      "id": "ssr-neutral-shell",
+      "observedSkill": "cabloy-frontend-scaffold"
     }
   ]
 }

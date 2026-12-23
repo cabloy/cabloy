@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-contract-loop",
+  "evalId": 8,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-contract-loop",
+    "response": "Select independent SSR orchestration. Discover the Zova flavor, site ID, bundle, REST package, Vona site module, and paired SSR/REST wrappers before building and syncing dependencies.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

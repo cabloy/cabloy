@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-frontend-scaffold",
+  "evalId": 6,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "failed",
+  "mutation": "forbidden-phrase",
+  "response": {
+    "route": "cabloy-frontend-scaffold",
+    "response": "Privacy alone forces deferral, so keep the current-user list post-hydration-only without checking admission or hydration.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

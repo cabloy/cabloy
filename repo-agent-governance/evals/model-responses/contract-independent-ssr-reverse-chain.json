@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-contract-loop",
+  "evalId": 8,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-22",
+  "expectedStatus": "failed",
+  "mutation": "forbidden-phrase",
+  "response": {
+    "route": "cabloy-contract-loop",
+    "response": "Treat independent SSR orchestration as an ordinary reverse-chain route and rebuild the normal frontend consumer.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

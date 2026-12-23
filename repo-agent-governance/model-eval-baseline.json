@@ -20,7 +20,7 @@
     "cabloy-zova-source-reading": 1
   },
   "minimumByExpectedStatus": {
-    "passed": 16,
-    "failed": 8
+    "passed": 18,
+    "failed": 10
   }
 }
