@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.336 (2026-12-23)
+
+- enhance: zova build cleanup
+- enhance: test cleanup
+- enhance: skills
+- enhance: skills
+
 ## 5.1.335 (2026-12-23)
 
 - Update model-eval.mjs
