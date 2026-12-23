@@ -151,7 +151,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "ba0a0a44a2851f62beac16f321a861763a0acb8c3289a3a01ed0d208d5b26b3d",
+      "sha256": "c65531943a8a69ba4e5d7c81aa0dec7990c999ad51268a4e813074a0ab555f0a",
       "source": "skills/cabloy-master-detail/SKILL.md",
       "target": ".agents/skills/cabloy-master-detail/SKILL.md"
     },
@@ -221,7 +221,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "c7ea5c8202a0f6c5e981ed8b7daeb7470a4fcf23caa1fc176f0fd8ff93f17d5c",
+      "sha256": "0ac8a4cbe1e92f6b5ed75dddf61da343dc70a01d7b3b3796dff033db78a9905a",
       "source": "skills/cabloy-resource-field-update/SKILL.md",
       "target": ".agents/skills/cabloy-resource-field-update/SKILL.md"
     },
@@ -487,7 +487,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "f67a19b47b447252d727d48e3478606cfd86b320aa3bf95610b6ec62b46b24fa",
+      "sha256": "e338ecc55597aedb694978fb2a1fc9eecb78708cc91e5cf8e4468c309ff0db28",
       "source": "skills/cabloy-workflow/SKILL.md",
       "target": ".agents/skills/cabloy-workflow/SKILL.md"
     },
@@ -543,7 +543,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "077b6b6b69c2226d81f05bac0a9c392885fb258cb1bf40f485af9b82fe920766",
+      "sha256": "e5b4292cd872632f3e93b0576fad419d264a21c754b1debd9ab8b9cf15660a0c",
       "source": "skills/cabloy-zova-source-reading/SKILL.md",
       "target": ".agents/skills/cabloy-zova-source-reading/SKILL.md"
     },
@@ -704,7 +704,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "ba0a0a44a2851f62beac16f321a861763a0acb8c3289a3a01ed0d208d5b26b3d",
+      "sha256": "c65531943a8a69ba4e5d7c81aa0dec7990c999ad51268a4e813074a0ab555f0a",
       "source": "skills/cabloy-master-detail/SKILL.md",
       "target": ".claude/skills/cabloy-master-detail/SKILL.md"
     },
@@ -774,7 +774,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "c7ea5c8202a0f6c5e981ed8b7daeb7470a4fcf23caa1fc176f0fd8ff93f17d5c",
+      "sha256": "0ac8a4cbe1e92f6b5ed75dddf61da343dc70a01d7b3b3796dff033db78a9905a",
       "source": "skills/cabloy-resource-field-update/SKILL.md",
       "target": ".claude/skills/cabloy-resource-field-update/SKILL.md"
     },
@@ -1040,7 +1040,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "f67a19b47b447252d727d48e3478606cfd86b320aa3bf95610b6ec62b46b24fa",
+      "sha256": "e338ecc55597aedb694978fb2a1fc9eecb78708cc91e5cf8e4468c309ff0db28",
       "source": "skills/cabloy-workflow/SKILL.md",
       "target": ".claude/skills/cabloy-workflow/SKILL.md"
     },
@@ -1096,7 +1096,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "077b6b6b69c2226d81f05bac0a9c392885fb258cb1bf40f485af9b82fe920766",
+      "sha256": "e5b4292cd872632f3e93b0576fad419d264a21c754b1debd9ab8b9cf15660a0c",
       "source": "skills/cabloy-zova-source-reading/SKILL.md",
       "target": ".claude/skills/cabloy-zova-source-reading/SKILL.md"
     },
@@ -1257,7 +1257,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "ba0a0a44a2851f62beac16f321a861763a0acb8c3289a3a01ed0d208d5b26b3d",
+      "sha256": "c65531943a8a69ba4e5d7c81aa0dec7990c999ad51268a4e813074a0ab555f0a",
       "source": "skills/cabloy-master-detail/SKILL.md",
       "target": ".cursor/skills/cabloy-master-detail/SKILL.md"
     },
@@ -1327,7 +1327,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "c7ea5c8202a0f6c5e981ed8b7daeb7470a4fcf23caa1fc176f0fd8ff93f17d5c",
+      "sha256": "0ac8a4cbe1e92f6b5ed75dddf61da343dc70a01d7b3b3796dff033db78a9905a",
       "source": "skills/cabloy-resource-field-update/SKILL.md",
       "target": ".cursor/skills/cabloy-resource-field-update/SKILL.md"
     },
@@ -1593,7 +1593,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "f67a19b47b447252d727d48e3478606cfd86b320aa3bf95610b6ec62b46b24fa",
+      "sha256": "e338ecc55597aedb694978fb2a1fc9eecb78708cc91e5cf8e4468c309ff0db28",
       "source": "skills/cabloy-workflow/SKILL.md",
       "target": ".cursor/skills/cabloy-workflow/SKILL.md"
     },
@@ -1649,7 +1649,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "077b6b6b69c2226d81f05bac0a9c392885fb258cb1bf40f485af9b82fe920766",
+      "sha256": "e5b4292cd872632f3e93b0576fad419d264a21c754b1debd9ab8b9cf15660a0c",
       "source": "skills/cabloy-zova-source-reading/SKILL.md",
       "target": ".cursor/skills/cabloy-zova-source-reading/SKILL.md"
     },
@@ -1803,7 +1803,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "ba0a0a44a2851f62beac16f321a861763a0acb8c3289a3a01ed0d208d5b26b3d",
+      "sha256": "c65531943a8a69ba4e5d7c81aa0dec7990c999ad51268a4e813074a0ab555f0a",
       "source": "skills/cabloy-master-detail/SKILL.md",
       "target": ".workbuddy/skills/cabloy-master-detail/SKILL.md"
     },
@@ -1873,7 +1873,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "c7ea5c8202a0f6c5e981ed8b7daeb7470a4fcf23caa1fc176f0fd8ff93f17d5c",
+      "sha256": "0ac8a4cbe1e92f6b5ed75dddf61da343dc70a01d7b3b3796dff033db78a9905a",
       "source": "skills/cabloy-resource-field-update/SKILL.md",
       "target": ".workbuddy/skills/cabloy-resource-field-update/SKILL.md"
     },
@@ -2139,7 +2139,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "f67a19b47b447252d727d48e3478606cfd86b320aa3bf95610b6ec62b46b24fa",
+      "sha256": "e338ecc55597aedb694978fb2a1fc9eecb78708cc91e5cf8e4468c309ff0db28",
       "source": "skills/cabloy-workflow/SKILL.md",
       "target": ".workbuddy/skills/cabloy-workflow/SKILL.md"
     },
@@ -2195,7 +2195,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "077b6b6b69c2226d81f05bac0a9c392885fb258cb1bf40f485af9b82fe920766",
+      "sha256": "e5b4292cd872632f3e93b0576fad419d264a21c754b1debd9ab8b9cf15660a0c",
       "source": "skills/cabloy-zova-source-reading/SKILL.md",
       "target": ".workbuddy/skills/cabloy-zova-source-reading/SKILL.md"
     },
