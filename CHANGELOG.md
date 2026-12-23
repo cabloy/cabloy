@@ -1,5 +1,52 @@
 # Changelog
 
+## 5.1.334 (2026-12-23)
+
+- enhance: pi skills
+- refactor: split skill guidance into references
+- fix: quote skill descriptions in yaml frontmatter
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- fix: scope behavior exclusions to assistant output
+- feat: add manual model evaluation workflow
+- enhance: skills
+- enhance: skills
+- feat: make governance audits date-aware
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- feat: add model evaluation bridge
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- fix: read durable workspace manifests in command report
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- feat: add governance and context reports
+- Update audit.mjs
+- enhance: skills
+- enhance: skills
+- enhance: skills
+- chore: strengthen skill verification contracts
+- chore: refine skill governance and SSR routing
+- chore: harden skill governance and routing
+
 ## 5.1.333 (2026-12-20)
 
 - Update init.ts
