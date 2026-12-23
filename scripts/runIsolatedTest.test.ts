@@ -42,6 +42,7 @@ import {
   verifyReadyProof,
   waitForReady,
   withIsolatedRun,
+  IsolatedChildFailure,
 } from './runIsolatedTest.ts';
 import { StrictGenerationError } from './strictGenerationDiagnostics.ts';
 
@@ -589,8 +590,43 @@ test('reports direct child launch failure and nonzero exit', async () => {
   );
   await assert.rejects(
     runIsolatedProcess(process.execPath, ['-e', 'process.exit(7)'], ROOT_DIR, testEnv),
-    /Isolated test exited: 7/,
+    /Isolated test child exited: 7/,
   );
+});
+
+test('ordinary failed test children preserve diagnostics but clean run resources', async () => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'cabloy-failed-run-'));
+  mkdirSync(join(root, 'vona'));
+  writeFileSync(join(root, '__CABLOY_BASIC__'), '');
+  let claimPath = '';
+  let dataRoot = '';
+  let generatedRoot = '';
+  try {
+    await assert.rejects(
+      withIsolatedRun(
+        'unit',
+        async context => {
+          ({ claimPath, dataRoot, generatedRoot } = context);
+          mkdirSync(join(dataRoot, 'logs'));
+          mkdirSync(join(dataRoot, 'test-results'));
+          mkdirSync(join(dataRoot, 'playwright-report'));
+          writeFileSync(join(dataRoot, 'logs', 'combined.log'), 'diagnostic');
+          throw new IsolatedChildFailure(1);
+        },
+        root,
+      ),
+      /Isolated test child exited: 1/,
+    );
+    assert.equal(existsSync(claimPath), false);
+    assert.equal(existsSync(dataRoot), false);
+    assert.equal(existsSync(generatedRoot), false);
+    const runId = claimPath.split('/').at(-1)!.slice(0, -5);
+    const archive = join(root, 'vona', '.vona-test-diagnostics', runId);
+    assert.equal(existsSync(join(archive, '.vona-test-owner')), true);
+    assert.equal(readFileSync(join(archive, 'logs', 'combined.log'), 'utf8'), 'diagnostic');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('cancels a live direct child without reporting success', async () => {

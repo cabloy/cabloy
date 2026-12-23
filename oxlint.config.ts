@@ -55,6 +55,7 @@ const config = defineConfig(
       '**/.vona',
       '**/.vona-test-*',
       '**/.app-test-*',
+      '**/.vona-test-diagnostics/**',
       '**/.assets',
       '**/.zova',
       '**/docker-compose',

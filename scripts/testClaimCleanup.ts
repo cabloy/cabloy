@@ -16,6 +16,7 @@ import {
 } from '../vona/packages-cli/cli-set-api/src/lib/bean/toolsBin/testCleanupErrors.ts';
 import {
   assertTestClaimSafePath,
+  getTestClaimCreatedAt,
   loadTestClaim,
   TEST_CLAIM_DIRECTORY,
   writeTestClaim,
@@ -48,6 +49,8 @@ export interface TestClaimReapOptions extends Pick<TestClaimCleanupOptions, 'war
   ttlSeconds?: number;
   now?: number;
 }
+export const TEST_DIAGNOSTICS_DIRECTORY = '.vona-test-diagnostics';
+
 export interface TestClaimCleanupResult {
   status: 'cleaned' | 'skipped' | 'failed';
   reason?: string;
@@ -221,6 +224,40 @@ export async function cleanTestClaim(
       warn(`Retained cleanup lock ${path.basename(lockPath)}: manual inspection required`);
     }
   }
+}
+
+export async function reapExpiredTestDiagnostics(
+  projectPath: string,
+  options: Pick<TestClaimReapOptions, 'warn'> & { ttlSeconds?: number; now?: number } = {},
+): Promise<number> {
+  projectPath = path.resolve(projectPath);
+  const ttl = options.ttlSeconds ?? parseTestClaimTtlSeconds();
+  if (!Number.isSafeInteger(ttl) || ttl <= 0)
+    throw new Error('Test diagnostics TTL must be a positive safe integer');
+  const now = options.now ?? Date.now();
+  const warn = options.warn ?? (() => {});
+  const root = path.join(projectPath, TEST_DIAGNOSTICS_DIRECTORY);
+  if (!(await assertTestClaimPrivateDirectory(root))) return 0;
+  let cleaned = 0;
+  for (const item of await readdir(root, { withFileTypes: true })) {
+    if (!item.isDirectory() || !/^\d{14}-[a-f0-9]{8}$/.test(item.name)) continue;
+    const archive = path.join(root, item.name);
+    try {
+      assertTestClaimSafePath(archive, false);
+      const marker = path.join(archive, '.vona-test-owner');
+      const stat = await lstat(marker);
+      if (!stat.isFile() || stat.nlink !== 1) throw new Error('unsafe owner marker');
+      assertTestRunOwner(archive, item.name);
+      if ((now - Date.parse(getTestClaimCreatedAt(item.name))) / 1000 <= ttl) {
+        continue;
+      }
+      await rm(archive, { recursive: true, force: false });
+      cleaned++;
+    } catch {
+      warn(`Retained isolated test diagnostics: ${item.name}`);
+    }
+  }
+  return cleaned;
 }
 
 export async function reapExpiredTestClaims(
@@ -418,11 +455,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (process.argv.length !== 2) throw new Error('Usage: npm run clear:vona');
   const ttlSeconds = parseTestClaimTtlSeconds();
   const projectPath = fileURLToPath(new URL('../vona', import.meta.url));
+  const diagnostics = await reapExpiredTestDiagnostics(projectPath, {
+    ttlSeconds,
+    warn: message => console.error(message),
+  });
   const results = await reapExpiredTestClaims(projectPath, {
     ttlSeconds,
     warn: message => console.error(message),
   });
   const cleaned = results.filter(result => result.status === 'cleaned').length;
-  process.stdout.write(`Cleaned ${cleaned} expired Vona claim(s).\n`);
+  process.stdout.write(
+    `Cleaned ${cleaned} expired Vona claim(s) and ${diagnostics} diagnostic archive(s).\n`,
+  );
   if (results.some(result => result.status === 'failed')) process.exitCode = 1;
 }

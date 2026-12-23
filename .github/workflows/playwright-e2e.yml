@@ -141,6 +141,8 @@ jobs:
         with:
           name: playwright-artifacts-basic-${{ matrix.os }}
           path: |
+            ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.vona-test-diagnostics/*/playwright-report/
+            ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.vona-test-diagnostics/*/test-results/
             ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.app-test-*/playwright-report/
             ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.app-test-*/test-results/
           include-hidden-files: true
@@ -267,6 +269,8 @@ jobs:
         with:
           name: playwright-artifacts-commerce-${{ matrix.os }}
           path: |
+            ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.vona-test-diagnostics/*/playwright-report/
+            ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.vona-test-diagnostics/*/test-results/
             ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.app-test-*/playwright-report/
             ${{ steps.checkout_root.outputs.root || github.workspace }}/vona/.app-test-*/test-results/
           include-hidden-files: true

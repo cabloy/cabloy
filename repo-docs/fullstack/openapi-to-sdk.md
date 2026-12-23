@@ -137,7 +137,7 @@ npm run zova :openapi:config training-student
 npm run contract:generate:isolated -- training-student
 ```
 
-This starts a disposable test-mode Vona service, verifies its signed readiness response and OpenAPI document, runs the same Zova generator, and cleans its claim-backed test resources after success. The generated SDK output is still shared workspace output; serialize concurrent generation and inspect or repair it explicitly rather than expecting rollback.
+This starts a disposable test-mode Vona service, verifies its signed readiness response and OpenAPI document, and runs the same Zova generator. On an ordinary generator/test-child failure, selected diagnostics are retained in `vona/.vona-test-diagnostics/<runId>/` while claim-backed disposable resources are cleaned; startup, shutdown, interruption, or cleanup uncertainty retains the claim-backed resources. The generated SDK output is still shared workspace output; serialize concurrent generation and inspect or repair it explicitly rather than expecting rollback.
 
 Use the direct generation command only as a deliberate exception when a specific development or external Swagger source is required:
 

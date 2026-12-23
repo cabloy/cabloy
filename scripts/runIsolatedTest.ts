@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { lstat, rename, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { hostname } from 'node:os';
 import { basename, dirname, resolve } from 'node:path';
@@ -8,21 +9,65 @@ import { fileURLToPath } from 'node:url';
 import type { IsolatedChild, IsolatedChildExit } from './isolatedTestChild.ts';
 
 import {
+  assertTestClaimSafePath,
   createTestClaim,
   startTestClaimBroker,
 } from '../vona/packages-vona/vona-core/src/lib/core/testClaim.ts';
-import { startOwnedProcess, withTimeout } from './isolatedTestChild.ts';
+import { ensureTestClaimPrivateDirectory } from '../vona/packages-vona/vona-core/src/lib/core/testClaimFilesystem.ts';
+import { assertTestRunOwner } from '../vona/packages-vona/vona-core/src/lib/core/testIsolation.ts';
+import { IsolatedChildFailure, startOwnedProcess, withTimeout } from './isolatedTestChild.ts';
 import {
   reportIsolatedDiagnostic,
   strictGenerationFailure,
   usesStrictGeneration,
 } from './strictGenerationDiagnostics.ts';
-import { cleanTestClaim } from './testClaimCleanup.ts';
+import { cleanTestClaim, TEST_DIAGNOSTICS_DIRECTORY } from './testClaimCleanup.ts';
 
-export { startOwnedProcess } from './isolatedTestChild.ts';
+export { IsolatedChildFailure, startOwnedProcess } from './isolatedTestChild.ts';
 
 export const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OWNER_FILE = '.vona-test-owner';
+
+function isNormalTestFailure(error: unknown): error is IsolatedChildFailure {
+  return error instanceof IsolatedChildFailure;
+}
+
+const DIAGNOSTIC_DIRECTORIES = ['logs', 'test-results', 'playwright-report'] as const;
+
+async function archiveTestDiagnostics(dataRoot: string, vonaDir: string, runId: string) {
+  const archiveRoot = resolve(vonaDir, TEST_DIAGNOSTICS_DIRECTORY, runId);
+  const archiveParent = dirname(archiveRoot);
+  await ensureTestClaimPrivateDirectory(archiveParent);
+  assertTestClaimSafePath(dataRoot, false);
+  assertTestRunOwner(dataRoot, runId);
+  await ensureTestClaimPrivateDirectory(archiveRoot);
+  writeFileSync(resolve(archiveRoot, OWNER_FILE), `${runId}\n`, { flag: 'wx', mode: 0o600 });
+  let archived = false;
+  try {
+    for (const directory of DIAGNOSTIC_DIRECTORIES) {
+      const source = resolve(dataRoot, directory);
+      let stat;
+      try {
+        stat = await lstat(source);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+        throw error;
+      }
+      if (stat.isSymbolicLink() || !stat.isDirectory())
+        throw new Error(`Unsafe isolated diagnostic path: ${directory}`);
+      await rename(source, resolve(archiveRoot, directory));
+      archived = true;
+    }
+    if (!archived) {
+      await rm(archiveRoot, { recursive: true, force: true });
+      return undefined;
+    }
+    return archiveRoot;
+  } catch (error) {
+    if (!archived) await rm(archiveRoot, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
+}
 
 export function createOwned(root: string, runId: string) {
   try {
@@ -296,8 +341,11 @@ export async function runIsolatedProcess(
     });
     try {
       const exited = await Promise.race([child.wait(), interrupted]);
-      if (!exitedNormally(exited))
+      if (!exitedNormally(exited)) {
+        if (exited.signal === null && exited.code !== null && exited.code !== 0)
+          throw new IsolatedChildFailure(exited.code);
         throw new Error(`Isolated test exited: ${exited.signal ?? exited.code}`);
+      }
     } finally {
       // Cancellation completes the bounded stop even if close wins the race.
       if (runSignal.aborted) await interrupted;
@@ -455,7 +503,10 @@ async function withIsolatedRunInternal<T>(
   const claimPath = await reserveTestRun(vonaDir, runId, kind);
   let broker: Awaited<ReturnType<typeof startTestClaimBroker>> | undefined;
   let completed = false;
+  let cleanupEligible = false;
   let result: T | undefined;
+  let runError: unknown;
+  let failureStatusRecorded = true;
   try {
     broker = await startTestClaimBroker(claimPath);
     createOwned(dataRoot, runId);
@@ -502,12 +553,29 @@ async function withIsolatedRunInternal<T>(
     signal.throwIfAborted();
     completed = true;
   } catch (error) {
-    await broker?.update({ type: 'status', status: 'failed' }).catch(() => {
+    runError = strict ? strictGenerationFailure('run', error) : error;
+    try {
+      await broker?.update({ type: 'status', status: 'failed' });
+    } catch {
+      failureStatusRecorded = false;
       console.error('Could not record failed test status; claim retained');
-    });
-    throw strict ? strictGenerationFailure('run', error) : error;
+    }
+    if (!strict && failureStatusRecorded && isNormalTestFailure(error)) {
+      try {
+        const archiveRoot = await archiveTestDiagnostics(dataRoot, vonaDir, runId);
+        cleanupEligible = true;
+        if (archiveRoot) {
+          reportIsolatedDiagnostic(false, 'failed-diagnostics-retained', archiveRoot);
+        }
+      } catch (archiveError) {
+        console.error(
+          'Could not archive isolated test diagnostics; resources retained',
+          archiveError,
+        );
+      }
+    }
   } finally {
-    if (!completed) {
+    if (!completed && !cleanupEligible) {
       reportIsolatedDiagnostic(
         strict,
         'failed-resources-retained',
@@ -516,23 +584,27 @@ async function withIsolatedRunInternal<T>(
     }
     await broker?.close();
   }
-  try {
-    const cleanup = await cleanTestClaim(claimPath, {
-      currentRun: { projectPath: vonaDir, claimPath, runId, isCancelled: () => signal.aborted },
-      warn: message => reportIsolatedDiagnostic(strict, 'cleanup-warning', message),
-    });
-    if (cleanup.status !== 'cleaned') {
-      reportIsolatedDiagnostic(
-        strict,
-        'cleanup-incomplete-claim-retained',
-        `Isolated test claim retained for inspection: ${claimPath}`,
-      );
-      signal.throwIfAborted();
-      throw new Error('Isolated test succeeded but resource cleanup did not complete');
+  if (runError && !cleanupEligible) throw runError;
+  if (completed || cleanupEligible) {
+    try {
+      const cleanup = await cleanTestClaim(claimPath, {
+        currentRun: { projectPath: vonaDir, claimPath, runId, isCancelled: () => signal.aborted },
+        warn: message => reportIsolatedDiagnostic(strict, 'cleanup-warning', message),
+      });
+      if (cleanup.status !== 'cleaned') {
+        reportIsolatedDiagnostic(
+          strict,
+          'cleanup-incomplete-claim-retained',
+          `Isolated test claim retained for inspection: ${claimPath}`,
+        );
+        signal.throwIfAborted();
+        throw new Error('Isolated test resource cleanup did not complete');
+      }
+    } catch (error) {
+      throw strict ? strictGenerationFailure('cleanup') : error;
     }
-  } catch (error) {
-    throw strict ? strictGenerationFailure('cleanup') : error;
   }
+  if (runError) throw runError;
   signal.throwIfAborted();
   return result as T;
 }

@@ -2,6 +2,13 @@ import { spawn } from 'node:child_process';
 
 import { usesStrictGeneration } from './strictGenerationDiagnostics.ts';
 
+export class IsolatedChildFailure extends Error {
+  constructor(code: number) {
+    super(`Isolated test child exited: ${code}`);
+    this.name = 'IsolatedChildFailure';
+  }
+}
+
 export interface IsolatedChildExit {
   code: number | null;
   signal: NodeJS.Signals | null;

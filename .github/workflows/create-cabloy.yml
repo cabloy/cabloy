@@ -180,6 +180,8 @@ jobs:
         with:
           name: playwright-artifacts-create-cabloy-${{ matrix.os }}
           path: |
+            cabloy-app/vona/.vona-test-diagnostics/*/playwright-report/
+            cabloy-app/vona/.vona-test-diagnostics/*/test-results/
             cabloy-app/vona/.app-test-*/playwright-report/
             cabloy-app/vona/.app-test-*/test-results/
           include-hidden-files: true

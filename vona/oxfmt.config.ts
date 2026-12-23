@@ -13,6 +13,7 @@ export default defineConfig(
       '.vona',
       '.vona-test-*',
       '.app-test-*',
+      '.vona-test-diagnostics/**',
       '.assets',
       'coverage',
       'docker-compose',

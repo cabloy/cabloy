@@ -231,7 +231,7 @@ For AI development, both Cabloy Basic and Cabloy Start should default to managed
 npm run contract:generate:isolated -- <module-name>
 ```
 
-This isolated path reuses the existing Zova generator and module ownership checks, but starts Vona in an isolated test run without Playwright. Its claim-backed test resources are cleaned after success and retained on failure; generated SDK files remain shared workspace output, so serialize concurrent generation and do not assume rollback.
+This isolated path reuses the existing Zova generator and module ownership checks, but starts Vona in an isolated test run without Playwright. On an ordinary generator/test-child failure it retains selected logs in the ignored `vona/.vona-test-diagnostics/<runId>/` archive while cleaning claim-backed disposable resources; startup, shutdown, interruption, or cleanup uncertainty retains the claim-backed resources. Generated SDK files remain shared workspace output, so serialize concurrent generation and do not assume rollback.
 
 Use the direct command only as a deliberate exception when a specific development or external Swagger source is required:
 

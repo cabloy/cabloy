@@ -44,6 +44,7 @@ vona/.vona
 vona/.app
 vona/.vona-test-*
 vona/.app-test-*
+vona/.vona-test-diagnostics/
 vona/.zova-rest
 
 **/.temp-dynamic-*

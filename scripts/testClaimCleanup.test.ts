@@ -40,6 +40,8 @@ import {
   cleanTestClaim,
   parseTestClaimTtlSeconds,
   reapExpiredTestClaims,
+  reapExpiredTestDiagnostics,
+  TEST_DIAGNOSTICS_DIRECTORY,
 } from './testClaimCleanup.ts';
 
 const runId = '20261011010203-deadbeef';
@@ -191,6 +193,31 @@ test('root clear:vona reclaims only eligible claims in its own checkout', async 
     await lstat(fresh);
     assert.equal(await readFile(malformed, 'utf8'), '{');
     assert.equal(await readFile(path.join(f.project, '.app', 'sentinel'), 'utf8'), 'development');
+  } finally {
+    await f.close();
+  }
+});
+
+test('expired diagnostic archives are reclaimed independently from claims', async () => {
+  const f = await fixture(
+    false,
+    os.hostname(),
+    createTestRunId(new Date(Date.now() - 2 * 86400_000)),
+  );
+  const archive = path.join(f.project, TEST_DIAGNOSTICS_DIRECTORY, f.manifest.runId);
+  try {
+    await mkdir(archive, { mode: 0o700, recursive: true });
+    await writeFile(path.join(archive, '.vona-test-owner'), `${f.manifest.runId}\n`);
+    await mkdir(path.join(archive, 'logs'));
+    await writeFile(path.join(archive, 'logs', 'combined.log'), 'diagnostic');
+    assert.equal(
+      await reapExpiredTestDiagnostics(f.project, {
+        now: Date.now(),
+        ttlSeconds: 86400,
+      }),
+      1,
+    );
+    await absent(archive);
   } finally {
     await f.close();
   }
