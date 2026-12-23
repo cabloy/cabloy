@@ -30,7 +30,10 @@ import {
   loadTestClaim,
   writeTestClaim,
 } from '../vona/packages-vona/vona-core/src/lib/core/testClaim.ts';
-import { createTestClaimFile } from '../vona/packages-vona/vona-core/src/lib/core/testClaimFilesystem.ts';
+import {
+  createTestClaimFile,
+  ensureTestClaimPrivateDirectory,
+} from '../vona/packages-vona/vona-core/src/lib/core/testClaimFilesystem.ts';
 import {
   getTestAppName,
   getDatabaseTestPrefix,
@@ -206,7 +209,8 @@ test('expired diagnostic archives are reclaimed independently from claims', asyn
   );
   const archive = path.join(f.project, TEST_DIAGNOSTICS_DIRECTORY, f.manifest.runId);
   try {
-    await mkdir(archive, { mode: 0o700, recursive: true });
+    await ensureTestClaimPrivateDirectory(path.join(f.project, TEST_DIAGNOSTICS_DIRECTORY));
+    await ensureTestClaimPrivateDirectory(archive);
     await writeFile(path.join(archive, '.vona-test-owner'), `${f.manifest.runId}\n`);
     await mkdir(path.join(archive, 'logs'));
     await writeFile(path.join(archive, 'logs', 'combined.log'), 'diagnostic');

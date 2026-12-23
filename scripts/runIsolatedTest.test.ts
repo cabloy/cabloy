@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
@@ -620,7 +620,7 @@ test('ordinary failed test children preserve diagnostics but clean run resources
     assert.equal(existsSync(claimPath), false);
     assert.equal(existsSync(dataRoot), false);
     assert.equal(existsSync(generatedRoot), false);
-    const runId = claimPath.split('/').at(-1)!.slice(0, -5);
+    const runId = basename(claimPath, '.json');
     const archive = join(root, 'vona', '.vona-test-diagnostics', runId);
     assert.equal(existsSync(join(archive, '.vona-test-owner')), true);
     assert.equal(readFileSync(join(archive, 'logs', 'combined.log'), 'utf8'), 'diagnostic');
