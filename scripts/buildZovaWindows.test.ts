@@ -101,7 +101,7 @@ test(
           writeFileSync(previous, 'new paired output');
         });
         if (fails) {
-          await assert.rejects(running, { exitCode: 7, retainRun: true });
+          await assert.rejects(running, { exitCode: 7 });
         } else {
           await running;
         }
@@ -109,7 +109,7 @@ test(
           readFileSync(previous, 'utf8'),
           fails ? 'previous paired output' : 'new paired output',
         );
-        assert.equal(existsSync(ownedRun), fails);
+        assert.equal(existsSync(ownedRun), false);
         assert.equal(existsSync(path.join(checkout, 'run/zova-build.lock')), false);
       }
     } finally {

@@ -27,6 +27,7 @@ const OXFMT_IGNORE_PATTERNS = [
   '**/.vona-test-*',
   '**/.app-test-*',
   '**/.vona-test-diagnostics/**',
+  '**/.zova-build-diagnostics/**',
   '**/.assets',
   '**/.app',
   '**/.zova-rest',

@@ -24,7 +24,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { BuildGeneratedRoots } from './zovaBuildClaim.ts';
+import type { BuildDiagnostics, BuildGeneratedRoots } from './zovaBuildClaim.ts';
 
 import {
   assertBuildArtifactOwnership,
@@ -49,13 +49,19 @@ export type BuildAppMode = 'ssr' | 'spa';
 export function parseBuildRequest(args: string[]): {
   operation: BuildOperation;
   flavors: string[];
+  keepResources: boolean;
 } {
   let operation: BuildOperation = 'pair';
   let selected = false;
+  let keepResources = false;
   const flavors: string[] = [];
   for (let index = 0; index < args.length; index++) {
     const arg = args[index]!;
     if (arg === '--') continue;
+    if (arg === '--keep-build-resources') {
+      keepResources = true;
+      continue;
+    }
     if (arg === '--operation' || arg.startsWith('--operation=')) {
       if (selected) throw failure('Select the build operation only once');
       const value = arg === '--operation' ? args[++index] : arg.slice('--operation='.length);
@@ -70,7 +76,7 @@ export function parseBuildRequest(args: string[]): {
   }
   if (!flavors.length) throw failure('Select at least one Zova flavor');
   if (new Set(flavors).size !== flavors.length) throw failure('Duplicate Zova build flavor');
-  return { operation, flavors };
+  return { operation, flavors, keepResources };
 }
 
 export interface BuildTarget {
@@ -540,6 +546,11 @@ export class OwnedBuildChildren {
   interrupted?: NodeJS.Signals;
   private active?: ChildProcess;
   private stopError?: Error;
+  private diagnostics?: BuildDiagnostics;
+
+  setDiagnostics(diagnostics: BuildDiagnostics | undefined) {
+    this.diagnostics = diagnostics;
+  }
 
   onSignal = (signal: NodeJS.Signals) => {
     const alreadyInterrupted = this.interrupted !== undefined;
@@ -572,14 +583,25 @@ export class OwnedBuildChildren {
   async run(args: string[], cwd: string, env: NodeJS.Dict<string>): Promise<void> {
     this.check();
     const windows = process.platform === 'win32';
+    const capture = this.diagnostics;
     const child = spawn(process.execPath, args, {
       cwd,
       // Node accepts a string map; Vona augments ProcessEnv with its own app keys.
       env: env as NodeJS.ProcessEnv,
       detached: !windows,
       shell: false,
-      stdio: 'inherit',
+      stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
     });
+    if (capture) {
+      child.stdout?.on('data', chunk => {
+        capture.append('stdout', chunk);
+        process.stdout.write(chunk);
+      });
+      child.stderr?.on('data', chunk => {
+        capture.append('stderr', chunk);
+        process.stderr.write(chunk);
+      });
+    }
     this.active = child;
     let timer: ReturnType<typeof setInterval> | undefined;
     try {
@@ -618,9 +640,12 @@ export class OwnedBuildChildren {
         );
       }
     } catch (error) {
-      if (child.pid) {
-        // Direct child exit does not prove that its descendants have stopped.
-        child.unref();
+      if (!child.pid) {
+        throw Object.assign(error as Error, { retainRun: true });
+      }
+      // Signal termination or interruption does not prove that descendants stopped.
+      child.unref();
+      if (this.interrupted || (error as { signal?: NodeJS.Signals }).signal) {
         throw Object.assign(error as Error, {
           retainRun: true,
           ...(this.interrupted ? { signal: this.interrupted } : {}),
@@ -739,6 +764,7 @@ export async function buildZovaIsolated(
   flavors: string[],
   rootDir = ROOT_DIR,
   operation: BuildOperation = 'pair',
+  options: { keepResources?: boolean } = {},
 ): Promise<void> {
   parseBuildRequest(['--operation', operation, ...flavors]);
   const appMode: BuildAppMode = operation === 'spa' ? 'spa' : 'ssr';
@@ -758,86 +784,103 @@ export async function buildZovaIsolated(
   process.on('SIGINT', onInt);
   process.on('SIGTERM', onTerm);
   try {
-    await withBuildRun(rootDir, async (runDir, roots) => {
-      const zova = path.join(rootDir, 'zova');
-      process.stdout.write(
-        '[zova-build] using prepared workspace with private generated roots; coordinate source/dependency generation throughout the build\n',
-      );
-      children.check();
-      for (const file of [
-        'package.json',
-        'src/front/typing/modules.d.ts',
-        ...(operation === 'ssr' || operation === 'pair' ? ['src-ssr/server.ts'] : []),
-        'packages-cli/cli/src/bin/zova.ts',
-      ]) {
-        if (!(await exists(path.join(zova, file)))) {
-          throw failure(
-            `Prepared Zova workspace required: missing ${file}; run npm run deps:zova deliberately from the repository root before retrying`,
-          );
-        }
-      }
-      const quasar = operation === 'rest' ? undefined : await resolveQuasar(zova);
-      const helper = path.join(ROOT_DIR, 'scripts/buildZovaOutputPlan.ts');
-      const generatedEnv = generatedBuildEnv(process.env, roots);
-      for (const flavor of flavors) {
+    await withBuildRun(
+      rootDir,
+      async (runDir, roots, diagnostics) => {
+        children.setDiagnostics(diagnostics);
+        const zova = path.join(rootDir, 'zova');
+        const report = (message: string) => {
+          process.stdout.write(message);
+          diagnostics.append('stdout', message);
+        };
+        report(
+          '[zova-build] using prepared workspace with private generated roots; coordinate source/dependency generation throughout the build\n',
+        );
         children.check();
-        const resultFile = path.join(runDir, `output-plan-${randomUUID()}.json`);
-        await children.run(
-          [helper, zova, flavor, resultFile, appMode],
-          zova,
-          outputPlanEnv(generatedEnv, flavor, appMode),
-        );
-        const plan = await readOutputPlan(resultFile);
-        const sources: { ssr?: string; rest?: string; spa?: string } = {};
-        if (operation !== 'rest')
-          sources[appMode] = path.join(roots.quasar, 'output', `${appMode}-${flavor}`);
-        if (operation === 'pair' || operation === 'rest')
-          sources.rest = path.join(roots.quasar, 'output', `rest-${flavor}`);
-        const targets = createBuildTargets(zova, flavor, plan, sources);
-        const options = { rootDir, zovaDir: zova, runDir, artifactRoot: roots.quasar };
-        await validateBuildTargets(targets, options);
-        const env = overrideEnv(
-          compilationEnv(
-            generatedEnv,
-            `${path.basename(roots.quasar)}/output/${appMode}-${flavor}`,
-            flavor,
-            appMode,
-          ),
-          { ZOVA_REST_OUTDIR: sources.rest },
-        );
-        process.stdout.write(`[zova-build] compiling ${operation}: ${flavor}\n`);
-        const runFrontend = async () => {
-          await children.run([quasar!, 'build', '--mode', appMode, '--flavor', flavor], zova, env);
-        };
-        const runREST = async () => {
-          await children.run(
-            [
-              path.join(zova, 'packages-cli/cli/src/bin/zova.ts'),
-              ':bin:buildRest',
-              '--flavor',
-              flavor,
-            ],
-            zova,
-            env,
-          );
-        };
-        const publish = async () => {
-          children.check();
-          await validateBuildArtifacts(sources);
-          await publishBuildTargets(targets, options);
-          children.check();
-        };
-        if (operation === 'pair') {
-          await runPairedBuild({ flavor, runSSR: runFrontend, runREST, publish });
-        } else {
-          if (operation === 'rest') await runREST();
-          else await runFrontend();
-          await publish();
+        for (const file of [
+          'package.json',
+          'src/front/typing/modules.d.ts',
+          ...(operation === 'ssr' || operation === 'pair' ? ['src-ssr/server.ts'] : []),
+          'packages-cli/cli/src/bin/zova.ts',
+        ]) {
+          if (!(await exists(path.join(zova, file)))) {
+            throw failure(
+              `Prepared Zova workspace required: missing ${file}; run npm run deps:zova deliberately from the repository root before retrying`,
+            );
+          }
         }
-        process.stdout.write(`[zova-build] published ${operation} artifacts: ${flavor}\n`);
-      }
-    });
+        const quasar = operation === 'rest' ? undefined : await resolveQuasar(zova);
+        const helper = path.join(ROOT_DIR, 'scripts/buildZovaOutputPlan.ts');
+        const generatedEnv = generatedBuildEnv(process.env, roots);
+        for (const flavor of flavors) {
+          children.check();
+          const resultFile = path.join(runDir, `output-plan-${randomUUID()}.json`);
+          await children.run(
+            [helper, zova, flavor, resultFile, appMode],
+            zova,
+            outputPlanEnv(generatedEnv, flavor, appMode),
+          );
+          const plan = await readOutputPlan(resultFile);
+          const sources: { ssr?: string; rest?: string; spa?: string } = {};
+          if (operation !== 'rest')
+            sources[appMode] = path.join(roots.quasar, 'output', `${appMode}-${flavor}`);
+          if (operation === 'pair' || operation === 'rest')
+            sources.rest = path.join(roots.quasar, 'output', `rest-${flavor}`);
+          const targets = createBuildTargets(zova, flavor, plan, sources);
+          const options = { rootDir, zovaDir: zova, runDir, artifactRoot: roots.quasar };
+          await validateBuildTargets(targets, options);
+          const env = overrideEnv(
+            compilationEnv(
+              generatedEnv,
+              `${path.basename(roots.quasar)}/output/${appMode}-${flavor}`,
+              flavor,
+              appMode,
+            ),
+            { ZOVA_REST_OUTDIR: sources.rest },
+          );
+          report(`[zova-build] compiling ${operation}: ${flavor}\n`);
+          const runFrontend = async () => {
+            await children.run(
+              [quasar!, 'build', '--mode', appMode, '--flavor', flavor],
+              zova,
+              env,
+            );
+          };
+          const runREST = async () => {
+            await children.run(
+              [
+                path.join(zova, 'packages-cli/cli/src/bin/zova.ts'),
+                ':bin:buildRest',
+                '--flavor',
+                flavor,
+              ],
+              zova,
+              env,
+            );
+          };
+          const publish = async () => {
+            children.check();
+            await validateBuildArtifacts(sources);
+            await publishBuildTargets(targets, options);
+            children.check();
+          };
+          if (operation === 'pair') {
+            await runPairedBuild({ flavor, runSSR: runFrontend, runREST, publish });
+          } else {
+            if (operation === 'rest') await runREST();
+            else await runFrontend();
+            await publish();
+          }
+          report(`[zova-build] published ${operation} artifacts: ${flavor}\n`);
+        }
+      },
+      {
+        keepResources: options.keepResources,
+        result: { operation, flavors },
+      },
+    );
   } finally {
+    children.setDiagnostics(undefined);
     process.off('SIGINT', onInt);
     process.off('SIGTERM', onTerm);
   }
@@ -845,8 +888,8 @@ export async function buildZovaIsolated(
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   try {
-    const { operation, flavors } = parseBuildRequest(process.argv.slice(2));
-    await buildZovaIsolated(flavors, ROOT_DIR, operation);
+    const { operation, flavors, keepResources } = parseBuildRequest(process.argv.slice(2));
+    await buildZovaIsolated(flavors, ROOT_DIR, operation, { keepResources });
   } catch (error) {
     console.error(error);
     const result = error as { exitCode?: number; signal?: NodeJS.Signals };

@@ -29,6 +29,7 @@ export default defineConfig(
       '**/.vona-test-*',
       '**/.app-test-*',
       '**/.vona-test-diagnostics/**',
+      '**/.zova-build-diagnostics/**',
       '**/.assets',
       '**/.app',
       '**/.zova-rest',

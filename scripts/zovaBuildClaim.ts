@@ -1,13 +1,28 @@
 import type { BigIntStats } from 'node:fs';
 
 import { randomBytes, randomUUID } from 'node:crypto';
-import { constants } from 'node:fs';
-import { lstat, mkdir, open, readdir, realpath, rm, unlink, writeFile } from 'node:fs/promises';
+import { constants, closeSync, openSync, writeFileSync, writeSync } from 'node:fs';
+import {
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CLAIM_STORE = '.zova-build-claim';
+export const BUILD_DIAGNOSTICS_DIRECTORY = '.zova-build-diagnostics';
 const OWNER = 'owner.json';
+const DIAGNOSTIC_OWNER = '.zova-build-diagnostic-owner';
+const DIAGNOSTIC_ID = /^\d{14}-[a-f0-9]{8}$/;
+const DIAGNOSTIC_FILES = /^(?:build\.log|build-result\.json|output-plan-[\w-]+\.json)$/;
 const CLAIM_FILE = /^(\d{14}-[a-f0-9]{8})\.json$/;
 const TOKEN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const RECORD_LIMIT = 4096;
@@ -18,6 +33,13 @@ export interface BuildGeneratedRoots {
   quasar: string;
   runtime: string;
   rest: string;
+}
+
+export interface BuildDiagnostics {
+  readonly logPath: string;
+  append(source: 'stdout' | 'stderr', chunk: string | Uint8Array): void;
+  writeResult(result: object): void;
+  close(): void;
 }
 
 interface Owner {
@@ -38,6 +60,91 @@ function buildPaths(root: string): BuildPaths {
   const base = path.join(root, 'run');
   const zova = path.join(root, 'zova');
   return { base, zova, store: path.join(zova, CLAIM_STORE) };
+}
+
+class OwnedBuildDiagnostics implements BuildDiagnostics {
+  readonly logPath: string;
+  private readonly fd: number;
+  private bytes = 0;
+  private closed = false;
+  private failure: unknown;
+  private truncated = false;
+
+  constructor(runDir: string) {
+    this.logPath = path.join(runDir, 'build.log');
+    this.fd = openSync(
+      this.logPath,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL,
+      0o600,
+    );
+  }
+
+  append(source: 'stdout' | 'stderr', chunk: string | Uint8Array) {
+    if (this.closed || this.failure || this.truncated) return;
+    try {
+      const value = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      const prefix = Buffer.from(`[${source}] `);
+      const remaining = 10 * 1024 * 1024 - this.bytes;
+      if (remaining <= prefix.length) {
+        this.truncated = true;
+        return;
+      }
+      const output = Buffer.concat([prefix, value]).subarray(0, remaining);
+      writeSync(this.fd, output);
+      this.bytes += output.length;
+      if (output.length < prefix.length + value.length) this.truncated = true;
+    } catch (error) {
+      this.failure = error;
+    }
+  }
+
+  writeResult(result: object) {
+    if (this.failure) throw this.failure;
+    writeFileSync(this.resultPath(), `${JSON.stringify(result)}\n`, { flag: 'wx', mode: 0o600 });
+  }
+
+  close() {
+    if (this.closed) {
+      if (this.failure) throw this.failure;
+      return;
+    }
+    this.closed = true;
+    try {
+      if (this.truncated)
+        writeSync(this.fd, Buffer.from('\n[runner] build log truncated at 10 MiB\n'));
+      closeSync(this.fd);
+    } catch (error) {
+      this.failure ??= error;
+    }
+    if (this.failure) throw this.failure;
+  }
+
+  private resultPath() {
+    return path.join(path.dirname(this.logPath), 'build-result.json');
+  }
+}
+
+function createDiagnostics(runDir: string): BuildDiagnostics {
+  return new OwnedBuildDiagnostics(runDir);
+}
+
+async function archiveDiagnostics(paths: BuildPaths, id: string, runDir: string) {
+  const diagnosticsRoot = path.join(paths.zova, BUILD_DIAGNOSTICS_DIRECTORY);
+  await ensureDirectory(diagnosticsRoot);
+  const archive = path.join(diagnosticsRoot, id);
+  await ensureDirectory(archive);
+  await writeFile(path.join(archive, DIAGNOSTIC_OWNER), `${id}\n`, { flag: 'wx', mode: 0o600 });
+  let moved = false;
+  for (const entry of await readdir(runDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !DIAGNOSTIC_FILES.test(entry.name)) continue;
+    await rename(path.join(runDir, entry.name), path.join(archive, entry.name));
+    moved = true;
+  }
+  if (!moved) {
+    await rm(archive, { recursive: true, force: true });
+    return undefined;
+  }
+  return archive;
 }
 
 function timestamp(date: Date) {
@@ -320,9 +427,19 @@ async function cleanClaim(
   return unlinkOwned(file, record.stat);
 }
 
+export interface BuildRunOptions {
+  keepResources?: boolean;
+  result?: object;
+}
+
 export async function withBuildRun(
   rootDir: string,
-  operation: (runDir: string, roots: BuildGeneratedRoots) => Promise<void>,
+  operation: (
+    runDir: string,
+    roots: BuildGeneratedRoots,
+    diagnostics: BuildDiagnostics,
+  ) => Promise<void>,
+  options: BuildRunOptions = {},
 ): Promise<void> {
   const paths = buildPaths(await realpath(rootDir));
   await ensureDirectory(paths.base);
@@ -333,6 +450,7 @@ export async function withBuildRun(
   const allocated: Partial<Inventory> = {};
   const errors: unknown[] = [];
   let retain = false;
+  let diagnostics: BuildDiagnostics | undefined;
   try {
     allocated.runDir = await createOwnedDirectory(runDir, claim);
     for (const key of ['quasar', 'runtime', 'rest'] as const)
@@ -350,10 +468,39 @@ export async function withBuildRun(
     } finally {
       await config.close();
     }
-    await operation(runDir, roots);
+    diagnostics = createDiagnostics(runDir);
+    await operation(runDir, roots, diagnostics);
   } catch (error) {
-    retain = !!(error as { retainRun?: boolean })?.retainRun;
+    retain = options.keepResources === true || !!(error as { retainRun?: boolean })?.retainRun;
     errors.push(error);
+  }
+  if (diagnostics) {
+    try {
+      diagnostics.writeResult({
+        version: 1,
+        status: errors.length ? 'failed' : 'passed',
+        runId: claim.id,
+        retained: retain,
+        ...options.result,
+      });
+    } catch (error) {
+      retain = true;
+      errors.push(error);
+    }
+    try {
+      diagnostics.close();
+    } catch (error) {
+      retain = true;
+      errors.push(error);
+    }
+  }
+  if (!retain && errors.length) {
+    try {
+      await archiveDiagnostics(paths, claim.id, runDir);
+    } catch (error) {
+      retain = true;
+      errors.push(error);
+    }
   }
   if (!retain) {
     try {
@@ -367,8 +514,13 @@ export async function withBuildRun(
       errors.push(error);
     }
   }
-  if (retain)
+  if (retain) {
     console.error(`[zova-build] Retained claim ${claim.id} for inspection or npm run clear:zova`);
+  } else if (errors.length && diagnostics) {
+    console.error(
+      `[zova-build] Retained diagnostics ${path.join(paths.zova, BUILD_DIAGNOSTICS_DIRECTORY, claim.id)}`,
+    );
+  }
   if (errors.length > 1) throw new AggregateError(errors, 'Build and cleanup both failed');
   if (errors.length) throw errors[0];
 }
@@ -379,6 +531,63 @@ function parseTtl(value: string | undefined) {
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(seconds) || seconds <= 0)
     throw new Error('ZOVA_BUILD_CLAIM_TTL_SECONDS must be a positive safe integer');
   return seconds;
+}
+
+export async function clearZovaBuildDiagnostics(
+  rootDir: string,
+  options: {
+    now?: number;
+    ttl?: string;
+    info?: (message: string) => void;
+    warn?: (message: string) => void;
+  } = {},
+) {
+  const ttl = parseTtl(options.ttl ?? process.env.ZOVA_BUILD_CLAIM_TTL_SECONDS);
+  const now = options.now ?? Date.now();
+  if (!Number.isFinite(now)) throw new TypeError('Invalid Zova build cleanup clock');
+  const paths = buildPaths(await realpath(rootDir));
+  const root = path.join(paths.zova, BUILD_DIAGNOSTICS_DIRECTORY);
+  const info = options.info ?? ((message: string) => process.stdout.write(`${message}\n`));
+  const warn = options.warn ?? console.error;
+  const found = await directory(root);
+  if (!found) return true;
+  let ok = true;
+  for (const name of await readdir(root)) {
+    if (!DIAGNOSTIC_ID.test(name)) continue;
+    const archive = path.join(root, name);
+    try {
+      const archiveStat = await directory(archive);
+      if (!archiveStat) continue;
+      const marker = path.join(archive, DIAGNOSTIC_OWNER);
+      const markerStat = await stat(marker);
+      if (
+        !markerStat ||
+        !markerStat.isFile() ||
+        markerStat.isSymbolicLink() ||
+        markerStat.nlink !== 1n
+      ) {
+        throw new Error('Invalid Zova diagnostic owner marker');
+      }
+      if ((await readFile(marker, 'utf8')) !== `${name}\n`) {
+        throw new Error('Zova diagnostic owner marker mismatch');
+      }
+      if ((now - +parseTimestamp(getBuildClaimCreatedAt(name))) / 1000 <= ttl) continue;
+      await rm(archive, { recursive: true, force: false });
+      info(`[zova-clear] Removed diagnostics ${name}`);
+    } catch (error) {
+      ok = false;
+      warn(
+        `[zova-clear] Retained diagnostics ${name}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+  return ok;
+}
+
+function getBuildClaimCreatedAt(id: string) {
+  if (!DIAGNOSTIC_ID.test(id)) throw new Error('Invalid Zova diagnostic ID');
+  const value = `${id.slice(0, 4)}-${id.slice(4, 6)}-${id.slice(6, 8)}T${id.slice(8, 10)}:${id.slice(10, 12)}:${id.slice(12, 14)}.000Z`;
+  return value;
 }
 
 export async function clearZovaBuildClaims(
@@ -397,14 +606,15 @@ export async function clearZovaBuildClaims(
   const paths = buildPaths(await realpath(rootDir));
   const info = options.info ?? ((message: string) => process.stdout.write(`${message}\n`));
   const warn = options.warn ?? console.error;
-  let failed = false;
+  let failed = !(await clearZovaBuildDiagnostics(rootDir, options));
+  const diagnosticsOk = !failed;
   const report = (name: string, error: unknown) => {
     failed = true;
     warn(
       `[zova-clear] Retained ${name}: ${error instanceof Error ? error.message : String(error)}`,
     );
   };
-  if (!(await claimStore(paths))) return true;
+  if (!(await claimStore(paths))) return diagnosticsOk;
   for (const name of (await readdir(paths.store)).sort()) {
     if (!CLAIM_FILE.test(name)) continue;
     const file = path.join(paths.store, name);

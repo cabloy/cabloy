@@ -56,6 +56,7 @@ zova/.zova-build-claim/
 zova/.zova-build-*
 zova/.zova-rest-build-*
 zova/.quasar-build-*
+zova/.zova-build-diagnostics/
 zova/.tsconfig.rest-build-*.json
 
 **/src-cordova/node_modules

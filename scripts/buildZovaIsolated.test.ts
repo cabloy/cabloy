@@ -38,7 +38,11 @@ import {
   validateBuildTargets,
   withBuildRun,
 } from './buildZovaIsolated.ts';
-import { clearZovaBuildClaims } from './zovaBuildClaim.ts';
+import {
+  BUILD_DIAGNOSTICS_DIRECTORY,
+  clearZovaBuildClaims,
+  clearZovaBuildDiagnostics,
+} from './zovaBuildClaim.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -117,7 +121,7 @@ const run = (children, code, cancel = false) => withBuildRun(process.cwd(), asyn
 });
 await run(new OwnedBuildChildren(), 'process.exit(0)');
 await assert.rejects(run(new OwnedBuildChildren(), 'process.exit(7)'), {
-  exitCode: 7, retainRun: true,
+  exitCode: 7,
 });
 await assert.rejects(run(new OwnedBuildChildren(), 'setTimeout(() => {}, 5000)', true), {
   signal: 'SIGTERM', retainRun: true,
@@ -611,6 +615,56 @@ test('generated roots share one run ID, route build paths and clean only their o
   }
 });
 
+test('ordinary failures archive bounded diagnostics and clean generated scratch', async () => {
+  const dir = fixture();
+  try {
+    let runId = '';
+    let runRoot = '';
+    await assert.rejects(
+      withBuildRun(dir, async (runDir, _roots, diagnostics) => {
+        runRoot = runDir;
+        runId = path.basename(runDir).slice('zova-build-'.length);
+        diagnostics.append('stderr', 'synthetic compiler failure\n');
+        throw Object.assign(new Error('synthetic ordinary build failure'), { exitCode: 7 });
+      }),
+      /synthetic ordinary build failure/,
+    );
+    assert.equal(existsSync(runRoot), false);
+    const archive = path.join(dir, 'zova', BUILD_DIAGNOSTICS_DIRECTORY, runId);
+    assert.equal(
+      readFileSync(path.join(archive, 'build.log'), 'utf8'),
+      '[stderr] synthetic compiler failure\n',
+    );
+    assert.equal(
+      JSON.parse(readFileSync(path.join(archive, 'build-result.json'), 'utf8')).status,
+      'failed',
+    );
+    assert.equal(readdirSync(path.join(dir, 'zova/.zova-build-claim')).length, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('expired build diagnostics are cleaned independently from build claims', async () => {
+  const dir = fixture();
+  try {
+    const id = '20261011010203-deadbeef';
+    const archive = path.join(dir, 'zova', BUILD_DIAGNOSTICS_DIRECTORY, id);
+    write(path.join(archive, '.zova-build-diagnostic-owner'), `${id}\n`);
+    write(path.join(archive, 'build.log'), 'diagnostic');
+    assert.equal(
+      await clearZovaBuildDiagnostics(dir, {
+        now: Date.parse('2026-10-13T01:02:03.000Z'),
+        ttl: '86400',
+      }),
+      true,
+    );
+    assert.equal(existsSync(archive), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a failed build can retain its private scratch without blocking a retry', async () => {
   const dir = fixture();
   const lock = path.join(dir, 'run/zova-build.lock');
@@ -1064,17 +1118,21 @@ test('build request operations are explicit, validated and compatible with bare 
   assert.deepEqual(parseBuildRequest(['cabloyBasicAdmin', 'cabloyBasicWeb']), {
     operation: 'pair',
     flavors: ['cabloyBasicAdmin', 'cabloyBasicWeb'],
+    keepResources: false,
   });
   for (const operation of ['pair', 'ssr', 'rest', 'spa']) {
     assert.deepEqual(parseBuildRequest(['--operation', operation, 'admin']), {
       operation,
       flavors: ['admin'],
+      keepResources: false,
     });
     assert.deepEqual(parseBuildRequest([`--operation=${operation}`, 'admin']), {
       operation,
       flavors: ['admin'],
+      keepResources: false,
     });
   }
+  assert.equal(parseBuildRequest(['--keep-build-resources', 'admin']).keepResources, true);
   for (const args of [
     [],
     ['--operation'],
