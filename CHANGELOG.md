@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.1.335 (2026-12-23)
+
+- Update model-eval.mjs
+- enhance: skills
+
 ## 5.1.334 (2026-12-23)
 
 - enhance: pi skills
