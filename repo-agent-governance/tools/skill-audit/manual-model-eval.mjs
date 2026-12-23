@@ -2,11 +2,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { evaluateModelResponse, requestFor } from './model-eval.mjs';
+import { blindRequestFor, evaluateModelResponse, requestFor } from './model-eval.mjs';
 
 function usage() {
   process.stderr.write(
-    'Usage: npm run skill:eval:model:manual -- --skill <name> --eval <id> [--request-file <file>] [--response-file <file>] [--report-file <file>] [--json]\n',
+    'Usage: npm run skill:eval:model:manual -- --skill <name> --eval <id> [--blind] [--request-file <file>] [--response-file <file>] [--report-file <file>] [--json]\n',
   );
   process.exitCode = 2;
 }
@@ -16,6 +16,7 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
     if (value === '--json') args.json = true;
+    else if (value === '--blind') args.blind = true;
     else if (value === '--skill' && argv[index + 1]) args.skill = argv[++index];
     else if (value === '--eval' && argv[index + 1]) args.evalId = Number(argv[++index]);
     else if (value === '--request-file' && argv[index + 1]) args.requestFile = argv[++index];
@@ -42,7 +43,9 @@ function readResponse(path) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args) return;
-  const request = requestFor(args.skill, args.evalId);
+  const request = args.blind
+    ? blindRequestFor(args.skill, args.evalId)
+    : requestFor(args.skill, args.evalId);
   if (args.requestFile) writeJson(args.requestFile, request);
   if (!args.responseFile) {
     const output = {
@@ -61,7 +64,7 @@ function main() {
     schemaVersion: 1,
     experimental: true,
     manual: true,
-    providerMode: 'external-manual',
+    providerMode: args.blind ? 'external-manual-blind' : 'external-manual',
     skill: args.skill,
     evalId: args.evalId,
     evaluation: evaluated.evaluation,

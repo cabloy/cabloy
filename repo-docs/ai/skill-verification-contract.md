@@ -167,6 +167,15 @@ real model session. The second reads the model's JSON response and writes an
 evaluation report through the deterministic evaluator. It never sends a network
 request, executes project commands, or treats the report as ATP acceptance proof.
 
+For a blind routing and read-only workflow trial, use the existing manual bridge with `--blind`:
+
+```bash
+npm run skill:eval:model:manual -- --skill cabloy-contract-loop --eval 8 --blind --request-file ./run/model-request.json --json
+npm run skill:eval:model:manual -- --skill cabloy-contract-loop --eval 8 --blind --response-file ./run/model-response.json --report-file ./run/model-report.json --json
+```
+
+Copy only the request file (not the command or expected case information) into a fresh model session in the active repository. The request includes all skill descriptions and canonical paths, not the expected route or assertions. The model selects a skill, reads its main file and relevant references, and answers the task without mutations. Record the actual model/version, selected route, files read, available token/time measurements and evaluated result separately; missing measurements remain unknown. Compare a small set of representative and ambiguous tasks before/after a skill change under equivalent conditions. This mode evaluates routing and procedural decisions, not implementation success; for actual execution quality, use a separately approved bounded task and its normal verification. Do not claim a live-model result from fixture replay or a self-authored response.
+
 The replay command runs only the committed, redacted fixture corpus under
 `repo-agent-governance/evals/model-responses/` and compares pass rates with
 `model-eval-baseline.json`. It never contacts a model provider. A provider

@@ -5,44 +5,6 @@
       "type": "exact",
       "preview": "[Shared edition detection](../cabloy-workflow/references/shared-boundaries.md#edition-detection) applies before making edition-specific assumptions.",
       "reason": "Direct skills retain a short link to the shared edition contract."
-    },
-    {
-      "type": "exact",
-      "preview": "[Shared planning handoff](../cabloy-workflow/references/shared-boundaries.md#planning-and-routing-handoff) applies before scaffolding when the business-domain boundary or suite/mod",
-      "reason": "Backend and frontend scaffold skills both expose the same planning handoff."
-    },
-    {
-      "type": "exact",
-      "preview": "[Shared routing handoff](../cabloy-workflow/references/shared-boundaries.md#planning-and-routing-handoff) applies when the task is a broad cross-stack workflow.",
-      "reason": "Backend and frontend scaffold skills both expose the same routing handoff."
-    },
-    {
-      "type": "exact",
-      "preview": "[Shared generated-structure boundary](../cabloy-workflow/references/shared-boundaries.md#generated-structure) applies after scaffolding.",
-      "reason": "Backend and frontend scaffold skills both preserve the same generator boundary."
-    },
-    {
-      "type": "exact",
-      "preview": "[Shared tenant-boundary reference](../cabloy-workflow/references/shared-boundaries.md#tenant-boundary-reference) applies to this skill's resource or aggregate explanation.",
-      "reason": "Backend scaffold and master-detail share the same canonical tenancy references."
-    },
-    {
-      "type": "similar",
-      "fingerprint": "a769e09e9fb8bc47",
-      "classification": "specialist-difference",
-      "reason": "Backend and frontend response summaries intentionally name different generation and refinement workflows."
-    },
-    {
-      "type": "similar",
-      "fingerprint": "f6403a492ea86138",
-      "classification": "specialist-difference",
-      "reason": "Backend and frontend contract reminders intentionally suppress the opposite specialist workflow."
-    },
-    {
-      "type": "similar",
-      "fingerprint": "0a3f57a010b87af8",
-      "classification": "specialist-difference",
-      "reason": "Backend and frontend CLI entrypoints intentionally use different command families and docs roots."
     }
   ]
 }

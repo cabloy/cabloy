@@ -119,7 +119,9 @@
         "OpenAPI regeneration",
         "SDK stale",
         "generated consumer drift",
-        "reverse metadata handoff"
+        "reverse metadata handoff",
+        "independent SSR site",
+        "application build scripts"
       ],
       "negativeSignals": ["ordinary source scaffolding"],
       "handoffTargets": ["cabloy-backend-scaffold", "cabloy-frontend-scaffold"]

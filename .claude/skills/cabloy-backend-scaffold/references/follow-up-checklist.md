@@ -88,6 +88,10 @@ When generation adds locale-backed `@Mcp.tool()` descriptions or `TODO(mcp-descr
 - when adding an edge, verify package/suite composition, the target relative module name, the minimum compatible version, and that the graph remains acyclic
 - do not create speculative dependency edges or circular declarations merely to document a lookup; read [Vona Module Dependencies](../../../../repo-docs/backend/module-dependencies.md) for the canonical decision guide
 
+## Test-double selection
+
+Before adding test-only middleware or a registration bridge, inspect normal configuration, resolution and lifecycle; prefer an existing supported replacement interface. Keep implementation selection in reproducible checked-in test setup, not private local config, and scenario state/cleanup in test-owned fixtures without concurrent app-global config mutation. Preserve authentication, instance/resource scope and lifecycle checks; network-free tests must fail rather than fall back to external I/O. Request-scoped replacement needs a concrete requirement ordinary configuration cannot express, not merely an HTTP boundary. Prefer configuration for static candidate composition or implementation selection before adding or retaining availability callbacks; reserve dynamic decisions for genuine user/resource/request conditions. Verify override/array semantics and configuration authority without replacing implementation validation or fixture safety checks. See [existing extension points](../../../../repo-docs/backend/unit-testing.md#choose-a-test-double-through-existing-extension-points).
+
 ## Verification follow-up
 
 - focused critical-business-path tests using existing Vona service/model, controller/API, or integration infrastructure; browser E2E is not the default backend layer

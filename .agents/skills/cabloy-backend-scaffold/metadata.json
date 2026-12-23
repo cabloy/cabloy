@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "skill": "cabloy-backend-scaffold",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "owner": "repo-agent-governance",
-  "lastReviewed": "2026-12-22",
+  "lastReviewed": "2026-12-23",
   "reviewIntervalDays": 180,
   "editionScope": ["basic", "start"],
   "riskLevel": "medium",

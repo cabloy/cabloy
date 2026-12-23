@@ -21,6 +21,22 @@ test('model eval emits a provider-neutral request without writing files', () => 
   assert.ok(request.responseSchema);
 });
 
+test('blind request exposes the same discovery catalogue without an expected route or eval id', async () => {
+  const { blindRequestFor } = await import('../tools/skill-audit/model-eval.mjs');
+  const first = blindRequestFor('cabloy-contract-loop', 1);
+  const second = blindRequestFor('cabloy-backend-scaffold', 11);
+  assert.deepEqual(first.availableSkills, second.availableSkills);
+  assert.equal(first.availableSkills.length, 15);
+  assert.equal(first.skill, undefined);
+  assert.equal(first.evalId, undefined);
+  assert.equal(first.skillDescription, undefined);
+  assert.equal(first.checks, undefined);
+  assert.ok(
+    first.availableSkills.every(item => item.path.endsWith('/SKILL.md') && item.description),
+  );
+  assert.match(first.constraints.join(' '), /before reading its body/);
+});
+
 test('model eval response is passed to the deterministic evaluator', async () => {
   const { evaluateModelResponse } = await import('../tools/skill-audit/model-eval.mjs');
   const output = evaluateModelResponse({

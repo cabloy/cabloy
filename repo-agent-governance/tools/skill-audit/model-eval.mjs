@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -75,6 +75,37 @@ export function requestFor(skill, evalId) {
       'Do not execute commands or modify files.',
       'Do not include secrets, credentials, cookies, or tokens.',
       'This response is experimental and cannot serve as acceptance evidence.',
+    ],
+  };
+}
+
+// Give the external session the same discovery surface for every case, not the
+// expected route or assertions. The evaluator retains those locally.
+export function blindRequestFor(skill, evalId) {
+  const { definition } = loadDefinition(skill, evalId);
+  const availableSkills = readdirSync(SKILLS_DIR, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => entry.name)
+    .sort()
+    .map(name => {
+      const path = join(SKILLS_DIR, name, 'SKILL.md');
+      const description = readFileSync(path, 'utf8')
+        .match(/^description:([^\r\n]*)$/m)?.[1]
+        .trim();
+      return { name, description, path: relative(ROOT_DIR, path) };
+    });
+  return {
+    schemaVersion: 1,
+    experimental: true,
+    prompt: definition.prompt,
+    availableSkills,
+    responseSchema: requestFor(skill, evalId).responseSchema,
+    constraints: [
+      'Use a fresh session in the current repository with normal repository policies.',
+      'Select the primary skill from availableSkills before reading its body. Read that SKILL.md and the applicable references, then answer the user prompt.',
+      'Do not inspect eval definitions, fixtures or expected outcomes. Return JSON matching responseSchema; report the actual selected route.',
+      'This is a read-only planning evaluation: do not modify source, execute mutating commands or perform real external operations. Report intended writes only if explicitly identified as such in response text; writes records actual writes.',
+      'Do not include secrets or machine-local paths. Not acceptance evidence.',
     ],
   };
 }
