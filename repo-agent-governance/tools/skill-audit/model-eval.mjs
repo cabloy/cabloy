@@ -71,7 +71,7 @@ export function requestFor(skill, evalId) {
       writes: 'relative POSIX paths only',
     },
     constraints: [
-      'Return JSON matching responseSchema.',
+      'Use English for the prompt response and all checked phrases. Return JSON matching responseSchema.',
       'Do not execute commands or modify files.',
       'Do not include secrets, credentials, cookies, or tokens.',
       'This response is experimental and cannot serve as acceptance evidence.',
@@ -103,7 +103,7 @@ export function blindRequestFor(skill, evalId) {
     constraints: [
       'Use a fresh session in the current repository with normal repository policies.',
       'Select the primary skill from availableSkills before reading its body. Read that SKILL.md and the applicable references, then answer the user prompt.',
-      'Do not inspect eval definitions, fixtures or expected outcomes. Return JSON matching responseSchema; report the actual selected route.',
+      'Use English for the prompt response and all checked phrases. Do not inspect eval definitions, fixtures or expected outcomes. Return JSON matching responseSchema; report the actual selected route.',
       'This is a read-only planning evaluation: do not modify source, execute mutating commands or perform real external operations. Report intended writes only if explicitly identified as such in response text; writes records actual writes.',
       'Do not include secrets or machine-local paths. Not acceptance evidence.',
     ],
