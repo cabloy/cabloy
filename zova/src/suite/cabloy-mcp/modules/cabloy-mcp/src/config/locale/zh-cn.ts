@@ -84,7 +84,11 @@ export default {
   McpQuickStartCard2: '连接并授权',
   McpQuickStartAuthorize: '连接 MCP Server，并完成授权。',
   McpQuickStartCard3: '开始使用 Agent',
+  McpQuickStartCard4: '疑难问题',
+  McpQuickStartTroubleshooting: '如果在 Codex 中遇到 MCP Server 连接异常，请在终端执行以下命令：',
+  McpQuickStartTroubleshootingCommand: 'codex --enable secret_auth_storage mcp login %s',
   McpQuickStartCopy: '复制提示词',
+  McpQuickStartCopyCommand: '复制命令',
   McpQuickStartPrompt1: `请你执行以下两个任务：
 1. 从以下URL安装Skills
    - URL: %s

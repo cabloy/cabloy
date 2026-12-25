@@ -40,6 +40,8 @@ export class ControllerPageQuickStart extends BeanControllerPageBase {
       firstPrompt += `\n   - Headers: { "x-vona-locale" = ${JSON.stringify(current)}, "x-vona-tz" = ${JSON.stringify(tz)} }`;
     }
     const thirdPrompt = this.scope.locale.McpQuickStartPrompt3(connectionName);
+    const troubleshootingCommand =
+      this.scope.locale.McpQuickStartTroubleshootingCommand(connectionName);
     return (
       <ZPage>
         <section data-testid="mcp-quick-start" class="mx-auto max-w-4xl space-y-6 p-6">
@@ -104,6 +106,28 @@ export class ControllerPageQuickStart extends BeanControllerPageBase {
                   mode="text"
                   text={thirdPrompt}
                   label={this.scope.locale.McpQuickStartCopy()}
+                />
+              </div>
+            </article>
+            <article
+              data-testid="mcp-quick-start-card-4"
+              class="card border border-base-300 bg-base-100 shadow-sm"
+            >
+              <div class="card-body gap-4">
+                <h2 class="card-title">4. {this.scope.locale.McpQuickStartCard4()}</h2>
+                <p>{this.scope.locale.McpQuickStartTroubleshooting()}</p>
+                <pre
+                  data-testid="mcp-quick-start-troubleshooting-command"
+                  class="whitespace-pre-wrap break-words rounded-box bg-base-200 p-4 text-sm"
+                >
+                  <code>{troubleshootingCommand}</code>
+                </pre>
+                <ZCopy
+                  data-testid="mcp-quick-start-copy-troubleshooting-command"
+                  class="self-start"
+                  mode="text"
+                  text={troubleshootingCommand}
+                  label={this.scope.locale.McpQuickStartCopyCommand()}
                 />
               </div>
             </article>

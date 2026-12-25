@@ -92,7 +92,12 @@ export default {
   McpQuickStartCard2: 'Connect and authorize',
   McpQuickStartAuthorize: 'Connect the MCP Server and complete authorization.',
   McpQuickStartCard3: 'Ask the Agent',
+  McpQuickStartCard4: 'Troubleshooting',
+  McpQuickStartTroubleshooting:
+    'If you encounter an MCP Server connection error in Codex, run the following command in your terminal:',
+  McpQuickStartTroubleshootingCommand: 'codex --enable secret_auth_storage mcp login %s',
   McpQuickStartCopy: 'Copy prompt',
+  McpQuickStartCopyCommand: 'Copy command',
   McpQuickStartPrompt1: `Please complete the following two tasks:
 1. Install Skills from the following URL:
    - URL: %s

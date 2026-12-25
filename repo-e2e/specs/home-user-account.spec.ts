@@ -995,7 +995,7 @@ test(
         if (isQuickStart) {
           const quickStart = page.getByTestId('mcp-quick-start');
           await expect(quickStart).toBeVisible();
-          await expect(quickStart.locator('[data-testid^="mcp-quick-start-card-"]')).toHaveCount(3);
+          await expect(quickStart.locator('[data-testid^="mcp-quick-start-card-"]')).toHaveCount(4);
           const prompt = page.getByTestId('mcp-quick-start-prompt-1');
           await expect(prompt).toContainText(
             'https://github.com/cabloy/cabloy/tree/main/repo-client-governance/skills/',
@@ -1004,6 +1004,9 @@ test(
           await expect(prompt).toContainText(httpHeaders);
           const connectionName = await prompt.getAttribute('data-connection-name');
           expect(connectionName).toMatch(/^[a-z0-9]+(?:_[a-z0-9]+)+$/);
+          await expect(page.getByTestId('mcp-quick-start-troubleshooting-command')).toHaveText(
+            `codex --enable secret_auth_storage mcp login ${connectionName}`,
+          );
           await expect(page.getByTestId('mcp-quick-start-prompt-3')).toContainText(connectionName!);
           await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
             origin: new URL(page.url()).origin,

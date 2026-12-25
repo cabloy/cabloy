@@ -688,7 +688,14 @@ test(
     expect((await page.goto(path))?.ok()).toBeTruthy();
     await expect(page).toHaveURL(path);
     await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
+    const connectionName = await page
+      .getByTestId('mcp-quick-start-prompt-1')
+      .getAttribute('data-connection-name');
+    expect(connectionName).toMatch(/^[a-z0-9]+(?:_[a-z0-9]+)+$/);
     await expect(page.getByTestId('mcp-quick-start-prompt-1')).toContainText('x-vona-tz');
+    await expect(page.getByTestId('mcp-quick-start-troubleshooting-command')).toHaveText(
+      `codex --enable secret_auth_storage mcp login ${connectionName}`,
+    );
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
       origin: new URL(page.url()).origin,
     });
