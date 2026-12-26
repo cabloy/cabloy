@@ -1,3 +1,5 @@
+import { assertAiAgentNamespacedKey } from './agentKey.ts';
+
 export type TypeAiAgentScenarioMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 export interface IAiAgentScenarioReplyExpectation {
@@ -52,9 +54,7 @@ export function assertAiAgentScenario(scenario: IAiAgentScenario): void {
     throw new TypeError('AI agent scenario manifest must be an object');
   if (typeof scenario.key !== 'string')
     throw new TypeError('AI agent scenario key must be a string');
-  if (!/^[a-z0-9]+(?:[-_][a-z0-9]+)*:[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(scenario.key)) {
-    throw new Error(`AI agent scenario key must be namespaced: ${scenario.key}`);
-  }
+  assertAiAgentNamespacedKey(scenario.key, 'AI agent scenario key');
   if (!Array.isArray(scenario.steps))
     throw new TypeError(`AI agent scenario steps must be an array: ${scenario.key}`);
   assertNonEmpty(scenario.key, 'key');

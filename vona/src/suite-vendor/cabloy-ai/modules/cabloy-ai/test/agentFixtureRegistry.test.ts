@@ -199,6 +199,40 @@ describe('cabloy-ai agent fixture registry', () => {
     );
   });
 
+  it('rejects conflicting fixture scripts for the same step', () => {
+    const first = {
+      key: 'synthetic:first-script' as const,
+      supports: () => true,
+      fixture: { ...fixture, script: () => ({ answer: 'first' }) },
+    };
+    const second = {
+      key: 'synthetic:second-script' as const,
+      supports: () => true,
+      fixture: { ...fixture, script: () => ({ answer: 'second' }) },
+    };
+    const root = {
+      key: 'synthetic:script-root' as const,
+      requires: ['synthetic:first-script', 'synthetic:second-script'] as const,
+      supports: () => true,
+      fixture,
+    };
+    const selected = createAiAgentFixtureRegistry([root, first, second]).compose(fixtureApp(true), {
+      ...context,
+      selectedKey: 'synthetic:script-root',
+    });
+    assert.throws(
+      () =>
+        selected?.fixture.script?.({
+          text: '[synthetic]',
+          previous: [],
+          previousPrompts: [],
+          hasTool: () => false,
+          resultFor: () => undefined,
+        }),
+      /Ambiguous AI agent fixture script/,
+    );
+  });
+
   it('does not select fixtures outside test mode', () => {
     const app = fixtureApp(false, { catalog: {} });
     assert.equal(

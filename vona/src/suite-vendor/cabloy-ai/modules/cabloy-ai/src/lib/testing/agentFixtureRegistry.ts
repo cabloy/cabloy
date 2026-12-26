@@ -7,6 +7,7 @@ import type {
 } from '../../types/config.ts';
 import type { IAiAgentScenario } from './agentScenario.ts';
 
+import { assertAiAgentNamespacedKey } from './agentKey.ts';
 import { assertAiAgentScenario } from './agentScenario.ts';
 
 export type TypeAiAgentFixtureKey = `${string}:${string}`;
@@ -62,12 +63,8 @@ export interface IAiAgentFixtureRegistry {
   ): IAiAgentFixtureSelection | undefined;
 }
 
-const namespacedKey = /^[a-z0-9]+(?:[-_][a-z0-9]+)*:[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
-
 function assertContributionKey(key: string): asserts key is TypeAiAgentFixtureKey {
-  if (!namespacedKey.test(key)) {
-    throw new Error(`AI agent fixture contribution key must be namespaced: ${key}`);
-  }
+  assertAiAgentNamespacedKey(key, 'AI agent fixture contribution key');
 }
 
 function resolveContributions(

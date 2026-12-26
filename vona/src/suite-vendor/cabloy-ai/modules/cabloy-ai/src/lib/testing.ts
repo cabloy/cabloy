@@ -35,6 +35,7 @@ export {
   uploadImageToolName,
 } from './chatImage.ts';
 export { deriveChatResourceMutation } from './chatMutation.ts';
+export { assertAiAgentNamespacedKey, isAiAgentNamespacedKey } from './testing/agentKey.ts';
 export {
   assertAiAgentScenario,
   parseAiAgentScenario,
@@ -49,6 +50,7 @@ export {
   type TypeAiAgentScenarioStep,
 } from './testing/agentScenario.ts';
 export {
+  AI_AGENT_SCENARIO_MANIFEST_FILE,
   assertAiAgentScenarioManifest,
   parseAiAgentScenarioManifest,
   readAiAgentScenarioManifest,

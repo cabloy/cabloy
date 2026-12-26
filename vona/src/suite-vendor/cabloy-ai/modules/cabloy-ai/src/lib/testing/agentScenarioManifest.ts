@@ -8,6 +8,8 @@ import {
 
 import type { IAiAgentScenario } from './agentScenario.ts';
 
+import { assertAiAgentNamespacedKey } from './agentKey.ts';
+
 export interface IAiAgentScenarioManifest {
   readonly schemaVersion: 1;
   readonly fixtureKey: string;
@@ -15,7 +17,7 @@ export interface IAiAgentScenarioManifest {
   readonly testRunId: string;
 }
 
-const namespacedKey = /^[a-z0-9]+(?:[-_][a-z0-9]+)*:[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
+export const AI_AGENT_SCENARIO_MANIFEST_FILE = 'ai-agent-scenario.json';
 const runIdPattern = /^\d{14}-[a-f0-9]{8}$/;
 
 export function assertAiAgentScenarioManifest(
@@ -26,9 +28,7 @@ export function assertAiAgentScenarioManifest(
     throw new TypeError('AI agent scenario manifest must be an object');
   if (manifest.schemaVersion !== 1)
     throw new Error(`Unsupported AI agent scenario manifest version: ${manifest.schemaVersion}`);
-  if (typeof manifest.fixtureKey !== 'string' || !namespacedKey.test(manifest.fixtureKey)) {
-    throw new Error(`AI agent scenario manifest fixture key is invalid: ${manifest.fixtureKey}`);
-  }
+  assertAiAgentNamespacedKey(manifest.fixtureKey, 'AI agent scenario manifest fixture key');
   if (typeof manifest.testRunId !== 'string' || !runIdPattern.test(manifest.testRunId)) {
     throw new Error('AI agent scenario manifest test run ID is invalid');
   }
@@ -65,7 +65,7 @@ export async function writeAiAgentScenarioManifest(
   assertScenario: (scenario: IAiAgentScenario) => void,
 ): Promise<string> {
   const targetRoot = await assertRunOwnedRoot(root, manifest.testRunId);
-  const target = join(targetRoot, 'ai-agent-scenario.json');
+  const target = join(targetRoot, AI_AGENT_SCENARIO_MANIFEST_FILE);
   const content = serializeAiAgentScenarioManifest(manifest, assertScenario);
   const serialized = `${content}\n`;
   try {
@@ -83,7 +83,7 @@ export async function readAiAgentScenarioManifest(
   assertScenario: (scenario: IAiAgentScenario) => void,
 ): Promise<IAiAgentScenarioManifest> {
   const targetRoot = await assertRunOwnedRoot(root, expectedRunId);
-  const target = join(targetRoot, 'ai-agent-scenario.json');
+  const target = join(targetRoot, AI_AGENT_SCENARIO_MANIFEST_FILE);
   const manifest = parseAiAgentScenarioManifest(await readTestClaimFile(target), assertScenario);
   if (manifest.testRunId !== expectedRunId) {
     throw new Error('AI agent scenario manifest run ID does not match the current run');

@@ -9,7 +9,10 @@ import type { IAiAgentFixtureContribution } from './agentFixtureRegistry.ts';
 
 import { createAiAgentFixtureRegistry } from './agentFixtureRegistry.ts';
 import { assertAiAgentScenario } from './agentScenario.ts';
-import { writeAiAgentScenarioManifest } from './agentScenarioManifest.ts';
+import {
+  AI_AGENT_SCENARIO_MANIFEST_FILE,
+  writeAiAgentScenarioManifest,
+} from './agentScenarioManifest.ts';
 
 export const aiAgentFixtureRegistry = createAiAgentFixtureRegistry([]);
 
@@ -68,7 +71,7 @@ export async function clearSelectedTestAgentScenarioManifest(app: VonaApplicatio
   if (!runId) return;
   const target = join(
     getTestClaimPaths(app.projectPath, runId).generatedRoot,
-    'ai-agent-scenario.json',
+    AI_AGENT_SCENARIO_MANIFEST_FILE,
   );
   try {
     await deleteTestClaimFile(target);
