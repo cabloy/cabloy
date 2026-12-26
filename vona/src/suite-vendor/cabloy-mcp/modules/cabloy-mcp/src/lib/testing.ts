@@ -1,3 +1,4 @@
+export { toolContractName } from './controllerToolContract.ts';
 export { createProductionRequestOwner, productionOwnerLimits } from './productionRequestOwner.ts';
 export type {
   ProductionOwnerContext,

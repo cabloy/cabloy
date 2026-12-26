@@ -21,6 +21,11 @@
       "import": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./testing": {
+      "types": "./src/lib/agentTesting.ts",
+      "import": "./src/lib/agentTesting.ts",
+      "default": "./src/lib/agentTesting.ts"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

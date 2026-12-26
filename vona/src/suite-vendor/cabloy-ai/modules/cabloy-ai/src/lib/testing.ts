@@ -1,4 +1,5 @@
 export {
+  aiAgentFixtureRegistry,
   compatibleTestProvider,
   registerCompatibleTestFetch,
   registerResponsesTestFetch,
@@ -7,7 +8,18 @@ export {
   responsesTestFetch,
   responsesTestProvider,
   testApiKey,
+  applyTestAgentFixtureConfig,
+  publishSelectedTestAgentScenarioManifest,
 } from '../config/config.test.ts';
+export {
+  createAiAgentFixtureRegistry,
+  type IAiAgentFixtureContribution,
+  type IAiAgentFixtureFragment,
+  type IAiAgentFixtureContributionContext,
+  type IAiAgentFixtureRegistry,
+  type IAiAgentFixtureSelection,
+  type TypeAiAgentFixtureKey,
+} from './testing/agentFixtureRegistry.ts';
 export {
   chatImagePrepareInputSchema,
   chatImagePrepareSchema,
@@ -15,21 +27,30 @@ export {
   imagePolicyToolName,
   imageSkillName,
   prepareImageToolName,
+  stageImageReplacementToolName,
   uploadImageToolName,
 } from './chatImage.ts';
 export { deriveChatResourceMutation } from './chatMutation.ts';
+export {
+  assertAiAgentScenario,
+  parseAiAgentScenario,
+  serializeAiAgentScenario,
+  type IAiAgentScenario,
+  type IAiAgentScenarioApiStep,
+  type IAiAgentScenarioProposalStep,
+  type IAiAgentScenarioPromptStep,
+  type IAiAgentScenarioReloadStep,
+  type IAiAgentScenarioReplyExpectation,
+  type TypeAiAgentScenarioMethod,
+  type TypeAiAgentScenarioStep,
+} from './testing/agentScenario.ts';
+export {
+  assertAiAgentScenarioManifest,
+  parseAiAgentScenarioManifest,
+  readAiAgentScenarioManifest,
+  serializeAiAgentScenarioManifest,
+  writeAiAgentScenarioManifest,
+  type IAiAgentScenarioManifest,
+} from './testing/agentScenarioManifest.ts';
 export { loadSkillToolName } from './chatToolNames.ts';
 export { assertAiDatabaseDocument } from './configuration.ts';
-export {
-  chatCatalogTools,
-  effectToolName,
-  imageReplacePrompt,
-  imageReplacedAnswer,
-  imageReplacementMobile,
-  imageReplacementUnverifiedAnswer,
-  imageStudentArgs,
-  studentCreateToolName,
-  studentImageScene,
-  studentUpdateToolName,
-  studentViewToolName,
-} from './testing/chatFixture.ts';

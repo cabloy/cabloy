@@ -1,7 +1,12 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
+import {
+  assertManagedAiAgentScenarioBinding,
+  loadManagedAiAgentScenarioManifest,
+} from '../scripts/aiAgentScenario.ts';
 import { expect, test } from '../scripts/managedTest.ts';
 
 const chatPath = '/admin/cabloy/ai/chat';
@@ -14,6 +19,7 @@ const restatePrompt = '[chat-restate] What was the first result?';
 const restateAnswer = 'The first result was Wireless Headphones.';
 const followupPrompt = '[catalog-followup] What category is the first result in?';
 const followupAnswer = 'Wireless Headphones is in Electronics.';
+const vonaProjectPath = fileURLToPath(new URL('../../vona/', import.meta.url));
 
 test.use({
   ...(process.env.CABLOY_AI_AGENT_BROWSER_CHROME === '1' && { channel: 'chrome' }),
@@ -21,6 +27,12 @@ test.use({
   video: 'off',
   screenshot: 'off',
 });
+
+function scenarioKeyForBrowserMode(scenario: 'count' | 'proposal' | 'image') {
+  return scenario === 'image'
+    ? 'training-student:chat-image-replacement'
+    : `training-student:chat-${scenario}`;
+}
 
 function responseFor(page: Page, path: string) {
   return page.waitForResponse(
@@ -557,6 +569,7 @@ test(
       CABLOY_AI_AGENT_BROWSER_COUNT: expectedCount,
       CABLOY_AI_AGENT_BROWSER_INSTANCE: instanceName,
       CABLOY_AI_AGENT_BROWSER_INSTANCE_HEADER: instanceHeader,
+      CABLOY_AI_AGENT_BROWSER_SCENARIO_KEY: declaredScenarioKey,
       VONA_TEST_RUN_ID: runId,
     } = process.env;
     test.skip(
@@ -578,6 +591,16 @@ test(
     ) {
       throw new Error('Agent browser fixture does not match the managed run');
     }
+    const expectedScenarioKey = scenarioKeyForBrowserMode(scenario);
+    if (declaredScenarioKey !== expectedScenarioKey) {
+      throw new Error('Agent browser fixture Scenario declaration does not match its mode');
+    }
+    const manifest = await loadManagedAiAgentScenarioManifest({
+      projectPath: vonaProjectPath,
+      runId,
+    });
+    assertManagedAiAgentScenarioBinding(manifest, expectedScenarioKey);
+
     const studentName = `Synthetic Student ${studentSuffix}`;
     const studentPrompt = `[student-name ${studentSuffix}]`;
     const studentFollowup = '[student-fields 00000001234 2]';

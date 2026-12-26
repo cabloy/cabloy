@@ -3,15 +3,14 @@ import type { VonaApplication } from 'vona';
 import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { assertTestAppIdentity } from 'vona';
+import { getTestClaimPaths } from 'vona-core';
 
+import type { IAiAgentFixtureContribution } from '../lib/testing/agentFixtureRegistry.ts';
 import type { IAiConfig } from '../types/config.ts';
 
-import {
-  chatFixture,
-  chatImageReplacementFixture,
-  imageReplacementMobile,
-  imageReplacePromptPattern,
-} from '../lib/testing/chatFixture.ts';
+import { createAiAgentFixtureRegistry } from '../lib/testing/agentFixtureRegistry.ts';
+import { assertAiAgentScenario } from '../lib/testing/agentScenario.ts';
+import { writeAiAgentScenarioManifest } from '../lib/testing/agentScenarioManifest.ts';
 
 const scriptedModels = new WeakSet<object>();
 export function isScriptedTestModel(model: object): boolean {
@@ -59,20 +58,86 @@ export const responsesTestFetch: typeof globalThis.fetch = async (input, init) =
   return await fetch(input, init);
 };
 
+export const aiAgentFixtureRegistry = createAiAgentFixtureRegistry([]);
+
+export function selectTestAgentFixture(
+  app: VonaApplication,
+  contributions: readonly IAiAgentFixtureContribution[] = [],
+  selectedKey?: string,
+) {
+  const { env } = app.meta;
+  const registry = contributions.length
+    ? createAiAgentFixtureRegistry(contributions)
+    : aiAgentFixtureRegistry;
+  return registry.compose(app, {
+    selectedKey: selectedKey || process.env.CABLOY_AI_AGENT_FIXTURE,
+    isManagedTestApp: () => !!assertTestAppIdentity(env.META_MODE, env.VONA_TEST_RUN_ID, app.name),
+  });
+}
+
+export async function publishSelectedTestAgentScenarioManifest(
+  app: VonaApplication,
+  target?: IAiConfig,
+): Promise<string | undefined> {
+  if (!app.meta.isTest) return undefined;
+  const configured = target ?? (app.config?.modules?.['cabloy-ai'] as IAiConfig | undefined);
+  const scenario = configured?.agentScenario;
+  if (!scenario) return undefined;
+  const runId = assertTestAppIdentity(
+    app.meta.env.META_MODE,
+    app.meta.env.VONA_TEST_RUN_ID,
+    app.name,
+  );
+  if (!runId) return undefined;
+  const paths = getTestClaimPaths(app.projectPath, runId);
+  return await writeAiAgentScenarioManifest(
+    paths.generatedRoot,
+    {
+      schemaVersion: 1,
+      fixtureKey: configured?.agentFixtureKey ?? scenario.key,
+      scenario,
+      testRunId: runId,
+    },
+    assertAiAgentScenario,
+  );
+}
+
+export function applyTestAgentFixtureConfig(app: VonaApplication, target?: IAiConfig): void {
+  if (!app.meta.isTest) return;
+  const configured = target ?? (app.config?.modules?.['cabloy-ai'] as IAiConfig | undefined);
+  if (!configured) return;
+  const moduleContributions = Object.values(app.meta.modules ?? {}).flatMap(module => {
+    return (module.resource.testFixtures ?? []) as IAiAgentFixtureContribution[];
+  });
+  const selectedFixture = selectTestAgentFixture(
+    app,
+    [...moduleContributions, ...(configured?.agentFixtureContributions ?? [])],
+    configured?.agentFixtureKey,
+  );
+  if (selectedFixture) {
+    configured.agentFixture = selectedFixture.fixture;
+    if (selectedFixture.scenario) configured.agentScenario = selectedFixture.scenario;
+  }
+}
+
 // Called only by config.ts in managed test mode. Never a fallback for deployment configuration.
 export function testConfig(app: VonaApplication): Partial<IAiConfig> {
-  const { env, modules } = app.meta;
-  const agentFixture = modules?.['training-student']
-    ? modules['test-mcp']
-      ? { ...chatFixture, instanceName: '', siteId: 'admin' }
-      : modules['start-siteadmin'] &&
-          process.env.CABLOY_AI_CHAT_IMAGE_REPLACEMENT_E2E === '1' &&
-          assertTestAppIdentity(env.META_MODE, env.VONA_TEST_RUN_ID, app.name)
-        ? chatImageReplacementFixture
-        : undefined
-    : undefined;
+  const configured = app.config?.modules?.['cabloy-ai'] as
+    | {
+        agentFixtureContributions?: readonly IAiAgentFixtureContribution[];
+        agentFixtureKey?: string;
+      }
+    | undefined;
+  const selectedFixture = selectTestAgentFixture(
+    app,
+    configured?.agentFixtureContributions ?? [],
+    configured?.agentFixtureKey,
+  );
   return {
-    ...(agentFixture && { agentFixture }),
+    ...(selectedFixture && {
+      agentFixture: selectedFixture.fixture,
+      ...(selectedFixture.scenario && { agentScenario: selectedFixture.scenario }),
+    }),
     providerFactories: {
       test: options => ({
         languageModel: modelId => {
@@ -122,12 +187,7 @@ export function testConfig(app: VonaApplication): Partial<IAiConfig> {
                   })
                 : undefined;
               const text = continuation?.request ?? content;
-              if (
-                imageReplacePromptPattern.test(text) &&
-                JSON.stringify(prompt).includes(imageReplacementMobile)
-              ) {
-                throw new Error('Student photo replacement disclosed the stored mobile');
-              }
+              app.config.modules['cabloy-ai']?.agentFixture?.assertPrompt?.(text, prompt);
               if (text.includes('[error]')) throw new Error('Test provider failure');
               const previous = prompt
                 .filter(message => message.role === 'assistant')

@@ -104,6 +104,8 @@ const aiSidebar = [
           { text: 'Configure Providers & Models', link: '/ai/ai-providers-and-models' },
           { text: 'Generate Text with AI Scenes', link: '/ai/ai-scenes' },
           { text: 'Run a Tool-Enabled Agent', link: '/ai/ai-agents' },
+          { text: 'Develop AI Fixtures for Business Modules', link: '/ai/ai-fixture-development' },
+          { text: 'AI Fixture Module Checklist', link: '/ai/ai-fixture-module-checklist' },
           { text: 'Use Private Chat', link: '/ai/ai-private-chat' },
           { text: 'Use Controller Tools in Chat', link: '/ai/ai-chat-controller-tools' },
         ],

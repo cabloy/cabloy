@@ -60,6 +60,8 @@ export interface IAiAgentFixture {
   /** The managed test Instance and Site that can use the scripted catalog. */
   instanceName: string;
   siteId: string;
+  /** Optional test-only assertion for model prompt disclosure boundaries. */
+  assertPrompt?(text: string, prompt: unknown): void;
   toolPolicy(identity: IAiTestToolIdentity): TypeAiTestToolPolicy | undefined;
   script?(step: {
     text: string;
@@ -74,6 +76,12 @@ export interface IAiAgentFixture {
 export interface IAiConfig {
   /** Synthetic tool fixture, used only in its managed test Instance. */
   agentFixture?: IAiAgentFixture;
+  /** Explicit test-owner contributions composed by the application. */
+  agentFixtureContributions?: readonly import('../lib/testing/agentFixtureRegistry.ts').IAiAgentFixtureContribution[];
+  /** Optional explicit fixture key for a focused test composition. */
+  agentFixtureKey?: string;
+  /** Selected serializable scenario for test/E2E adapters. */
+  agentScenario?: import('../lib/testing/agentScenario.ts').IAiAgentScenario;
   base?: {
     aiProviders?: IAiProviderDefinition;
     aiModels?: IAiModelDefinition;

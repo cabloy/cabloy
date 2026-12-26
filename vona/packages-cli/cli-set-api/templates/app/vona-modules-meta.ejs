@@ -18,6 +18,11 @@ function getCamelFromSnake(input){
   const importName=getCamelFromSnake(relativeName);
   const importClause=`import * as ${importName} from '${module.info.fullName}';\n`;
   print(importClause);
+  if (process.env.META_MODE === 'test' && module.package.exports?.['./testing']) {
+    const testingImportName=`${importName}Testing`;
+    const testingImportClause=`import * as ${testingImportName} from '${module.info.fullName}/testing';\n`;
+    print(testingImportClause);
+  }
 }%>
 const modules = {};
 
@@ -34,8 +39,11 @@ const modules = {};
       },
     };
     const importName=getCamelFromSnake(relativeName);
+    const resourceExpression = process.env.META_MODE === 'test' && module.package.exports?.['./testing']
+      ? `{ ...${importName}, testFixtures: ${importName}Testing.testFixtures }`
+      : importName;
     const importClause=`modules['${module.info.relativeName}'] = { 
-      resource: ${importName},
+      resource: ${resourceExpression},
       name: '${module.info.relativeName}',
       info: ${JSON.stringify(module.info,null,2)},
       root: '${process.env.META_MODE==='prod'?'':module.root.replaceAll('\\','\\\\')}',

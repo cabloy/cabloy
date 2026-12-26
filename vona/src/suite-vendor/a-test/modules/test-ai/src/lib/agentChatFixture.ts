@@ -1,8 +1,6 @@
+import type { IAiAgentFixture } from 'vona-module-cabloy-ai';
+
 import { resolveSchema } from 'vona-module-a-ssr';
-import { z } from 'zod';
-
-import type { IAiAgentFixture } from '../../types/config.ts';
-
 import {
   chatImageReceiptSchema,
   imagePolicyToolName,
@@ -10,173 +8,64 @@ import {
   prepareImageToolName,
   stageImageReplacementToolName,
   uploadImageToolName,
-} from '../chatImage.ts';
+} from 'vona-module-cabloy-ai/testing';
+import {
+  chatCatalogTools,
+  contractToolName,
+  effectInputSchema,
+  effectToolName,
+  loadSkillToolName,
+  resourceLinksToolName,
+  resourceSkillName,
+  unadmittedToolName,
+} from 'vona-module-test-mcp/testing';
+import {
+  acceptsStudentImageUpdate,
+  imageReplacementMobile,
+  imageReplacePrompt,
+  imageReplacePromptPattern,
+  imageReplacedAnswer,
+  imageReplacementUnverifiedAnswer,
+  imageStudentArgs,
+  studentCreateToolName,
+  studentImageFieldsPrompt,
+  studentImageNamePrompt,
+  studentImageScene,
+  studentInput,
+  studentImageInput,
+  nestedStudentUpdateInput,
+  imageId,
+  maskedMobile,
+  studentViewToolName,
+  studentUpdateToolName,
+  parseNestedStudentPrompt,
+  parseNestedStudentUpdateDetail,
+  nestedStudentExpectedTraining,
+  mutationSkill,
+} from 'vona-module-training-student/testing';
+import { z } from 'zod';
 
-export const chatCatalogTools = {
-  categories: 'commerce_categories_list',
-  search: 'commerce_products_search',
-  detail: 'commerce_product_detail',
-} as const;
+export {
+  chatImageReceiptSchema,
+  imageReplacementMobile,
+  imageReplacePrompt,
+  imageReplacePromptPattern,
+  imageReplacedAnswer,
+  imageReplacementUnverifiedAnswer,
+  imageStudentArgs,
+  studentCreateToolName,
+  studentImageScene,
+  studentUpdateToolName,
+  studentViewToolName,
+};
 
-export const studentCreateToolName = 'training-student_student_create';
-export const studentViewToolName = 'training-student_student_view';
-export const studentUpdateToolName = 'training-student_student_update';
-export const effectToolName = 'mcp_test_action_effect';
-const unadmittedToolName = 'mcp_test_action_semantic';
-const contract = 'cabloy_tool_contract';
-const loadSkill = 'cabloy_load_skill';
-const resourceSkill = 'cabloy-mcp-resource-pages';
-const resourceLinks = 'cabloy_resource_page_links';
-const studentImageNamePrompt = '请新建学生，姓名叫Kevin';
-const studentImageFieldsPrompt = '手机号111111111111，培训级别是基础班，请使用这张照片。';
+const contract = contractToolName;
+const loadSkill = loadSkillToolName;
+const resourceSkill = resourceSkillName;
+const resourceLinks = resourceLinksToolName;
 const uploadOnlyPrompt = '[chat-image-upload] Upload this photo to training-record:sceneImage.';
-export const studentImageScene = 'training-student:studentImage';
-export const imageReplacementMobile = '00000121234';
-export const imageReplacePromptPattern =
-  /^\[chat-image-replace\] Replace the Student photo for id ([1-9]\d{0,19})\.(?: \[(wrong-target ([1-9]\d{0,19})|wrong-field|invalid-stage-args|early-view|early-stage|incomplete-detail|prepare-ordering)\])?$/;
-const maskedMobile = z.string().regex(/^\d{3}\*{4}\d+$/);
-export const imageReplacePrompt = (id: string | number | bigint) =>
-  `[chat-image-replace] Replace the Student photo for id ${id}.`;
-export const imageReplacedAnswer = 'Student photo replaced.';
-export const imageReplacementUnverifiedAnswer =
-  'Image uploaded; Student update acknowledged, but the replacement could not be verified.';
 const uploadOnlyScene = 'training-record:sceneImage';
-export const imageStudentArgs = { name: 'Kevin', mobile: '111111111111', level: 1 } as const;
 
-const studentImageInput = z.strictObject({
-  name: z.literal(imageStudentArgs.name),
-  mobile: z.literal(imageStudentArgs.mobile),
-  level: z.literal(imageStudentArgs.level),
-  imageId: chatImageReceiptSchema.shape.result.shape.id,
-});
-const studentInput = z.strictObject({
-  name: z.string().regex(/^Synthetic Student [A-Za-z0-9-]{1,64}$/),
-  mobile: z.string().regex(/^0000000\d{4}$/),
-  level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-});
-const imageId = chatImageReceiptSchema.shape.result.shape.id;
-const detailSubject = z.object({
-  id: imageId,
-  deleted: z.literal(false).optional(),
-  name: z.string(),
-  score: z.number().optional(),
-  description: z.string().optional(),
-});
-const detailRecord = z.object({
-  id: imageId,
-  deleted: z.literal(false).optional(),
-  name: z.string(),
-  subjectCount: z.number().int().optional(),
-  totalScore: z.number().int().optional(),
-  averageScore: z.number().optional(),
-  trainingTime: z.iso.datetime().optional(),
-  sceneImageIds: z.array(imageId).optional(),
-  dossierFileIds: z.array(imageId).optional(),
-  description: z.string().optional(),
-  trainingRecordSubjects: z.array(detailSubject),
-});
-const writableStudentDetail = z.object({
-  name: z.string(),
-  mobile: maskedMobile,
-  level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  content: z.object({ descriptionMarkdown: z.string().optional() }).optional(),
-  trainingRecords: z.array(detailRecord),
-});
-const studentImageUpdateInput = z.strictObject({
-  params: z.strictObject({ id: imageId }),
-  body: z.strictObject({
-    ...writableStudentDetail.shape,
-    imageId,
-    content: z.strictObject({ descriptionMarkdown: z.string().optional() }).optional(),
-    trainingRecords: z.array(
-      z.strictObject({
-        ...detailRecord.shape,
-        trainingRecordSubjects: z.array(z.strictObject(detailSubject.shape)),
-      }),
-    ),
-  }),
-});
-
-function acceptsStudentImageUpdate(args: object, replacementOnly = false) {
-  const parsed = studentImageUpdateInput.safeParse(args);
-  if (!parsed.success) return false;
-  const { name, mobile, level, content, trainingRecords } = parsed.data.body;
-  if (
-    !replacementOnly &&
-    name === imageStudentArgs.name &&
-    mobile === '111****11111' &&
-    level === imageStudentArgs.level
-  ) {
-    return (content?.descriptionMarkdown ?? '') === '' && trainingRecords.length === 0;
-  }
-  if (!replacementOnly && /^Synthetic Student Empty-[a-f0-9]{24}$/.test(name)) {
-    // The view omits optional empty strings but still returns the existing content object.
-    return (
-      mobile === '000****1234' &&
-      level === 1 &&
-      content !== undefined &&
-      Object.keys(content).length === 0 &&
-      trainingRecords.length === 0
-    );
-  }
-  const match = replacementOnly
-    ? /^Synthetic Student Image-([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/.exec(
-        name,
-      )
-    : /^Synthetic Student Image-([a-f0-9]{24})$/.exec(name);
-  return (
-    !!match &&
-    mobile === '000****1234' &&
-    level === 2 &&
-    content?.descriptionMarkdown === `# Kept Student notes\n\n${match[1]}` &&
-    trainingRecords.length === 1 &&
-    trainingRecords[0]!.name === `Image replacement record ${match[1]}` &&
-    trainingRecords[0]!.trainingRecordSubjects.length === 1 &&
-    trainingRecords[0]!.trainingRecordSubjects[0]!.name === `Image replacement subject ${match[1]}`
-  );
-}
-
-const nestedStudentPrompt = /^\[student-add-training ([1-9]\d{0,19})\]$/;
-const mutationSkill = 'cabloy-mcp-mutations';
-const existingTrainingRecord = z.strictObject({
-  ...detailRecord.shape,
-  name: z.literal('Existing Training'),
-  trainingRecordSubjects: z.tuple([
-    z.strictObject({ ...detailSubject.shape, name: z.literal('Existing Subject') }),
-  ]),
-});
-const newTrainingRecord = {
-  name: 'Full-Stack Development',
-  trainingRecordSubjects: [
-    { name: 'Backend Development', score: 98 },
-    { name: 'Frontend Development', score: 90 },
-  ],
-} as const;
-const nestedStudentUpdateInput = z.strictObject({
-  params: z.strictObject({ id: imageId }),
-  body: z.strictObject({
-    ...writableStudentDetail.shape,
-    name: z.string().regex(/^Synthetic Student Nested-[a-f0-9]{32}$/),
-    mobile: z.literal('000****1234'),
-    level: z.literal(2),
-    content: z.strictObject({ descriptionMarkdown: z.string().optional() }).optional(),
-    trainingRecords: z.tuple([
-      existingTrainingRecord,
-      z.strictObject({
-        name: z.literal(newTrainingRecord.name),
-        trainingRecordSubjects: z.tuple([
-          z.strictObject({ name: z.literal('Backend Development'), score: z.literal(98) }),
-          z.strictObject({ name: z.literal('Frontend Development'), score: z.literal(90) }),
-        ]),
-      }),
-    ]),
-  }),
-});
-
-const effectInput = z.strictObject({
-  params: z.strictObject({ label: z.literal('synthetic-chat') }),
-  body: z.strictObject({ amount: z.literal(2), note: z.null() }),
-});
 const imageUploadInput = z.strictObject({
   imageScene: z.enum([studentImageScene, uploadOnlyScene]),
   filename: z.union([z.literal('chat-image.jpg'), z.literal('chat-image.jpeg')]),
@@ -212,6 +101,8 @@ function imageContracts(tools: readonly string[], resultFor: (id: string) => unk
   });
 }
 
+// Compatibility orchestrator for the existing Chat ATP. Domain schemas and constants live in their
+// owning modules; splitting the cross-module script itself remains a separate bounded follow-up.
 export const chatFixture = {
   toolPolicy({ controller, action }: { controller: string; action: string }) {
     if (
@@ -249,7 +140,7 @@ export const chatFixture = {
     if (controller === 'test-mcp.controller.toolFixture' && action === 'effect') {
       return {
         readOnly: false,
-        accepts: (args: object) => effectInput.safeParse(args).success,
+        accepts: (args: object) => effectInputSchema.safeParse(args).success,
       } as const;
     }
   },
@@ -439,7 +330,7 @@ export const chatFixture = {
       }
       return { calls: [prepare('replacement-prepare')] };
     }
-    const nestedStudentId = nestedStudentPrompt.exec(text)?.[1];
+    const nestedStudentId = parseNestedStudentPrompt(text);
     if (nestedStudentId) {
       if (confirmed) {
         if (confirmed.toolName !== studentUpdateToolName || hasTool(studentUpdateToolName)) {
@@ -510,13 +401,16 @@ export const chatFixture = {
       if (resultFor('nested-student-update') != null) {
         throw new Error('The nested Student update did not stop for confirmation');
       }
-      const { id, ...body } = writableStudentDetail.extend({ id: imageId }).parse(detail);
+      const { id, body } = parseNestedStudentUpdateDetail(detail);
       if (String(id) !== nestedStudentId || body.trainingRecords.length !== 1) {
         throw new Error('Unexpected Student detail for the nested update');
       }
       const args = nestedStudentUpdateInput.parse({
         params: { id },
-        body: { ...body, trainingRecords: [...body.trainingRecords, newTrainingRecord] },
+        body: {
+          ...body,
+          trainingRecords: [...body.trainingRecords, nestedStudentExpectedTraining],
+        },
       });
       return { calls: [call(studentUpdateToolName, args, 'nested-student-update')] };
     }

@@ -21,7 +21,12 @@
       "import": "./src/index.ts",
       "default": "./dist/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./testing": {
+      "types": "./src/test/fixtures/aiAgentStudent.ts",
+      "import": "./src/test/fixtures/aiAgentStudent.ts",
+      "default": "./src/test/fixtures/aiAgentStudent.ts"
+    }
   },
   "scripts": {
     "clean": "rimraf dist tsconfig.build.tsbuildinfo",
@@ -33,7 +38,9 @@
   "dependencies": {},
   "devDependencies": {
     "clean-package": "^2.2.0",
-    "rimraf": "^6.1.3"
+    "rimraf": "^6.1.3",
+    "vona-module-cabloy-ai": "workspace:*",
+    "zod": "catalog:"
   },
   "clean-package": {
     "indent": 2,

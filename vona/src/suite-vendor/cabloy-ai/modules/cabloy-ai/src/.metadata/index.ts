@@ -1031,6 +1031,9 @@ import { locales } from './locales.ts';
 export * from '../config/errors.ts';
 import type { errors } from '../config/errors.ts';
 /** error: end */
+/** main: begin */
+export * from '../main.ts';
+/** main: end */
 /** scope: begin */
 import { BeanScopeBase, type BeanScopeUtil, type TypeModuleConfig, type TypeModuleErrors, type TypeModuleLocales, type TypeLocaleBase } from 'vona';
 import { Scope } from 'vona-module-a-bean';

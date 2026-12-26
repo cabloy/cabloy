@@ -23,31 +23,36 @@ import { acquireTestLock, app } from 'vona-mock';
 import { BeanImage, BeanImageUploadPolicy } from 'vona-module-a-image';
 import { queryRepairHint, resourcePageLinksToolName } from 'vona-module-a-ssr';
 import {
-  chatCatalogTools,
+  applyTestAgentFixtureConfig,
   chatImageReceiptSchema,
+  publishSelectedTestAgentScenarioManifest,
+} from 'vona-module-cabloy-ai/testing';
+import {
   compatibleTestProvider,
-  effectToolName,
   imagePolicyToolName,
-  imageReplacePrompt,
-  imageReplacedAnswer,
-  imageReplacementMobile,
-  imageReplacementUnverifiedAnswer,
   imageSkillName,
-  imageStudentArgs,
   loadSkillToolName,
   prepareImageToolName,
   registerCompatibleTestFetch,
   registerResponsesTestFetch,
   responsesTestProvider,
-  studentCreateToolName,
-  studentImageScene,
-  studentUpdateToolName,
-  studentViewToolName,
   testApiKey,
   uploadImageToolName,
 } from 'vona-module-cabloy-ai/testing';
 import { mcpTransportSnapshot } from 'vona-module-cabloy-mcp';
+import { chatCatalogTools, effectToolName } from 'vona-module-test-mcp/testing';
 import { ServiceStudent } from 'vona-module-training-student';
+import {
+  imageReplacePrompt,
+  imageReplacedAnswer,
+  imageReplacementMobile,
+  imageReplacementUnverifiedAnswer,
+  imageStudentArgs,
+  studentCreateToolName,
+  studentImageScene,
+  studentUpdateToolName,
+  studentViewToolName,
+} from 'vona-module-training-student/testing';
 
 const skillNames = [
   'cabloy-mcp-image',
@@ -351,6 +356,12 @@ async function reviewChatImage(
   };
 }
 
+function scenarioKeyForBrowserMode(scenario: 'count' | 'proposal' | 'image') {
+  return scenario === 'image'
+    ? 'training-student:chat-image-replacement'
+    : `training-student:chat-${scenario}`;
+}
+
 async function verifyInBrowser(
   owner: Actor,
   password: string,
@@ -369,6 +380,12 @@ async function verifyInBrowser(
   );
   const instanceHeader = owner.instanceName ? app.config.instance.headerField : '';
   if (owner.instanceName) assert.ok(instanceHeader);
+  const scenarioKey = scenarioKeyForBrowserMode(scenario);
+  const aiConfig = app.config.modules['cabloy-ai'];
+  assert.ok(aiConfig);
+  aiConfig.agentFixtureKey = scenarioKey;
+  applyTestAgentFixtureConfig(app, aiConfig);
+  await publishSelectedTestAgentScenarioManifest(app, aiConfig);
   try {
     const { stdout, stderr } = await promisify(execFile)(
       process.execPath,
@@ -389,6 +406,9 @@ async function verifyInBrowser(
           CABLOY_AI_AGENT_BROWSER_PASSWORD: password,
           CABLOY_AI_AGENT_BROWSER_STUDENT: studentSuffix,
           CABLOY_AI_AGENT_BROWSER_SCENARIO: scenario,
+          CABLOY_AI_AGENT_BROWSER_SCENARIO_KEY: scenarioKeyForBrowserMode(scenario),
+          CABLOY_AI_AGENT_FIXTURE: scenarioKeyForBrowserMode(scenario),
+          ...(scenario === 'image' && { CABLOY_AI_CHAT_IMAGE_REPLACEMENT_E2E: '1' }),
           CABLOY_AI_AGENT_BROWSER_COUNT: expectedCount ?? '',
           CABLOY_AI_AGENT_BROWSER_INSTANCE: owner.instanceName,
           CABLOY_AI_AGENT_BROWSER_INSTANCE_HEADER: instanceHeader,

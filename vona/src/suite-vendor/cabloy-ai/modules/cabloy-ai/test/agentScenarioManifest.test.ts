@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+
+import {
+  assertAiAgentScenario,
+  parseAiAgentScenarioManifest,
+  readAiAgentScenarioManifest,
+  serializeAiAgentScenarioManifest,
+  writeAiAgentScenarioManifest,
+} from '../src/lib/testing.ts';
+
+const runId = '20261226040000-a1b2c3d4';
+const scenario = {
+  key: 'synthetic-fixture:chat',
+  steps: [{ kind: 'prompt' as const, text: '[synthetic-fixture-chat]' }],
+};
+const manifest = {
+  schemaVersion: 1 as const,
+  fixtureKey: scenario.key,
+  scenario,
+  testRunId: runId,
+};
+
+describe('cabloy-ai scenario manifest handoff', () => {
+  it('writes and reads a run-owned synthetic scenario manifest', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cabloy-ai-agent-manifest-'));
+    try {
+      await writeFile(join(root, '.vona-test-owner'), `${runId}\n`);
+      const path = await writeAiAgentScenarioManifest(root, manifest, assertAiAgentScenario);
+      assert.equal(path, join(root, 'ai-agent-scenario.json'));
+      const loaded = await readAiAgentScenarioManifest(root, runId, assertAiAgentScenario);
+      assert.deepEqual(loaded, manifest);
+      assert.deepEqual(
+        parseAiAgentScenarioManifest(
+          serializeAiAgentScenarioManifest(manifest, assertAiAgentScenario),
+          assertAiAgentScenario,
+        ),
+        manifest,
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects malformed, mismatched, and unsupported manifests', async () => {
+    assert.throws(
+      () =>
+        parseAiAgentScenarioManifest(
+          JSON.stringify({ ...manifest, fixtureKey: 'other:scenario' }),
+          assertAiAgentScenario,
+        ),
+      /does not match scenario key/,
+    );
+    assert.throws(
+      () =>
+        parseAiAgentScenarioManifest(
+          JSON.stringify({ ...manifest, schemaVersion: 2 }),
+          assertAiAgentScenario,
+        ),
+      /Unsupported.*version/,
+    );
+    const root = await mkdtemp(join(tmpdir(), 'cabloy-ai-agent-manifest-'));
+    try {
+      await writeFile(join(root, '.vona-test-owner'), `${runId}\n`);
+      await writeAiAgentScenarioManifest(root, manifest, assertAiAgentScenario);
+      await assert.rejects(
+        readAiAgentScenarioManifest(root, '20261226040001-a1b2c3d4', assertAiAgentScenario),
+        /root is not owned/,
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});

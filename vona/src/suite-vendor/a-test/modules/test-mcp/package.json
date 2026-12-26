@@ -21,6 +21,11 @@
       "import": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./testing": {
+      "types": "./src/lib/aiAgentMcp.ts",
+      "import": "./src/lib/aiAgentMcp.ts",
+      "default": "./src/lib/aiAgentMcp.ts"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -32,11 +37,13 @@
   },
   "dependencies": {
     "@modelcontextprotocol/node": "2.1.1",
-    "@modelcontextprotocol/server": "2.3.0"
+    "@modelcontextprotocol/server": "2.3.0",
+    "vona-module-cabloy-mcp": "workspace:*"
   },
   "devDependencies": {
     "clean-package": "^2.2.0",
-    "rimraf": "^6.1.3"
+    "rimraf": "^6.1.3",
+    "zod": "catalog:"
   },
   "clean-package": {
     "indent": 2,

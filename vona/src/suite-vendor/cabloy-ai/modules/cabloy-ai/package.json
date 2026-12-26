@@ -27,6 +27,11 @@
       "import": "./src/lib/testing.ts",
       "default": "./src/lib/testing.ts"
     },
+    "./testing/agentFixtureRegistry": {
+      "types": "./src/lib/testing/agentFixtureRegistry.ts",
+      "import": "./src/lib/testing/agentFixtureRegistry.ts",
+      "default": "./src/lib/testing/agentFixtureRegistry.ts"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

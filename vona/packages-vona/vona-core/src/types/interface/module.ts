@@ -12,6 +12,7 @@ export type TypeModuleResourceError = number | IModuleResourceErrorDescriptor;
 export type TypeModuleResourceErrors = Record<string, TypeModuleResourceError>;
 export type TypeModuleResourceErrorModules = Record<string, TypeModuleResourceErrors>;
 export type TypeModuleResourceConfig = (app: VonaApplication) => object | Promise<object>;
+export type TypeModuleResourceTestFixtures = readonly unknown[];
 
 export interface IModuleResource {
   Main: new () => IModuleMain;
@@ -20,6 +21,7 @@ export interface IModuleResource {
   localesProvider: TypeModuleResourceLocales;
   errors: TypeModuleResourceErrors;
   config: TypeModuleResourceConfig;
+  testFixtures?: TypeModuleResourceTestFixtures;
   constants: unknown;
   controllers: Constructable[];
 }
