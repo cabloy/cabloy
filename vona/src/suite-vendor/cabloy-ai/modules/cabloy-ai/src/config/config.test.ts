@@ -11,6 +11,7 @@ import { selectTestAgentFixture } from '../lib/testing/agentLifecycle.ts';
 export {
   aiAgentFixtureRegistry,
   applyTestAgentFixtureConfig,
+  clearSelectedTestAgentScenarioManifest,
   publishSelectedTestAgentScenarioManifest,
   selectTestAgentFixture,
 } from '../lib/testing/agentLifecycle.ts';

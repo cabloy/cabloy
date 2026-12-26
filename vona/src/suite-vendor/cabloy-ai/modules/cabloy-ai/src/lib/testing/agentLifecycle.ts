@@ -1,7 +1,8 @@
 import type { VonaApplication } from 'vona';
 
+import { join } from 'node:path';
 import { assertTestAppIdentity } from 'vona';
-import { getTestClaimPaths } from 'vona-core';
+import { deleteTestClaimFile, getTestClaimPaths } from 'vona-core';
 
 import type { IAiConfig } from '../../types/config.ts';
 import type { IAiAgentFixtureContribution } from './agentFixtureRegistry.ts';
@@ -34,7 +35,10 @@ export async function publishSelectedTestAgentScenarioManifest(
   if (!app.meta.isTest) return undefined;
   const configured = target ?? (app.config?.modules?.['cabloy-ai'] as IAiConfig | undefined);
   const scenario = configured?.agentScenario;
-  if (!scenario) return undefined;
+  if (!scenario) {
+    await clearSelectedTestAgentScenarioManifest(app);
+    return undefined;
+  }
   const runId = assertTestAppIdentity(
     app.meta.env.META_MODE,
     app.meta.env.VONA_TEST_RUN_ID,
@@ -46,12 +50,31 @@ export async function publishSelectedTestAgentScenarioManifest(
     paths.generatedRoot,
     {
       schemaVersion: 1,
-      fixtureKey: configured?.agentFixtureKey ?? scenario.key,
+      fixtureKey: scenario.key,
       scenario,
       testRunId: runId,
     },
     assertAiAgentScenario,
   );
+}
+
+export async function clearSelectedTestAgentScenarioManifest(app: VonaApplication): Promise<void> {
+  if (!app.meta.isTest) return;
+  const runId = assertTestAppIdentity(
+    app.meta.env.META_MODE,
+    app.meta.env.VONA_TEST_RUN_ID,
+    app.name,
+  );
+  if (!runId) return;
+  const target = join(
+    getTestClaimPaths(app.projectPath, runId).generatedRoot,
+    'ai-agent-scenario.json',
+  );
+  try {
+    await deleteTestClaimFile(target);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
 }
 
 export function applyTestAgentFixtureConfig(app: VonaApplication, target?: IAiConfig): void {

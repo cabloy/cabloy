@@ -37,6 +37,7 @@ export * from './testClaim.ts';
 export {
   assertTestClaimFilesystemSafePath,
   createTestClaimFile,
+  deleteTestClaimFile,
   readTestClaimFile,
   replaceTestClaimFile,
 } from './testClaimFilesystem.ts';

@@ -11,6 +11,7 @@ export {
 } from '../config/config.test.ts';
 export {
   applyTestAgentFixtureConfig,
+  clearSelectedTestAgentScenarioManifest,
   publishSelectedTestAgentScenarioManifest,
   selectTestAgentFixture,
 } from './testing/agentLifecycle.ts';

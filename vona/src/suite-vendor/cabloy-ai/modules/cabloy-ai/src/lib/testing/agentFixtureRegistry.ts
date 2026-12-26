@@ -14,6 +14,8 @@ export type TypeAiAgentFixtureKey = `${string}:${string}`;
 export interface IAiAgentFixtureContributionContext {
   /** Optional explicit fixture or scenario key selected by the application test composition. */
   readonly selectedKey?: string;
+  /** Contribution currently being evaluated during dependency resolution. */
+  readonly contributionKey?: TypeAiAgentFixtureKey;
   /** Checks the managed isolated-test identity only when a contribution needs it. */
   readonly isManagedTestApp: () => boolean;
 }
@@ -85,7 +87,7 @@ function resolveContributions(
     if (
       !contribution.supports(app, {
         ...context,
-        selectedKey: contribution.key,
+        contributionKey: contribution.key,
       })
     ) {
       throw new Error(`Unsupported AI agent fixture contribution: ${contribution.key}`);

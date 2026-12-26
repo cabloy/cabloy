@@ -100,6 +100,11 @@ describe('cabloy-ai test fixture resource integration', () => {
       assert.equal(manifest.scenario.key, 'synthetic-fixture:chat');
       assert.equal(manifest.testRunId, managedRunId);
 
+      const staleConfig = target();
+      staleConfig.agentFixtureKey = undefined;
+      await Main.prototype.configLoaded.call({ app }, staleConfig);
+      await assert.rejects(access(manifestPath), { code: 'ENOENT' });
+
       const emptyProjectPath = await mkdtemp(join(tmpdir(), 'cabloy-ai-empty-app-'));
       try {
         const emptyPaths = getTestClaimPaths(emptyProjectPath, managedRunId);
@@ -142,6 +147,39 @@ describe('cabloy-ai test fixture resource integration', () => {
     applyTestAgentFixtureConfig(testApp(true), config);
     assert.equal(config.agentFixture, undefined);
     assert.equal(config.agentScenario, undefined);
+  });
+
+  it('writes the Scenario key when selecting a contribution with a different key', async () => {
+    const projectPath = await mkdtemp(join(tmpdir(), 'cabloy-ai-contribution-key-'));
+    try {
+      const paths = getTestClaimPaths(projectPath, managedRunId);
+      await mkdir(paths.generatedRoot, { recursive: true });
+      await writeFile(join(paths.generatedRoot, '.vona-test-owner'), `${managedRunId}\n`);
+      const contribution = {
+        ...syntheticFixture,
+        key: 'synthetic-fixture:root',
+        supports: (_app: VonaApplication, context: { selectedKey?: string }) =>
+          context.selectedKey === 'synthetic-fixture:root',
+        scenarios: [
+          {
+            key: 'synthetic-fixture:scenario',
+            steps: [{ kind: 'prompt' as const, text: '[synthetic-fixture-scenario]' }],
+          },
+        ],
+      };
+      const app = testApp(true, projectPath, true);
+      app.meta.modules!['synthetic-fixture']!.resource.testFixtures = [contribution];
+      const config = { ...target(), agentFixtureKey: contribution.key };
+      await Main.prototype.configLoaded.call({ app }, config);
+      const manifest = parseAiAgentScenarioManifest(
+        await readFile(join(paths.generatedRoot, 'ai-agent-scenario.json'), 'utf8'),
+        assertAiAgentScenario,
+      );
+      assert.equal(manifest.fixtureKey, 'synthetic-fixture:scenario');
+      assert.equal(manifest.scenario.key, 'synthetic-fixture:scenario');
+    } finally {
+      await rm(projectPath, { recursive: true, force: true });
+    }
   });
 
   it('does not consume test fixtures outside test mode', () => {

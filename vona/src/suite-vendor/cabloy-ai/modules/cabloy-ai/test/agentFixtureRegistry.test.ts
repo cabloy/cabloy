@@ -214,7 +214,7 @@ describe('cabloy-ai agent fixture registry', () => {
     const selected = createAiAgentFixtureRegistry([
       {
         key: 'synthetic:fixture',
-        supports: () => true,
+        supports: (_app, current) => current.selectedKey === 'synthetic:fixture',
         fixture,
         scenarios: [{ key: 'synthetic:scenario', steps: [{ kind: 'reload' }] }],
       },
