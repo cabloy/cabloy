@@ -142,9 +142,9 @@ This is exactly why this generator should be the default starting point. It give
 
 ### Generated authorization default
 
-The standard generated CRUD actions (`create`, `select`, `view`, `update`, and `delete`) each use `@Passport.rbac()`. Bulk delete inherits the `delete` policy. These guards authorize API execution independently of the generated SSR menu's visibility policy.
+The standard generated CRUD actions (`create`, `select`, `view`, `update`, and `delete`) each use `@Passport.rbac()` in Cabloy Basic and Cabloy Start. Bulk delete inherits the `delete` policy. The application RBAC policy in both editions allows the `systemAdmin` role by default, so ordinary business Resources remain dynamically configurable without hard-coding `@Passport.systemAdmin()`. Reserve `@Passport.systemAdmin()` for genuinely fixed system-level operations that must never be delegated through application RBAC. These guards authorize API execution independently of the generated SSR menu's visibility policy.
 
-The guard is attached to individual actions rather than the controller class. When you add a custom action later, no local Passport guard intentionally means the global authenticated-and-activated baseline applies; it does not mean the action is public. Use `@Passport.public()` to intentionally allow anonymous access, or add a role/domain guard when an action needs stronger restriction.
+The guard is attached to individual actions rather than the controller class. When you add a custom action later, choose its policy deliberately: use `@Passport.public()` only for approved anonymous projections, use `selectMine`/`viewMine` naming with explicit server-side owner scope for private projections, and use dedicated business Action names for state transitions rather than generic `update`. A custom action with no local Passport guard intentionally uses the global authenticated-and-activated baseline; it does not mean the action is public. Apply the Resource Action Policy in the backend scaffold workflow when recording the retained, removed, custom, Passport, and MCP Action matrix.
 
 SSR menu roles control navigation disclosure only. They never authorize a controller action, API, or resource; keep the action guard as the server-side authorization boundary. See [Controller AOP Guide](/backend/controller-aop-guide) and [Menu Guide](/backend/menu-guide).
 

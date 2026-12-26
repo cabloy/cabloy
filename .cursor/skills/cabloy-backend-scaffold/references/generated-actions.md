@@ -2,7 +2,7 @@
 
 ## Conditional RBAC metadata
 
-For a changed `@Passport.rbac(...)` action, apply the RBAC section of [follow-up checklist](follow-up-checklist.md), including explicit localized controller/action summaries, stable authorization keys and actual server catalog/editor projection. See [Controller Guide](../../../../repo-docs/backend/controller-guide.md#rbac-presentation-metadata) and [Controller AOP Guide](../../../../repo-docs/backend/controller-aop-guide.md#rbac-presentation-metadata).
+For a changed `@Passport.rbac(...)` action, apply the RBAC section of [follow-up checklist](follow-up-checklist.md), including explicit localized controller/action summaries, stable authorization keys and actual server catalog/editor projection. In both Cabloy Basic and Cabloy Start, the application RBAC policy allows `systemAdmin` by default, so ordinary business Resource/Admin/review Actions should use `@Passport.rbac()` rather than hard-coding `@Passport.systemAdmin()`. Reserve `systemAdmin` for genuinely fixed system-level operations. See [Controller Guide](../../../../repo-docs/backend/controller-guide.md#rbac-presentation-metadata) and [Controller AOP Guide](../../../../repo-docs/backend/controller-aop-guide.md#rbac-presentation-metadata).
 
 ## Generated CRUD menu and MCP site adaptation
 
@@ -17,4 +17,4 @@ CRUD generation provides an ordinary Admin baseline: generated MCP Actions use `
 
 For locale-backed `@Mcp.tool()` descriptions or `TODO(mcp-description)`, complete the MCP section of [follow-up checklist](follow-up-checklist.md) after business implementation and before declaring completion. The generator reminder is not completed documentation. Retain unresolved TODOs and report incomplete semantics.
 
-In Basic, `:tools:crud`, `:tools:crudBasic`, and `:tools:crudStart` generate Action-level opt-in by default for `create`, `select`, `group`, `aggregate`, `view`, `update`, `delete`, and `deleteBulk`, without `--mcp`: four reads have `readOnly: true`, four mutations `false`. Verify the active source before relying on another edition's output and check classification against actual behavior. Opt-in does not activate an endpoint or grant authority.
+In Basic and Start, `:tools:crud` dispatches to the active edition's generator, and the edition CRUD generators generate Action-level opt-in by default for `create`, `select`, `group`, `aggregate`, `view`, `update`, `delete`, and `deleteBulk`, without `--mcp`: four reads have `readOnly: true`, four mutations `false`. Verify the active source before relying on another edition's output and check classification against actual behavior. Retain generated metadata for approved Actions by default, but remove it for sensitive, internal, high-risk, irreversible, or unnecessary Actions; custom Actions are not MCP tools by default. Opt-in does not activate an endpoint or grant authority. Apply [Resource action policy](resource-action-policy.md) before completion.

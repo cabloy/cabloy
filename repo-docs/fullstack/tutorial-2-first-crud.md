@@ -106,7 +106,7 @@ As you inspect the generated files, pay attention to the division of responsibil
 This is the backend contract thread that later tutorials will extend with `level`, `mobile`, render metadata, OpenAPI output, and row actions.
 
 > [!NOTE]
-> The generated Admin CRUD actions explicitly require the `systemAdmin` role. If this resource should serve another audience, adjust the relevant controller action guards as well as any SSR menu visibility; changing the menu alone does not authorize an API.
+> The generated Admin CRUD actions use `@Passport.rbac()` in both Cabloy Basic and Cabloy Start. The application RBAC policy allows `systemAdmin` by default, so ordinary business Resource permissions remain configurable. Use `@Passport.systemAdmin()` only for a genuinely fixed system-level operation. Adjust the Action guard for another audience; changing the SSR menu alone never authorizes an API.
 
 ## Verification
 

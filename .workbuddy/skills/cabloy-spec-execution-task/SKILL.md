@@ -24,6 +24,8 @@ Read these references before executing or substantially updating an increment:
 
 For Admin Resource and per-record row-action decisions, use [Admin Resource and Web Self-Service](../../../repo-docs/fullstack/admin-resource-and-web-self-service.md) and [Backend Metadata to Frontend Table Actions](../../../repo-docs/fullstack/backend-metadata-to-frontend-table-actions.md).
 
+For every persisted business object, use [Resource action policy](../cabloy-backend-scaffold/references/resource-action-policy.md) to classify the surface and define the retained/removed/custom Action, Passport, and MCP matrix.
+
 ## Step 1: Detect repository and edition
 
 From the active repository root, inspect:
@@ -80,7 +82,7 @@ Before implementation, present a concise dossier containing:
 - linked `PRD-*`, `SRS-*`, `ATP-*`, ADR, and evidence records;
 - dependencies and their actual status/proof;
 - source-of-truth paths, proposed paths, ownership boundaries, and specialist skill route;
-  - For every Admin-visible persisted business object, reconcile the approved Resource and action design before splitting Vona and Zova work. Cross-user or lifecycle-history list/view requirements, including read-only records, default to Vona `@Resource()` `select`/`view` and generic Zova Admin `presetResource`/`ModelResource`. Record-specific review defaults to a Resource row action that opens a form/dialog and invokes a dedicated authorized business Action through the same Resource owner. A separate review page/workbench is in scope only when the user or approved product requirement explicitly names it. If requested, implement it alongside the Resource and verify its distinct acceptance criteria.
+  - For every persisted business object, reconcile its approved surface classification and retained/removed/custom Action matrix before splitting Vona and Zova work. In both Basic and Start, ordinary Resource/Admin/review Actions use `@Passport.rbac()` because the application RBAC policy allows `systemAdmin` by default; reserve `@Passport.systemAdmin()` for fixed system-level operations. Cross-user or lifecycle-history list/view requirements, including read-only records, default to Vona `@Resource()` `select`/`view` and generic Zova Admin `presetResource`/`ModelResource`. Record-specific review defaults to a Resource row action that opens a form/dialog and invokes a dedicated authorized business Action through the same Resource owner. A separate review page/workbench is in scope only when the user or approved product requirement explicitly names it. If requested, implement it alongside the Resource and verify its distinct acceptance criteria.
 - applicable tenant, identity, authorization, ownership, lifecycle, transaction, concurrency, idempotency, audit, privacy, SSR, migration, and contract-loop constraints;
 - for Web anonymous business pages, compare the implementation with the approved route-locale contract: route `meta.locale`, locale-aware flavor alias, dynamic route naming, generated page metadata, URL-to-language behavior, and hydration consistency. Do not require CDN cache enablement or cache-hit evidence;
 - exact scoped verification procedures and expected evidence;

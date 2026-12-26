@@ -484,6 +484,7 @@ describe('default CRUD analysis generation', { concurrency: false }, () => {
           );
         }
         assert.equal(controller.match(/@Passport\.rbac\(/g)?.length, 8);
+        assert.doesNotMatch(controller, /@Passport\.systemAdmin\(\)/);
         assert.match(
           controller,
           edition === 'start'

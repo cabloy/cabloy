@@ -66,6 +66,9 @@ Before implementation, verify:
 - the selected task is not already `verified`, `deferred`, or `blocked`;
 - source ownership and the target API/state/page boundary are unambiguous;
 - every Admin-visible persisted business object has an approved Resource and row-action design;
+- every persisted business object has a recorded surface classification and, for Resources, an explicit retained/removed/custom Action matrix based on the CLI CRUD baseline;
+- ordinary business Resource/Admin/review Actions use `@Passport.rbac()` in both Basic and Start, relying on the application RBAC default that permits `systemAdmin`; `@Passport.systemAdmin()` is limited to fixed system-level operations; `selectPublic`/`viewPublic` and `selectMine`/`viewMine` follow their distinct projection and ownership rules;
+- retained and custom MCP metadata has an explicit exposure decision, accurate read/mutation classification, and no dangling metadata after Action removal;
 - record-specific Admin review defaults to Resource row actions and dedicated authorized business Actions; a separate review page/workbench is in scope only when explicitly requested in approved product requirements and covered by WBS/ATP;
 - current evidence is still valid for the current source revision and authority set;
 - with complete supported inputs, both charts are current or regeneration is in approved scope; with incomplete inputs, the omission is explicit and does not conceal a controlling task-authority gap;

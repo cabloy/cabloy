@@ -131,13 +131,13 @@ Use a local Passport or domain guard when an action needs a policy beyond that b
 - use `@Passport.systemAdmin()`, `@Passport.roleName(...)`, or a domain-specific guard when access needs additional restriction
 - leave an action without a local Passport guard when authenticated-and-activated access is intentionally sufficient
 
-The CRUD generator applies `@Passport.systemAdmin()` to each generated CRUD action rather than to the controller class. This keeps the administrative default explicit while allowing a future custom action to deliberately inherit the baseline or define its own policy.
+The CRUD generators in Cabloy Basic and Cabloy Start apply `@Passport.rbac()` to each generated CRUD action rather than to the controller class. The application RBAC policy in both editions allows `systemAdmin` by default, while keeping ordinary business permissions dynamically configurable. Use `@Passport.systemAdmin()` only for a genuinely fixed system-level operation that must never be delegated through application RBAC. A custom action must choose its own policy deliberately; a missing local Passport decorator means the authenticated-and-activated baseline, not public access.
 
 For the underlying auth, passport, and user-access model, see [Auth Guide](/backend/auth-guide) and [User Access Guide](/backend/user-access-guide).
 
 ### RBAC presentation metadata
 
-Some Cabloy editions or module sets provide `@Passport.rbac(...)` for dynamic RBAC actions. Verify the active edition and installed modules first; this decorator is not a Basic baseline assumption.
+Cabloy Basic and Cabloy Start provide `@Passport.rbac(...)` for dynamic RBAC actions. Both application RBAC policies allow `systemAdmin` by default. Verify the active edition and installed modules before making other policy claims, but do not replace ordinary business Resource/Admin/review Actions with `@Passport.systemAdmin()` merely because they are described as administrative.
 
 When an action uses `@Passport.rbac(...)`, provide a locale-aware `summary` on both the controller metadata and the action's `@Web.*` metadata. These scopes are independent, so the controller summary does not supply the action summary. Add locale-aware `description` values only when the business or administrative experience needs explanatory text.
 

@@ -2,6 +2,18 @@
 
 After generating or extending a backend thread, check which follow-up layers apply.
 
+## Resource action policy follow-up
+
+Before closing a persisted business data increment, read [Resource action policy](resource-action-policy.md) and verify:
+
+- the SRS/WBS classifies the data surface as `standalone-resource`, `readonly-resource`, `aggregate-owned-detail`, `command-only`, or `internal-record`;
+- standalone/read-only Resources use `npm run vona :tools:crud ...` when a connected CRUD baseline fits, and the retained/removed/custom Action matrix is explicit;
+- retained Admin `select`/`view` remain under `@Resource()` for cross-user or lifecycle-history browsing, including read-only records;
+- public collection/detail reads use `selectPublic`/`viewPublic`, owner collection/detail reads use `selectMine`/`viewMine`, and state transitions use dedicated business Action names;
+- ordinary business Resource/Admin/review Actions use `@Passport.rbac()` in both Basic and Start, relying on the application RBAC default that permits `systemAdmin`; `@Passport.systemAdmin()` is limited to fixed system-level operations;
+- every retained or custom Action has an intentional MCP decision, and generated metadata is removed from excluded/high-risk Actions without leaving dangling locale or frontend references;
+- removed generated Actions have no route, DTO/service, locale, MCP, or consumer residue.
+
 ## Structural follow-up
 
 - controller path and action shape
