@@ -13,6 +13,8 @@ const sdkGuides = [
   ['Configure Providers & Models', '/ai/ai-providers-and-models.html'],
   ['Generate Text with AI Scenes', '/ai/ai-scenes.html'],
   ['Run a Tool-Enabled Agent', '/ai/ai-agents.html'],
+  ['Develop AI Fixtures for Business Modules', '/ai/ai-fixture-development.html'],
+  ['AI Fixture Module Checklist', '/ai/ai-fixture-module-checklist.html'],
   ['Use Private Chat', '/ai/ai-private-chat.html'],
   ['Use Controller Tools in Chat', '/ai/ai-chat-controller-tools.html'],
 ] as const;
