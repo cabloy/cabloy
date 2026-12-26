@@ -29,7 +29,7 @@ const context = { isManagedTestApp: () => false };
 describe('cabloy-ai agent fixture registry', () => {
   it('does not select a fixture when no supported modules are present', () => {
     assert.equal(
-      createAiAgentFixtureRegistry([contribution('synthetic:catalog', () => false)]).select(
+      createAiAgentFixtureRegistry([contribution('synthetic:catalog', () => false)]).compose(
         fixtureApp(true),
         context,
       ),
@@ -40,7 +40,7 @@ describe('cabloy-ai agent fixture registry', () => {
   it('selects a supported synthetic fixture', () => {
     const selected = createAiAgentFixtureRegistry([
       contribution('synthetic:catalog', app => !!app.meta.modules?.catalog),
-    ]).select(fixtureApp(true, { catalog: {} }), context);
+    ]).compose(fixtureApp(true, { catalog: {} }), context);
     assert.equal(selected?.contribution.key, 'synthetic:catalog');
     assert.equal(selected?.fixture.instanceName, '');
     assert.equal(selected?.fixture.siteId, 'synthetic-site');
@@ -51,12 +51,12 @@ describe('cabloy-ai agent fixture registry', () => {
     const imageContribution = contribution('synthetic:image', (_app, context) =>
       context.isManagedTestApp(),
     );
-    const enabled = createAiAgentFixtureRegistry([imageContribution]).select(app, {
+    const enabled = createAiAgentFixtureRegistry([imageContribution]).compose(app, {
       isManagedTestApp: () => true,
     });
     assert.equal(enabled?.contribution.key, 'synthetic:image');
 
-    const unmanaged = createAiAgentFixtureRegistry([imageContribution]).select(app, {
+    const unmanaged = createAiAgentFixtureRegistry([imageContribution]).compose(app, {
       isManagedTestApp: () => false,
     });
     assert.equal(unmanaged, undefined);
@@ -72,7 +72,7 @@ describe('cabloy-ai agent fixture registry', () => {
       contribution('synthetic:default', () => true),
       focusedContribution,
     ]);
-    const selected = registry.select(
+    const selected = registry.compose(
       fixtureApp(true, {
         focused: {},
       }),
@@ -236,7 +236,7 @@ describe('cabloy-ai agent fixture registry', () => {
   it('does not select fixtures outside test mode', () => {
     const app = fixtureApp(false, { catalog: {} });
     assert.equal(
-      createAiAgentFixtureRegistry([contribution('synthetic:catalog', () => true)]).select(
+      createAiAgentFixtureRegistry([contribution('synthetic:catalog', () => true)]).compose(
         app,
         context,
       ),

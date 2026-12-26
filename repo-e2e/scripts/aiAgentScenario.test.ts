@@ -23,31 +23,31 @@ test('runs serializable AI scenario steps through caller-owned adapters', async 
   await runAiAgentScenario({
     request: request as never,
     scenario: {
-      key: 'library-loan:chat-read',
+      key: 'synthetic:chat-read',
       steps: [
         {
           kind: 'prompt',
-          text: '[library-loan-list]',
-          expectReply: { includes: ['Current library loans'] },
+          text: '[synthetic-list]',
+          expectReply: { includes: ['Synthetic items'] },
         },
-        { kind: 'proposal', action: 'expect', toolName: 'library-loan_loan_review' },
+        { kind: 'proposal', action: 'expect', toolName: 'synthetic_item_review' },
         { kind: 'reload' },
-        { kind: 'api', method: 'GET', path: '/api/library/loan', expectStatus: 200 },
+        { kind: 'api', method: 'GET', path: '/api/synthetic/item', expectStatus: 200 },
       ],
     },
     apiOrigin: 'http://127.0.0.1:7102',
     sendPrompt: async text => {
       events.push(`prompt:${text}`);
-      return 'Current library loans: 1.';
+      return 'Synthetic items: 1.';
     },
     expectProposal: async toolName => events.push(`expect:${toolName}`),
     reload: async () => events.push('reload'),
   });
   assert.deepEqual(events, [
-    'prompt:[library-loan-list]',
-    'expect:library-loan_loan_review',
+    'prompt:[synthetic-list]',
+    'expect:synthetic_item_review',
     'reload',
-    'api:GET:http://127.0.0.1:7102/api/library/loan',
+    'api:GET:http://127.0.0.1:7102/api/synthetic/item',
   ]);
 });
 
@@ -176,7 +176,7 @@ test('fails when a scenario requires an adapter that was not supplied', async ()
     runAiAgentScenario({
       request: { fetch: async () => ({ status: () => 200 }) } as never,
       scenario: {
-        key: 'library-loan:chat-read',
+        key: 'synthetic:chat-read',
         steps: [{ kind: 'reload' }],
       },
       sendPrompt: async () => '',

@@ -53,10 +53,6 @@ export interface IAiAgentFixtureSelection {
 
 export interface IAiAgentFixtureRegistry {
   readonly contributions: readonly IAiAgentFixtureContribution[];
-  select(
-    app: VonaApplication,
-    context: IAiAgentFixtureContributionContext,
-  ): IAiAgentFixtureSelection | undefined;
   compose(
     app: VonaApplication,
     context: IAiAgentFixtureContributionContext,
@@ -105,16 +101,6 @@ function resolveContributions(
   };
   visit(root);
   return resolved;
-}
-
-function isCompleteFixture(
-  fixture: IAiAgentFixture | IAiAgentFixtureFragment,
-): fixture is IAiAgentFixture {
-  return (
-    typeof fixture.instanceName === 'string' &&
-    typeof fixture.siteId === 'string' &&
-    typeof fixture.toolPolicy === 'function'
-  );
 }
 
 function composeFixtures(contributions: readonly IAiAgentFixtureContribution[]): IAiAgentFixture {
@@ -252,19 +238,6 @@ export function createAiAgentFixtureRegistry(
 
   return {
     contributions: registered,
-    select(app, context) {
-      if (!app.meta.isTest) return undefined;
-      const contribution = findRoot(app, context);
-      return contribution
-        ? {
-            contribution,
-            contributions: [contribution],
-            fixture: isCompleteFixture(contribution.fixture)
-              ? contribution.fixture
-              : composeFixtures([contribution]),
-          }
-        : undefined;
-    },
     compose,
   };
 }

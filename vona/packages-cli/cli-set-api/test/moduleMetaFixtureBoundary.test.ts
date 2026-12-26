@@ -8,15 +8,15 @@ const template = compileTemplate(
 );
 
 const modules = {
-  'library-loan': {
-    root: '/project/library-loan',
-    info: { relativeName: 'library-loan', fullName: 'vona-module-library-loan' },
-    package: { version: '5.0.0', title: 'library-loan', exports: { './testing': {} } },
+  'fixture-alpha': {
+    root: '/project/fixture-alpha',
+    info: { relativeName: 'fixture-alpha', fullName: 'vona-module-fixture-alpha' },
+    package: { version: '5.0.0', title: 'fixture-alpha', exports: { './testing': {} } },
   },
-  'library-book': {
-    root: '/project/library-book',
-    info: { relativeName: 'library-book', fullName: 'vona-module-library-book' },
-    package: { version: '5.0.0', title: 'library-book' },
+  'fixture-beta': {
+    root: '/project/fixture-beta',
+    info: { relativeName: 'fixture-beta', fullName: 'vona-module-fixture-beta' },
+    package: { version: '5.0.0', title: 'fixture-beta' },
   },
 };
 
@@ -35,10 +35,10 @@ test('generates test-only fixture resources without leaking testing imports to p
   const testOutput = render('test');
   assert.match(
     testOutput,
-    /import \* as libraryLoanTesting from 'vona-module-library-loan\/testing';/,
+    /import \* as fixtureAlphaTesting from 'vona-module-fixture-alpha\/testing';/,
   );
-  assert.match(testOutput, /testFixtures: libraryLoanTesting\.testFixtures/);
-  assert.doesNotMatch(testOutput, /libraryBookTesting/);
+  assert.match(testOutput, /testFixtures: fixtureAlphaTesting\.testFixtures/);
+  assert.doesNotMatch(testOutput, /fixtureBetaTesting/);
 
   const productionOutput = render('prod');
   assert.doesNotMatch(productionOutput, /\/testing/);
