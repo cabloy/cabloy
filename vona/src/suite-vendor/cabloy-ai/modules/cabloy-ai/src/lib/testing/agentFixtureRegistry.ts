@@ -204,18 +204,37 @@ export function createAiAgentFixtureRegistry(
   }
   const findRoot = (app: VonaApplication, context: IAiAgentFixtureContributionContext) => {
     const selectedKey = context.selectedKey;
-    return registered.find(item => {
+    const matches = registered.filter(item => {
       const selected =
         !selectedKey ||
         item.key === selectedKey ||
         item.scenarios?.some(scenario => scenario.key === selectedKey);
       return selected && item.supports(app, context);
     });
+    if (!selectedKey && matches.length > 1) {
+      throw new Error(
+        `Ambiguous AI agent fixture contributions: ${matches.map(item => item.key).join(', ')}`,
+      );
+    }
+    return matches[0];
   };
   const selectedScenario = (
     contribution: IAiAgentFixtureContribution,
     selectedKey: string | undefined,
-  ) => contribution.scenarios?.find(scenario => scenario.key === selectedKey);
+  ) => {
+    const scenarios = contribution.scenarios ?? [];
+    const byScenarioKey = scenarios.find(scenario => scenario.key === selectedKey);
+    if (byScenarioKey) return byScenarioKey;
+    if (selectedKey === contribution.key) {
+      if (scenarios.length > 1) {
+        throw new Error(
+          `Ambiguous AI agent scenarios for fixture contribution: ${contribution.key}`,
+        );
+      }
+      return scenarios[0];
+    }
+    return undefined;
+  };
   const compose = (
     app: VonaApplication,
     context: IAiAgentFixtureContributionContext,

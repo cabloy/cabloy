@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 
@@ -75,7 +74,7 @@ test('runs a selected synthetic scenario from a validated manifest', async () =>
 });
 
 test('loads and runs the selected synthetic scenario from the isolated run area', async () => {
-  const projectPath = await mkdtemp(join(tmpdir(), 'repo-e2e-ai-manifest-'));
+  const projectPath = await mkdtemp(join(process.cwd(), '.tmp-repo-e2e-ai-manifest-'));
   const runId = '20261226060000-a1b2c3d4';
   try {
     const paths = getTestClaimPaths(projectPath, runId);
@@ -93,6 +92,7 @@ test('loads and runs the selected synthetic scenario from the isolated run area'
         },
       })}\n`,
     );
+    await chmod(join(paths.generatedRoot, 'ai-agent-scenario.json'), 0o600);
     const loaded = await loadManagedAiAgentScenarioManifest({ projectPath, runId });
     assert.equal(loaded.scenario.key, 'synthetic-fixture:chat');
     assert.equal(
@@ -116,7 +116,7 @@ test('loads and runs the selected synthetic scenario from the isolated run area'
 });
 
 test('rejects missing, stale, corrupt, and foreign managed manifests', async () => {
-  const projectPath = await mkdtemp(join(tmpdir(), 'repo-e2e-ai-manifest-'));
+  const projectPath = await mkdtemp(join(process.cwd(), '.tmp-repo-e2e-ai-manifest-'));
   const runId = '20261226060001-a1b2c3d4';
   try {
     const paths = getTestClaimPaths(projectPath, runId);
@@ -124,6 +124,7 @@ test('rejects missing, stale, corrupt, and foreign managed manifests', async () 
     await writeFile(join(paths.generatedRoot, '.vona-test-owner'), `${runId}\n`);
     await assert.rejects(loadManagedAiAgentScenarioManifest({ projectPath, runId }), /ENOENT/);
     await writeFile(join(paths.generatedRoot, 'ai-agent-scenario.json'), '{broken');
+    await chmod(join(paths.generatedRoot, 'ai-agent-scenario.json'), 0o600);
     await assert.rejects(
       loadManagedAiAgentScenarioManifest({ projectPath, runId }),
       /JSON is invalid/,
@@ -140,6 +141,7 @@ test('rejects missing, stale, corrupt, and foreign managed manifests', async () 
         },
       }),
     );
+    await chmod(join(paths.generatedRoot, 'ai-agent-scenario.json'), 0o600);
     await assert.rejects(
       loadManagedAiAgentScenarioManifest({ projectPath, runId }),
       /run ID does not match/,

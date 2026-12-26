@@ -1,5 +1,10 @@
-import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import {
+  assertTestRunOwner,
+  createTestClaimFile,
+  readTestClaimFile,
+  replaceTestClaimFile,
+} from 'vona-core';
 
 import type { IAiAgentScenario } from './agentScenario.ts';
 
@@ -43,9 +48,14 @@ export function serializeAiAgentScenarioManifest(
 
 async function assertRunOwnedRoot(root: string, runId: string): Promise<string> {
   const targetRoot = resolve(root);
-  const owner = (await readFile(join(targetRoot, '.vona-test-owner'), 'utf8')).trim();
-  if (owner !== runId)
-    throw new Error('AI agent scenario manifest root is not owned by the current run');
+  try {
+    assertTestRunOwner(targetRoot, runId);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw error;
+    throw new Error('AI agent scenario manifest root is not owned by the current run', {
+      cause: error,
+    });
+  }
   return targetRoot;
 }
 
@@ -57,7 +67,13 @@ export async function writeAiAgentScenarioManifest(
   const targetRoot = await assertRunOwnedRoot(root, manifest.testRunId);
   const target = join(targetRoot, 'ai-agent-scenario.json');
   const content = serializeAiAgentScenarioManifest(manifest, assertScenario);
-  await writeFile(target, `${content}\n`, 'utf8');
+  const serialized = `${content}\n`;
+  try {
+    await createTestClaimFile(target, serialized);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    await replaceTestClaimFile(target, serialized);
+  }
   return target;
 }
 
@@ -68,7 +84,7 @@ export async function readAiAgentScenarioManifest(
 ): Promise<IAiAgentScenarioManifest> {
   const targetRoot = await assertRunOwnedRoot(root, expectedRunId);
   const target = join(targetRoot, 'ai-agent-scenario.json');
-  const manifest = parseAiAgentScenarioManifest(await readFile(target, 'utf8'), assertScenario);
+  const manifest = parseAiAgentScenarioManifest(await readTestClaimFile(target), assertScenario);
   if (manifest.testRunId !== expectedRunId) {
     throw new Error('AI agent scenario manifest run ID does not match the current run');
   }

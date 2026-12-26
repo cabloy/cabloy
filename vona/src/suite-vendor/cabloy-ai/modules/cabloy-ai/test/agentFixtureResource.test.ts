@@ -134,6 +134,16 @@ describe('cabloy-ai test fixture resource integration', () => {
     }
   });
 
+  it('clears stale fixture and scenario state when the selected contribution is unavailable', () => {
+    const config = target();
+    config.agentFixture = syntheticFixture.fixture;
+    config.agentScenario = syntheticFixture.scenarios[0];
+    config.agentFixtureKey = 'synthetic-fixture:missing';
+    applyTestAgentFixtureConfig(testApp(true), config);
+    assert.equal(config.agentFixture, undefined);
+    assert.equal(config.agentScenario, undefined);
+  });
+
   it('does not consume test fixtures outside test mode', () => {
     const config = target();
     const app = testApp(true);

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -26,7 +25,7 @@ const manifest = {
 
 describe('cabloy-ai scenario manifest handoff', () => {
   it('writes and reads a run-owned synthetic scenario manifest', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'cabloy-ai-agent-manifest-'));
+    const root = await mkdtemp(join(process.cwd(), '.tmp-cabloy-ai-agent-manifest-'));
     try {
       await writeFile(join(root, '.vona-test-owner'), `${runId}\n`);
       const path = await writeAiAgentScenarioManifest(root, manifest, assertAiAgentScenario);
@@ -39,6 +38,22 @@ describe('cabloy-ai scenario manifest handoff', () => {
           assertAiAgentScenario,
         ),
         manifest,
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects a symlink manifest instead of following it', async () => {
+    const root = await mkdtemp(join(process.cwd(), '.tmp-cabloy-ai-agent-manifest-'));
+    const outside = join(root, 'outside.json');
+    try {
+      await writeFile(join(root, '.vona-test-owner'), `${runId}\\n`);
+      await writeFile(outside, JSON.stringify(manifest));
+      await symlink(outside, join(root, 'ai-agent-scenario.json'));
+      await assert.rejects(
+        readAiAgentScenarioManifest(root, runId, assertAiAgentScenario),
+        /not owned by the current run/,
       );
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -62,7 +77,7 @@ describe('cabloy-ai scenario manifest handoff', () => {
         ),
       /Unsupported.*version/,
     );
-    const root = await mkdtemp(join(tmpdir(), 'cabloy-ai-agent-manifest-'));
+    const root = await mkdtemp(join(process.cwd(), '.tmp-cabloy-ai-agent-manifest-'));
     try {
       await writeFile(join(root, '.vona-test-owner'), `${runId}\n`);
       await writeAiAgentScenarioManifest(root, manifest, assertAiAgentScenario);

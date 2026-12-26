@@ -8,9 +8,12 @@ export {
   responsesTestFetch,
   responsesTestProvider,
   testApiKey,
+} from '../config/config.test.ts';
+export {
   applyTestAgentFixtureConfig,
   publishSelectedTestAgentScenarioManifest,
-} from '../config/config.test.ts';
+  selectTestAgentFixture,
+} from './testing/agentLifecycle.ts';
 export {
   createAiAgentFixtureRegistry,
   type IAiAgentFixtureContribution,

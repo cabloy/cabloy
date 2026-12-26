@@ -210,6 +210,47 @@ describe('cabloy-ai agent fixture registry', () => {
     );
   });
 
+  it('resolves the sole scenario when selecting a contribution key', () => {
+    const selected = createAiAgentFixtureRegistry([
+      {
+        key: 'synthetic:fixture',
+        supports: () => true,
+        fixture,
+        scenarios: [{ key: 'synthetic:scenario', steps: [{ kind: 'reload' }] }],
+      },
+    ]).compose(fixtureApp(true), { ...context, selectedKey: 'synthetic:fixture' });
+    assert.equal(selected?.scenario?.key, 'synthetic:scenario');
+  });
+
+  it('rejects ambiguous root contributions without an explicit key', () => {
+    assert.throws(
+      () =>
+        createAiAgentFixtureRegistry([
+          contribution('synthetic:first', () => true),
+          contribution('synthetic:second', () => true),
+        ]).compose(fixtureApp(true), context),
+      /Ambiguous AI agent fixture contributions/,
+    );
+  });
+
+  it('rejects ambiguous scenarios when selecting a contribution with multiple scenarios', () => {
+    assert.throws(
+      () =>
+        createAiAgentFixtureRegistry([
+          {
+            key: 'synthetic:fixture',
+            supports: () => true,
+            fixture,
+            scenarios: [
+              { key: 'synthetic:first', steps: [{ kind: 'reload' }] },
+              { key: 'synthetic:second', steps: [{ kind: 'reload' }] },
+            ],
+          },
+        ]).compose(fixtureApp(true), { ...context, selectedKey: 'synthetic:fixture' }),
+      /Ambiguous AI agent scenarios/,
+    );
+  });
+
   it('rejects duplicate namespaced contribution keys', () => {
     const duplicate = contribution('synthetic:duplicate', () => true);
     assert.throws(

@@ -5,7 +5,7 @@ import { BeanSimple } from 'vona';
 import {
   applyTestAgentFixtureConfig,
   publishSelectedTestAgentScenarioManifest,
-} from './config/config.test.ts';
+} from './lib/testing/agentLifecycle.ts';
 
 export class Main extends BeanSimple implements IModuleMain {
   async moduleLoading() {}

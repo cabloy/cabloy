@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { access, chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 
@@ -58,7 +57,7 @@ async function invokeConfigLoaded(current: VonaApplication) {
 }
 
 test('executes one synthetic Scenario across Vona lifecycle and managed repo-e2e', async () => {
-  const projectPath = await mkdtemp(join(tmpdir(), 'cabloy-ai-cross-stack-'));
+  const projectPath = await mkdtemp(join(process.cwd(), '.tmp-cabloy-ai-cross-stack-'));
   try {
     const paths = getTestClaimPaths(projectPath, runId);
     await mkdir(paths.generatedRoot, { recursive: true });
@@ -95,7 +94,7 @@ test('executes one synthetic Scenario across Vona lifecycle and managed repo-e2e
 });
 
 test('keeps cross-stack publication isolated and rejects invalid handoff state', async () => {
-  const projectPath = await mkdtemp(join(tmpdir(), 'cabloy-ai-cross-stack-'));
+  const projectPath = await mkdtemp(join(process.cwd(), '.tmp-cabloy-ai-cross-stack-'));
   try {
     const paths = getTestClaimPaths(projectPath, runId);
     await mkdir(paths.generatedRoot, { recursive: true });
@@ -119,6 +118,7 @@ test('keeps cross-stack publication isolated and rejects invalid handoff state',
         scenario,
       }),
     );
+    await chmod(join(paths.generatedRoot, 'ai-agent-scenario.json'), 0o600);
     await assert.rejects(
       loadManagedAiAgentScenarioManifest({ projectPath, runId }),
       /run ID does not match/,
