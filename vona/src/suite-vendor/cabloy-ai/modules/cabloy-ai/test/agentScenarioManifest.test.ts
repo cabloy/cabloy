@@ -18,7 +18,6 @@ const scenario = {
 };
 const manifest = {
   schemaVersion: 1 as const,
-  fixtureKey: scenario.key,
   scenario,
   testRunId: runId,
 };
@@ -64,10 +63,13 @@ describe('cabloy-ai scenario manifest handoff', () => {
     assert.throws(
       () =>
         parseAiAgentScenarioManifest(
-          JSON.stringify({ ...manifest, fixtureKey: 'other:scenario' }),
+          JSON.stringify({
+            ...manifest,
+            scenario: { ...manifest.scenario, key: 'Other Scenario' },
+          }),
           assertAiAgentScenario,
         ),
-      /does not match scenario key/,
+      /scenario key must be namespaced/,
     );
     assert.throws(
       () =>

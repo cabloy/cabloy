@@ -8,11 +8,8 @@ import {
 
 import type { IAiAgentScenario } from './agentScenario.ts';
 
-import { assertAiAgentNamespacedKey } from './agentKey.ts';
-
 export interface IAiAgentScenarioManifest {
   readonly schemaVersion: 1;
-  readonly fixtureKey: string;
   readonly scenario: IAiAgentScenario;
   readonly testRunId: string;
 }
@@ -28,14 +25,10 @@ export function assertAiAgentScenarioManifest(
     throw new TypeError('AI agent scenario manifest must be an object');
   if (manifest.schemaVersion !== 1)
     throw new Error(`Unsupported AI agent scenario manifest version: ${manifest.schemaVersion}`);
-  assertAiAgentNamespacedKey(manifest.fixtureKey, 'AI agent scenario manifest fixture key');
   if (typeof manifest.testRunId !== 'string' || !runIdPattern.test(manifest.testRunId)) {
     throw new Error('AI agent scenario manifest test run ID is invalid');
   }
   assertScenario(manifest.scenario);
-  if (manifest.scenario.key !== manifest.fixtureKey) {
-    throw new Error('AI agent scenario manifest fixture key does not match scenario key');
-  }
 }
 
 export function serializeAiAgentScenarioManifest(

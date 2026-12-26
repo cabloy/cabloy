@@ -96,7 +96,6 @@ describe('cabloy-ai test fixture resource integration', () => {
         await readFile(manifestPath!, 'utf8'),
         assertAiAgentScenario,
       );
-      assert.equal(manifest.fixtureKey, 'synthetic-fixture:chat');
       assert.equal(manifest.scenario.key, 'synthetic-fixture:chat');
       assert.equal(manifest.testRunId, managedRunId);
 
@@ -175,7 +174,6 @@ describe('cabloy-ai test fixture resource integration', () => {
         await readFile(join(paths.generatedRoot, 'ai-agent-scenario.json'), 'utf8'),
         assertAiAgentScenario,
       );
-      assert.equal(manifest.fixtureKey, 'synthetic-fixture:scenario');
       assert.equal(manifest.scenario.key, 'synthetic-fixture:scenario');
     } finally {
       await rm(projectPath, { recursive: true, force: true });

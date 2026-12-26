@@ -57,7 +57,6 @@ test('runs a selected synthetic scenario from a validated manifest', async () =>
     request: { fetch: async () => ({ status: () => 200 }) } as never,
     manifest: {
       schemaVersion: 1,
-      fixtureKey: 'synthetic-fixture:chat',
       testRunId: '20261226040000-a1b2c3d4',
       scenario: {
         key: 'synthetic-fixture:chat',
@@ -84,7 +83,6 @@ test('loads and runs the selected synthetic scenario from the isolated run area'
       join(paths.generatedRoot, 'ai-agent-scenario.json'),
       `${JSON.stringify({
         schemaVersion: 1,
-        fixtureKey: 'synthetic-fixture:chat',
         testRunId: runId,
         scenario: {
           key: 'synthetic-fixture:chat',
@@ -96,7 +94,7 @@ test('loads and runs the selected synthetic scenario from the isolated run area'
     const loaded = await loadManagedAiAgentScenarioManifest({ projectPath, runId });
     assert.equal(loaded.scenario.key, 'synthetic-fixture:chat');
     assert.equal(
-      assertManagedAiAgentScenarioBinding(loaded, 'synthetic-fixture:chat').fixtureKey,
+      assertManagedAiAgentScenarioBinding(loaded, 'synthetic-fixture:chat').scenario.key,
       'synthetic-fixture:chat',
     );
     const events: string[] = [];
@@ -133,7 +131,6 @@ test('rejects missing, stale, corrupt, and foreign managed manifests', async () 
       join(paths.generatedRoot, 'ai-agent-scenario.json'),
       JSON.stringify({
         schemaVersion: 1,
-        fixtureKey: 'synthetic-fixture:chat',
         testRunId: '20261226060002-a1b2c3d4',
         scenario: {
           key: 'synthetic-fixture:chat',
@@ -162,7 +159,6 @@ test('rejects a managed Scenario binding that disagrees with the selected fixtur
       assertManagedAiAgentScenarioBinding(
         {
           schemaVersion: 1,
-          fixtureKey: 'synthetic-fixture:chat',
           testRunId: '20261226060003-a1b2c3d4',
           scenario: {
             key: 'synthetic-fixture:chat',

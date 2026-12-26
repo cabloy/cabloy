@@ -53,7 +53,6 @@ export async function publishSelectedTestAgentScenarioManifest(
     paths.generatedRoot,
     {
       schemaVersion: 1,
-      fixtureKey: scenario.key,
       scenario,
       testRunId: runId,
     },

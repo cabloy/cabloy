@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
-import { access, chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 
 import type { VonaApplication } from '../../vona/packages-vona/vona-core/src/types/interface/application.ts';
 
 import { getTestClaimPaths } from '../../vona/packages-vona/vona-core/src/lib/core/testClaim.ts';
-import { assertAiAgentScenario } from '../../vona/src/suite-vendor/cabloy-ai/modules/cabloy-ai/src/lib/testing/agentScenario.ts';
-import { parseAiAgentScenarioManifest } from '../../vona/src/suite-vendor/cabloy-ai/modules/cabloy-ai/src/lib/testing/agentScenarioManifest.ts';
 import { Main } from '../../vona/src/suite-vendor/cabloy-ai/modules/cabloy-ai/src/main.ts';
 import {
   loadManagedAiAgentScenarioManifest,
@@ -67,13 +65,7 @@ test('executes one synthetic Scenario across Vona lifecycle and managed repo-e2e
     assert.equal(selected.agentFixture?.siteId, 'synthetic-site');
     assert.deepEqual(selected.agentScenario, scenario);
 
-    const published = parseAiAgentScenarioManifest(
-      await readFile(join(paths.generatedRoot, 'ai-agent-scenario.json'), 'utf8'),
-      assertAiAgentScenario,
-    );
     const loaded = await loadManagedAiAgentScenarioManifest({ projectPath, runId });
-    assert.equal(published.fixtureKey, scenario.key);
-    assert.equal(loaded.fixtureKey, scenario.key);
     assert.deepEqual(loaded.scenario, selected.agentScenario);
     assert.equal(loaded.testRunId, runId);
 
@@ -113,7 +105,6 @@ test('keeps cross-stack publication isolated and rejects invalid handoff state',
       join(paths.generatedRoot, 'ai-agent-scenario.json'),
       JSON.stringify({
         schemaVersion: 1,
-        fixtureKey: scenario.key,
         testRunId: '20261226070001-a1b2c3d4',
         scenario,
       }),
