@@ -1,5 +1,25 @@
 # Changelog
 
+## 5.1.337 (2026-12-27)
+
+- feat: update
+- Update render.tabs.tsx
+- enhance: ssr menu
+- chore(repo): version environment baselines
+- fix: assertTestClaimPrivateDirectory
+- Update ai-navigation.spec.ts
+- docs: standardize resource action governance
+- feat: sync AI fixture changes
+- feat: sync AI fixture changes
+- feat: sync AI fixture changes
+- feat: sync AI fixture changes
+- feat: sync AI fixture changes
+- feat: sync AI fixture changes
+- enhance: mcp server in codex
+- Update quickstart.md
+- Update quickstart.md
+- feat: update
+
 ## 5.1.336 (2026-12-23)
 
 - enhance: zova build cleanup
