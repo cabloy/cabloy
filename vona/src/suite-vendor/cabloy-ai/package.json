@@ -1,12 +1,12 @@
 {
   "name": "vona-suite-cabloy-ai",
-  "version": "5.0.14",
+  "version": "5.0.15",
   "description": "",
   "author": "",
   "files": [],
   "type": "module",
   "dependencies": {
-    "vona-module-cabloy-ai": "^5.0.14"
+    "vona-module-cabloy-ai": "^5.0.15"
   },
   "title": "cabloy-ai"
 }
