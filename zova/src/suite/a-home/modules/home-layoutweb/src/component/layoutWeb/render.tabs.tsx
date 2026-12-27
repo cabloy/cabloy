@@ -1,3 +1,4 @@
+import type { RouteLocationRaw } from '@cabloy/vue-router';
 import type { VNode } from 'vue';
 
 import { RouterLink } from '@cabloy/vue-router';
@@ -76,24 +77,17 @@ export class RenderTabs extends BeanRenderBase {
       );
     }
 
-    if (topLevel && tabKey) {
+    const tabRouteLocation = this._buildMenuTo(item);
+    if (!tabRouteLocation) {
       return (
-        <li key={key}>
-          <a
-            class={className}
-            onClick={() => {
-              void this.$$modelTabs.activeTab(tabKey);
-            }}
-          >
-            {domContent}
-          </a>
+        <li key={key} onClick={onClick}>
+          <span class={className}>{domContent}</span>
         </li>
       );
     }
-
     return (
       <li key={key} onClick={onClick}>
-        <RouterLink class={className} to={this._buildMenuTo(item)}>
+        <RouterLink class={className} to={tabRouteLocation}>
           {domContent}
         </RouterLink>
       </li>
@@ -112,23 +106,16 @@ export class RenderTabs extends BeanRenderBase {
     return <li key={key} class="menu-disabled my-1 h-px bg-base-300"></li>;
   }
 
-  private _buildMenuTo(item: TypeMenuLeaf) {
-    let to: any;
-    if (!item.external) {
-      to = {};
-      if (this.$router.isRouterName(item.link)) {
-        to.name = item.link;
-      } else {
-        to.path = item.link;
-      }
-      if (item.meta?.params && to.name) {
-        to.params = item.meta.params;
-      }
-      if (item.meta?.query) {
-        to.query = item.meta.query;
-      }
+  private _buildMenuTo(item: TypeMenuLeaf): RouteLocationRaw | undefined {
+    if (!item.link) return;
+    if (this.$router.isRouterName(item.link)) {
+      return {
+        name: item.link,
+        params: item.meta?.params as Record<string, any> | undefined,
+        query: item.meta?.query as Record<string, any> | undefined,
+      };
     }
-    return to;
+    return this.$router.getPagePath(item.link as never, item.meta as never);
   }
 
   private _hasActiveDescendant(item: TypeMenuGroup): boolean {
