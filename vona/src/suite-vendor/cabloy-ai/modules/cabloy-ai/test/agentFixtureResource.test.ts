@@ -10,7 +10,12 @@ import { getTestClaimPaths } from 'vona-core';
 import type { IAiConfig } from '../src/types/config.ts';
 
 import { applyTestAgentFixtureConfig } from '../src/config/config.test.ts';
-import { assertAiAgentScenario, parseAiAgentScenarioManifest } from '../src/lib/testing.ts';
+import {
+  AI_AGENT_SCENARIO_MANIFEST_DIRECTORY,
+  AI_AGENT_SCENARIO_MANIFEST_FILE,
+  assertAiAgentScenario,
+  parseAiAgentScenarioManifest,
+} from '../src/lib/testing.ts';
 import { Main } from '../src/main.ts';
 
 const syntheticFixture = {
@@ -90,8 +95,19 @@ describe('cabloy-ai test fixture resource integration', () => {
       const app = testApp(true, projectPath, true);
       const config = target();
       await Main.prototype.configLoaded.call({ app }, config);
-      const manifestPath = join(paths.generatedRoot, 'ai-agent-scenario.json');
-      assert.equal(manifestPath, join(paths.generatedRoot, 'ai-agent-scenario.json'));
+      const manifestPath = join(
+        paths.generatedRoot,
+        AI_AGENT_SCENARIO_MANIFEST_DIRECTORY,
+        AI_AGENT_SCENARIO_MANIFEST_FILE,
+      );
+      assert.equal(
+        manifestPath,
+        join(
+          paths.generatedRoot,
+          AI_AGENT_SCENARIO_MANIFEST_DIRECTORY,
+          AI_AGENT_SCENARIO_MANIFEST_FILE,
+        ),
+      );
       const manifest = parseAiAgentScenarioManifest(
         await readFile(manifestPath!, 'utf8'),
         assertAiAgentScenario,
@@ -113,9 +129,18 @@ describe('cabloy-ai test fixture resource integration', () => {
         const emptyConfig = target();
         emptyConfig.agentFixtureKey = undefined;
         await Main.prototype.configLoaded.call({ app: emptyApp }, emptyConfig);
-        await assert.rejects(access(join(emptyPaths.generatedRoot, 'ai-agent-scenario.json')), {
-          code: 'ENOENT',
-        });
+        await assert.rejects(
+          access(
+            join(
+              emptyPaths.generatedRoot,
+              AI_AGENT_SCENARIO_MANIFEST_DIRECTORY,
+              AI_AGENT_SCENARIO_MANIFEST_FILE,
+            ),
+          ),
+          {
+            code: 'ENOENT',
+          },
+        );
       } finally {
         await rm(emptyProjectPath, { recursive: true, force: true });
       }
@@ -127,9 +152,18 @@ describe('cabloy-ai test fixture resource integration', () => {
         const prodConfig = target();
         await Main.prototype.configLoaded.call({ app: prodApp }, prodConfig);
         const prodPaths = getTestClaimPaths(prodProjectPath, managedRunId);
-        await assert.rejects(access(join(prodPaths.generatedRoot, 'ai-agent-scenario.json')), {
-          code: 'ENOENT',
-        });
+        await assert.rejects(
+          access(
+            join(
+              prodPaths.generatedRoot,
+              AI_AGENT_SCENARIO_MANIFEST_DIRECTORY,
+              AI_AGENT_SCENARIO_MANIFEST_FILE,
+            ),
+          ),
+          {
+            code: 'ENOENT',
+          },
+        );
       } finally {
         await rm(prodProjectPath, { recursive: true, force: true });
       }
@@ -171,7 +205,14 @@ describe('cabloy-ai test fixture resource integration', () => {
       const config = { ...target(), agentFixtureKey: contribution.key };
       await Main.prototype.configLoaded.call({ app }, config);
       const manifest = parseAiAgentScenarioManifest(
-        await readFile(join(paths.generatedRoot, 'ai-agent-scenario.json'), 'utf8'),
+        await readFile(
+          join(
+            paths.generatedRoot,
+            AI_AGENT_SCENARIO_MANIFEST_DIRECTORY,
+            AI_AGENT_SCENARIO_MANIFEST_FILE,
+          ),
+          'utf8',
+        ),
         assertAiAgentScenario,
       );
       assert.equal(manifest.scenario.key, 'synthetic-fixture:scenario');

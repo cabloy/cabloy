@@ -50,10 +50,12 @@ export {
   type TypeAiAgentScenarioStep,
 } from './testing/agentScenario.ts';
 export {
+  AI_AGENT_SCENARIO_MANIFEST_DIRECTORY,
   AI_AGENT_SCENARIO_MANIFEST_FILE,
   assertAiAgentScenarioManifest,
   parseAiAgentScenarioManifest,
   readAiAgentScenarioManifest,
+  clearAiAgentScenarioManifest,
   serializeAiAgentScenarioManifest,
   writeAiAgentScenarioManifest,
   type IAiAgentScenarioManifest,

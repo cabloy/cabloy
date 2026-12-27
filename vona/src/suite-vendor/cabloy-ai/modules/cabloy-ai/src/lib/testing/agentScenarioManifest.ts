@@ -1,7 +1,10 @@
 import { join, resolve } from 'node:path';
 import {
+  assertTestClaimPrivateDirectory,
   assertTestRunOwner,
   createTestClaimFile,
+  deleteTestClaimFile,
+  ensureTestClaimPrivateDirectory,
   readTestClaimFile,
   replaceTestClaimFile,
 } from 'vona-core';
@@ -15,6 +18,7 @@ export interface IAiAgentScenarioManifest {
 }
 
 export const AI_AGENT_SCENARIO_MANIFEST_FILE = 'ai-agent-scenario.json';
+export const AI_AGENT_SCENARIO_MANIFEST_DIRECTORY = '.ai-agent-scenario';
 const runIdPattern = /^\d{14}-[a-f0-9]{8}$/;
 
 export function assertAiAgentScenarioManifest(
@@ -52,13 +56,24 @@ async function assertRunOwnedRoot(root: string, runId: string): Promise<string> 
   return targetRoot;
 }
 
+async function getManifestTarget(
+  root: string,
+  runId: string,
+  createDirectory: boolean,
+): Promise<string> {
+  const targetRoot = await assertRunOwnedRoot(root, runId);
+  const directory = join(targetRoot, AI_AGENT_SCENARIO_MANIFEST_DIRECTORY);
+  if (createDirectory) await ensureTestClaimPrivateDirectory(directory);
+  else await assertTestClaimPrivateDirectory(directory, false);
+  return join(directory, AI_AGENT_SCENARIO_MANIFEST_FILE);
+}
+
 export async function writeAiAgentScenarioManifest(
   root: string,
   manifest: IAiAgentScenarioManifest,
   assertScenario: (scenario: IAiAgentScenario) => void,
 ): Promise<string> {
-  const targetRoot = await assertRunOwnedRoot(root, manifest.testRunId);
-  const target = join(targetRoot, AI_AGENT_SCENARIO_MANIFEST_FILE);
+  const target = await getManifestTarget(root, manifest.testRunId, true);
   const content = serializeAiAgentScenarioManifest(manifest, assertScenario);
   const serialized = `${content}\n`;
   try {
@@ -75,13 +90,20 @@ export async function readAiAgentScenarioManifest(
   expectedRunId: string,
   assertScenario: (scenario: IAiAgentScenario) => void,
 ): Promise<IAiAgentScenarioManifest> {
-  const targetRoot = await assertRunOwnedRoot(root, expectedRunId);
-  const target = join(targetRoot, AI_AGENT_SCENARIO_MANIFEST_FILE);
+  const target = await getManifestTarget(root, expectedRunId, false);
   const manifest = parseAiAgentScenarioManifest(await readTestClaimFile(target), assertScenario);
   if (manifest.testRunId !== expectedRunId) {
     throw new Error('AI agent scenario manifest run ID does not match the current run');
   }
   return manifest;
+}
+
+export async function clearAiAgentScenarioManifest(
+  root: string,
+  expectedRunId: string,
+): Promise<void> {
+  const target = await getManifestTarget(root, expectedRunId, false);
+  await deleteTestClaimFile(target);
 }
 
 export function parseAiAgentScenarioManifest(

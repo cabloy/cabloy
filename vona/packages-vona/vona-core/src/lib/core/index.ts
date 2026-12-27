@@ -36,8 +36,10 @@ export * from './testAsyncCompletion.ts';
 export * from './testClaim.ts';
 export {
   assertTestClaimFilesystemSafePath,
+  assertTestClaimPrivateDirectory,
   createTestClaimFile,
   deleteTestClaimFile,
+  ensureTestClaimPrivateDirectory,
   readTestClaimFile,
   replaceTestClaimFile,
 } from './testClaimFilesystem.ts';

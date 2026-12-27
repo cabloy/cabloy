@@ -1,8 +1,7 @@
 import type { VonaApplication } from 'vona';
 
-import { join } from 'node:path';
 import { assertTestAppIdentity } from 'vona';
-import { deleteTestClaimFile, getTestClaimPaths } from 'vona-core';
+import { getTestClaimPaths } from 'vona-core';
 
 import type { IAiConfig } from '../../types/config.ts';
 import type { IAiAgentFixtureContribution } from './agentFixtureRegistry.ts';
@@ -10,7 +9,7 @@ import type { IAiAgentFixtureContribution } from './agentFixtureRegistry.ts';
 import { createAiAgentFixtureRegistry } from './agentFixtureRegistry.ts';
 import { assertAiAgentScenario } from './agentScenario.ts';
 import {
-  AI_AGENT_SCENARIO_MANIFEST_FILE,
+  clearAiAgentScenarioManifest,
   writeAiAgentScenarioManifest,
 } from './agentScenarioManifest.ts';
 
@@ -68,12 +67,11 @@ export async function clearSelectedTestAgentScenarioManifest(app: VonaApplicatio
     app.name,
   );
   if (!runId) return;
-  const target = join(
-    getTestClaimPaths(app.projectPath, runId).generatedRoot,
-    AI_AGENT_SCENARIO_MANIFEST_FILE,
-  );
   try {
-    await deleteTestClaimFile(target);
+    await clearAiAgentScenarioManifest(
+      getTestClaimPaths(app.projectPath, runId).generatedRoot,
+      runId,
+    );
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }

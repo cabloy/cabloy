@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
+  AI_AGENT_SCENARIO_MANIFEST_DIRECTORY,
+  AI_AGENT_SCENARIO_MANIFEST_FILE,
   assertAiAgentScenario,
   parseAiAgentScenarioManifest,
   readAiAgentScenarioManifest,
@@ -28,7 +30,10 @@ describe('cabloy-ai scenario manifest handoff', () => {
     try {
       await writeFile(join(root, '.vona-test-owner'), `${runId}\n`);
       const path = await writeAiAgentScenarioManifest(root, manifest, assertAiAgentScenario);
-      assert.equal(path, join(root, 'ai-agent-scenario.json'));
+      assert.equal(
+        path,
+        join(root, AI_AGENT_SCENARIO_MANIFEST_DIRECTORY, AI_AGENT_SCENARIO_MANIFEST_FILE),
+      );
       const loaded = await readAiAgentScenarioManifest(root, runId, assertAiAgentScenario);
       assert.deepEqual(loaded, manifest);
       assert.deepEqual(
@@ -45,14 +50,16 @@ describe('cabloy-ai scenario manifest handoff', () => {
 
   it('rejects a symlink manifest instead of following it', async () => {
     const root = await mkdtemp(join(process.cwd(), '.tmp-cabloy-ai-agent-manifest-'));
-    const outside = join(root, 'outside.json');
+    const outside = join(root, 'outside');
+    const manifestDirectory = join(root, AI_AGENT_SCENARIO_MANIFEST_DIRECTORY);
     try {
-      await writeFile(join(root, '.vona-test-owner'), `${runId}\\n`);
-      await writeFile(outside, JSON.stringify(manifest));
-      await symlink(outside, join(root, 'ai-agent-scenario.json'));
+      await writeFile(join(root, '.vona-test-owner'), `${runId}\n`);
+      await mkdir(outside);
+      await writeFile(join(outside, AI_AGENT_SCENARIO_MANIFEST_FILE), JSON.stringify(manifest));
+      await symlink(outside, manifestDirectory, process.platform === 'win32' ? 'junction' : 'dir');
       await assert.rejects(
         readAiAgentScenarioManifest(root, runId, assertAiAgentScenario),
-        /not owned by the current run/,
+        /Unsafe|not owned by the current run/,
       );
     } finally {
       await rm(root, { recursive: true, force: true });
