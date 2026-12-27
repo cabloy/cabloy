@@ -319,7 +319,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "86f669c86d9ac67d34ce663100ed4d6bd6ae4c63b832fc3991431f7ee0d6cf12",
+      "sha256": "d7dbaaa607f5dd97b8da70e2eec7f7add93b00fa216991652d684702e4d222ac",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".agents/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -410,7 +410,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "1551aedcc0a901a0b8feb3aa3d119bafb15999df1d7d3976da8481e79ea8996e",
+      "sha256": "1b1be2645ffceb4bba6396a4c4ceb53e1356345db328be1ceacc0f1d47a73cb8",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".agents/skills/cabloy-spec-generation/references/git-workflow.md"
     },
@@ -928,7 +928,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "86f669c86d9ac67d34ce663100ed4d6bd6ae4c63b832fc3991431f7ee0d6cf12",
+      "sha256": "d7dbaaa607f5dd97b8da70e2eec7f7add93b00fa216991652d684702e4d222ac",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".claude/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -1019,7 +1019,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "1551aedcc0a901a0b8feb3aa3d119bafb15999df1d7d3976da8481e79ea8996e",
+      "sha256": "1b1be2645ffceb4bba6396a4c4ceb53e1356345db328be1ceacc0f1d47a73cb8",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".claude/skills/cabloy-spec-generation/references/git-workflow.md"
     },
@@ -1215,7 +1215,7 @@
     {
       "adapter": "cursor",
       "category": "policy",
-      "sha256": "c9ec4bc1416f062994e236c178dd55111375610ebca977b417db0620739d1069",
+      "sha256": "126cd8d91d2de5cc98ee5de747cb6532f7696e638e6886cfd2848ec784a3c1ef",
       "source": "policies/repository.md",
       "target": ".cursor/rules/cabloy-governance.mdc"
     },
@@ -1537,7 +1537,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "86f669c86d9ac67d34ce663100ed4d6bd6ae4c63b832fc3991431f7ee0d6cf12",
+      "sha256": "d7dbaaa607f5dd97b8da70e2eec7f7add93b00fa216991652d684702e4d222ac",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".cursor/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -1628,7 +1628,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "1551aedcc0a901a0b8feb3aa3d119bafb15999df1d7d3976da8481e79ea8996e",
+      "sha256": "1b1be2645ffceb4bba6396a4c4ceb53e1356345db328be1ceacc0f1d47a73cb8",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".cursor/skills/cabloy-spec-generation/references/git-workflow.md"
     },
@@ -2139,7 +2139,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "86f669c86d9ac67d34ce663100ed4d6bd6ae4c63b832fc3991431f7ee0d6cf12",
+      "sha256": "d7dbaaa607f5dd97b8da70e2eec7f7add93b00fa216991652d684702e4d222ac",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".workbuddy/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -2230,7 +2230,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "1551aedcc0a901a0b8feb3aa3d119bafb15999df1d7d3976da8481e79ea8996e",
+      "sha256": "1b1be2645ffceb4bba6396a4c4ceb53e1356345db328be1ceacc0f1d47a73cb8",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/references/git-workflow.md"
     },
@@ -2426,14 +2426,14 @@
     {
       "adapter": "codex",
       "category": "policy",
-      "sha256": "a3d1fda7ba3f4a7f118032dd75cbf2417f9e27694e3576ba82049f63333b13d8",
+      "sha256": "96df8ec4da1a9efb6d60b77034f1b69de14efac53435d46e9cd376c8719a42e6",
       "source": "policies/repository.md",
       "target": "AGENTS.md"
     },
     {
       "adapter": "claude",
       "category": "policy",
-      "sha256": "a3d1fda7ba3f4a7f118032dd75cbf2417f9e27694e3576ba82049f63333b13d8",
+      "sha256": "96df8ec4da1a9efb6d60b77034f1b69de14efac53435d46e9cd376c8719a42e6",
       "source": "policies/repository.md",
       "target": "CLAUDE.md"
     }

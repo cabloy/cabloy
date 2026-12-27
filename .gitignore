@@ -64,7 +64,7 @@ zova/.tsconfig.rest-build-*.json
 **/src-capacitor/www
 **/src-capacitor/node_modules
 
-# local .env files
+# local environment overrides and sensitive values
 **/env/.env*.local
 **/src/backend/config/config/config*.local.ts
 **/src/backend/config/config/config*.local.tsx
