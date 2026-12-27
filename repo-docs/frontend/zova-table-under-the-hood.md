@@ -299,7 +299,7 @@ The controller creates two related but distinct runtime contexts.
 - `$scene: 'tableCell'`
 - `$host: this`
 - `$celScope`
-- `$jsx`
+- `$jsx` — see [Render a Zova component from a table cell](/frontend/table-cell-cookbook#render-a-zova-component-from-a-table-cell) for how to pass the host context to a component.
 - `$$table`
 - `cellContext`
 

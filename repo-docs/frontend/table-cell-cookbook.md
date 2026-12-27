@@ -343,6 +343,37 @@ A practical rule is:
 - let the cell resource own the render interaction
 - let the command bean or model layer own the actual action semantics
 
+### Render a Zova component from a table cell
+
+Keep simple formatting, links, and buttons in the `tableCell` bean. Extract a [Zova component](/frontend/component-guide) when the interaction needs its own state or lifecycle, such as a dialog with an editable draft. If the component only needs a few explicit props, render its wrapper with ordinary TSX. If it needs the host cell's render context, use `renderContext.$jsx.render(...)`.
+
+In Cabloy Basic, `commerce-trade/src/bean/tableCell.actionShip.tsx` checks whether the current order is paid before delegating to the shipment component. This is a Basic business example, not a built-in component in Cabloy Start. Use your own registered component name in either edition.
+
+```tsx
+return renderContext.$jsx.render(
+  'commerce-trade:tableCellActionShip',
+  options,
+  renderContext.$celScope,
+  renderContext,
+);
+```
+
+The arguments are, in order:
+
+1. The registered Zova component name (`module:component`). This identifies the component, not the `tableCell` bean.
+2. The component props. Here the bean forwards its `options`; pass only the props the component needs if the shapes differ.
+3. The CEL scope used to evaluate render expressions. Forward the current cell's `$celScope`.
+4. The host render context. Zova makes it available to the rendered component as `$$renderContext`; it is not a component prop.
+
+In the component controller, inject the host context as follows:
+
+```tsx
+@Use({ injectionScope: 'host' })
+$$renderContext: IJsxRenderContextTableCell;
+```
+
+The component can then read the current row from `this.$$renderContext.cellContext.row`. Keep the visibility decision in the `tableCell` bean and the draft, dialog, and interaction lifecycle in the component. Reuse the existing command or model to execute the business action.
+
 ### Collect input for a business row action in a dialog
 
 When a row action needs additional business input, such as shipment details or a stock-adjustment reason, prefer a compact button in the cell and collect the input in a focused dialog. Keep deliberate inline-editing workflows inline; this is not a requirement to put every table action in a dialog.
