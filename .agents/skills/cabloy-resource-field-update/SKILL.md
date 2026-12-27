@@ -31,7 +31,7 @@ Keep this recovery rule visible during renderer-aware or contract-loop follow-up
 
 ## Step 1: Detect repo and confirm existing-resource scope
 
-A field-update task is not a substitute for initial Resource scaffolding. Confirm the concrete Resource owner exists in source and in the approved WBS chain before reading the field details. The safe default order is: CLI CRUD Resource baseline → backend contract/OpenAPI → generated consumer synchronization → field update/renderer follow-up → frontend consumer verification. A schema-first exception must be represented by an explicit `schema-foundation` WBS task, not by an unowned `resource-field` row.
+A field-update task is not a substitute for initial Resource scaffolding. Confirm the concrete Resource owner exists in source and in the approved WBS chain before reading the field details. The safe default development order is: CLI CRUD Resource baseline (including its generated generic Admin `presetResource` menu/page) → field/entity/metadata extension → backend contract/OpenAPI and generated-consumer synchronization when affected → frontend field/renderer follow-up and verification. A schema-first exception must be represented by an explicit `schema-foundation` WBS task, not by an unowned `resource-field` row.
 
 Check the repository root for these marker files:
 
