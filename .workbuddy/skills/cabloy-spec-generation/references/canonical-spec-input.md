@@ -71,7 +71,24 @@ Acceptance checks:
 - The selected ATP passes and retains its required proof.
 ```
 
-Each phase has explicit Dependencies, using `none` when no predecessor exists. Task-level Dependencies override the phase Dependencies for that task; they are not accumulated automatically. Do not rely on an empty dependency label to mean none. Keep phases dependency-ordered and task scope bounded. WBS bodies own linked IDs, tasks, and checks; progress does not add them. For a genuinely documentary/design-only task, the formal task declaration may add exactly one `Completion mode: planning-only.` field. This opt-in is not a phase default or a traceability exception: its own checks still need a named reviewer, a revision-scoped planning-closure disposition and linked documentary proof before progress can say `planning-complete`. Keep linked prospective runtime ATPs intact and unpassed.
+Each phase has explicit Dependencies, using `none` when no predecessor exists. Task-level Dependencies override the phase Dependencies for that task; they are not accumulated automatically. Do not rely on an empty dependency label to mean none. Keep phases dependency-ordered and task scope bounded. WBS bodies own linked IDs, tasks, and checks; progress does not add them.
+
+For implementation tasks that touch a persisted Resource, make the lifecycle order machine-checkable in the WBS body:
+
+```markdown
+Task kind: resource-crud
+Implementation layers: backend
+
+#### WBS-DEMO-30-02: Add the Resource field
+
+Task kind: resource-field
+Resource owner: WBS-DEMO-30-01
+Dependencies: WBS-DEMO-30-01
+```
+
+Supported `Task kind` values are `schema-foundation`, `resource-crud`, `resource-field`, `fixture-seed`, `contract-sync`, `resource-consumer`, `integration`, and `verification`. A `resource-field` or `fixture-seed` task must name a `Resource owner` whose kind is `resource-crud` and must depend on it. A `resource-consumer` or `contract-sync` task must name and depend on a `Contract predecessor`. A `resource-crud` task must not combine backend producer and frontend consumer work; use separate backend, contract-sync, and frontend/resource-consumer tasks. A fixture task may define synthetic data, but it must not become the implicit creator of the Resource entity/model or replace the CLI CRUD baseline. These semantic edges remain mandatory even when a task-level `Dependencies` field overrides the phase default. The selector and authority audit reject a missing owner or predecessor instead of relying on document order.
+
+If a product intentionally needs schema-first work, model it as a `schema-foundation` task and make the Resource CRUD task depend on it. Do not use a generic field task to hide a schema foundation or write `Dependencies: none` to bypass the owner edge. A genuinely documentary/design-only task may add exactly one `Completion mode: planning-only.` field. This opt-in is not a phase default or a traceability exception: its own checks still need a named reviewer, a revision-scoped planning-closure disposition and linked documentary proof before progress can say `planning-complete`. Keep linked prospective runtime ATPs intact and unpassed.
 
 ### test-plan.md
 

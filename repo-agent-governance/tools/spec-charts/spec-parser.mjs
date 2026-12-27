@@ -10,6 +10,17 @@ export const STATUS_ORDER = [
   'deferred',
 ];
 
+const TASK_KINDS = new Set([
+  'schema-foundation',
+  'resource-crud',
+  'resource-field',
+  'contract-sync',
+  'resource-consumer',
+  'integration',
+  'verification',
+  'fixture-seed',
+]);
+
 function isAsciiLetter(character) {
   if (!character || character.length !== 1) return false;
   const codePoint = character.codePointAt(0);
@@ -375,6 +386,117 @@ function labeledValue(record, labels) {
   return match && labels.includes(match[1].toLowerCase()) ? match[2].trim() : null;
 }
 
+function taskField(body, labels) {
+  const markdown = Array.isArray(body) ? body.map(record => record.text).join('\n') : body;
+  const records = markdownLines(markdown).filter(record => labeledValue(record, labels) !== null);
+  if (records.length > 1) throw new Error(`Multiple WBS ${labels[0]} fields in one task.`);
+  return records.length ? labeledValue(records[0], labels) : undefined;
+}
+
+function normalizeTaskKind(value) {
+  if (value === undefined) return undefined;
+  const kind = value.replace(/`/g, '').replace(/\.$/, '').trim().toLowerCase();
+  if (!TASK_KINDS.has(kind)) {
+    throw new Error(`Unsupported WBS Task kind: ${value}.`);
+  }
+  return kind;
+}
+
+function taskReference(value) {
+  if (value === undefined) return undefined;
+  const match = value.match(/^`?(WBS-[A-Za-z0-9-]+)`?\.?$/);
+  if (!match) throw new Error(`Unparseable WBS semantic predecessor: ${value}.`);
+  return match[1];
+}
+
+export function validateTaskSemantics(tasks) {
+  const byId = new Map(tasks.map(task => [task.id, task]));
+  const issues = [];
+  const add = (task, message, code = 'semantic-dependency') => issues.push({ task, message, code });
+  for (const task of tasks) {
+    if (!task.taskKind) continue;
+    if (task.taskKind === 'resource-field') {
+      if (!task.resourceOwner) {
+        add(task, 'resource-field tasks require Resource owner: WBS-*.', 'semantic-metadata');
+        continue;
+      }
+      const owner = byId.get(task.resourceOwner);
+      if (!owner) {
+        add(task, `Resource owner does not exist: ${task.resourceOwner}.`, 'semantic-metadata');
+        continue;
+      }
+      if (owner.taskKind !== 'resource-crud') {
+        add(task, `Resource owner ${owner.id} must have Task kind: resource-crud.`);
+      }
+      if (!task.dependencyIds.includes(owner.id)) {
+        add(task, `resource-field must depend on its Resource owner ${owner.id}.`);
+      }
+    }
+    if (task.taskKind === 'fixture-seed') {
+      if (!task.resourceOwner) {
+        add(task, 'fixture-seed tasks require Resource owner: WBS-*.', 'semantic-metadata');
+      } else {
+        const owner = byId.get(task.resourceOwner);
+        if (!owner) {
+          add(task, `Resource owner does not exist: ${task.resourceOwner}.`, 'semantic-metadata');
+        } else {
+          if (owner.taskKind !== 'resource-crud') {
+            add(
+              task,
+              `fixture-seed Resource owner ${owner.id} must have Task kind: resource-crud.`,
+            );
+          }
+          if (!task.dependencyIds.includes(owner.id)) {
+            add(task, `fixture-seed must depend on its Resource owner ${owner.id}.`);
+          }
+        }
+      }
+    }
+    if (task.taskKind === 'resource-consumer' || task.taskKind === 'contract-sync') {
+      if (!task.contractPredecessor) {
+        add(
+          task,
+          `${task.taskKind} tasks require Contract predecessor: WBS-*`,
+          'semantic-metadata',
+        );
+      } else if (!byId.has(task.contractPredecessor)) {
+        add(
+          task,
+          `Contract predecessor does not exist: ${task.contractPredecessor}.`,
+          'semantic-metadata',
+        );
+      } else if (!task.dependencyIds.includes(task.contractPredecessor)) {
+        add(
+          task,
+          `${task.taskKind} must depend on its contract predecessor ${task.contractPredecessor}.`,
+        );
+      }
+    }
+    if (task.taskKind === 'resource-crud') {
+      if (!task.implementationLayers) {
+        add(
+          task,
+          'resource-crud tasks require Implementation layers: backend.',
+          'semantic-metadata',
+        );
+        continue;
+      }
+      const layers = task.implementationLayers
+        .split(/[+,/、\s]+/)
+        .map(value => value.trim().toLowerCase())
+        .filter(Boolean);
+      if (layers.includes('backend') && layers.includes('frontend')) {
+        add(
+          task,
+          'resource-crud must not combine backend producer and frontend consumer work; split the WBS task and add a contract predecessor.',
+          'semantic-scope',
+        );
+      }
+    }
+  }
+  return issues;
+}
+
 function dependencyFromLines(lines, file) {
   let dependency;
   for (const record of lines) {
@@ -558,6 +680,12 @@ export function parseWbs(markdown, { file } = {}) {
         throw new Error(`Empty ${task.id} Completion mode at ${atLocation(modeRecords[0], file)}.`);
       }
       task.completionMode = mode;
+      task.taskKind = normalizeTaskKind(taskField(task.body, ['task kind']));
+      task.resourceOwner = taskReference(taskField(task.body, ['resource owner']));
+      task.contractPredecessor = taskReference(
+        taskField(task.body, ['contract predecessor', 'backend contract']),
+      );
+      task.implementationLayers = taskField(task.body, ['implementation layers']);
       const statusRecords = task.body.filter(record => labeledValue(record, ['status']) !== null);
       if (statusRecords.length > 1) {
         throw new Error(
@@ -597,5 +725,5 @@ export function parseWbs(markdown, { file } = {}) {
     visited.add(id);
   }
   for (const task of tasks) visit(task.id, []);
-  return { phases, tasks, expandedEdges };
+  return { phases, tasks, expandedEdges, semanticIssues: validateTaskSemantics(tasks) };
 }

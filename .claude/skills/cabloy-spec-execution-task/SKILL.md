@@ -82,6 +82,7 @@ Before implementation, present a concise dossier containing:
 - linked `PRD-*`, `SRS-*`, `ATP-*`, ADR, and evidence records;
 - dependencies and their actual status/proof;
 - source-of-truth paths, proposed paths, ownership boundaries, and specialist skill route;
+  - For Resource/contract work, include the formal WBS `Task kind`, `Resource owner` or `Contract predecessor`, `Implementation layers`, and the satisfied semantic predecessor chain. A `resource-field` task cannot start before its owning `resource-crud` task; a frontend/resource-consumer task cannot start before backend contract truth and the required generated-consumer handoff. Backend producer and frontend consumer work must not be hidden in one Resource task.
   - For every persisted business object, reconcile its approved surface classification and retained/removed/custom Action matrix before splitting Vona and Zova work. In both Basic and Start, ordinary Resource/Admin/review Actions use `@Passport.rbac()` because the application RBAC policy allows `systemAdmin` by default; reserve `@Passport.systemAdmin()` for fixed system-level operations. Cross-user or lifecycle-history list/view requirements, including read-only records, default to Vona `@Resource()` `select`/`view` and generic Zova Admin `presetResource`/`ModelResource`. Record-specific review defaults to a Resource row action that opens a form/dialog and invokes a dedicated authorized business Action through the same Resource owner. A separate review page/workbench is in scope only when the user or approved product requirement explicitly names it. If requested, implement it alongside the Resource and verify its distinct acceptance criteria.
 - applicable tenant, identity, authorization, ownership, lifecycle, transaction, concurrency, idempotency, audit, privacy, SSR, migration, and contract-loop constraints;
 - for Web anonymous business pages, compare the implementation with the approved route-locale contract: route `meta.locale`, locale-aware flavor alias, dynamic route naming, generated page metadata, URL-to-language behavior, and hydration consistency. Do not require CDN cache enablement or cache-hit evidence;
@@ -107,6 +108,7 @@ Stop and route only the affected authority questions back to planning if any of 
 - PRD/SRS/ADR/WBS/test-plan records contradict one another;
 - a controlling `TODO(confirm)` or unaccepted ADR remains;
 - a predecessor is neither `verified` nor formally opted-in `planning-complete` with a named-reviewer, revision-scoped documentary closure disposition, or its required evidence is absent; a planning-complete edge does not authorize execution;
+- a semantic Resource/contract predecessor is absent, unsatisfied, or inconsistent with the task's declared kind/owner, even when textual WBS dependencies appear ready;
 - the selected task is already `verified` or `planning-complete`, explicitly `deferred`, or currently `blocked`;
 - a persisted field/schema change lacks an explicit decision about incrementing `vonaModule.fileVersion`;
 - the working tree contains overlapping unclassified changes that make attribution or rollback unclear;

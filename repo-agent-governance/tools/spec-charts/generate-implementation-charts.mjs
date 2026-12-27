@@ -258,7 +258,10 @@ function completionCounts(tasks) {
 export function createChartModel({ readme, wbs, progress, testPlan }) {
   const language = languageFromReadme(readme);
   const atpIds = parseAtpIds(testPlan);
-  const { phases, tasks, expandedEdges } = parseWbs(wbs);
+  const { phases, tasks, expandedEdges, semanticIssues = [] } = parseWbs(wbs);
+  if (semanticIssues.length) {
+    throw new Error(semanticIssues.map(issue => `${issue.task.id}: ${issue.message}`).join('\n'));
+  }
   const { rows: statusRows, reviewed } = parseProgress(progress);
   const unknownProgress = [...statusRows.keys()].filter(id => !tasks.some(task => task.id === id));
   if (unknownProgress.length) {

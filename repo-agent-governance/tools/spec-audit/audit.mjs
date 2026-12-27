@@ -406,6 +406,9 @@ export async function auditPlanning(
       let declared;
       if (prefix === 'WBS-') {
         wbs = parseWbs(records.get(file), { file });
+        for (const issue of wbs.semanticIssues ?? []) {
+          report(issue.code, file, issue.task.line, issue.message, issue.task.id);
+        }
         declared = new Map(wbs.tasks.map(task => [task.id, { ...task, file, kind: 'WBS' }]));
       } else {
         declared = parseDefinitions(records.get(file), prefix, { file });

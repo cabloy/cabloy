@@ -5,7 +5,7 @@ description: 'Use this skill whenever the user wants to update a field on an exi
 
 # Cabloy Resource Field Update
 
-Use this skill when the user wants to change a field on an existing Vona backend resource.
+Use this skill when the user wants to change a field on an existing Vona backend resource. In a spec-driven batch, the owning `resource-crud` WBS task must already be verified (or satisfy the narrowly permitted documentary predecessor rule) before this skill is dispatched. If the Resource does not yet exist, route back to `cabloy-backend-scaffold` and `npm run vona :tools:crud ...`; do not reinterpret initial Resource creation as a field update.
 
 ## Important recovery note for stale generated consumers
 
@@ -30,6 +30,8 @@ Keep this recovery rule visible during renderer-aware or contract-loop follow-up
 6. finish with verification guidance that matches backend and renderer follow-up scope
 
 ## Step 1: Detect repo and confirm existing-resource scope
+
+A field-update task is not a substitute for initial Resource scaffolding. Confirm the concrete Resource owner exists in source and in the approved WBS chain before reading the field details. The safe default order is: CLI CRUD Resource baseline → backend contract/OpenAPI → generated consumer synchronization → field update/renderer follow-up → frontend consumer verification. A schema-first exception must be represented by an explicit `schema-foundation` WBS task, not by an unowned `resource-field` row.
 
 Check the repository root for these marker files:
 

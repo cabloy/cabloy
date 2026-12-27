@@ -57,6 +57,20 @@ test('complete baseline checks exact traceability without treating a Proposed AD
   assert.match(result.limitations, /approval.*evidence authenticity/);
 });
 
+test('Resource field WBS tasks require a CRUD owner edge', async t => {
+  const records = {
+    ...BASELINE,
+    'pdp-wbs.md': `${BASELINE['pdp-wbs.md'].replace(
+      '#### WBS-DEMO-10-01: Implement contract',
+      '#### WBS-DEMO-10-01: Add Resource field\n\nTask kind: resource-field\nResource owner: WBS-DEMO-10-02\nDependencies: none',
+    )}\n#### WBS-DEMO-10-02: Create Resource\n\nTask kind: resource-crud\nDependencies: none\n`,
+    'progress.md': `${BASELINE['progress.md']}| WBS-DEMO-10-02 | Create Resource | not-started |\n`,
+  };
+  const result = await auditPlanning(await fixture(t, records));
+  assert.ok(codes(result).includes('semantic-dependency'), JSON.stringify(result.diagnostics));
+  assert.ok(!result.ok);
+});
+
 const PLANNING_GATE = {
   ...BASELINE,
   'srs.md': BASELINE['srs.md'].replace(', `WBS-DEMO-10-01`', ''),
