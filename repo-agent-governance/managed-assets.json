@@ -46,7 +46,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "e1943951646d8c4fbb4236c2710cc251440dcfafa02c14344207789c4206693e",
+      "sha256": "2612034664348c0038d22b9d6ca4086b8d83356e797e034b0ba5a013cb6b9a2d",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".agents/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -669,7 +669,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "e1943951646d8c4fbb4236c2710cc251440dcfafa02c14344207789c4206693e",
+      "sha256": "2612034664348c0038d22b9d6ca4086b8d83356e797e034b0ba5a013cb6b9a2d",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".claude/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -1243,7 +1243,7 @@
     {
       "adapter": "cursor",
       "category": "policy",
-      "sha256": "034842ca4f25d415623cb6e7fff535a892801affa0b9919b675db4d8392e55c1",
+      "sha256": "5d3250dd666d06677ad37717837ac71dc3547f786a4a075fb308e111fa573533",
       "source": "policies/repository.md",
       "target": ".cursor/rules/cabloy-governance.mdc"
     },
@@ -1292,7 +1292,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "e1943951646d8c4fbb4236c2710cc251440dcfafa02c14344207789c4206693e",
+      "sha256": "2612034664348c0038d22b9d6ca4086b8d83356e797e034b0ba5a013cb6b9a2d",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".cursor/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -1908,7 +1908,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "e1943951646d8c4fbb4236c2710cc251440dcfafa02c14344207789c4206693e",
+      "sha256": "2612034664348c0038d22b9d6ca4086b8d83356e797e034b0ba5a013cb6b9a2d",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".workbuddy/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -2482,14 +2482,14 @@
     {
       "adapter": "codex",
       "category": "policy",
-      "sha256": "061d8afe227c9696f1746b384bba57719f0320d30146e313bb3e23c990c5fca9",
+      "sha256": "556f3464e69c42bbc49ca74586a275977ebecdc45920bdb9b3ef6e750b159224",
       "source": "policies/repository.md",
       "target": "AGENTS.md"
     },
     {
       "adapter": "claude",
       "category": "policy",
-      "sha256": "061d8afe227c9696f1746b384bba57719f0320d30146e313bb3e23c990c5fca9",
+      "sha256": "556f3464e69c42bbc49ca74586a275977ebecdc45920bdb9b3ef6e750b159224",
       "source": "policies/repository.md",
       "target": "CLAUDE.md"
     }
