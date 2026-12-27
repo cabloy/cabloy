@@ -319,7 +319,14 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "d7dbaaa607f5dd97b8da70e2eec7f7add93b00fa216991652d684702e4d222ac",
+      "sha256": "89ddd92fc8834461d9fa5719a75cb51ddefac16189fd4d46861be688f7fb710e",
+      "source": "skills/cabloy-spec-execution-batch/references/ssr-menu-verification.md",
+      "target": ".agents/skills/cabloy-spec-execution-batch/references/ssr-menu-verification.md"
+    },
+    {
+      "adapter": "codex",
+      "category": "skill",
+      "sha256": "ab79a57718a713945b78e35d80c6cc3006c2661345b8aa7c9b60eaaea839444e",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".agents/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -431,6 +438,13 @@
     {
       "adapter": "codex",
       "category": "skill",
+      "sha256": "4b1182bd77aaa08b8eb7bd4de4474e000672e5a9cfd58ea1fc7204af1ca7ba76",
+      "source": "skills/cabloy-spec-generation/references/ssr-menu-contract.md",
+      "target": ".agents/skills/cabloy-spec-generation/references/ssr-menu-contract.md"
+    },
+    {
+      "adapter": "codex",
+      "category": "skill",
       "sha256": "dc0d09114e12e2ef689817362bc2dd321c4a6cf4df897f37983f556a891d732d",
       "source": "skills/cabloy-spec-generation/references/traceability-and-status-rules.md",
       "target": ".agents/skills/cabloy-spec-generation/references/traceability-and-status-rules.md"
@@ -438,7 +452,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "126d4ac749cef6ed57db902087745cb26f77e32a843e7b63e831c47e1aabd535",
+      "sha256": "fea3d25519a143cec4d8af9f9709002d54ed777b6916d24e7b4d6bd12924a744",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".agents/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -928,7 +942,14 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "d7dbaaa607f5dd97b8da70e2eec7f7add93b00fa216991652d684702e4d222ac",
+      "sha256": "89ddd92fc8834461d9fa5719a75cb51ddefac16189fd4d46861be688f7fb710e",
+      "source": "skills/cabloy-spec-execution-batch/references/ssr-menu-verification.md",
+      "target": ".claude/skills/cabloy-spec-execution-batch/references/ssr-menu-verification.md"
+    },
+    {
+      "adapter": "claude",
+      "category": "skill",
+      "sha256": "ab79a57718a713945b78e35d80c6cc3006c2661345b8aa7c9b60eaaea839444e",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".claude/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -1040,6 +1061,13 @@
     {
       "adapter": "claude",
       "category": "skill",
+      "sha256": "4b1182bd77aaa08b8eb7bd4de4474e000672e5a9cfd58ea1fc7204af1ca7ba76",
+      "source": "skills/cabloy-spec-generation/references/ssr-menu-contract.md",
+      "target": ".claude/skills/cabloy-spec-generation/references/ssr-menu-contract.md"
+    },
+    {
+      "adapter": "claude",
+      "category": "skill",
       "sha256": "dc0d09114e12e2ef689817362bc2dd321c4a6cf4df897f37983f556a891d732d",
       "source": "skills/cabloy-spec-generation/references/traceability-and-status-rules.md",
       "target": ".claude/skills/cabloy-spec-generation/references/traceability-and-status-rules.md"
@@ -1047,7 +1075,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "126d4ac749cef6ed57db902087745cb26f77e32a843e7b63e831c47e1aabd535",
+      "sha256": "fea3d25519a143cec4d8af9f9709002d54ed777b6916d24e7b4d6bd12924a744",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".claude/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -1537,7 +1565,14 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "d7dbaaa607f5dd97b8da70e2eec7f7add93b00fa216991652d684702e4d222ac",
+      "sha256": "89ddd92fc8834461d9fa5719a75cb51ddefac16189fd4d46861be688f7fb710e",
+      "source": "skills/cabloy-spec-execution-batch/references/ssr-menu-verification.md",
+      "target": ".cursor/skills/cabloy-spec-execution-batch/references/ssr-menu-verification.md"
+    },
+    {
+      "adapter": "cursor",
+      "category": "skill",
+      "sha256": "ab79a57718a713945b78e35d80c6cc3006c2661345b8aa7c9b60eaaea839444e",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".cursor/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -1649,6 +1684,13 @@
     {
       "adapter": "cursor",
       "category": "skill",
+      "sha256": "4b1182bd77aaa08b8eb7bd4de4474e000672e5a9cfd58ea1fc7204af1ca7ba76",
+      "source": "skills/cabloy-spec-generation/references/ssr-menu-contract.md",
+      "target": ".cursor/skills/cabloy-spec-generation/references/ssr-menu-contract.md"
+    },
+    {
+      "adapter": "cursor",
+      "category": "skill",
       "sha256": "dc0d09114e12e2ef689817362bc2dd321c4a6cf4df897f37983f556a891d732d",
       "source": "skills/cabloy-spec-generation/references/traceability-and-status-rules.md",
       "target": ".cursor/skills/cabloy-spec-generation/references/traceability-and-status-rules.md"
@@ -1656,7 +1698,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "126d4ac749cef6ed57db902087745cb26f77e32a843e7b63e831c47e1aabd535",
+      "sha256": "fea3d25519a143cec4d8af9f9709002d54ed777b6916d24e7b4d6bd12924a744",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".cursor/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -2139,7 +2181,14 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "d7dbaaa607f5dd97b8da70e2eec7f7add93b00fa216991652d684702e4d222ac",
+      "sha256": "89ddd92fc8834461d9fa5719a75cb51ddefac16189fd4d46861be688f7fb710e",
+      "source": "skills/cabloy-spec-execution-batch/references/ssr-menu-verification.md",
+      "target": ".workbuddy/skills/cabloy-spec-execution-batch/references/ssr-menu-verification.md"
+    },
+    {
+      "adapter": "workbuddy",
+      "category": "skill",
+      "sha256": "ab79a57718a713945b78e35d80c6cc3006c2661345b8aa7c9b60eaaea839444e",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".workbuddy/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -2251,6 +2300,13 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
+      "sha256": "4b1182bd77aaa08b8eb7bd4de4474e000672e5a9cfd58ea1fc7204af1ca7ba76",
+      "source": "skills/cabloy-spec-generation/references/ssr-menu-contract.md",
+      "target": ".workbuddy/skills/cabloy-spec-generation/references/ssr-menu-contract.md"
+    },
+    {
+      "adapter": "workbuddy",
+      "category": "skill",
       "sha256": "dc0d09114e12e2ef689817362bc2dd321c4a6cf4df897f37983f556a891d732d",
       "source": "skills/cabloy-spec-generation/references/traceability-and-status-rules.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/references/traceability-and-status-rules.md"
@@ -2258,7 +2314,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "126d4ac749cef6ed57db902087745cb26f77e32a843e7b63e831c47e1aabd535",
+      "sha256": "fea3d25519a143cec4d8af9f9709002d54ed777b6916d24e7b4d6bd12924a744",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/SKILL.md"
     },

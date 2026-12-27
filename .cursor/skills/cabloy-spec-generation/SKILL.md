@@ -14,6 +14,7 @@ Read before substantial generation or revision:
 - `references/repo-specs-document-set.md`: authority and proportionate document architecture;
 - `references/canonical-spec-input.md`: canonical declarations, parser compatibility, and the three quality gates;
 - `references/traceability-and-status-rules.md`: stable IDs, evidence, and authority-first updates.
+- `references/ssr-menu-contract.md`: navigation classification and the SRS/WBS/ATP Navigation Contract for SSR menu changes.
 
 ## 1. Discover the active repository
 

@@ -130,6 +130,195 @@ On login, `ModelPassport.afterLogin()` stores the Passport/JWT before returning 
 
 A dynamic role or menu-policy change while the user remains signed in is different: the mutation owner must explicitly refresh authoritative Passport state when needed and invalidate or refetch the affected menu query. This is UI freshness behavior only; route, controller, API, and resource authorization remain enforced independently by their existing guards.
 
+## Navigation scenario guide
+
+Use the following classification before creating an `@SsrMenu` declaration. The destination's Site and route contract determine the configuration; module ownership alone does not.
+
+| Scenario                   | Typical destination                                   | Link configuration                                                         | Anonymous behavior                              |
+| -------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------- |
+| Same-Site internal route   | A page in the current Web/Admin SSR Site              | Internal route path/name; omit `external` and `target`                     | Route policy decides                            |
+| Admin Resource             | Generic Admin Resource page                           | `link: 'presetResource'` plus `meta.params.resource`                       | Usually protected by route/API policy           |
+| Public Web route locale    | Anonymous catalogue, product, article, or detail page | Internal route plus `meta.params.locale` where the route has locale params | Public admission, with URL-to-language contract |
+| Personal/account entry     | My Orders, My Loans, address, account settings        | Internal route; visible anonymously by default                             | Click may redirect to login, then continue      |
+| Cross-Site/external        | Another SSR Site or a true external URL               | `external: true`; choose `target` deliberately                             | Browser anchor behavior                         |
+| Groups/shared declarations | Hierarchical or multi-entry navigation                | `SsrMenuGroup`, `items`, and explicit `site` on every declaration          | Each leaf's policy applies                      |
+
+### Same-Site internal route
+
+A page supplied by another business module is still an internal route when it belongs to the current SSR Site:
+
+```typescript
+@SsrMenu({
+  item: {
+    title: $locale('SomePage'),
+    order: $order(3),
+    link: '/some/page',
+  },
+  site: ['basic-siteweb:web'],
+})
+```
+
+Do not add `external: true` merely because the page is owned by another module. Internal entries are resolved by the Zova Router and participate in normal route validity and active-state handling.
+
+### Admin `presetResource`
+
+Use the framework preset rather than hand-writing its resolved path:
+
+```typescript
+@SsrMenu({
+  items: {
+    loan: {
+      title: $locale('Loan'),
+      order: $order(4),
+      link: 'presetResource',
+      meta: {
+        params: {
+          resource: 'library-loan:loan',
+        },
+      },
+      group: 'basic-siteadmin:management',
+      roles: ['systemAdmin'],
+    },
+  },
+  site: ['basic-siteadmin:admin'],
+})
+```
+
+`presetResource` is expanded by the SSR menu link preset to the generic Resource route. Do not replace it with `/rest/resource/...` or mark it external. `roles` only controls navigation disclosure; Resource and Action authorization remain server-side.
+
+### Public Web route locale
+
+For anonymous business content whose language is part of the public URL, keep route locale concerns explicit:
+
+```typescript
+@SsrMenu({
+  item: {
+    title: $locale('Home'),
+    link: '/home/indexweb/home/:locale?',
+    meta: {
+      params: { locale: true },
+    },
+  },
+  site: ['basic-siteweb:web'],
+})
+```
+
+These are separate concepts:
+
+| Concept              | Meaning                                     |
+| -------------------- | ------------------------------------------- |
+| `/:locale`           | URL route parameter                         |
+| `meta.params.locale` | Menu link parameter generation              |
+| `SsrMenu.locale`     | Filters the declaration by rendering locale |
+| `$locale(...)`       | Localizes the menu title                    |
+
+Record supported locale forms, default-locale URL behavior, URL-to-language mapping, and SSR/hydration equivalence. Follow [Page Route Guide](/frontend/page-route-guide) and [Route Alias Guide](/frontend/route-alias-guide) for route authority.
+
+### Personal/account entries
+
+Entries such as “My Orders” and “My Loans” are visible to anonymous users by default so the user can click through the normal login flow:
+
+```typescript
+@SsrMenu({
+  item: {
+    title: $locale('MyOrders'),
+    order: $order(2),
+    link: '/commerce/trade/orders',
+  },
+  site: ['commerce-siteweb:commerce'],
+})
+```
+
+The destination route, not the menu, owns admission:
+
+```typescript
+{
+  path: 'orders',
+  component: ZPageOrders,
+  meta: { layout: 'mine', requiresAuth: true, ssrProfile: 'session' },
+}
+```
+
+Add `roles: ['registeredUser']` only when the approved product contract intentionally hides the entry from anonymous users. In either case, enforce owner scope and authorization on the server. The Web menu and the personal-center sidebar are separate navigation owners and must be integrated separately when both are required.
+
+### Cross-Site and true external links
+
+Use `external: true` only for another SSR Site, a true external URL, or a non-Router destination:
+
+```typescript
+@SsrMenu({
+  item: {
+    title: $locale('Admin'),
+    link: '/admin',
+    external: true,
+    target: '_self',
+  },
+  site: ['basic-siteweb:web'],
+})
+```
+
+`target: '_self'` is a browser-target decision, not a repair for an internal route. A same-Site path such as `/library/loan/mine` must not be converted to an external link to make it pass a browser test.
+
+### Route `name` rule
+
+- A route with dynamic `params` must define `route.name` so generated typed `$params` can resolve.
+- A static route should normally omit `route.name`.
+- Do not add a static name merely for menu typing, canonical URL generation, or alias convenience.
+- Ordinary business routes without a locale parameter normally omit app-config aliases; documented system, compatibility, or locale-aware public URLs are exceptions.
+
+See [Page Route Guide](/frontend/page-route-guide#name) and [Zova Router Under the Hood](/frontend/zova-router-under-the-hood#10-typed-params-and-query-come-from-generated-page-schemas) for the authoritative route rules.
+
+### Groups, multiple items, and shared Sites
+
+- Use `item` for one leaf and `items` for multiple leaves in one declaration.
+- Define groups with `@SsrMenuGroup`; a menu does not inherit its group's `site`.
+- Bind every menu and group to explicit intended Site onion names.
+- Shared declarations list every compatible Site explicitly; there is no implicit all-Sites wildcard.
+
+## Common configuration mistakes
+
+```typescript
+// Wrong: another module does not mean external when the route is in this Site.
+{ link: '/library/loan/mine', external: true, target: '_self' }
+```
+
+```typescript
+// Wrong: do not hand-write the resolved Resource preset path.
+{
+  link: '/rest/resource/library-loan:loan';
+}
+```
+
+```typescript
+// Wrong: menu roles do not grant backend permission.
+{
+  roles: ['systemAdmin'];
+}
+```
+
+```typescript
+// Wrong by default: do not add locale to a personal route only because it is on Web.
+{
+  link: '/:locale/commerce/trade/orders';
+}
+```
+
+## Current Cabloy Basic specimens
+
+The following authored source files are useful specimens when implementing a new menu. Adapt identifiers to the active edition and current Site composition:
+
+- `vona/src/suite/cabloy-basic/modules/basic-siteweb/src/bean/ssrMenu.home.ts`
+- `vona/src/suite/cabloy-basic/modules/basic-siteadmin/src/bean/ssrMenu.home.ts`
+- `vona/src/suite/cabloy-basic/modules/basic-siteadmin/src/bean/ssrMenuGroup.management.ts`
+- `vona/src/suite/a-commerce/modules/commerce-siteweb/src/bean/ssrMenu.home.ts`
+- `vona/src/suite/a-commerce/modules/commerce-siteweb/src/bean/ssrMenu.myOrders.ts`
+- `vona/src/suite/a-commerce/modules/commerce-siteweb/src/bean/ssrMenu.cart.ts`
+- `vona/src/suite/a-commerce/modules/commerce-siteadmin/src/bean/ssrMenuGroup.catalog.ts`
+- `vona/src/suite/a-commerce/modules/commerce-catalog/src/bean/ssrMenu.product.ts`
+- `vona/src/suite/a-commerce/modules/commerce-trade/src/bean/ssrMenu.order.ts`
+- `vona/src/suite/a-demo/modules/demo-basic/src/bean/ssrMenu.admin.ts`
+- `vona/packages-cli/cli-set-api/cli/templates/tools/crud/boilerplate/src/bean/ssrMenu.{{resourceName}}.ts_`
+
 ## Relationship to frontend integration
 
 Menu retrieval is especially relevant in SSR-sensitive frontend flows.

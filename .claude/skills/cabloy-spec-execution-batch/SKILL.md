@@ -5,7 +5,7 @@ description: Plan, run, or resume continuous delivery of a Cabloy WBS task set, 
 
 # Continuous WBS delivery
 
-Act as the coordinator in the active checkout. Use [the batch protocol](references/continuous-execution.md) and [Git and recovery](references/recovery-and-git.md) before the first write. This workflow requires a host that can launch fresh subagents in the same checkout. If unavailable, provide the read-only plan and report the missing capability. Never simulate delegation.
+Act as the coordinator in the active checkout. Use [the batch protocol](references/continuous-execution.md), [Git and recovery](references/recovery-and-git.md), and [SSR Menu Verification](references/ssr-menu-verification.md) when a selected task changes SSR navigation before the first write. This workflow requires a host that can launch fresh subagents in the same checkout. If unavailable, provide the read-only plan and report the missing capability. Never simulate delegation.
 
 ## Establish scope once
 
