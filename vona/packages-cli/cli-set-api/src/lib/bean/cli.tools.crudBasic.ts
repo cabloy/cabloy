@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { renderCrudAnalysis } from '../crudAnalysis.ts';
+import { assertCanonicalResourceName } from '../resourceName.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 declare module '@cabloy/cli' {
@@ -24,6 +25,7 @@ export class CliToolsCrudBasic extends BeanCliBase {
     const { argv } = this.context;
     // super
     await super.execute();
+    assertCanonicalResourceName(argv.resourceName);
     // ssrSiteOnionName
     argv.ssrSiteOnionName = 'basic-siteadmin:admin';
     // module name/info

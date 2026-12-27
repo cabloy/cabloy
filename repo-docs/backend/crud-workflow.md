@@ -20,6 +20,8 @@ Example: generate a CRUD workflow for `student` in module `training-student`.
 npm run vona :tools:crud student -- --module=training-student
 ```
 
+The `resourceName` argument must be a canonical camelCase identifier. Use `book`, `order`, or `orderItem`; do not pass PascalCase display/type names such as `Book` or `OrderItem`, or use hyphenated/underscored names. The CLI preserves this identifier in generated filenames and Resource/menu identifiers, while deriving PascalCase TypeScript symbols automatically (`orderItem` → `OrderItem`). Invalid names fail before any CRUD files are rendered.
+
 A lighter variant also exists:
 
 ```bash

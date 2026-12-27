@@ -15,6 +15,8 @@ import { CliToolsMasterDetail } from '../src/lib/bean/cli.tools.masterDetail.ts'
 import crud from '../src/lib/command/tools.crud.ts';
 import basic from '../src/lib/command/tools.crudBasic.ts';
 import start from '../src/lib/command/tools.crudStart.ts';
+import masterDetail from '../src/lib/command/tools.masterDetail.ts';
+import { assertCanonicalResourceName } from '../src/lib/resourceName.ts';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const templateRoot = path.join(packageRoot, 'cli/templates');
@@ -132,6 +134,50 @@ function assertExternalActionCalls(source: string, fileName: string) {
 }
 
 describe('default CRUD analysis generation', { concurrency: false }, () => {
+  it('accepts canonical camelCase resource names and rejects display/type names or separators', () => {
+    for (const resourceName of ['book', 'orderItem', 'stockAudit', 'e2eFixture']) {
+      assert.doesNotThrow(() => assertCanonicalResourceName(resourceName));
+    }
+    for (const resourceName of [
+      'Book',
+      'OrderItem',
+      'order-item',
+      'order_item',
+      '1book',
+      'order item',
+    ]) {
+      assert.throws(
+        () => assertCanonicalResourceName(resourceName),
+        new RegExp(`Invalid resource name "${resourceName}"`),
+      );
+    }
+  });
+
+  it('rejects invalid resource names before any CRUD files are rendered', async () => {
+    for (const Class of [CliToolsCrud, CliToolsCrudBasic, CliToolsCrudStart]) {
+      await fixture(async root => {
+        const { cli, moduleRoot } = await makeCli(root, Class);
+        cli.context.argv.resourceName = 'Book';
+        await assert.rejects(() => cli.execute(), /Use a camelCase identifier/);
+        assert.deepEqual(await filesUnder(moduleRoot), [
+          'package.json',
+          'src/bean/meta.index.ts',
+          'src/bean/meta.version.ts',
+          'src/config/locale/en-us.ts',
+          'src/config/locale/zh-cn.ts',
+        ]);
+      });
+    }
+  });
+
+  it('documents camelCase resource names in CRUD and master-detail prompts', () => {
+    for (const definition of [crud, basic, start]) {
+      assert.match(definition.groups.default.questions.resourceName.message, /camelCase/);
+    }
+    assert.match(masterDetail.groups.default.questions.resourceName.message, /camelCase/);
+    assert.match(masterDetail.groups.default.questions.detailResourceName.message, /camelCase/);
+  });
+
   it('removes analysis flags from command options and usage without adding questions', () => {
     for (const definition of [crud, basic, start]) {
       assert.deepEqual(Object.keys(definition.options), ['module']);

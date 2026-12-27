@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { mergeMetaIndex } from '../mergeMetaIndex.ts';
+import { assertCanonicalResourceName } from '../resourceName.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 type DetailMode = 'aggregate' | 'standalone';
@@ -59,6 +60,8 @@ export class CliToolsMasterDetail extends BeanCliBase {
 
   private _prepareArgv() {
     const { argv } = this.context;
+    assertCanonicalResourceName(argv.resourceName);
+    assertCanonicalResourceName(argv.detailResourceName);
     argv.detailMode = (argv.detailMode || 'aggregate') as DetailMode;
     if (argv.detailMode !== 'aggregate' && argv.detailMode !== 'standalone') {
       throw new Error(`mode is not valid: ${argv.detailMode}`);
