@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.338 (2026-12-27)
+
+- chore: update command governance baseline
+- enhance: skills
+- chore: update spec governance workflows
+
 ## 5.1.337 (2026-12-27)
 
 - feat: update
