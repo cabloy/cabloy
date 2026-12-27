@@ -114,7 +114,7 @@ npm run vona :create:bean dto studentCreate -- --module=training-student
 npm run vona :create:bean startup log -- --module=training-student
 ```
 
-These examples show that the CLI is tightly connected to module boundaries and bean scenes such as service, model, entity, DTO, and startup.
+These examples show that the CLI is tightly connected to module boundaries and bean scenes such as service, model, entity, DTO, and startup. Bean names are canonical camelCase identifiers; use `studentCreate`, not `StudentCreate`, `student-create`, or `student_create`. The CLI rejects unknown scene names and unsupported `--boilerplate` variants before rendering files.
 
 A practical bean-scene reading is:
 
@@ -157,6 +157,8 @@ A practical distinction is:
 
 - `:create:bean` creates scene-based backend beans
 - `:init:*` commands create module-scope resources such as constants, typings, helper directories, or asset-resource structure
+- `:init:asset` accepts one safe asset-scene segment, such as `fonts` or `images`; it rejects absolute paths, `..`, separators, and empty values
+- `:create:test` keeps its optional relative directory prefix, such as `admin/book`, but rejects traversal, absolute paths, and non-camelCase path segments
 
 A practical helper-placement rule is:
 

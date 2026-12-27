@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { mergeMetaIndex } from '../mergeMetaIndex.ts';
-import { assertCanonicalResourceName } from '../resourceName.ts';
+import { assertCanonicalIdentifier, assertCanonicalResourceName } from '../resourceName.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 type DetailMode = 'aggregate' | 'standalone';
@@ -47,6 +47,11 @@ declare module '@cabloy/cli' {
 
 export class CliToolsMasterDetail extends BeanCliBase {
   async execute() {
+    const { argv } = this.context;
+    assertCanonicalResourceName(argv.resourceName);
+    assertCanonicalResourceName(argv.detailResourceName);
+    if (argv.relationName) assertCanonicalIdentifier(argv.relationName, 'relation name');
+    if (argv.fk) assertCanonicalIdentifier(argv.fk, 'foreign key name');
     await super.execute();
     this._prepareArgv();
     await this._ensureDetailModule();
@@ -78,8 +83,10 @@ export class CliToolsMasterDetail extends BeanCliBase {
     argv._detailModule = this.helper.findModule(argv.detailModule);
     argv.detailResourceNameCapitalize = this.helper.firstCharToUpperCase(argv.detailResourceName);
     argv.relationName = argv.relationName || `${argv.detailResourceName}s`;
+    assertCanonicalIdentifier(argv.relationName, 'relation name');
     argv.relationNameCapitalize = this.helper.firstCharToUpperCase(argv.relationName);
     argv.fk = argv.fk || `${argv.resourceName}Id`;
+    assertCanonicalIdentifier(argv.fk, 'foreign key name');
     argv.detailPackageName = `vona-module-${argv.detailModuleInfo.relativeName}`;
     argv.detailModuleCapitalize = this.helper.stringToCapitalize(
       argv.detailModuleInfo.relativeName,

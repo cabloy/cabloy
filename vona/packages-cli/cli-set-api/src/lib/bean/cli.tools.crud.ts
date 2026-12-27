@@ -22,9 +22,9 @@ declare module '@cabloy/cli' {
 export class CliToolsCrud extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertCanonicalResourceName(argv.resourceName);
     // super
     await super.execute();
-    assertCanonicalResourceName(argv.resourceName);
     // ssrSiteModuleName
     const isCabloyStart = fs.existsSync(path.join(argv.projectPath, '__CABLOY_START__'));
     argv.ssrSiteModuleName = isCabloyStart

@@ -46,7 +46,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "2612034664348c0038d22b9d6ca4086b8d83356e797e034b0ba5a013cb6b9a2d",
+      "sha256": "b3799bc3951f91a6f2243afc88597f6da53e6926c08585adb1ffdb2cb88e8ccb",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".agents/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -669,7 +669,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "2612034664348c0038d22b9d6ca4086b8d83356e797e034b0ba5a013cb6b9a2d",
+      "sha256": "b3799bc3951f91a6f2243afc88597f6da53e6926c08585adb1ffdb2cb88e8ccb",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".claude/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -1292,7 +1292,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "2612034664348c0038d22b9d6ca4086b8d83356e797e034b0ba5a013cb6b9a2d",
+      "sha256": "b3799bc3951f91a6f2243afc88597f6da53e6926c08585adb1ffdb2cb88e8ccb",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".cursor/skills/cabloy-backend-scaffold/SKILL.md"
     },
@@ -1908,7 +1908,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "2612034664348c0038d22b9d6ca4086b8d83356e797e034b0ba5a013cb6b9a2d",
+      "sha256": "b3799bc3951f91a6f2243afc88597f6da53e6926c08585adb1ffdb2cb88e8ccb",
       "source": "skills/cabloy-backend-scaffold/SKILL.md",
       "target": ".workbuddy/skills/cabloy-backend-scaffold/SKILL.md"
     },

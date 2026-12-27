@@ -29,7 +29,7 @@ export default {
         },
         beanName: {
           type: 'input',
-          message: 'beanName',
+          message: 'beanName (camelCase, for example studentCreate)',
           initial: {
             expression: 'arg1',
           },

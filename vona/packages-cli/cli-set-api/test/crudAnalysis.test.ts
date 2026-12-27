@@ -16,7 +16,12 @@ import crud from '../src/lib/command/tools.crud.ts';
 import basic from '../src/lib/command/tools.crudBasic.ts';
 import start from '../src/lib/command/tools.crudStart.ts';
 import masterDetail from '../src/lib/command/tools.masterDetail.ts';
-import { assertCanonicalResourceName } from '../src/lib/resourceName.ts';
+import {
+  assertCanonicalIdentifier,
+  assertCanonicalResourceName,
+  assertSafePathSegment,
+  assertSafeTestName,
+} from '../src/lib/resourceName.ts';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const templateRoot = path.join(packageRoot, 'cli/templates');
@@ -134,6 +139,33 @@ function assertExternalActionCalls(source: string, fileName: string) {
 }
 
 describe('default CRUD analysis generation', { concurrency: false }, () => {
+  it('accepts canonical identifiers and rejects unsafe names or path segments', () => {
+    for (const value of ['book', 'orderItem', 'stockAudit', 'e2eFixture']) {
+      assert.doesNotThrow(() => assertCanonicalIdentifier(value));
+      assert.doesNotThrow(() => assertSafePathSegment(value, 'asset scene'));
+    }
+    for (const value of ['Book', 'OrderItem', 'order-item', 'order_item', '1book', 'order item']) {
+      assert.throws(() => assertCanonicalIdentifier(value), /Invalid identifier/);
+    }
+    for (const value of [
+      '',
+      '.',
+      '..',
+      '../assets',
+      'assets/fonts',
+      '/tmp/assets',
+      'assets\\fonts',
+    ]) {
+      assert.throws(() => assertSafePathSegment(value, 'asset scene'), /Invalid asset scene/);
+    }
+    for (const value of ['student', 'admin/book']) {
+      assert.doesNotThrow(() => assertSafeTestName(value));
+    }
+    for (const value of ['', '/tmp/test', '../test', 'admin/../test', 'admin/test-name']) {
+      assert.throws(() => assertSafeTestName(value), /Invalid test name/);
+    }
+  });
+
   it('accepts canonical camelCase resource names and rejects display/type names or separators', () => {
     for (const resourceName of ['book', 'orderItem', 'stockAudit', 'e2eFixture']) {
       assert.doesNotThrow(() => assertCanonicalResourceName(resourceName));
@@ -149,6 +181,37 @@ describe('default CRUD analysis generation', { concurrency: false }, () => {
       assert.throws(
         () => assertCanonicalResourceName(resourceName),
         new RegExp(`Invalid resource name "${resourceName}"`),
+      );
+    }
+  });
+
+  it('rejects invalid master-detail relation and foreign-key names before generation', async () => {
+    for (const [field, value] of [
+      ['relationName', 'order-items'],
+      ['fk', 'order-id'],
+    ] as const) {
+      const cli = new CliToolsMasterDetail({
+        context: {
+          argv: {
+            _: [],
+            projectPath: process.cwd(),
+            module: 'test-record',
+            resourceName: 'record',
+            detailModule: 'test-entry',
+            detailResourceName: 'entry',
+            [field]: value,
+          },
+        },
+      } as never);
+      cli.modulesMeta = {
+        modules: {
+          'test-record': { root: process.cwd() },
+          'test-entry': { root: process.cwd() },
+        },
+      } as never;
+      assert.throws(
+        () => (cli as any)._prepareArgv(),
+        new RegExp(`Invalid ${field === 'fk' ? 'foreign key name' : 'relation name'}`),
       );
     }
   });

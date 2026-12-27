@@ -5,6 +5,7 @@ import { BeanCliBase } from '@cabloy/cli';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { assertSafeTestName } from '../resourceName.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 declare module '@cabloy/cli' {
@@ -20,8 +21,10 @@ declare module '@cabloy/cli' {
 export class CliCreateTest extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertSafeTestName(argv.name);
     // super
     await super.execute();
+    const nameMeta = this.helper.parseNameMeta(argv.name, ['test']);
     // module name/info
     const moduleName = argv.module;
     argv.moduleInfo = this.helper.parseModuleInfoCanonical(moduleName);
@@ -29,11 +32,11 @@ export class CliCreateTest extends BeanCliBase {
     // target dir
     const targetDir = await this.helper.ensureDir(_module.root);
     // name
+    argv.nameMeta = nameMeta;
+    argv.name = nameMeta.short;
     argv.nameCapitalize = this.helper.firstCharToUpperCase(argv.name);
-    // nameMeta
-    argv.nameMeta = this.helper.parseNameMeta(argv.name, ['test']);
     // directory
-    const testDir = path.join(targetDir, 'test');
+    const testDir = path.join(targetDir, 'test', nameMeta.directory);
     const testFile = path.join(testDir, `${argv.name}.test.ts`);
     if (fs.existsSync(testFile)) {
       throw new Error(`test exists: ${testFile}`);

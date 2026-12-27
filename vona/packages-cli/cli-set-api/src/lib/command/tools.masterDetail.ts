@@ -60,11 +60,11 @@ export default {
         },
         relationName: {
           type: 'input',
-          message: 'master relation name',
+          message: 'master relation name (camelCase, for example orderItems)',
         },
         fk: {
           type: 'input',
-          message: 'detail foreign key field name',
+          message: 'detail foreign key field name (camelCase, for example orderId)',
         },
         detailMode: {
           type: 'input',

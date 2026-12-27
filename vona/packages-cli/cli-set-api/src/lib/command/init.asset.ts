@@ -16,7 +16,7 @@ export default {
       questions: {
         scene: {
           type: 'input',
-          message: 'scene',
+          message: 'scene (one safe path segment, for example fonts)',
           initial: {
             expression: 'arg0',
           },

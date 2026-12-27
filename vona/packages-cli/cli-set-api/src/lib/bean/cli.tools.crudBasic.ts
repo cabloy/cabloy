@@ -23,9 +23,9 @@ declare module '@cabloy/cli' {
 export class CliToolsCrudBasic extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertCanonicalResourceName(argv.resourceName);
     // super
     await super.execute();
-    assertCanonicalResourceName(argv.resourceName);
     // ssrSiteOnionName
     argv.ssrSiteOnionName = 'basic-siteadmin:admin';
     // module name/info
