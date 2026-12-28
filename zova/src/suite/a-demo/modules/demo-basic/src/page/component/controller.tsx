@@ -62,6 +62,79 @@ export class ControllerPageComponent extends BeanControllerPageBase {
           </Card>
 
           <Card
+            v-slots={{
+              header: () => <div class="shadcn-poc-card-heading">Foundation variants</div>,
+            }}
+          >
+            <div class="shadcn-poc-row" data-testid="shadcn-poc-foundation">
+              <Button variant="default" data-testid="shadcn-poc-button-default">
+                Default
+              </Button>
+              <Button variant="secondary" data-testid="shadcn-poc-button-secondary">
+                Secondary
+              </Button>
+              <Button variant="outline" data-testid="shadcn-poc-button-outline">
+                Outline
+              </Button>
+              <Button variant="destructive" data-testid="shadcn-poc-button-destructive">
+                Destructive
+              </Button>
+            </div>
+          </Card>
+
+          <Card v-slots={{ header: () => <div class="shadcn-poc-card-heading">Theme matrix</div> }}>
+            <div class="shadcn-poc-row" data-testid="shadcn-poc-theme-matrix">
+              <label class="shadcn-poc-theme-control">
+                <span>Dark mode</span>
+                <select
+                  aria-label="POC dark mode"
+                  class="shadcn-poc-select shadcn-poc-theme-select"
+                  onChange={event => {
+                    const value = (event.target as HTMLSelectElement).value;
+                    this.$theme.darkMode = value === 'auto' ? value : value === 'true';
+                  }}
+                >
+                  <option value="false" selected={this.$theme.darkMode === false}>
+                    Light
+                  </option>
+                  <option value="true" selected={this.$theme.darkMode === true}>
+                    Dark
+                  </option>
+                  <option value="auto" selected={this.$theme.darkMode === 'auto'}>
+                    Auto
+                  </option>
+                </select>
+              </label>
+              <label class="shadcn-poc-theme-control">
+                <span>Theme</span>
+                <select
+                  aria-label="POC theme"
+                  class="shadcn-poc-select shadcn-poc-theme-select"
+                  onChange={event => {
+                    this.$theme.name = (event.target as HTMLSelectElement).value as any;
+                  }}
+                >
+                  <option
+                    value="home-theme:default"
+                    selected={this.$theme.name === 'home-theme:default'}
+                  >
+                    Default
+                  </option>
+                  <option
+                    value="home-theme:orange"
+                    selected={this.$theme.name === 'home-theme:orange'}
+                  >
+                    Orange
+                  </option>
+                </select>
+              </label>
+            </div>
+            <p class="shadcn-poc-muted" data-testid="shadcn-poc-theme-state">
+              {`theme=${String(this.$theme.name)}; dark=${String(this.$theme.dark)}`}
+            </p>
+          </Card>
+
+          <Card
             v-slots={{ header: () => <div class="shadcn-poc-card-heading">ZFormField 绑定</div> }}
           >
             <ZForm<PocFormData>
@@ -140,6 +213,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                 onClick={() => {
                   this.dialogOpen = true;
                 }}
+                id="shadcn-poc-dialog-open"
                 data-testid="shadcn-poc-dialog-open"
               >
                 打开 Dialog
@@ -160,6 +234,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
           <Dialog
             open={this.dialogOpen}
             title="shadcn-vue POC Dialog"
+            restoreFocusId="shadcn-poc-dialog-open"
             onUpdate:open={value => {
               this.dialogOpen = value;
             }}

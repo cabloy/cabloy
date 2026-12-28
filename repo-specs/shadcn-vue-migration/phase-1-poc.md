@@ -14,7 +14,7 @@
 - 当前 revision 基线：`58d460b14a624c7e0a173ee60961f05ad667d8f1`
 - 工作区：dirty；本记录与 POC 源码、E2E 测试均为本次任务的变更，未提交
 
-由于迁移目录仍未建立正式 WBS/ATP/test-plan/progress authority，本记录保存 POC 实施与验证证据，但不伪造 `WBS-*`、`ATP-*` 或 `EVD-*` 状态。
+本记录保存 Phase 1 POC 的实施叙述与限制；正式 WBS/ATP/test-plan/progress authority 已在迁移目录建立，当前状态和证据以 [progress.md](./progress.md) 与 [ATP-SHADCN-POC-01 evidence](./evidence/phase-10/ATP-SHADCN-POC-01.md) 为准。
 
 ## 2. 实现内容
 
@@ -136,7 +136,7 @@ npm run test:e2e -- shadcn-vue-poc
 
 ## 6. 状态
 
-**POC implementation and focused development acceptance complete; formal migration phase remains exploratory.**
+**POC implementation and focused development acceptance complete; the bounded Phase 1 WBS/ATP is formally verified, while broader migration remains exploratory.**
 
 可以把本次 POC 作为进入下一阶段组件适配层设计的依据，但不能据此自动批准：
 

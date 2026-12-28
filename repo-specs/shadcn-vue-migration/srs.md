@@ -37,6 +37,7 @@ The POC introduces no persisted resource, identity, authorization, tenant, or AP
 
 - **SRS-SHADCN-POC-05**: POC styling uses a scoped semantic token bridge and namespaced classes; DaisyUI remains available for unchanged consumers and the POC remains reversible. Traceability exception: technical-only — the migration safety contract has no independent product requirement; `WBS-SHADCN-10-01`.
 - **SRS-SHADCN-POC-06**: The owning module declares its ordinary lifecycle dependencies through its module boundary, and dependency synchronization uses `npm run deps:zova`; generated manifests and lockfiles are not hand-edited. Traceability exception: technical-only — dependency closure is an implementation safety contract; `WBS-SHADCN-10-01`.
+- **SRS-SHADCN-POC-07**: The local Dialog and Popover adapters must expose an honest keyboard/accessibility contract: modal focus is trapped and restored, dialog naming is stable, popup trigger/content are associated, Escape closes and restores focus, and Select option identity preserves distinct string/number values. Traceability exception: technical-only — this is a focused accessibility and value-semantics engineering contract discovered during POC review; `WBS-SHADCN-10-02`.
 
 ## Acceptance Mapping
 
@@ -48,6 +49,7 @@ The POC introduces no persisted resource, identity, authorization, tenant, or AP
 - `SRS-SHADCN-POC-04` -> `PRD-SHADCN-POC-02`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
 - `SRS-SHADCN-POC-05` -> `PRD-SHADCN-POC-04`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
 - `SRS-SHADCN-POC-06` -> `PRD-SHADCN-POC-01`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+- `SRS-SHADCN-POC-07` -> `WBS-SHADCN-10-02`, `ATP-SHADCN-POC-02`
 
 ## Related Records
 

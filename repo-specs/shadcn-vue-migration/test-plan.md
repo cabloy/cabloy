@@ -2,7 +2,7 @@
 
 ## Purpose and Authority
 
-This document defines the executable acceptance scenario for the bounded Phase 1 coexistence POC. The [PRD](./prd.md) owns outcomes, the [SRS](./srs.md) owns technical contracts, and the [PDP/WBS](./pdp-wbs.md) owns delivery sequencing. This record defines proof and must not authorize later migration phases.
+This document defines the executable acceptance scenarios for the bounded Phase 1 coexistence POC and the approved Phase 2 low-risk foundation increment. The [PRD](./prd.md) owns outcomes, the [SRS](./srs.md) owns technical contracts, and the [PDP/WBS](./pdp-wbs.md) owns delivery sequencing. This record defines proof and must not authorize later migration phases.
 
 ## Scope, Quality Priorities, and Risk
 
@@ -39,7 +39,7 @@ The browser scenario uses synthetic form values only: `shadcn`, numeric quantity
 
 Retained evidence must include:
 
-- `PRD-SHADCN-POC-*`, `SRS-SHADCN-POC-*`, `WBS-SHADCN-10-01`, and `ATP-SHADCN-POC-01` links;
+- exact `PRD-*`, `SRS-*`, `WBS-*`, and `ATP-*` links for the executed increment;
 - source revision and dirty-worktree classification;
 - the scoped patch/diff digest;
 - exact commands and affected flavors;
@@ -75,6 +75,32 @@ Minimum proof:
 - Retain revision, dirty-worktree attribution, exact commands, affected flavors, theme matrix results, assertions, and a repository-relative redacted artifact location.
 
 Traceability: `PRD-SHADCN-P2-01`, `PRD-SHADCN-P2-02`, `SRS-SHADCN-P2-01`, `SRS-SHADCN-P2-02`, `WBS-SHADCN-20-01`.
+
+### ATP-SHADCN-POC-02: Focused overlay accessibility and Select value semantics
+
+Setup:
+
+- Use the existing `demo-basic` component page on `cabloyBasicAdmin` and `cabloyBasicWeb`.
+- Use synthetic local UI state only; no persisted fixture or credential is required.
+
+Procedure:
+
+- Open Dialog by keyboard-capable button interaction, assert its accessible name and `aria-labelledby`, tab through its focusable descendants in both directions, press Escape, and assert focus returns to the trigger.
+- Open Popover, assert `aria-controls` links the trigger to its content, assert content receives focus, press Escape, and assert focus returns to the trigger.
+- Select the existing numeric quantity option and assert the form submission remains valid; review the option encoding to ensure distinct string and number values cannot collide.
+- Collect browser diagnostics and require no page errors or console errors on both Admin and Web.
+
+Expected result:
+
+- Modal focus remains contained while open and restores to the caller-owned trigger after close.
+- Dialog and Popover names/relationships are exposed through stable SSR/hydration-compatible attributes.
+- Select option identity preserves the caller's value type without stringification collisions.
+
+Minimum proof:
+
+- Retain revision, affected flavors, exact commands, assertions, observed result, and a repository-relative redacted artifact location.
+
+Traceability: `SRS-SHADCN-POC-07`, `WBS-SHADCN-10-02`.
 
 ### ATP-SHADCN-POC-01: Admin/Web SSR and Zova behavior-preserving coexistence
 
@@ -125,7 +151,7 @@ git diff --check
 
 ## Release Closure Gate
 
-This POC has no release or DaisyUI-removal gate. A later phase must define its own WBS and ATP records before claiming cross-suite migration or removal readiness.
+Neither increment has a release or DaisyUI-removal gate. A later phase must define its own WBS and ATP records before claiming cross-suite migration or removal readiness.
 
 ## Related Records
 

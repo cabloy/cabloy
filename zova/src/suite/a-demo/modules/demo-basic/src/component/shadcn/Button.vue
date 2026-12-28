@@ -1,7 +1,5 @@
 <script lang="ts">
-import type { VNode } from 'vue';
-
-import { cloneVNode, defineComponent, h } from 'vue';
+import { defineComponent, h } from 'vue';
 import { ZButton } from 'zova-module-basic-button';
 
 const variants = {
@@ -13,7 +11,7 @@ const variants = {
 } as const;
 
 const sizes = {
-  default: 'shadcn-poc-button-default-size',
+  default: '',
   sm: 'shadcn-poc-button-sm',
   lg: 'shadcn-poc-button-lg',
   icon: 'shadcn-poc-button-icon',
@@ -25,7 +23,6 @@ export default defineComponent({
   props: {
     variant: { type: String, default: 'default' },
     size: { type: String, default: 'default' },
-    asChild: { type: Boolean, default: false },
   },
   setup(props, { attrs, slots }) {
     return () => {
@@ -33,15 +30,6 @@ export default defineComponent({
         variants[props.variant as keyof typeof variants] ?? variants.default,
         sizes[props.size as keyof typeof sizes] ?? sizes.default,
       ];
-      if (props.asChild) {
-        const child = slots.default?.().find((item: VNode) => item.type !== Symbol.for('v-cmt'));
-        return child
-          ? cloneVNode(child, {
-              ...attrs,
-              class: [className, attrs.class],
-            })
-          : null;
-      }
       // ZButton remains the behavior owner: duplicate-click prevention, loading and onError
       // are intentionally not reimplemented by this visual adapter.
       return h(

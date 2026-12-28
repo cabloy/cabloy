@@ -10,13 +10,14 @@
 
 - [迁移计划](./migration-plan.md)：目标架构、阶段、任务、验收门槛、风险和待决策事项。
 - [PRD](./prd.md)：Phase 1 POC 的产品目标、范围和产品要求。
-- [SRS](./srs.md)：Phase 1 POC 的前端状态、SSR、依赖和迁移技术契约。
-- [PDP/WBS](./pdp-wbs.md)：正式 Phase 1 WBS、依赖和完成检查。
-- [Test Plan](./test-plan.md)：`ATP-SHADCN-POC-01` 验收场景、命令和证据要求。
+- [SRS](./srs.md)：Phase 1 POC、Phase 1 focused accessibility review 和 Phase 2 foundation 的前端状态、SSR、依赖和迁移技术契约。
+- [PDP/WBS](./pdp-wbs.md)：正式 Phase 1 WBS、Phase 2 基础适配 WBS、依赖和完成检查。
+- [Test Plan](./test-plan.md)：`ATP-SHADCN-POC-01` 与 `ATP-SHADCN-P2-01` 验收场景、命令和证据要求。
 - [Progress](./progress.md)：WBS 派生状态、开放决策和证据索引。
 - [基线盘点](./baseline-inventory.md)：Phase 0 首个任务的 edition、flavor、构建映射、主题入口和 DaisyUI 影响面记录。
 - [Phase 1 POC 记录](./phase-1-poc.md)：demo-basic owning module 内的 shadcn 风格组件共存实现、验证命令和限制。
-- [ATP-SHADCN-POC-01 evidence](./evidence/phase-10/ATP-SHADCN-POC-01.md)：本次 focused acceptance 的 revision、命令、结果和脱敏证据。
+- [ATP-SHADCN-POC-01 evidence](./evidence/phase-10/ATP-SHADCN-POC-01.md)：Phase 1 focused acceptance 的 revision、命令、结果和脱敏证据。
+- [ATP-SHADCN-P2-01 evidence](./evidence/phase-20/ATP-SHADCN-P2-01.md)：Phase 2 foundation 的 paired build、Admin/Web、主题矩阵和 focused E2E 证据。
 
 ## Development Progress Tracking
 

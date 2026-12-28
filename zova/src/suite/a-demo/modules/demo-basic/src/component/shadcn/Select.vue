@@ -15,26 +15,25 @@ export default defineComponent({
   },
   emits: ['update:modelValue', 'blur'],
   setup(props, { attrs, emit }) {
-    return () =>
-      h(
+    return () => {
+      const items = props.items as ShadcnPocSelectItem[];
+      const selectedIndex = items.findIndex(item => Object.is(item.value, props.modelValue));
+      return h(
         'select',
         {
           ...attrs,
           class: ['shadcn-poc-select', attrs.class],
-          value: props.modelValue,
+          value: selectedIndex === -1 ? '' : selectedIndex,
           onChange: (event: Event) => {
-            const raw = (event.target as HTMLSelectElement).value;
-            const item = (props.items as ShadcnPocSelectItem[]).find(
-              candidate => String(candidate.value) === raw,
-            );
-            emit('update:modelValue', item?.value ?? raw);
+            const index = Number((event.target as HTMLSelectElement).value);
+            const item = items[index];
+            emit('update:modelValue', item?.value ?? '');
           },
           onBlur: (event: FocusEvent) => emit('blur', event),
         },
-        (props.items as ShadcnPocSelectItem[]).map(item =>
-          h('option', { key: String(item.value), value: item.value }, item.label),
-        ),
+        items.map((item, index) => h('option', { key: index, value: index }, item.label)),
       );
+    };
   },
 });
 </script>
