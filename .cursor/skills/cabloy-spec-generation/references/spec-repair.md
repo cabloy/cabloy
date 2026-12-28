@@ -13,7 +13,7 @@ When execution reveals a planning inconsistency, distinguish:
 2. Produce a read-only diagnosis containing suite/revision, diagnostic code, file/line, affected IDs, repair class, impacted downstream branches, approval domain, and rerun commands. Use `spec:diagnose` when available; otherwise record the same fields in the handoff.
 3. For authority-changing drift, return to `cabloy-spec-generation`, update authority first, obtain the applicable generation/design approval, and create a new scoped specification revision. Do not apply it from `cabloy-spec-execution-task` or a worker.
 4. Re-run structural audit, semantic readiness, chart checks when inputs are complete, and human review before rebuilding the affected execution dossier.
-5. For syntax-only repair, use only an explicitly approved allowlist. Show the diff and automatically re-run all applicable checks; never infer that syntax repair approves a design.
+5. Syntax-only repairs remain coordinator/manual work in this delivery. Use only an explicitly approved allowlist, show the diff, and automatically re-run all applicable checks if a future repair runner is introduced; never infer that syntax repair approves a design. `spec:diagnose` intentionally has no `--apply-syntax-only` mode.
 6. Record repair ID, source revision, diagnostics resolved, approver, rerun results, and remaining limitations through the coordinator. Do not create implementation evidence for a planning repair.
 
 ## Branch quarantine

@@ -79,14 +79,14 @@ Exit criteria:
    - impacted downstream branches;
    - required approval domain;
    - exact rerun commands.
-3. Add a narrowly scoped `--apply-syntax-only` mode only after the read-only command and tests are stable. It may repair formatting/canonical labels only; it must reject authority-changing edits, show a diff, and rerun audit, selector, and chart checks.
+3. Keep syntax-only repair coordinator/manual in this delivery. Do not add `--apply-syntax-only`; `spec:diagnose` must remain read-only. A future repair runner would require an explicit allowlist, diff, authority-change rejection, and audit/selector/chart rerun.
 4. Record repair metadata in progress/evidence only through the coordinator and only after approval.
 
 Exit criteria:
 
 - Diagnosis is read-only by default and has a test proving no files change.
 - Authority-changing repairs route back to `cabloy-spec-generation` and cannot be applied by execution workers.
-- Syntax-only repair has an explicit allowlist and cannot change business meaning.
+- Syntax-only repair is explicitly read-only/manual in this delivery; no worker-side auto-apply path exists and it cannot change business meaning.
 
 ### Phase 4 — Batch spec-drift checkpoints and quarantine
 
@@ -109,9 +109,14 @@ Exit criteria:
 - `repo-agent-governance/tools/spec-audit/audit.mjs`
 - `repo-agent-governance/tools/spec-execution/next-wbs.mjs`
 - `repo-agent-governance/tools/spec-audit/diagnose.mjs` (new)
+- `repo-agent-governance/tools/spec-execution/spec-drift.mjs` (new pure checkpoint decision helper)
 - `repo-agent-governance/tests/spec-audit.test.mjs`
 - `repo-agent-governance/tools/spec-execution/next-wbs.test.mjs`
 - `repo-agent-governance/tests/spec-diagnose.test.mjs` (new)
+- `repo-agent-governance/tests/spec-replay.test.mjs` (new initial/repaired a-library replay)
+- `repo-agent-governance/tools/spec-execution/spec-drift.test.mjs` (new checkpoint/quarantine tests)
+- `repo-agent-governance/tests/fixtures/a-library-initial/` (new replay fixture)
+- `repo-agent-governance/tests/fixtures/a-library-repaired/` (new replay fixture)
 - `repo-agent-governance/skills/cabloy-spec-generation/SKILL.md`
 - `repo-agent-governance/skills/cabloy-spec-generation/references/canonical-spec-input.md`
 - `repo-agent-governance/skills/cabloy-spec-generation/references/quality-gates.md` (new)
@@ -149,6 +154,7 @@ Replay checks:
 - Run the new initial-`a-library` fixture through `spec:check`, `spec:next`, and `spec:diagnose`; it must fail readiness before dispatch.
 - Run a corrected post-`4620791` fixture; structural and semantic checks must pass, while human approval/evidence remain separate.
 - Run diagnosis against a clean valid fixture and prove it is read-only.
+- Run pure pre-dispatch/post-reconcile checkpoint tests: clean state remains selectable, local drift quarantines affected branches, and global authority drift freezes the suite.
 
 ## Delivery order and commits
 
@@ -158,8 +164,16 @@ Replay checks:
 4. Add read-only diagnosis and tests.
 5. Add batch drift checkpoint guidance and generated adapter synchronization.
 6. Run focused and governance checks; inspect the final diff.
+7. Record the bounded closure: syntax-only auto-apply is intentionally out of scope; read-only diagnosis, replay protection, and pure drift checkpoint/quarantine decisions are delivered.
 
 Use scoped local commits only after each bounded phase passes. Never commit generated adapters independently from their canonical governance source.
+
+## Closure status
+
+- Phase 1: complete. Shared parser diagnostics, `spec:check`/`spec:next` semantic-equivalence regression, and initial/repaired `a-library` replay fixtures are in place.
+- Phase 2: complete. Lifecycle contract, readiness gates, legacy-compatible parsing, and canonical governance guidance are in place.
+- Phase 3: complete as intentionally bounded. Read-only `spec:diagnose`, structured repair routing, and no-worker-auto-apply behavior are tested; `--apply-syntax-only` is explicitly out of scope.
+- Phase 4: complete as intentionally bounded. Batch/task checkpoint guidance and the pure `createSpecDriftCheckpoint` decision helper cover clean continuation, local quarantine, and global suite freeze with focused tests. No persistent quarantine state machine is introduced.
 
 ## Risks and mitigations
 

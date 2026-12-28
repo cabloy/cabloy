@@ -92,3 +92,15 @@ test('spec diagnosis CLI emits JSON and exits nonzero for blocked readiness', as
     error => error.status === 1 && JSON.parse(error.stdout).repairClass === 'authority-changing',
   );
 });
+
+test('spec diagnosis has no worker-side syntax repair mode', async t => {
+  const directory = await fixture(t);
+  const script = resolve('repo-agent-governance/tools/spec-audit/diagnose.mjs');
+  assert.throws(
+    () =>
+      execFileSync(process.execPath, [script, directory, '--apply-syntax-only'], {
+        encoding: 'utf8',
+      }),
+    error => error.status === 1 && /Usage: spec:diagnose/.test(error.stderr),
+  );
+});

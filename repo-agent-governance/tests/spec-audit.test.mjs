@@ -7,8 +7,10 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { auditPlanning } from '../tools/spec-audit/audit.mjs';
+import { createNextWbsReport } from '../tools/spec-execution/next-wbs.mjs';
 
 const CLI = fileURLToPath(new URL('../tools/spec-audit/audit.mjs', import.meta.url));
+const NEXT_CLI = fileURLToPath(new URL('../tools/spec-execution/next-wbs.mjs', import.meta.url));
 const BASELINE = {
   'README.md': '# Synthetic Planning\n\n[Product](./prd.md#requirements)\n',
   'prd.md':
@@ -138,6 +140,71 @@ const PLANNING_GATE = {
   'decisions/0001-boundary.md':
     '# Boundary\n\n## Status\n\nAccepted.\n\n## Decision\n\nAccept the planning boundary.\n',
 };
+
+test('spec:check and spec:next reject the same initial a-library lifecycle defect', async t => {
+  const records = {
+    ...BASELINE,
+    'pdp-wbs.md': [
+      '# A Library Delivery Plan',
+      '',
+      '### Phase 20: Establish the Book Resource',
+      '',
+      'Dependencies: none.',
+      '',
+      '#### WBS-LIB-20-01: Generate the Book Resource CRUD baseline',
+      '',
+      'Task kind: resource-crud',
+      'Implementation layers: backend',
+      'Traceability: `SRS-DEMO-01`, `ATP-DEMO-01`',
+      'Dependencies: none.',
+      '',
+      '#### WBS-LIB-20-02: Add Book fields and renderers',
+      '',
+      'Task kind: resource-field',
+      'Resource owner: WBS-LIB-20-01',
+      'Implementation layers: backend, frontend',
+      'Traceability: `SRS-DEMO-01`, `ATP-DEMO-01`',
+      'Dependencies: WBS-LIB-20-01.',
+      '',
+      'Tasks:',
+      '',
+      '- Add the backend contract and wire the frontend renderer.',
+      '',
+    ].join('\n'),
+    'progress.md':
+      '# Progress\n\n| WBS ID | Status |\n| --- | --- |\n| WBS-LIB-20-01 | not-started |\n| WBS-LIB-20-02 | not-started |\n',
+  };
+  const directory = await fixture(t, records);
+  const audit = await auditPlanning(directory);
+  const semanticMessages = audit.diagnostics
+    .filter(item => item.code === 'semantic-scope')
+    .map(item => item.message);
+  assert.ok(semanticMessages.length);
+  assert.throws(
+    () =>
+      createNextWbsReport({
+        suite: 'a-library',
+        wbs: records['pdp-wbs.md'],
+        progress: records['progress.md'],
+      }),
+    error => semanticMessages.every(message => error.message.includes(message)),
+  );
+  const auditCli = spawnSync(process.execPath, [CLI, directory, '--format', 'json'], {
+    encoding: 'utf8',
+  });
+  const nextCli = spawnSync(process.execPath, [NEXT_CLI, directory, '--json'], {
+    encoding: 'utf8',
+  });
+  assert.equal(auditCli.status, 1);
+  assert.equal(nextCli.status, 1);
+  assert.deepEqual(
+    JSON.parse(auditCli.stdout)
+      .diagnostics.filter(item => item.code === 'semantic-scope')
+      .map(item => item.message),
+    semanticMessages,
+  );
+  assert.ok(semanticMessages.every(message => nextCli.stderr.includes(message)));
+});
 
 test('explicit planning-baseline gate omits only its WBS adjacency checks', async t => {
   const result = await auditPlanning(await fixture(t, PLANNING_GATE));

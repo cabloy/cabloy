@@ -138,9 +138,13 @@ export async function createSpecDiagnosis({ root = process.cwd(), target }) {
 }
 
 async function main(args) {
-  const format = args.includes('--format') ? args[args.indexOf('--format') + 1] : 'text';
-  const target = args.find(arg => !arg.startsWith('-') && arg !== format);
-  if (!target || !['text', 'json'].includes(format)) {
+  const formatIndex = args.indexOf('--format');
+  const format = formatIndex === -1 ? 'text' : args[formatIndex + 1];
+  const unsupported = args.filter(
+    (arg, index) => arg.startsWith('-') && arg !== '--format' && index !== formatIndex + 1,
+  );
+  const target = args.find((arg, index) => !arg.startsWith('-') && index !== formatIndex + 1);
+  if (unsupported.length || !target || !['text', 'json'].includes(format)) {
     throw new Error('Usage: spec:diagnose <suite-or-directory> [--format text|json]');
   }
   const result = await createSpecDiagnosis({ target });

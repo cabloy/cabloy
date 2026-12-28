@@ -433,7 +433,14 @@ function capabilityNames(value) {
 function resourceFieldScopeText(task) {
   return task.body
     .split(/\r?\n/)
-    .filter(line => !/\b(?:leave|defer|deferred|out of scope|not included)\b/i.test(line))
+    .filter(
+      line =>
+        !/\b(?:leave|defer|deferred|out of scope|not included)\b/i.test(line) &&
+        !/\b(?:no|not|never|without)\b.{1,100}\b(?:frontend|renderer|consumer|zova)\b/i.test(
+          line,
+        ) &&
+        !/\b(?:generated[- ]consumer\s+handoff|later\s+generated[- ]consumer)\b/i.test(line),
+    )
     .join('\n');
 }
 
