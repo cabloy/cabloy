@@ -8,7 +8,7 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 
 - Establish a repeatable, reversible UI coexistence slice inside the existing Zova application.
 - Preserve Cabloy interaction, form, theme, SSR, and hydration behavior while introducing shadcn-style visual primitives.
-- Validate a low-risk Phase 2 Card/Badge/Button foundation and Admin/Web theme matrix without committing to an external primitive dependency.
+- Validate a low-risk Phase 2 Card/Badge/Button foundation and a bounded manual Reka UI runtime adapter while preserving reversible DaisyUI coexistence.
 
 ## Personas
 
@@ -20,13 +20,14 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 
 - `demo-basic` component page as the owning-module POC consumer.
 - Card, Badge, Button, Input, Select, Dialog, and Popover visual primitives.
+- One bounded manual Reka UI Dialog adapter in `demo-basic` under the accepted ADR 0004 design.
 - Zova Controller/Bean/IoC, `ZButton`, `ZForm`, `ZFormField`, and Cabloy Theme Bean remain behavior owners.
 - Admin/Web SSR, hydration, theme attribute, form validation, Select numeric values, keyboard Escape, focus, and Teleport checks.
 
 ### Deferred
 
 - A public shared UI adapter module.
-- `reka-ui` dependency selection and shadcn CLI template adoption.
+- shadcn-vue CLI initialization or repository-level `components.json` adoption.
 - Cross-suite migration, Commerce coverage, and DaisyUI removal.
 
 ### Out of Scope
@@ -45,6 +46,8 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 - **PRD-SHADCN-P2-02**: Maintainers can exercise the Phase 2 foundation on Basic Admin and Basic Web in light, dark, and an existing named Cabloy theme without adding a second theme state owner.
 - **PRD-SHADCN-P3-01**: Maintainers can make an evidence-backed decision about adopting `reka-ui` and shadcn-vue CLI, including exact versions, MIT license/supply-chain disposition, SSR/hydration compatibility, generation boundaries, and rollback conditions, without changing the current application during evaluation.
 - **PRD-SHADCN-P3-02**: Any generated component candidate can be assessed against Cabloy behavior ownership and source conventions before a runtime dependency or generated source is accepted.
+- **PRD-SHADCN-P4-01**: Maintainers can manually integrate one exact `reka-ui@2.13.1` Dialog primitive into the existing `demo-basic` consumer without using CLI initialization or changing global project configuration.
+- **PRD-SHADCN-P4-02**: The manual Reka Dialog adapter preserves Cabloy behavior ownership and passes focused Basic Admin/Web SSR, hydration, focus, keyboard, and rollback checks while DaisyUI remains active.
 
 ## Business Rules
 
@@ -61,6 +64,8 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 - `PRD-SHADCN-P2-02` -> `SRS-SHADCN-P2-02`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
 - `PRD-SHADCN-P3-01` -> `SRS-SHADCN-P3-01`, `WBS-SHADCN-30-01`, `ATP-SHADCN-P3-01`
 - `PRD-SHADCN-P3-02` -> `SRS-SHADCN-P3-02`, `WBS-SHADCN-30-01`, `ATP-SHADCN-P3-01`
+- `PRD-SHADCN-P4-01` -> `SRS-SHADCN-P4-01`, `WBS-SHADCN-40-01`, `ATP-SHADCN-P4-01`
+- `PRD-SHADCN-P4-02` -> `SRS-SHADCN-P4-02`, `WBS-SHADCN-40-01`, `ATP-SHADCN-P4-01`
 - `PRD-SHADCN-POC-01` -> `SRS-SHADCN-POC-01`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
 - `PRD-SHADCN-POC-02` -> `SRS-SHADCN-POC-02`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
 - `PRD-SHADCN-POC-03` -> `SRS-SHADCN-POC-03`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`

@@ -2,7 +2,7 @@
 
 ## Purpose and Authority
 
-This document defines the executable acceptance scenarios for the bounded Phase 1 coexistence POC and the approved Phase 2 low-risk foundation increment. The [PRD](./prd.md) owns outcomes, the [SRS](./srs.md) owns technical contracts, and the [PDP/WBS](./pdp-wbs.md) owns delivery sequencing. This record defines proof and must not authorize later migration phases.
+This document defines the executable acceptance scenarios for the bounded Phase 1 coexistence POC, the approved Phase 2 foundation, and the bounded Phase 4 manual Reka UI adapter increment. The [PRD](./prd.md) owns outcomes, the [SRS](./srs.md) owns technical contracts, and the [PDP/WBS](./pdp-wbs.md) owns delivery sequencing. This record defines proof and must not authorize later migration phases.
 
 ## Scope, Quality Priorities, and Risk
 
@@ -75,6 +75,38 @@ Minimum proof:
 - Retain the exact commands, candidate versions, registry metadata date, scratch boundary, observed output or failure, license/supply-chain review disposition, rollback assessment, and repository-relative redacted artifacts.
 
 Traceability: `PRD-SHADCN-P3-01`, `PRD-SHADCN-P3-02`, `SRS-SHADCN-P3-01`, `SRS-SHADCN-P3-02`, `WBS-SHADCN-30-01`.
+
+### ATP-SHADCN-P4-01: Manual Reka UI Dialog adapter and Admin/Web runtime proof
+
+Setup:
+
+- Use the existing `demo-basic` component page on `cabloyBasicAdmin` and `cabloyBasicWeb`.
+- Install only the exact `reka-ui@2.13.1` dependency through the owning authored boundary; do not install `shadcn-vue` into the application runtime.
+- Keep DaisyUI, the existing semantic token bridge, Theme Bean, Zova Controller/Bean/IoC, and AppModal/routed dialog ownership unchanged.
+- Use synthetic local UI state only; no persisted fixture or credential is required.
+
+Procedure:
+
+- Run `npm run deps:zova` and inspect that no hand-edited generated manifest, `.zova-rest` package, or backend contract is changed.
+- Request both Admin and Web routes directly and assert the initial server HTML contains the POC marker and the manual Reka Dialog contract without an unexpected hydration-only structure.
+- Load each route in the managed browser and assert the hydrated flavor marker, one Cabloy `body[data-theme]`, and no page or console errors.
+- Open the Reka-backed Dialog through the existing `ZButton`-owned caller path; assert accessible naming, `aria-modal`, and caller-owned open state.
+- Exercise Tab containment in both directions, Escape close, close-button close, and focus restoration to the caller trigger on both flavors.
+- Confirm the existing ZForm/ZFormField and Theme Bean controls remain functional and that DaisyUI remains available for the unchanged foundation components.
+- Run the rollback check by removing only the Reka adapter/dependency changes in an isolated patch review; do not remove DaisyUI or Phase 2 source.
+
+Expected result:
+
+- `reka-ui@2.13.1` is used as a runtime primitive behind a local Cabloy adapter, not as a second state or behavior owner.
+- Basic Admin and Basic Web SSR/hydration, Teleport/portal, keyboard, focus, ARIA, form, and theme behavior remain compatible.
+- The CLI is not initialized, no repository-level `components.json` or global alias is added, and no backend/generated contract surface changes.
+- The rollback leaves the dependency-neutral Phase 2 foundation and DaisyUI coexistence intact.
+
+Minimum proof:
+
+- Retain the source revision, dirty-worktree classification, exact dependency synchronization/build/E2E commands, affected flavors, license/supply-chain result, SSR/browser observations, rollback result, and a repository-relative redacted artifact path.
+
+Traceability: `PRD-SHADCN-P4-01`, `PRD-SHADCN-P4-02`, `SRS-SHADCN-P4-01`, `SRS-SHADCN-P4-02`, `WBS-SHADCN-40-01`.
 
 ### ATP-SHADCN-P2-01: Card/Badge/Button foundation and Admin/Web theme matrix
 

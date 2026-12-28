@@ -106,6 +106,42 @@ Acceptance checks:
 - The evaluation distinguishes CLI generation success from Cabloy runtime compatibility and does not claim implementation or release acceptance.
 - ADR 0003 records the CLI-specific evaluation and is superseded by ADR 0004. ADR 0004 is `Accepted` for the manual integration design; dependency installation, source implementation, and runtime acceptance still require a successor WBS/ATP.
 
+### Phase 40: Manual Reka UI adapter increment
+
+Dependencies: `WBS-SHADCN-30-01` and accepted [ADR 0004](./decisions/0004-manual-reka-ui-shadcn-integration.md).
+
+#### WBS-SHADCN-40-01: Integrate one manual Reka UI Dialog adapter in demo-basic
+
+Traceability: `PRD-SHADCN-P4-01`, `PRD-SHADCN-P4-02`, `SRS-SHADCN-P4-01`, `SRS-SHADCN-P4-02`, `ATP-SHADCN-P4-01`.
+
+Dependencies: `WBS-SHADCN-30-01`.
+
+Execution boundary:
+
+- Owning module: `zova/src/suite/a-demo/modules/demo-basic/`.
+- Runtime candidate: exact `reka-ui@2.13.1`.
+- Use the existing `demo-basic` Dialog consumer as the only named consumer.
+- Do not run `shadcn-vue init`, `npm run init`, or create a repository-level `components.json`.
+- Do not add a second Tailwind entry point, theme provider, global alias, public shared UI module, Commerce consumer, or DaisyUI replacement.
+
+Tasks:
+
+- Declare `reka-ui@2.13.1` at the owning authored dependency boundary and run `npm run deps:zova`; do not hand-edit generated manifests or lockfiles.
+- Implement a local Reka-backed Dialog adapter that preserves caller-owned `open` state, `ZButton` action ownership, Cabloy Theme Bean tokens, and the existing AppModal/routed-dialog boundary.
+- Keep manual shadcn-vue source conventions limited to the owning module; normalize any copied source to the repository's actual `.ts`/`.tsx` relative-import suffix rules.
+- Add focused SSR/browser assertions for Admin and Web, including portal/Teleport output, hydration equivalence, dialog naming, Escape, Tab focus containment, focus restoration, and clean diagnostics.
+- Retain the dependency-neutral Phase 2 components and document rollback by removing only the Reka dependency and adapter slice.
+
+Acceptance checks:
+
+- `npm run deps:zova` completes through the repository workflow.
+- `npm run tsc:zova` passes.
+- `npm run build:zova` completes paired SSR and REST outputs for `cabloyBasicAdmin` and `cabloyBasicWeb`.
+- `npm run test:e2e -- shadcn-vue-poc` passes the focused Admin/Web scenarios with no page or console errors.
+- SSR output and hydration preserve the initial dialog contract; keyboard and focus behavior remain caller-owned and accessible.
+- The resolved runtime license/supply-chain review is retained, no `components.json` or global alias is added, DaisyUI remains active, and backend/generated contract surfaces remain unchanged.
+- A rollback check removes the module-owned dependency and adapter source without affecting the Phase 2 authored adapters.
+
 ### Phase 20: Low-risk foundation and theme matrix
 
 Dependencies: `WBS-SHADCN-10-02`.
@@ -145,12 +181,13 @@ This is a UI-only increment. It does not require OpenAPI regeneration. The affec
 
 ## Traceability Matrix
 
-| Product area                                 | PRD                                                                                | SRS                                                                                                                          | WBS                | ATP                 | Evidence/status                                                           |
-| -------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------- | ------------------------------------------------------------------------- |
-| Phase 1 coexistence POC                      | `PRD-SHADCN-POC-01`, `PRD-SHADCN-POC-02`, `PRD-SHADCN-POC-03`, `PRD-SHADCN-POC-04` | `SRS-SHADCN-POC-01`, `SRS-SHADCN-POC-02`, `SRS-SHADCN-POC-03`, `SRS-SHADCN-POC-04`, `SRS-SHADCN-POC-05`, `SRS-SHADCN-POC-06` | `WBS-SHADCN-10-01` | `ATP-SHADCN-POC-01` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-01.md`                   |
-| Phase 1 focused accessibility/value review   | —                                                                                  | `SRS-SHADCN-POC-07`                                                                                                          | `WBS-SHADCN-10-02` | `ATP-SHADCN-POC-02` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-02.md`                   |
-| Phase 2 low-risk foundation and theme matrix | `PRD-SHADCN-P2-01`, `PRD-SHADCN-P2-02`                                             | `SRS-SHADCN-P2-01`, `SRS-SHADCN-P2-02`                                                                                       | `WBS-SHADCN-20-01` | `ATP-SHADCN-P2-01`  | `progress.md`, `evidence/phase-20/ATP-SHADCN-P2-01.md`                    |
-| Phase 3 dependency compatibility evaluation  | `PRD-SHADCN-P3-01`, `PRD-SHADCN-P3-02`                                             | `SRS-SHADCN-P3-01`, `SRS-SHADCN-P3-02`                                                                                       | `WBS-SHADCN-30-01` | `ATP-SHADCN-P3-01`  | `progress.md`, `evidence/phase-30/ATP-SHADCN-P3-01.md` (after evaluation) |
+| Product area                                 | PRD                                                                                | SRS                                                                                                                          | WBS                | ATP                 | Evidence/status                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------- | ------------------------------------------------------------------------ |
+| Phase 1 coexistence POC                      | `PRD-SHADCN-POC-01`, `PRD-SHADCN-POC-02`, `PRD-SHADCN-POC-03`, `PRD-SHADCN-POC-04` | `SRS-SHADCN-POC-01`, `SRS-SHADCN-POC-02`, `SRS-SHADCN-POC-03`, `SRS-SHADCN-POC-04`, `SRS-SHADCN-POC-05`, `SRS-SHADCN-POC-06` | `WBS-SHADCN-10-01` | `ATP-SHADCN-POC-01` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-01.md`                  |
+| Phase 1 focused accessibility/value review   | —                                                                                  | `SRS-SHADCN-POC-07`                                                                                                          | `WBS-SHADCN-10-02` | `ATP-SHADCN-POC-02` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-02.md`                  |
+| Phase 2 low-risk foundation and theme matrix | `PRD-SHADCN-P2-01`, `PRD-SHADCN-P2-02`                                             | `SRS-SHADCN-P2-01`, `SRS-SHADCN-P2-02`                                                                                       | `WBS-SHADCN-20-01` | `ATP-SHADCN-P2-01`  | `progress.md`, `evidence/phase-20/ATP-SHADCN-P2-01.md`                   |
+| Phase 3 dependency compatibility evaluation  | `PRD-SHADCN-P3-01`, `PRD-SHADCN-P3-02`                                             | `SRS-SHADCN-P3-01`, `SRS-SHADCN-P3-02`                                                                                       | `WBS-SHADCN-30-01` | `ATP-SHADCN-P3-01`  | `progress.md`, `evidence/phase-30/ATP-SHADCN-P3-01.md`                   |
+| Phase 4 manual Reka UI adapter increment     | `PRD-SHADCN-P4-01`, `PRD-SHADCN-P4-02`                                             | `SRS-SHADCN-P4-01`, `SRS-SHADCN-P4-02`                                                                                       | `WBS-SHADCN-40-01` | `ATP-SHADCN-P4-01`  | `progress.md`, `evidence/phase-40/ATP-SHADCN-P4-01.md` (after execution) |
 
 ## Completion and Evidence Rules
 
