@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.base",
   "compilerOptions": {},
-  "include": ["src", "src/.metadata/**/*"]
+  "include": [
+    "src",
+    "src/.metadata/**/*",
+    "../../../../components/**/*",
+    "../../../../front/typing/shims-vue.d.ts"
+  ]
 }

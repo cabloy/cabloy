@@ -1,5 +1,10 @@
 {
   "extends": "<%=argv.suite?'':'../'%>../../tsconfig.base",
   "compilerOptions": {},
-  "include": ["src", "src/.metadata/**/*"]
+  "include": [
+    "src",
+    "src/.metadata/**/*",
+    "<%=argv.suite?'../../../../':'../../'%>components/**/*",
+    "<%=argv.suite?'../../../../':'../../'%>front/typing/shims-vue.d.ts"
+  ]
 }
