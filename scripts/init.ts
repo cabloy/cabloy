@@ -20,7 +20,7 @@ const ROOT_DIR = resolve(__dirname, '..');
 const VONA_DIR = resolve(ROOT_DIR, 'vona');
 const ZOVA_DIR = resolve(ROOT_DIR, 'zova');
 const REPO_DOCS_DIR = resolve(ROOT_DIR, 'repo-docs');
-const NODE_VERSION = '24.11.0';
+const NODE_VERSION = '24.24.0';
 const PNPM_VERSION = '12.14.0';
 const VERSION_MARKER_FILE = '.cabloy-version';
 
