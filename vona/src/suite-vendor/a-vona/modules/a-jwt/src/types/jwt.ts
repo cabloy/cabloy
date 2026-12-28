@@ -21,6 +21,8 @@ export interface IJwtSignOptions {
   path?: string | string[];
   dev?: boolean;
   temp?: boolean;
+  /** Unix timestamp in seconds used as the JWT issued-at time. */
+  iat?: number;
   expiresIn?: StringValue | number;
 }
 
@@ -66,7 +68,10 @@ export interface ConfigJwt {
 
 export interface IPayloadData {}
 
-export interface IJwtPayload {}
+export interface IJwtPayload {
+  iat?: number;
+  exp?: number;
+}
 
 declare module 'vona' {
   export interface ILoggerChildRecord {

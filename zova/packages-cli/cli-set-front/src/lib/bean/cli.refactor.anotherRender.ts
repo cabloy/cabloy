@@ -5,6 +5,7 @@ import { BeanCliBase } from '@cabloy/cli';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { assertSafeComponentOrPageName, assertSafeVariant } from '../common/inputValidation.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 declare module '@cabloy/cli' {
@@ -22,6 +23,9 @@ declare module '@cabloy/cli' {
 export class CliRefactorAnotherRender extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    const componentName = argv.componentName;
+    assertSafeComponentOrPageName(componentName, 'component name');
+    assertSafeVariant(argv.renderName, 'render name');
     // super
     await super.execute();
     // module name/info
@@ -30,8 +34,6 @@ export class CliRefactorAnotherRender extends BeanCliBase {
     const _module = this.helper.findModuleCanonical(moduleName);
     // target dir
     const targetDir = await this.helper.ensureDir(_module.root);
-    // componentName
-    const componentName = argv.componentName;
     // nameMeta
     argv.nameMeta = this.helper.parseNameMeta(componentName, ['component', 'page']);
     argv.renderNameCapitalize = this.helper.firstCharToUpperCase(argv.renderName);

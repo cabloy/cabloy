@@ -7,8 +7,10 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { auditPlanning } from '../tools/spec-audit/audit.mjs';
+import { createNextWbsReport } from '../tools/spec-execution/next-wbs.mjs';
 
 const CLI = fileURLToPath(new URL('../tools/spec-audit/audit.mjs', import.meta.url));
+const NEXT_CLI = fileURLToPath(new URL('../tools/spec-execution/next-wbs.mjs', import.meta.url));
 const BASELINE = {
   'README.md': '# Synthetic Planning\n\n[Product](./prd.md#requirements)\n',
   'prd.md':
@@ -55,6 +57,78 @@ test('complete baseline checks exact traceability without treating a Proposed AD
   assert.equal(result.definitions, 4);
   assert.equal(result.ok, true);
   assert.match(result.limitations, /approval.*evidence authenticity/);
+  assert.equal(result.gateSummary.structural.ok, true);
+  assert.equal(result.gateSummary.semantic.ok, true);
+  assert.equal(result.gateSummary.progress.ok, true);
+  assert.equal(result.gateSummary.links.ok, true);
+});
+
+test('Resource field WBS tasks require a CRUD owner edge', async t => {
+  const records = {
+    ...BASELINE,
+    'pdp-wbs.md': `${BASELINE['pdp-wbs.md'].replace(
+      '#### WBS-DEMO-10-01: Implement contract',
+      '#### WBS-DEMO-10-01: Add Resource field\n\nTask kind: resource-field\nResource owner: WBS-DEMO-10-02\nDependencies: none',
+    )}\n#### WBS-DEMO-10-02: Create Resource\n\nTask kind: resource-crud\nDependencies: none\n`,
+    'progress.md': `${BASELINE['progress.md']}| WBS-DEMO-10-02 | Create Resource | not-started |\n`,
+  };
+  const result = await auditPlanning(await fixture(t, records));
+  assert.ok(codes(result).includes('semantic-dependency'), JSON.stringify(result.diagnostics));
+  assert.ok(!result.ok);
+});
+
+test('Resource lifecycle rejects mixed field consumers and duplicate declared capability ownership', async t => {
+  const records = {
+    ...BASELINE,
+    'pdp-wbs.md': [
+      '# Delivery',
+      '',
+      '### Phase 20: Resource',
+      '',
+      'Dependencies: none.',
+      '',
+      '#### WBS-DEMO-20-01: Create Resource',
+      '',
+      'Task kind: resource-crud',
+      'Implementation layers: backend',
+      'Capabilities owned: Book.resource',
+      '',
+      'Traceability: `SRS-DEMO-01`, `ATP-DEMO-01`',
+      '',
+      'Dependencies: none.',
+      '',
+      '#### WBS-DEMO-20-02: Add Resource fields',
+      '',
+      'Task kind: resource-field',
+      'Resource owner: WBS-DEMO-20-01',
+      'Implementation layers: backend, frontend',
+      'Capabilities owned: Book.resource',
+      '',
+      'Traceability: `SRS-DEMO-01`, `ATP-DEMO-01`',
+      '',
+      'Dependencies: WBS-DEMO-20-01.',
+      '',
+      'Tasks:',
+      '',
+      '- Add backend fields and wire the frontend renderer.',
+      '',
+      'Acceptance checks:',
+      '',
+      '- The generated consumer renders the field.',
+      '',
+    ].join('\n'),
+    'srs.md':
+      '# Contracts\n\n- **SRS-DEMO-01**: Contract. Traceability: `PRD-DEMO-01`, `WBS-DEMO-20-01`, `WBS-DEMO-20-02`.\n',
+    'prd.md': '# Product\n\n- **PRD-DEMO-01**: Outcome. Traceability: `SRS-DEMO-01`.\n',
+    'test-plan.md':
+      '# Acceptance\n\n## Acceptance Scenarios\n\n### ATP-DEMO-01: Verify\n\nSetup: synthetic state.\n\nProcedure: inspect output.\n\nExpected result: contract holds.\n\nMinimum proof: redacted observation.\n\nTraceability: `WBS-DEMO-20-02`.\n',
+    'progress.md':
+      '# Progress\n\n| WBS ID | Status |\n| --- | --- |\n| WBS-DEMO-20-01 | not-started |\n| WBS-DEMO-20-02 | not-started |\n',
+  };
+  const result = await auditPlanning(await fixture(t, records));
+  assert.ok(codes(result).includes('semantic-scope'), JSON.stringify(result.diagnostics));
+  assert.ok(codes(result).includes('duplicate-ownership'), JSON.stringify(result.diagnostics));
+  assert.ok(result.diagnostics.some(item => /resource-consumer task/.test(item.message)));
 });
 
 const PLANNING_GATE = {
@@ -66,6 +140,71 @@ const PLANNING_GATE = {
   'decisions/0001-boundary.md':
     '# Boundary\n\n## Status\n\nAccepted.\n\n## Decision\n\nAccept the planning boundary.\n',
 };
+
+test('spec:check and spec:next reject the same initial a-library lifecycle defect', async t => {
+  const records = {
+    ...BASELINE,
+    'pdp-wbs.md': [
+      '# A Library Delivery Plan',
+      '',
+      '### Phase 20: Establish the Book Resource',
+      '',
+      'Dependencies: none.',
+      '',
+      '#### WBS-LIB-20-01: Generate the Book Resource CRUD baseline',
+      '',
+      'Task kind: resource-crud',
+      'Implementation layers: backend',
+      'Traceability: `SRS-DEMO-01`, `ATP-DEMO-01`',
+      'Dependencies: none.',
+      '',
+      '#### WBS-LIB-20-02: Add Book fields and renderers',
+      '',
+      'Task kind: resource-field',
+      'Resource owner: WBS-LIB-20-01',
+      'Implementation layers: backend, frontend',
+      'Traceability: `SRS-DEMO-01`, `ATP-DEMO-01`',
+      'Dependencies: WBS-LIB-20-01.',
+      '',
+      'Tasks:',
+      '',
+      '- Add the backend contract and wire the frontend renderer.',
+      '',
+    ].join('\n'),
+    'progress.md':
+      '# Progress\n\n| WBS ID | Status |\n| --- | --- |\n| WBS-LIB-20-01 | not-started |\n| WBS-LIB-20-02 | not-started |\n',
+  };
+  const directory = await fixture(t, records);
+  const audit = await auditPlanning(directory);
+  const semanticMessages = audit.diagnostics
+    .filter(item => item.code === 'semantic-scope')
+    .map(item => item.message);
+  assert.ok(semanticMessages.length);
+  assert.throws(
+    () =>
+      createNextWbsReport({
+        suite: 'a-library',
+        wbs: records['pdp-wbs.md'],
+        progress: records['progress.md'],
+      }),
+    error => semanticMessages.every(message => error.message.includes(message)),
+  );
+  const auditCli = spawnSync(process.execPath, [CLI, directory, '--format', 'json'], {
+    encoding: 'utf8',
+  });
+  const nextCli = spawnSync(process.execPath, [NEXT_CLI, directory, '--json'], {
+    encoding: 'utf8',
+  });
+  assert.equal(auditCli.status, 1);
+  assert.equal(nextCli.status, 1);
+  assert.deepEqual(
+    JSON.parse(auditCli.stdout)
+      .diagnostics.filter(item => item.code === 'semantic-scope')
+      .map(item => item.message),
+    semanticMessages,
+  );
+  assert.ok(semanticMessages.every(message => nextCli.stderr.includes(message)));
+});
 
 test('explicit planning-baseline gate omits only its WBS adjacency checks', async t => {
   const result = await auditPlanning(await fixture(t, PLANNING_GATE));

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { __ThisSetName__ } from '../this.ts';
+import { assertSafeComponentOrPageName } from './inputValidation.ts';
 import { loadZovaEnvs } from './utils.ts';
 
 declare module '@cabloy/cli' {
@@ -27,6 +28,9 @@ export class CliCreatePageBase extends BeanCliBase {
 
   async execute() {
     const { argv } = this.context;
+    // pageName
+    const pageName = argv.pageName;
+    assertSafeComponentOrPageName(pageName, 'page name');
     // super
     await super.execute();
     // module name/info
@@ -35,8 +39,6 @@ export class CliCreatePageBase extends BeanCliBase {
     const _module = this.helper.findModuleCanonical(moduleName);
     // target dir
     const targetDir = await this.helper.ensureDir(_module.root);
-    // pageName
-    const pageName = argv.pageName;
     // nameMeta
     argv.nameMeta = this.helper.parseNameMeta(pageName);
     // directory

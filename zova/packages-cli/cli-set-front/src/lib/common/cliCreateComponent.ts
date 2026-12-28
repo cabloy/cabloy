@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { __ThisSetName__ } from '../this.ts';
+import { assertSafeComponentOrPageName, assertSafeVariant } from './inputValidation.ts';
 
 declare module '@cabloy/cli' {
   interface ICommandArgv {
@@ -28,6 +29,10 @@ export class CliCreateComponentBase extends BeanCliBase {
 
   async execute() {
     const { argv } = this.context;
+    // componentName
+    const componentName = argv.componentName;
+    assertSafeComponentOrPageName(componentName, 'component name');
+    if (argv.boilerplate) assertSafeVariant(argv.boilerplate);
     // super
     await super.execute();
     // module name/info
@@ -36,10 +41,17 @@ export class CliCreateComponentBase extends BeanCliBase {
     const _module = this.helper.findModuleCanonical(moduleName);
     // target dir
     const targetDir = await this.helper.ensureDir(_module.root);
-    // componentName
-    const componentName = argv.componentName;
     // nameMeta
     argv.nameMeta = this.helper.parseNameMeta(componentName);
+    // boilerplate
+    let boilerplate = 'boilerplate';
+    if (argv.boilerplate) {
+      boilerplate = `${boilerplate}${toUpperCaseFirstChar(argv.boilerplate)}`;
+    }
+    const boilerplatePath = `create/${this.componentMode}/${boilerplate}`;
+    if (!fs.existsSync(this.template.resolveTemplatePath(__ThisSetName__, boilerplatePath))) {
+      throw new Error(`Unknown component boilerplate "${argv.boilerplate}".`);
+    }
     // directory
     let componentDir = path.join(targetDir, 'src/component');
     componentDir = path.join(componentDir, componentName);
@@ -54,17 +66,12 @@ export class CliCreateComponentBase extends BeanCliBase {
     //   snippetsPath: `create/${this.componentMode}/snippets`,
     //   boilerplatePath: null,
     // });
-    // boilerplate
-    let boilerplate = 'boilerplate';
-    if (argv.boilerplate) {
-      boilerplate = `${boilerplate}${toUpperCaseFirstChar(argv.boilerplate)}`;
-    }
     // render boilerplate
     await this.template.renderBoilerplateAndSnippets({
       targetDir: componentDir,
       setName: __ThisSetName__,
       snippetsPath: null,
-      boilerplatePath: `create/${this.componentMode}/${boilerplate}`,
+      boilerplatePath,
     });
     // tools.metadata
     if (!argv.nometadata) {

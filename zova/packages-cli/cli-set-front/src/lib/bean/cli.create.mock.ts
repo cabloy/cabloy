@@ -5,6 +5,7 @@ import { BeanCliBase } from '@cabloy/cli';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { assertSafePathSegment } from '../common/inputValidation.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 declare module '@cabloy/cli' {
@@ -19,6 +20,7 @@ declare module '@cabloy/cli' {
 export class CliCreateMock extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertSafePathSegment(argv.mockName, 'mock name');
     // super
     await super.execute();
     // module name/info

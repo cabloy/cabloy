@@ -57,6 +57,30 @@ test('selects in document order and requires both wildcard predecessors, includi
   assert.equal(plan({ progress: updated.replace('not-started', 'verified') }).finished, true);
 });
 
+test('semantic Resource ordering rejects an unowned field and selects CRUD before its field task', () => {
+  const invalidWbs = `### Phase 10: Resource
+Dependencies: none.\n\n#### WBS-10-01: Add Book field\nTask kind: resource-field\nResource owner: WBS-10-02\nDependencies: none\n\n#### WBS-10-02: Create Book Resource\nTask kind: resource-crud\nImplementation layers: backend\n`;
+  const invalidProgress =
+    '| WBS ID | Status |\n| --- | --- |\n| WBS-10-01 | not-started |\n| WBS-10-02 | not-started |\n';
+  assert.throws(
+    () => createNextWbsReport({ suite: 'demo', wbs: invalidWbs, progress: invalidProgress }),
+    /resource-field must depend on its Resource owner/,
+  );
+
+  const validWbs =
+    '### Phase 10: Resource\nDependencies: none.\n\n#### WBS-10-01: Create Book Resource\nTask kind: resource-crud\nImplementation layers: backend\nDependencies: none\n\n#### WBS-10-02: Add Book field\nTask kind: resource-field\nResource owner: WBS-10-01\nDependencies: WBS-10-01\n';
+  const validProgress =
+    '| WBS ID | Status |\n| --- | --- |\n| WBS-10-01 | not-started |\n| WBS-10-02 | not-started |\n';
+  const report = createNextWbsReport({
+    suite: 'demo',
+    wbs: validWbs,
+    progress: validProgress,
+  });
+  assert.equal(report.next.id, 'WBS-10-01');
+  assert.equal(report.next.taskKind, 'resource-crud');
+  assert.equal(report.tasks[1].resourceOwner, 'WBS-10-01');
+});
+
 test('blocked, waived and deferred tasks stay unavailable and never unlock successors', () => {
   const report = plan({
     progress: progress

@@ -24,7 +24,7 @@ Read these references before executing or substantially updating an increment:
 
 For Admin Resource and per-record row-action decisions, use [Admin Resource and Web Self-Service](../../../repo-docs/fullstack/admin-resource-and-web-self-service.md) and [Backend Metadata to Frontend Table Actions](../../../repo-docs/fullstack/backend-metadata-to-frontend-table-actions.md).
 
-For every persisted business object, use [Resource action policy](../cabloy-backend-scaffold/references/resource-action-policy.md) to classify the surface and define the retained/removed/custom Action, Passport, and MCP matrix.
+For every persisted business object, use [Resource action policy](../cabloy-backend-scaffold/references/resource-action-policy.md) to classify the surface and define the retained/removed/custom Action, Passport, and MCP matrix. For planning quality gates and drift routing, use [Specification Quality Gates](../cabloy-spec-generation/references/quality-gates.md) and [Specification Drift and Repair](../cabloy-spec-generation/references/spec-repair.md).
 
 ## Step 1: Detect repository and edition
 
@@ -42,7 +42,7 @@ Interpret the markers as follows:
 - both markers: stop; the checkout is invalid or ambiguous;
 - neither: inspect the owning package/structure and ask before edition-specific execution.
 
-A PostToolUse hook or an automatic build is convenience assistance, not evidence that the task is synchronized or verified. The deterministic chart commands are `npm run spec:charts -- <suite>` and `npm run spec:charts:check -- <suite>`; they validate derived-view freshness, not implementation or ATP completion.
+A PostToolUse hook or an automatic build is convenience assistance, not evidence that the task is synchronized or verified. The deterministic chart commands are `npm run spec:charts -- <suite>` and `npm run spec:charts:check -- <suite>`; they validate derived-view freshness, not implementation or ATP completion. Structural audit, semantic/lifecycle readiness, edition-aware preflight, chart freshness, and human approval/evidence remain independent gates.
 
 ## Step 2: Require and classify the execution target
 
@@ -82,6 +82,7 @@ Before implementation, present a concise dossier containing:
 - linked `PRD-*`, `SRS-*`, `ATP-*`, ADR, and evidence records;
 - dependencies and their actual status/proof;
 - source-of-truth paths, proposed paths, ownership boundaries, and specialist skill route;
+  - For Resource/contract work, include the formal WBS `Task kind`, `Resource owner` or `Contract predecessor`, `Implementation layers`, and the satisfied semantic predecessor chain. A `resource-field` task cannot start before its owning `resource-crud` task; a frontend/resource-consumer task cannot start before backend contract truth and the required generated-consumer handoff. Backend producer and frontend consumer work must not be hidden in one Resource task.
   - For every persisted business object, reconcile its approved surface classification and retained/removed/custom Action matrix before splitting Vona and Zova work. In both Basic and Start, ordinary Resource/Admin/review Actions use `@Passport.rbac()` because the application RBAC policy allows `systemAdmin` by default; reserve `@Passport.systemAdmin()` for fixed system-level operations. Cross-user or lifecycle-history list/view requirements, including read-only records, default to Vona `@Resource()` `select`/`view` and generic Zova Admin `presetResource`/`ModelResource`. Record-specific review defaults to a Resource row action that opens a form/dialog and invokes a dedicated authorized business Action through the same Resource owner. A separate review page/workbench is in scope only when the user or approved product requirement explicitly names it. If requested, implement it alongside the Resource and verify its distinct acceptance criteria.
 - applicable tenant, identity, authorization, ownership, lifecycle, transaction, concurrency, idempotency, audit, privacy, SSR, migration, and contract-loop constraints;
 - for Web anonymous business pages, compare the implementation with the approved route-locale contract: route `meta.locale`, locale-aware flavor alias, dynamic route naming, generated page metadata, URL-to-language behavior, and hydration consistency. Do not require CDN cache enablement or cache-hit evidence;
@@ -107,9 +108,12 @@ Stop and route only the affected authority questions back to planning if any of 
 - PRD/SRS/ADR/WBS/test-plan records contradict one another;
 - a controlling `TODO(confirm)` or unaccepted ADR remains;
 - a predecessor is neither `verified` nor formally opted-in `planning-complete` with a named-reviewer, revision-scoped documentary closure disposition, or its required evidence is absent; a planning-complete edge does not authorize execution;
+- a semantic Resource/contract predecessor is absent, unsatisfied, or inconsistent with the task's declared kind/owner, even when textual WBS dependencies appear ready;
 - the selected task is already `verified` or `planning-complete`, explicitly `deferred`, or currently `blocked`;
 - a persisted field/schema change lacks an explicit decision about incrementing `vonaModule.fileVersion`;
 - the working tree contains overlapping unclassified changes that make attribution or rollback unclear;
+- the approved specification revision, task boundary, predecessor, or safety conditions changed after dossier approval;
+- a spec-drift diagnosis identifies an authority-changing repair; stop and return it to `cabloy-spec-generation` rather than editing authority in the task;
 - authorization, tenant isolation, privacy, lifecycle, transaction, concurrency, idempotency, or ownership behavior is unspecified for a material risk;
 - the requested work would expand scope or silently create a competing persistence, identity, or API authority.
 
@@ -175,7 +179,7 @@ Report:
 
 For a standalone task's user-facing completion or pause report, include a distinct **Development Progress Tracking** section in the user's language. Link individually to the suite's `implementation-gantt.svg`, `implementation-burndown.svg`, and `progress.md` when they exist, using clickable repository-relative paths. Explain that users can revisit them to see the latest recorded progress, not live activity. Label any stale or unchecked chart and report missing chart inputs instead of claiming freshness or linking nonexistent files. Keep chart results separate from acceptance proof. For delegated execution, return the underlying evidence/status handoff to the coordinator rather than duplicating its user-facing chart report.
 
-Do not automatically modify the next WBS item or claim release closure from feature-level verification. In delegated continuous execution, return the handoff to the orchestrator. The orchestrator may select the next approved dependency-ready WBS only after re-reading progress and the worktree.
+Do not automatically modify the next WBS item or claim release closure from feature-level verification. In delegated continuous execution, return the handoff to the orchestrator. The orchestrator may select the next approved dependency-ready WBS only after re-reading progress, the worktree, and the post-reconcile spec-drift checkpoint. Implementation-local clarification that does not change authority may be recorded in the task handoff; any changed requirement, contract, dependency, task boundary, traceability, or acceptance procedure is an authority-changing repair and must return to generation.
 
 ## Prohibited autonomous operations
 

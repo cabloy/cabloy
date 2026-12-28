@@ -68,6 +68,7 @@ The dossier identifies:
 - linked PRD, SRS, ADR, ATP, progress, and evidence records
 - predecessor tasks and their required proof
 - source ownership, affected areas, and explicit exclusions
+- for Resource/contract work, the formal WBS `Task kind`, `Resource owner` or `Contract predecessor`, `Implementation layers`, and the satisfied semantic predecessor chain; backend producer and frontend consumer work must be separate tasks
 - applicable tenant, authorization, privacy, lifecycle, transaction, concurrency, idempotency, audit, migration, SSR, and contract-loop constraints
 - the specialist workflow that owns implementation
 - approved verification procedures, expected redacted evidence, and allowed record updates
@@ -107,6 +108,7 @@ Do not begin the increment when any of these conditions applies:
 - overlapping working-tree changes cannot be classified for attribution
 - material tenant, authorization, privacy, lifecycle, transaction, concurrency, idempotency, audit, migration, SSR, or ownership behavior is unspecified
 - the proposed work expands scope or introduces a competing persistence, identity, or API authority
+- a Resource/contract task has a missing or unsatisfied semantic predecessor: `resource-field` requires its `resource-crud` owner, and `resource-consumer`/`contract-sync` requires backend contract truth; do not let `Dependencies: none` or document order bypass this gate
 
 When adding a persisted field to an existing backend resource, stop and ask the user whether `vonaModule.fileVersion` should increment before changing `meta.version.ts` or the module schema path. A specification can provide context, but it does not replace this direct confirmation. Do not invent a migration strategy during execution.
 

@@ -112,7 +112,8 @@ export class ServiceAccessToken extends BeanBase {
           if (scopeTools.some(tool => !available.has(toolIdentityKey(tool))))
             throw new OAuthError('invalid_scope');
         }
-        const tokenExpiresAt = (Math.floor(Date.now() / 1000) + expiresIn) * 1000;
+        const issuedAt = Math.floor(Date.now() / 1000);
+        const tokenExpiresAt = (issuedAt + expiresIn) * 1000;
         if (
           !Number.isSafeInteger(tokenExpiresAt) ||
           !Number.isFinite(new Date(tokenExpiresAt).getTime())
@@ -169,12 +170,12 @@ export class ServiceAccessToken extends BeanBase {
         };
         let accessToken: string;
         try {
-          // Preserve the same second-aligned deadline even if persistence took time.
-          const remainingSeconds = tokenExpiresAt / 1000 - Math.floor(Date.now() / 1000);
-          if (remainingSeconds <= 0) throw new OAuthError('invalid_request');
+          // Pin iat so signing after a Unix-second boundary cannot move exp past
+          // the persisted absolute deadline.
+          if (tokenExpiresAt <= Date.now()) throw new OAuthError('invalid_request');
           accessToken = await this.bean.jwt
             .get('mcpAccess')
-            .sign(payload, { expiresIn: remainingSeconds });
+            .sign(payload, { iat: issuedAt, expiresIn });
         } catch (error) {
           await this.scope.model.authorization.delete({
             id: row.id,

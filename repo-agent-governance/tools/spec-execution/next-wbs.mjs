@@ -30,7 +30,10 @@ function validateScope(tasks, { phase = [], task = [], skip = [] }) {
 }
 
 export function createNextWbsReport({ suite, wbs, progress, options = {} }) {
-  const { tasks: definitions } = parseWbs(wbs, { file: 'pdp-wbs.md' });
+  const { tasks: definitions, semanticIssues = [] } = parseWbs(wbs, { file: 'pdp-wbs.md' });
+  if (semanticIssues.length) {
+    throw new Error(semanticIssues.map(issue => `${issue.task.id}: ${issue.message}`).join('\n'));
+  }
   const { rows, reviewed } = parseProgress(progress, { file: 'progress.md' });
   const scope = validateScope(definitions, options);
   const tasks = definitions.map(task => {
@@ -50,6 +53,10 @@ export function createNextWbsReport({ suite, wbs, progress, options = {} }) {
       dependencyIds: task.dependencyIds,
       dependencyGate: task.dependencyGate,
       completionMode: task.completionMode,
+      taskKind: task.taskKind,
+      resourceOwner: task.resourceOwner,
+      contractPredecessor: task.contractPredecessor,
+      implementationLayers: task.implementationLayers,
       atps: task.atps,
       inScope: scope.has(task.id),
     };

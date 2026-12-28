@@ -37,7 +37,7 @@ export default {
       questions: {
         resourceName: {
           type: 'input',
-          message: 'master resourceName',
+          message: 'master resourceName (camelCase, for example order)',
           initial: {
             expression: 'arg0',
           },
@@ -55,16 +55,16 @@ export default {
         },
         detailResourceName: {
           type: 'input',
-          message: 'detail resourceName',
+          message: 'detail resourceName (camelCase, for example orderItem)',
           required: true,
         },
         relationName: {
           type: 'input',
-          message: 'master relation name',
+          message: 'master relation name (camelCase, for example orderItems)',
         },
         fk: {
           type: 'input',
-          message: 'detail foreign key field name',
+          message: 'detail foreign key field name (camelCase, for example orderId)',
         },
         detailMode: {
           type: 'input',

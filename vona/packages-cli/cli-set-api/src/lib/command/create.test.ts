@@ -16,7 +16,7 @@ export default {
       questions: {
         name: {
           type: 'input',
-          message: 'name',
+          message: 'name (camelCase, optionally under a relative directory)',
           initial: {
             expression: 'arg0',
           },

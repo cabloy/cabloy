@@ -1,6 +1,6 @@
 {
   "name": "cabloy",
-  "version": "5.1.337",
+  "version": "5.1.340",
   "gitHead": "2c5c19284bab738e492856189acb6fad74b8a7b7",
   "description": "A Node.js fullstack framework",
   "keywords": [
@@ -76,6 +76,8 @@
     "spec:charts:check": "node ./repo-agent-governance/tools/spec-charts/generate-implementation-charts.mjs --check",
     "spec:next": "node ./repo-agent-governance/tools/spec-execution/next-wbs.mjs",
     "spec:check": "node ./repo-agent-governance/tools/spec-audit/audit.mjs",
+    "spec:diagnose": "node ./repo-agent-governance/tools/spec-audit/diagnose.mjs",
+    "spec:preflight": "node ./repo-agent-governance/tools/spec-audit/preflight.mjs",
     "env:check": "node repo-agent-governance/tools/environment/check.mjs",
     "evidence:sanitize": "node repo-agent-governance/tools/evidence-paths/sanitize.mjs sanitize",
     "evidence:check": "node repo-agent-governance/tools/evidence-paths/sanitize.mjs check",

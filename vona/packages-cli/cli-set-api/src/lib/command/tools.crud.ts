@@ -16,7 +16,7 @@ export default {
       questions: {
         resourceName: {
           type: 'input',
-          message: 'resourceName',
+          message: 'resourceName (camelCase, for example book or orderItem)',
           initial: {
             expression: 'arg0',
           },

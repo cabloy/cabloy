@@ -1,5 +1,26 @@
 # Changelog
 
+## 5.1.340 (2026-12-28)
+
+- feat(governance): close spec readiness controls
+- feat(governance): enforce spec planning readiness
+- chore: sync Zova lockfile after release
+
+## 5.1.339 (2026-12-28)
+
+- fix: preserve generator input test inference
+- enhance: cli tools
+- fix(cli): validate generated resource identifiers
+- enhance: cli crud
+- enhance: skills
+- feat: update
+
+## 5.1.338 (2026-12-27)
+
+- chore: update command governance baseline
+- enhance: skills
+- chore: update spec governance workflows
+
 ## 5.1.337 (2026-12-27)
 
 - feat: update

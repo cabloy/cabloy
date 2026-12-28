@@ -40,6 +40,7 @@ A valid target dossier names:
 - linked `PRD-*`, `SRS-*`, and `ATP-*` IDs;
 - dependencies and predecessor WBS rows;
 - source areas and ownership;
+- `Task kind`, `Resource owner` or `Contract predecessor`, semantic predecessor proof, and implementation layers for Resource/contract work;
 - explicit exclusions and neighboring work that will not be touched.
 
 For a request to find the next task, inspect the suite and propose one ready WBS ID or candidate IDs for selection. For a request to run or resume a phase or multiple WBS items in succession, hand off to `cabloy-spec-execution-batch` for finite selection and batch approval.
@@ -61,10 +62,12 @@ Before implementation, verify:
 
 - the WBS target exists and is bounded;
 - every material linked requirement has a technical contract and ATP;
+- for persisted Resource work, the WBS declares a valid `Task kind`, `Resource owner`/`Contract predecessor` where required, and `Implementation layers`; `resource-crud` means the CLI baseline including the generated generic Admin `presetResource` menu/page, `resource-field` depends on its existing `resource-crud` owner, and custom frontend/resource-consumer work depends on the backend contract handoff;
 - each predecessor is `verified`, or is `planning-complete` with its own formal `Completion mode: planning-only.` declaration, named-reviewer revision-scoped disposition and documentary proof; neither `implementation-complete` nor a traceability exception satisfies this edge;
 - no controlling `TODO(confirm)`, unaccepted ADR, waiver, or failed gate remains unresolved;
 - the selected task is not already `verified`, `deferred`, or `blocked`;
 - source ownership and the target API/state/page boundary are unambiguous;
+- backend producer and frontend consumer work are not mixed in one Resource task, and the worker's proposed scope matches the WBS task kind rather than reinterpreting a field update as initial CRUD;
 - every Admin-visible persisted business object has an approved Resource and row-action design;
 - every persisted business object has a recorded surface classification and, for Resources, an explicit retained/removed/custom Action matrix based on the CLI CRUD baseline;
 - ordinary business Resource/Admin/review Actions use `@Passport.rbac()` in both Basic and Start, relying on the application RBAC default that permits `systemAdmin`; `@Passport.systemAdmin()` is limited to fixed system-level operations; `selectPublic`/`viewPublic` and `selectMine`/`viewMine` follow their distinct projection and ownership rules;

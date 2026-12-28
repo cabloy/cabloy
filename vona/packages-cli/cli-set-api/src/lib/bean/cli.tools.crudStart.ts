@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { renderCrudAnalysis } from '../crudAnalysis.ts';
+import { assertCanonicalResourceName } from '../resourceName.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 declare module '@cabloy/cli' {
@@ -22,6 +23,7 @@ declare module '@cabloy/cli' {
 export class CliToolsCrudStart extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertCanonicalResourceName(argv.resourceName);
     // super
     await super.execute();
     // ssrSiteOnionName

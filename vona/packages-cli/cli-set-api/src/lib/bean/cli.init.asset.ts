@@ -4,6 +4,8 @@ import { BeanCliBase } from '@cabloy/cli';
 import fse from 'fs-extra';
 import path from 'node:path';
 
+import { assertSafePathSegment } from '../resourceName.ts';
+
 declare module '@cabloy/cli' {
   interface ICommandArgv {
     module: string;
@@ -15,16 +17,17 @@ declare module '@cabloy/cli' {
 export class CliInitAsset extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertSafePathSegment(argv.scene, 'asset scene');
     // super
     await super.execute();
     // module name/info
     const moduleName = argv.module;
     argv.moduleInfo = this.helper.parseModuleInfoCanonical(moduleName);
     const _module = this.helper.findModuleCanonical(moduleName);
-    // target dir
-    const targetDir = await this.helper.ensureDir(_module.root);
     // scene
     const scene = argv.scene;
+    // target dir
+    const targetDir = await this.helper.ensureDir(_module.root);
     // directory
     const assetDir = path.join(targetDir, 'assets', scene);
     if (fse.existsSync(assetDir)) {

@@ -106,6 +106,29 @@ For the command-scene runtime model and source-reading path, see [Command Scene 
 
 For the current cross-stack lookup table, see [Bean Scene Boilerplate Variants](/reference/bean-scene-boilerplates).
 
+## Input validation and naming rules
+
+Zova CLI generators validate names before creating or modifying files. Use the existing naming form rather than relying on silent conversion:
+
+- page and component names use safe camelCase segments; documented nested names such as `page/counter` remain supported;
+- bean names use safe camelCase segments and may use documented nested locations such as `page/counter/counter`;
+- asset scenes, render names, style names, and boilerplate variants are single safe identifiers;
+- suite and module names continue to use their canonical Cabloy parser, so names such as `training-student` remain valid;
+- absolute paths, `..` traversal, empty path segments, backslashes, and invalid TypeScript identifiers fail before generation;
+- `:create:component` and `:create:bean` reject boilerplate variants that are not available for the selected command or scene;
+- `:refactor:renameComponent` validates both the source and destination name and rejects an existing destination.
+
+For example, these inputs fail fast:
+
+```text
+:create:page ../counter
+:init:asset ../images
+:create:bean command ../test
+:refactor:renameComponent page/counter ../next
+```
+
+The module argument is still resolved through the canonical module parser; it is not treated as a generic camelCase resource identifier.
+
 ## Practical workflow rule
 
 When creating or refactoring frontend code, inspect `npm run zova :` or the relevant command family first, prefer the matching generator or refactor command, inspect the generated or transformed output, and only then make minimal follow-up edits.

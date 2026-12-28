@@ -7,6 +7,7 @@ import fse from 'fs-extra';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { assertCanonicalIdentifier } from '../resourceName.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 declare module '@cabloy/cli' {
@@ -34,6 +35,7 @@ let __snippetsPathPrefix: string | undefined;
 export class CliCreateBean extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertCanonicalIdentifier(argv.beanName, 'bean name');
     // super
     await super.execute();
     // ssrSiteModuleName
@@ -62,18 +64,21 @@ export class CliCreateBean extends BeanCliBase {
     const moduleName = argv.module;
     argv.moduleInfo = this.helper.parseModuleInfoCanonical(moduleName);
     const _module = this.helper.findModuleCanonical(moduleName);
-    // target dir
-    const targetDir = await this.helper.ensureDir(_module.root);
-    // scene name
+    // scene name and metadata
     const sceneName = argv.sceneName;
     argv.sceneNameCapitalize = this.helper.firstCharToUpperCase(sceneName);
-    // scene meta
-    // onionScenesMeta
     const onionScenesMeta = getOnionScenesMeta(this.modulesMeta.modules);
     const onionSceneMeta = onionScenesMeta[sceneName];
+    if (!onionSceneMeta) {
+      throw new Error(
+        `Unknown bean scene "${sceneName}". Available scenes: ${Object.keys(onionScenesMeta).join(', ')}`,
+      );
+    }
     // bean name
     const beanName = argv.beanName;
     argv.beanNameCapitalize = this.helper.firstCharToUpperCase(beanName);
+    // target dir
+    const targetDir = await this.helper.ensureDir(_module.root);
     // moduleResourceName
     argv.moduleResourceName = this.helper.combineModuleNameAndResource(
       argv.moduleInfo.relativeName,
@@ -91,13 +96,18 @@ export class CliCreateBean extends BeanCliBase {
     if (fs.existsSync(beanFile)) {
       throw new Error(`${sceneName} bean exists: ${beanName}`);
     }
-    await this.helper.ensureDir(beanDir);
     // snippets/boilerplate
     const snippets = this._getBoilerplatesOrSnippets('snippets');
     const boilerplates = this._getBoilerplatesOrSnippets('boilerplate', argv.boilerplate);
     const snippetsName = snippets[`${sceneName}:${argv.beanName}`] || snippets[sceneName];
     const boilerplateName =
       boilerplates[`${sceneName}:${argv.beanName}`] || boilerplates[sceneName];
+    if (argv.boilerplate && !boilerplateName) {
+      throw new Error(
+        `Boilerplate does not exist for bean scene: ${sceneName}/${argv.boilerplate}`,
+      );
+    }
+    await this.helper.ensureDir(beanDir);
     // render
     await this.template.renderBoilerplateAndSnippets({
       targetDir: beanDir,

@@ -7,6 +7,11 @@ import fse from 'fs-extra';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import {
+  assertSafeBeanName,
+  assertSafePathSegment,
+  assertSafeVariant,
+} from '../common/inputValidation.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 declare module '@cabloy/cli' {
@@ -28,6 +33,9 @@ let __snippetsPathPrefix: string | undefined;
 export class CliCreateBean extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertSafePathSegment(argv.sceneName, 'scene name');
+    assertSafeBeanName(argv.beanName);
+    if (argv.boilerplate) assertSafeVariant(argv.boilerplate);
     // super
     await super.execute();
     // module name/info
@@ -43,6 +51,9 @@ export class CliCreateBean extends BeanCliBase {
     // onionScenesMeta
     const onionScenesMeta = getOnionScenesMeta(this.modulesMeta.modules);
     const onionSceneMeta = onionScenesMeta[sceneName];
+    if (!onionSceneMeta) {
+      throw new Error(`Unknown Zova bean scene "${sceneName}".`);
+    }
     // bean name
     let beanName = argv.beanName;
     let beanDir;
@@ -68,14 +79,17 @@ export class CliCreateBean extends BeanCliBase {
     if (fs.existsSync(beanFile)) {
       throw new Error(`${sceneName} bean exists: ${beanName}`);
     }
-    // dir
-    await this.helper.ensureDir(beanDir);
     // boilerplate name
     const snippets = this._getBoilerplatesOrSnippets('snippets');
     const boilerplates = this._getBoilerplatesOrSnippets('boilerplate', argv.boilerplate);
     const snippetsName = snippets[`${sceneName}:${argv.beanName}`] || snippets[sceneName];
     const boilerplateName =
       boilerplates[`${sceneName}:${argv.beanName}`] || boilerplates[sceneName];
+    if (argv.boilerplate && !boilerplateName) {
+      throw new Error(`Unknown boilerplate "${argv.boilerplate}" for scene "${sceneName}".`);
+    }
+    // dir
+    await this.helper.ensureDir(beanDir);
     // render boilerplate
     await this.template.renderBoilerplateAndSnippets({
       targetDir: beanDir,

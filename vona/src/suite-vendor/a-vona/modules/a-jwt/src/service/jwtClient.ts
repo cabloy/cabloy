@@ -86,6 +86,9 @@ export class ServiceJwtClient extends BeanBase {
       if (options?.path) {
         payload[this.fieldPath] = options.path;
       }
+      if (options?.iat !== undefined) {
+        payload.iat = options.iat;
+      }
       this._jwtInstance.sign(
         payload,
         this._clientOptions.secret!,

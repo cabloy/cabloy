@@ -252,6 +252,8 @@ The current Cabloy Basic root scripts also expose:
 ```bash
 npm run spec:check -- <suite>
 npm run spec:check -- <suite> --lightweight --format json
+npm run spec:diagnose -- <suite> --format json
+npm run spec:preflight -- <suite> --format json
 npm run --silent spec:next -- <suite> --json
 npm run test:spec-execution
 npm run test:spec-charts
@@ -259,7 +261,7 @@ npm run spec:charts -- <suite>
 npm run spec:charts:check -- <suite>
 ```
 
-`spec:check` is a read-only planning-authority structure audit: complete mode checks core records, formal definitions, exact references and traceability, WBS/progress consistency, and supported local Markdown links. `--lightweight` checks the present authority and references without requiring a full baseline or charts; `--format json` emits deterministic diagnostics. Audit regressions run under `test:agent-governance`. A structural pass does not authenticate approval, business completeness, implementation, or acceptance evidence; existing legacy gaps should be reported rather than filled with invented requirements.
+`spec:check` is a read-only planning-authority and semantic structure audit: complete mode checks core records, formal definitions, exact references and traceability, WBS/progress consistency, supported local Markdown links, and known Resource lifecycle boundaries. `--lightweight` checks the present authority and references without requiring a full baseline or charts; `--format json` emits deterministic diagnostics. `spec:diagnose` is a read-only repair dossier for audit/selector failures; it classifies syntax-only versus authority-changing repair and never edits planning files. `spec:preflight` checks referenced local command scripts and classifies source paths as observed or proposed without executing commands. Audit regressions run under `test:agent-governance`. A structural or semantic pass does not authenticate approval, business completeness, implementation, or acceptance evidence; existing legacy gaps should be reported rather than filled with invented requirements.
 
 `spec:charts` refreshes the generated Gantt and burndown SVG views for a chart-compatible `repo-specs/<suite>/` record. `spec:charts:check` validates the supported input contract and detects stale generated views; `test:spec-charts` runs the chart-tool test suite. The deterministic implementation lives in `repo-agent-governance/tools/spec-charts/`, not inside a provider-specific skill discovery directory.
 
