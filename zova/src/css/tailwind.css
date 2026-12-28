@@ -183,67 +183,6 @@
     color: var(--color-shadcn-foreground);
     box-shadow: 0 8px 24px color-mix(in oklab, var(--color-base-content) 18%, transparent);
   }
-
-  .shadcn-poc-dialog-backdrop {
-    position: fixed;
-    z-index: 40;
-    inset: 0;
-    background: rgb(0 0 0 / 50%);
-  }
-
-  .shadcn-poc-dialog {
-    position: fixed;
-    z-index: 41;
-    /* Keep this dialog interactive above its own pointer-blocking overlay. */
-    pointer-events: auto;
-    top: 50%;
-    left: 50%;
-    width: min(32rem, calc(100vw - 2rem));
-    transform: translate(-50%, -50%);
-    border: 1px solid var(--color-shadcn-border);
-    border-radius: 0.75rem;
-    background: var(--color-shadcn-background);
-    color: var(--color-shadcn-foreground);
-    box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
-  }
-
-  .shadcn-poc-dialog-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--color-shadcn-border);
-    padding: 1rem;
-  }
-
-  .shadcn-poc-dialog-title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-  }
-
-  .shadcn-poc-dialog-description {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .shadcn-poc-dialog-close {
-    border: 0;
-    background: transparent;
-    color: var(--color-shadcn-foreground);
-    font-size: 1.5rem;
-    line-height: 1;
-  }
-
-  .shadcn-poc-dialog-content {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1rem;
-  }
 }
 
 /*

@@ -20,14 +20,14 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 
 - `demo-basic` component page as the owning-module POC consumer.
 - Card, Badge, Button, Input, Select, Dialog, and Popover visual primitives.
-- One bounded manual Reka UI Dialog adapter in `demo-basic` under the accepted ADR 0004 design.
+- One bounded manual Reka UI Dialog adapter, verified locally in `demo-basic` in Phase 4 and selected as the first application-owned component in Phase 5 under ADR 0005.
 - Zova Controller/Bean/IoC, `ZButton`, `ZForm`, `ZFormField`, and Cabloy Theme Bean remain behavior owners.
 - Admin/Web SSR, hydration, theme attribute, form validation, Select numeric values, keyboard Escape, focus, and Teleport checks.
 
 ### Deferred
 
-- A public shared UI adapter module.
-- shadcn-vue CLI initialization or repository-level `components.json` adoption.
+- A separately published UI adapter module.
+- shadcn-vue CLI initialization and direct CLI generation into the working application.
 - Cross-suite migration, Commerce coverage, and DaisyUI removal.
 
 ### Out of Scope
@@ -49,6 +49,8 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 - **PRD-SHADCN-P4-01**: Maintainers can manually integrate one exact `reka-ui@2.13.1` Dialog primitive into the existing `demo-basic` consumer without using CLI initialization or changing global project configuration.
 - **PRD-SHADCN-P4-02**: The manual Reka Dialog adapter preserves Cabloy behavior ownership and passes focused Basic Admin/Web SSR, hydration, focus, keyboard, and rollback checks while DaisyUI remains active.
 
+- **PRD-SHADCN-P5-01**: Business modules inside the Zova application can import shared shadcn-vue component source without duplicating component files or declaring another Reka UI dependency. The application owns the source, root `components.json` and one exact runtime dependency, starting with the existing `demo-basic` Dialog consumer.
+
 ## Business Rules
 
 - **PRD-SHADCN-POC-04**: DaisyUI remains installed and active during the POC; no POC result may be represented as approval for global removal.
@@ -60,6 +62,7 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 
 ## Requirement Traceability
 
+- `PRD-SHADCN-P5-01` -> `SRS-SHADCN-P5-01`, `WBS-SHADCN-50-01`, `ATP-SHADCN-P5-01`
 - `PRD-SHADCN-P2-01` -> `SRS-SHADCN-P2-01`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
 - `PRD-SHADCN-P2-02` -> `SRS-SHADCN-P2-02`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
 - `PRD-SHADCN-P3-01` -> `SRS-SHADCN-P3-01`, `WBS-SHADCN-30-01`, `ATP-SHADCN-P3-01`

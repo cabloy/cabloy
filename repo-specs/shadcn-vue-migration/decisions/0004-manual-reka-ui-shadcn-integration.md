@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted for the Phase 4 local adapter. [ADR 0005](./0005-root-owned-shadcn-components.md) supersedes its source placement, dependency ownership, and root configuration decision for the shared application increment.
 
 ## Supersedes
 

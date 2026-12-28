@@ -7,6 +7,10 @@
     "lib": ["esnext", "dom"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "paths": {
+      "src/*": ["./src/*"],
+      "components/*": ["./src/components/*"]
+    },
     "types": ["vite/client", "node"],
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,

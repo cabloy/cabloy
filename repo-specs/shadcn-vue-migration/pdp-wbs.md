@@ -175,6 +175,20 @@ Acceptance checks:
 - No new external UI dependency, lockfile, generated manifest, `.zova-rest`, backend contract, or public shared adapter is introduced.
 - The linked ATP evidence records revision, dirty-worktree attribution, exact commands, affected flavors, observed results, and a redacted artifact path.
 
+### Phase 50: Application-owned shadcn-vue components
+
+Dependencies: `WBS-SHADCN-40-01`.
+
+#### WBS-SHADCN-50-01: Centralize the shared source, dependency and Dialog consumer
+
+Traceability: `PRD-SHADCN-P5-01`, `SRS-SHADCN-P5-01`, `ATP-SHADCN-P5-01`.
+
+Dependencies: `WBS-SHADCN-40-01`.
+
+- Apply [ADR 0005](./decisions/0005-root-owned-shadcn-components.md) in the existing application only. Author `zova/components.json`; move the exact Reka UI dependency to `zova/package.original.json` and synchronize with `npm run deps:zova` rather than editing generated files.
+- Move only Dialog to `zova/src/components/ui/`; switch the existing `demo-basic` consumer to the shared import. Use two Dialog instances on the existing demo page to exercise portal isolation. No CLI installation or generation, other component migration, independently published UI package, or backend contract change.
+- Pass `ATP-SHADCN-P5-01` on affected paired artifacts, Vona integrated SSR Basic Admin/Web, and standalone Web SSR. Record the observed scope, results, and rollback boundary in `evidence/phase-50/ATP-SHADCN-P5-01.md`.
+
 ## Dependency and Contract-Loop Rules
 
 This is a UI-only increment. It does not require OpenAPI regeneration. The affected reverse build still completes both SSR and REST outputs for Basic Admin and Basic Web. If later work changes backend contracts or generated consumers, route it through the contract-loop workflow rather than extending this WBS item.
@@ -187,6 +201,7 @@ This is a UI-only increment. It does not require OpenAPI regeneration. The affec
 | Phase 1 focused accessibility/value review   | —                                                                                  | `SRS-SHADCN-POC-07`                                                                                                          | `WBS-SHADCN-10-02` | `ATP-SHADCN-POC-02` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-02.md`                  |
 | Phase 2 low-risk foundation and theme matrix | `PRD-SHADCN-P2-01`, `PRD-SHADCN-P2-02`                                             | `SRS-SHADCN-P2-01`, `SRS-SHADCN-P2-02`                                                                                       | `WBS-SHADCN-20-01` | `ATP-SHADCN-P2-01`  | `progress.md`, `evidence/phase-20/ATP-SHADCN-P2-01.md`                   |
 | Phase 3 dependency compatibility evaluation  | `PRD-SHADCN-P3-01`, `PRD-SHADCN-P3-02`                                             | `SRS-SHADCN-P3-01`, `SRS-SHADCN-P3-02`                                                                                       | `WBS-SHADCN-30-01` | `ATP-SHADCN-P3-01`  | `progress.md`, `evidence/phase-30/ATP-SHADCN-P3-01.md`                   |
+| Phase 5 Zova-root shared Dialog increment    | `PRD-SHADCN-P5-01`                                                                 | `SRS-SHADCN-P5-01`                                                                                                           | `WBS-SHADCN-50-01` | `ATP-SHADCN-P5-01`  | `progress.md`, `evidence/phase-50/ATP-SHADCN-P5-01.md`                   |
 | Phase 4 manual Reka UI adapter increment     | `PRD-SHADCN-P4-01`, `PRD-SHADCN-P4-02`                                             | `SRS-SHADCN-P4-01`, `SRS-SHADCN-P4-02`                                                                                       | `WBS-SHADCN-40-01` | `ATP-SHADCN-P4-01`  | `progress.md`, `evidence/phase-40/ATP-SHADCN-P4-01.md` (after execution) |
 
 ## Completion and Evidence Rules

@@ -48,6 +48,16 @@ Retained evidence must include:
 
 ## Acceptance Scenario Catalogue
 
+### ATP-SHADCN-P5-01: Root-owned Dialog with isolated portal hosts
+
+- Inspect the authored and synchronized dependency declarations: `reka-ui@2.13.1` is an application dependency, not a `demo-basic` dependency. Validate root `components.json` source and Tailwind mappings; no CLI install or execution is required.
+- Run `npm run tsc:zova`, paired SSR/REST builds for the affected flavors, and `npm run test:e2e -- shadcn-vue-poc` against Vona integrated SSR. Preserve the existing form, theme and overlay scenarios.
+- On the existing Web demo route, check two empty portal hosts in server HTML, unique host IDs after hydration, opening/closing each Dialog independently by its own trigger, Escape or pointer dismissal, and return of focus to the correct trigger. Keep the other host empty. The instance-host ID need not be identical between independent client mount and SSR; neither initial render may contain an open overlay.
+- Smoke-test `npm run dev:zova:web` at `/demo/basic/component` via the standalone entry: HTTP 200, hydrated page, distinct hosts, dialog open and dismissal, no hydration/Teleport or page errors.
+- Check the diff for preserved Theme Bean, DaisyUI, Zova caller ownership and no hand-edited generated contract artifacts. Retain revision-scoped outputs and rollback boundary in the Phase 50 evidence.
+
+Traceability: `PRD-SHADCN-P5-01`, `SRS-SHADCN-P5-01`, `WBS-SHADCN-50-01`.
+
 ### ATP-SHADCN-P3-01: Reka UI and shadcn-vue CLI compatibility evaluation
 
 Setup:

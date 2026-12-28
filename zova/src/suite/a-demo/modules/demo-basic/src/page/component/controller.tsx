@@ -1,5 +1,6 @@
 import type { ControllerForm } from 'zova-module-a-form';
 
+import Dialog from 'components/ui/dialog/Dialog.vue';
 import { z } from 'zod';
 import { BeanControllerPageBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
@@ -10,7 +11,6 @@ import { ZPage } from 'zova-module-home-base';
 import Badge from '../../component/shadcn/Badge.vue';
 import Button from '../../component/shadcn/Button.vue';
 import Card from '../../component/shadcn/Card.vue';
-import Dialog from '../../component/shadcn/Dialog.vue';
 import Input from '../../component/shadcn/Input.vue';
 import Popover from '../../component/shadcn/Popover.vue';
 import Select from '../../component/shadcn/Select.vue';
@@ -24,6 +24,7 @@ interface PocFormData {
 export class ControllerPageComponent extends BeanControllerPageBase {
   resetTime: Date = new Date();
   dialogOpen = false;
+  secondDialogOpen = false;
   popoverOpen = false;
   submittedName = '';
   formData: PocFormData = { name: '', quantity: 1 };
@@ -218,6 +219,15 @@ export class ControllerPageComponent extends BeanControllerPageBase {
               >
                 打开 Dialog
               </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  this.secondDialogOpen = true;
+                }}
+                id="shadcn-poc-second-dialog-open"
+              >
+                打开第二个 Dialog
+              </Button>
               <Popover
                 open={this.popoverOpen}
                 onUpdate:open={value => {
@@ -245,6 +255,16 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             <Button variant="secondary" onClick={() => (this.dialogOpen = false)}>
               关闭
             </Button>
+          </Dialog>
+          <Dialog
+            open={this.secondDialogOpen}
+            title="Second shared Dialog"
+            restoreFocusId="shadcn-poc-second-dialog-open"
+            onUpdate:open={value => {
+              this.secondDialogOpen = value;
+            }}
+          >
+            <p class="shadcn-poc-muted">同一共享组件，使用独立的 Teleport 容器。</p>
           </Dialog>
         </div>
       </ZPage>
