@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Deferred
 
 ## Context
 
@@ -51,11 +51,7 @@ This is a proposal for evaluation, not an adoption decision.
 
 ## Decision Gate
 
-After `WBS-SHADCN-30-01` and `ATP-SHADCN-P3-01` produce retained evidence, replace this proposal with one of:
-
-- **Accepted:** adopt a specific runtime/generator posture with exact versions and a separate implementation WBS;
-- **Rejected:** retain the dependency-neutral authored adapters and record the concrete incompatibility or risk;
-- **Deferred:** preserve the candidates and identify the missing evidence or decision owner with a finite closure condition.
+`WBS-SHADCN-30-01` and `ATP-SHADCN-P3-01` are complete for the bounded evaluation. The decision is **Deferred**: retain the dependency-neutral authored adapters and do not install either package in the application. Reopen only through a superseding `Accepted` ADR that names the dependency owner, exact versions, isolated generation procedure, portal/overlay SSR evidence, license/supply-chain disposition, and rollback proof. The current CLI dry-run limitation and unsupported framework detection must be resolved or explicitly accepted before that gate.
 
 ## Related Records
 
@@ -65,3 +61,4 @@ After `WBS-SHADCN-30-01` and `ATP-SHADCN-P3-01` produce retained evidence, repla
 - [PDP/WBS](../pdp-wbs.md)
 - [Test Plan](../test-plan.md)
 - [Progress](../progress.md)
+- [Evaluation evidence](../evidence/phase-30/ATP-SHADCN-P3-01.md)

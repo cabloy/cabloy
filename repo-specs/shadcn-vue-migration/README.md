@@ -15,7 +15,7 @@
 - [Test Plan](./test-plan.md)：`ATP-SHADCN-POC-01` 与 `ATP-SHADCN-P2-01` 验收场景、命令和证据要求。
 - [Progress](./progress.md)：WBS 派生状态、开放决策和证据索引。
 - [ADR 0003](./decisions/0003-reka-ui-shadcn-cli-evaluation.md)：`reka-ui` 与 shadcn-vue CLI 的 Proposed 版本、许可证、SSR 和生成方式评估边界。
-- Phase 3 evidence：执行 `WBS-SHADCN-30-01` 后写入 `evidence/phase-30/ATP-SHADCN-P3-01.md`。
+- [ATP-SHADCN-P3-01 evidence](./evidence/phase-30/ATP-SHADCN-P3-01.md)：Phase 3 exact-version、许可证、CLI、SSR、生成边界和无变更评估证据。
 - [基线盘点](./baseline-inventory.md)：Phase 0 首个任务的 edition、flavor、构建映射、主题入口和 DaisyUI 影响面记录。
 - [Phase 1 POC 记录](./phase-1-poc.md)：demo-basic owning module 内的 shadcn 风格组件共存实现、验证命令和限制。
 - [ATP-SHADCN-POC-01 evidence](./evidence/phase-10/ATP-SHADCN-POC-01.md)：Phase 1 focused acceptance 的 revision、命令、结果和脱敏证据。
