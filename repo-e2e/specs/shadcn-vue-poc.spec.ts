@@ -135,4 +135,21 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(popover).toBeHidden();
     await expect(popoverTrigger).toBeFocused();
   });
+
+  test('closes the Reka Dialog through its close button', async ({ page }) => {
+    const response = await page.goto('/admin/demo/basic/component', { waitUntil: 'load' });
+    expect(response?.ok()).toBe(true);
+    await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
+    await expect(page.getByTestId('shadcn-poc-dialog-open')).toBeVisible();
+
+    const trigger = page.getByTestId('shadcn-poc-dialog-open');
+    await trigger.click();
+    const dialog = page.getByRole('dialog').filter({ hasText: 'shadcn-vue POC Dialog' });
+    await expect(dialog).toBeVisible();
+    const closeButton = dialog.getByRole('button', { name: 'Close dialog' });
+    await closeButton.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
 });

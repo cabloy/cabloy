@@ -219,6 +219,15 @@
     font-weight: 600;
   }
 
+  .shadcn-poc-dialog-description {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   .shadcn-poc-dialog-close {
     border: 0;
     background: transparent;
