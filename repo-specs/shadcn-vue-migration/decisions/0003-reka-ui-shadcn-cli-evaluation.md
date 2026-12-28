@@ -2,7 +2,7 @@
 
 ## Status
 
-Deferred
+Superseded by [ADR 0004](./0004-manual-reka-ui-shadcn-integration.md)
 
 ## Context
 
@@ -51,7 +51,7 @@ This is a proposal for evaluation, not an adoption decision.
 
 ## Decision Gate
 
-`WBS-SHADCN-30-01` and `ATP-SHADCN-P3-01` are complete for the bounded evaluation. The decision is **Deferred**: retain the dependency-neutral authored adapters and do not install either package in the application. Reopen only through a superseding `Accepted` ADR that names the dependency owner, exact versions, isolated generation procedure, portal/overlay SSR evidence, license/supply-chain disposition, and rollback proof. The current CLI dry-run limitation and unsupported framework detection must be resolved or explicitly accepted before that gate.
+`WBS-SHADCN-30-01` and `ATP-SHADCN-P3-01` remain complete for the bounded CLI compatibility evaluation. The CLI-specific adoption posture is superseded by [ADR 0004](./0004-manual-reka-ui-shadcn-integration.md), which accepts a manual integration path while retaining the CLI limitations, portal SSR observation, and implementation gates as required evidence.
 
 ## Related Records
 
@@ -62,3 +62,4 @@ This is a proposal for evaluation, not an adoption decision.
 - [Test Plan](../test-plan.md)
 - [Progress](../progress.md)
 - [Evaluation evidence](../evidence/phase-30/ATP-SHADCN-P3-01.md)
+- [ADR 0004: Manual Reka UI and shadcn-vue integration](./0004-manual-reka-ui-shadcn-integration.md)

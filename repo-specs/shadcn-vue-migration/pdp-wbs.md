@@ -97,14 +97,14 @@ Tasks:
 - Evaluate `reka-ui@2.13.1` as the runtime primitive candidate and `shadcn-vue@2.9.0` as an exact-version ephemeral generator candidate; do not evaluate alpha `reka-ui` 3.x or the separate `radix` dist-tag in this task.
 - Run a bounded CLI dry-run or isolated generated-source inspection without `npm run init`, a new application, global alias changes, lockfile changes, generated manifest changes, or `.zova-rest` changes in the current repository.
 - Assess generated source and primitive behavior against Zova source-suffix rules, `ZButton`, `ZForm`/`ZFormField`, Theme Bean, AppModal/routed dialog, SSR/hydration, Teleport, focus, and keyboard ownership.
-- Produce an explicit `Accepted`, `Rejected`, or `Deferred` recommendation in ADR 0003 with exact follow-up gates; do not mark the proposed ADR `Accepted` merely because the package metadata or CLI dry-run succeeds.
+- Produce an explicit recommendation in ADR 0003 with exact follow-up gates; ADR 0003 is now historical and superseded by ADR 0004, which accepts only the manual integration design, not implementation or release acceptance.
 
 Acceptance checks:
 
 - `ATP-SHADCN-P3-01` retains exact commands, candidate versions, registry metadata date, license/supply-chain disposition, scratch boundary, observed results, and a redacted artifact path.
 - The current application dependency manifests, lockfiles, generated consumers, `.zova-rest`, and source runtime remain unchanged by the evaluation.
 - The evaluation distinguishes CLI generation success from Cabloy runtime compatibility and does not claim implementation or release acceptance.
-- ADR 0003 remains `Proposed` unless a separate explicit design decision accepts a concrete adoption posture; a rejected or deferred result includes a finite rationale and closure condition.
+- ADR 0003 records the CLI-specific evaluation and is superseded by ADR 0004. ADR 0004 is `Accepted` for the manual integration design; dependency installation, source implementation, and runtime acceptance still require a successor WBS/ATP.
 
 ### Phase 20: Low-risk foundation and theme matrix
 

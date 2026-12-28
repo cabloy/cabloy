@@ -62,13 +62,13 @@ Procedure:
 - Run an isolated CLI dry-run or generated-source inspection that cannot write the current application manifests, lockfiles, `.zova-rest`, generated consumers, global aliases, or runtime source; if the CLI requires a project initialization, record that as a bounded incompatibility rather than running `npm run init`.
 - Inspect or compile the isolated candidate source against Vue/Quasar/Vite/Zova SSR assumptions, including source-suffix imports, `useId`, Teleport, focus, keyboard, and overlay behavior where the candidate exposes those primitives.
 - Compare generated/primitive behavior with `ZButton`, `ZForm`/`ZFormField`, Cabloy Theme Bean, AppModal/routed dialog, and existing semantic token ownership.
-- Produce a recommendation of `Accepted`, `Rejected`, or `Deferred` in ADR 0003 with exact version, license/supply-chain disposition, dependency owner, generation procedure, runtime evidence, and rollback conditions.
+- Produce the CLI evaluation recommendation in ADR 0003; the resulting manual integration design is recorded as `Accepted` in ADR 0004 with exact version, dependency owner, generation procedure, runtime gates, and rollback conditions.
 
 Expected result:
 
 - The evaluation identifies whether the exact candidate pair is technically and operationally compatible without changing the current application.
 - Registry metadata, MIT license claims, transitive license/supply-chain findings, CLI generation behavior, SSR/hydration observations, and Cabloy ownership findings are distinguishable evidence categories.
-- A passing dry-run does not become an adoption decision; ADR 0003 remains `Proposed` unless a separate explicit design decision accepts the concrete posture.
+- A passing dry-run does not become runtime acceptance. ADR 0003 remains the historical CLI evaluation, while ADR 0004 accepts only the manual integration design; implementation and release acceptance remain separate gates.
 
 Minimum proof:
 
