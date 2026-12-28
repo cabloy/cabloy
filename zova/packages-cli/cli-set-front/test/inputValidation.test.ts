@@ -75,7 +75,7 @@ it('accepts safe asset, render, and style names only', () => {
 });
 
 it('rejects invalid Zova generator inputs before project scanning or writes', async () => {
-  const base = { context: { argv: { _: [], projectPath: process.cwd() } } } as never;
+  const base = { context: { argv: { _: [], projectPath: process.cwd() } } };
   const cases = [
     [CliCreateBean, { sceneName: 'command', beanName: '../test' }, /Invalid bean name/],
     [CliCreateMock, { mockName: '../fixture' }, /Invalid mock name/],
