@@ -49,10 +49,17 @@
 
 ## Runtime observations
 
-- Reka Dialog SSR renders inline `DialogContent`/`DialogOverlay` structure with `role="dialog"`, title/description IDs, and open state. Reka `DialogPortal` by itself emits a server placeholder; the adapter keeps the application-owned `Teleport to="body"` boundary and the focused E2E proves the hydrated browser behavior. Portal first-paint equivalence remains a follow-up risk for any broader portal-heavy component adoption.
+- The scratch SSR probe rendered inline Reka `DialogContent`/`DialogOverlay`; Reka `DialogPortal` emitted a placeholder. The original implementation used `Teleport to="body"` and verified Vona integrated SSR only. That target is not valid for Zova standalone SSR; see the regression and fix below.
 - Admin and Web focused E2E passed the existing form, theme matrix, Dialog keyboard, focus, and Popover interactions. The Dialog adapter did not replace AppModal/routed dialog ownership.
 - The application has no repository-level `components.json` (`components_json_count=0`) and no global alias diff (`global_alias_diff=0`).
 - The scoped worktree status showed no Vona, OpenAPI, generated consumer, or `.zova-rest` changes (`contract_changes=0`).
+
+## Standalone SSR regression and fix
+
+- Baseline: `9ea0f90d41`. On `http://localhost:9000/demo/basic/component`, the original adapter registered a `body` Teleport even when its inner content was closed. Zova standalone SSR rejects that target. The Quasar error renderer then produced a secondary `ERR_INVALID_ARG_TYPE` while formatting the first error.
+- The interaction-only Dialog now renders the same empty `#shadcn-poc-dialog-host` in server HTML and at hydration. It mounts the Teleport only when the component is mounted and the caller opens the dialog. This does not claim support for a dialog that must be open on the server's first paint.
+- Verified with `npm run dev:zova:web` and a Chromium smoke check against the reported URL: HTTP 200, stable empty host through hydration, content mounted in the host on demand, Escape and pointer dismissal via both the close button and backdrop, and trigger focus restoration. No browser console/page errors; neither reported server error recurred.
+- `npm run tsc:zova` passed. `npm run build:zova` published both Basic SSR/REST pairs. `npm run test:e2e -- shadcn-vue-poc` passed all 3 Vona integrated SSR scenarios, including the dedicated-host and pointer-dismissal regression assertions.
 
 ## Status disposition
 

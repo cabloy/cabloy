@@ -136,20 +136,31 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(popoverTrigger).toBeFocused();
   });
 
-  test('closes the Reka Dialog through its close button', async ({ page }) => {
-    const response = await page.goto('/admin/demo/basic/component', { waitUntil: 'load' });
+  test('hydrates the empty Dialog portal and mounts content on demand', async ({ page }) => {
+    const response = await page.goto('/demo/basic/component', { waitUntil: 'load' });
     expect(response?.ok()).toBe(true);
-    await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'admin');
-    await expect(page.getByTestId('shadcn-poc-dialog-open')).toBeVisible();
+    const portalId = 'shadcn-poc-dialog-host';
+    expect(await response?.text()).toContain(
+      `<div id="${portalId}" data-testid="shadcn-poc-dialog-portal"></div>`,
+    );
+    await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
+    const portal = page.getByTestId('shadcn-poc-dialog-portal');
+    await expect(portal).toHaveAttribute('id', portalId);
+    await expect(portal).toBeEmpty();
 
     const trigger = page.getByTestId('shadcn-poc-dialog-open');
     await trigger.click();
-    const dialog = page.getByRole('dialog').filter({ hasText: 'shadcn-vue POC Dialog' });
+    const dialog = portal.getByRole('dialog', { name: 'shadcn-vue POC Dialog' });
     await expect(dialog).toBeVisible();
-    const closeButton = dialog.getByRole('button', { name: 'Close dialog' });
-    await closeButton.focus();
-    await page.keyboard.press('Enter');
+    await dialog.getByRole('button', { name: 'Close dialog' }).click();
     await expect(dialog).toBeHidden();
+    await expect(portal).toBeEmpty();
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await portal.locator('.shadcn-poc-dialog-backdrop').click({ position: { x: 4, y: 4 } });
+    await expect(portal).toBeEmpty();
     await expect(trigger).toBeFocused();
   });
 });
