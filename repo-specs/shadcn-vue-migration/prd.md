@@ -43,6 +43,8 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 - **PRD-SHADCN-POC-03**: An existing Cabloy page can use the POC primitives without losing Zova-owned button loading/error behavior, form value/blur/validation behavior, or theme state.
 - **PRD-SHADCN-P2-01**: A bounded Phase 2 foundation can render Card, Badge, and Button variants on the existing demo-basic consumer while preserving the existing Cabloy behavior owners and reversible DaisyUI coexistence.
 - **PRD-SHADCN-P2-02**: Maintainers can exercise the Phase 2 foundation on Basic Admin and Basic Web in light, dark, and an existing named Cabloy theme without adding a second theme state owner.
+- **PRD-SHADCN-P3-01**: Maintainers can make an evidence-backed decision about adopting `reka-ui` and shadcn-vue CLI, including exact versions, MIT license/supply-chain disposition, SSR/hydration compatibility, generation boundaries, and rollback conditions, without changing the current application during evaluation.
+- **PRD-SHADCN-P3-02**: Any generated component candidate can be assessed against Cabloy behavior ownership and source conventions before a runtime dependency or generated source is accepted.
 
 ## Business Rules
 
@@ -57,6 +59,8 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 
 - `PRD-SHADCN-P2-01` -> `SRS-SHADCN-P2-01`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
 - `PRD-SHADCN-P2-02` -> `SRS-SHADCN-P2-02`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
+- `PRD-SHADCN-P3-01` -> `SRS-SHADCN-P3-01`, `WBS-SHADCN-30-01`, `ATP-SHADCN-P3-01`
+- `PRD-SHADCN-P3-02` -> `SRS-SHADCN-P3-02`, `WBS-SHADCN-30-01`, `ATP-SHADCN-P3-01`
 - `PRD-SHADCN-POC-01` -> `SRS-SHADCN-POC-01`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
 - `PRD-SHADCN-POC-02` -> `SRS-SHADCN-POC-02`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
 - `PRD-SHADCN-POC-03` -> `SRS-SHADCN-POC-03`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`

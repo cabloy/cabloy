@@ -72,6 +72,40 @@ Acceptance checks:
 - Focused E2E and type/build checks pass without changing backend contracts or adding external UI dependencies.
 - The evidence record retains the review findings, exact commands, affected flavors, and observed results.
 
+### Phase 30: Reka UI and shadcn-vue CLI compatibility evaluation
+
+Dependencies: `WBS-SHADCN-20-01`.
+
+#### WBS-SHADCN-30-01: Evaluate exact Reka UI and shadcn-vue CLI adoption candidates
+
+Traceability: `PRD-SHADCN-P3-01`, `PRD-SHADCN-P3-02`, `SRS-SHADCN-P3-01`, `SRS-SHADCN-P3-02`.
+
+Dependencies: `WBS-SHADCN-20-01`.
+
+Completion mode: planning-only.
+
+Source areas:
+
+- `repo-specs/shadcn-vue-migration/decisions/0003-reka-ui-shadcn-cli-evaluation.md`
+- `repo-specs/shadcn-vue-migration/evidence/phase-30/ATP-SHADCN-P3-01.md`
+- isolated scratch/dry-run area outside the application dependency closure (proposed)
+- `zova/src/suite/a-demo/modules/demo-basic/` as the compatibility consumer, unchanged unless a separately approved implementation task follows
+
+Tasks:
+
+- Record exact registry candidates, package metadata, peer/dependency closure, MIT license evidence, and a transitive license/supply-chain review disposition.
+- Evaluate `reka-ui@2.13.1` as the runtime primitive candidate and `shadcn-vue@2.9.0` as an exact-version ephemeral generator candidate; do not evaluate alpha `reka-ui` 3.x or the separate `radix` dist-tag in this task.
+- Run a bounded CLI dry-run or isolated generated-source inspection without `npm run init`, a new application, global alias changes, lockfile changes, generated manifest changes, or `.zova-rest` changes in the current repository.
+- Assess generated source and primitive behavior against Zova source-suffix rules, `ZButton`, `ZForm`/`ZFormField`, Theme Bean, AppModal/routed dialog, SSR/hydration, Teleport, focus, and keyboard ownership.
+- Produce an explicit `Accepted`, `Rejected`, or `Deferred` recommendation in ADR 0003 with exact follow-up gates; do not mark the proposed ADR `Accepted` merely because the package metadata or CLI dry-run succeeds.
+
+Acceptance checks:
+
+- `ATP-SHADCN-P3-01` retains exact commands, candidate versions, registry metadata date, license/supply-chain disposition, scratch boundary, observed results, and a redacted artifact path.
+- The current application dependency manifests, lockfiles, generated consumers, `.zova-rest`, and source runtime remain unchanged by the evaluation.
+- The evaluation distinguishes CLI generation success from Cabloy runtime compatibility and does not claim implementation or release acceptance.
+- ADR 0003 remains `Proposed` unless a separate explicit design decision accepts a concrete adoption posture; a rejected or deferred result includes a finite rationale and closure condition.
+
 ### Phase 20: Low-risk foundation and theme matrix
 
 Dependencies: `WBS-SHADCN-10-02`.
@@ -111,11 +145,12 @@ This is a UI-only increment. It does not require OpenAPI regeneration. The affec
 
 ## Traceability Matrix
 
-| Product area                                 | PRD                                                                                | SRS                                                                                                                          | WBS                | ATP                 | Evidence/status                                                          |
-| -------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------- | ------------------------------------------------------------------------ |
-| Phase 1 coexistence POC                      | `PRD-SHADCN-POC-01`, `PRD-SHADCN-POC-02`, `PRD-SHADCN-POC-03`, `PRD-SHADCN-POC-04` | `SRS-SHADCN-POC-01`, `SRS-SHADCN-POC-02`, `SRS-SHADCN-POC-03`, `SRS-SHADCN-POC-04`, `SRS-SHADCN-POC-05`, `SRS-SHADCN-POC-06` | `WBS-SHADCN-10-01` | `ATP-SHADCN-POC-01` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-01.md`                  |
-| Phase 1 focused accessibility/value review   | —                                                                                  | `SRS-SHADCN-POC-07`                                                                                                          | `WBS-SHADCN-10-02` | `ATP-SHADCN-POC-02` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-02.md`                  |
-| Phase 2 low-risk foundation and theme matrix | `PRD-SHADCN-P2-01`, `PRD-SHADCN-P2-02`                                             | `SRS-SHADCN-P2-01`, `SRS-SHADCN-P2-02`                                                                                       | `WBS-SHADCN-20-01` | `ATP-SHADCN-P2-01`  | `progress.md`, `evidence/phase-20/ATP-SHADCN-P2-01.md` (after execution) |
+| Product area                                 | PRD                                                                                | SRS                                                                                                                          | WBS                | ATP                 | Evidence/status                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------- | ------------------------------------------------------------------------- |
+| Phase 1 coexistence POC                      | `PRD-SHADCN-POC-01`, `PRD-SHADCN-POC-02`, `PRD-SHADCN-POC-03`, `PRD-SHADCN-POC-04` | `SRS-SHADCN-POC-01`, `SRS-SHADCN-POC-02`, `SRS-SHADCN-POC-03`, `SRS-SHADCN-POC-04`, `SRS-SHADCN-POC-05`, `SRS-SHADCN-POC-06` | `WBS-SHADCN-10-01` | `ATP-SHADCN-POC-01` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-01.md`                   |
+| Phase 1 focused accessibility/value review   | —                                                                                  | `SRS-SHADCN-POC-07`                                                                                                          | `WBS-SHADCN-10-02` | `ATP-SHADCN-POC-02` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-02.md`                   |
+| Phase 2 low-risk foundation and theme matrix | `PRD-SHADCN-P2-01`, `PRD-SHADCN-P2-02`                                             | `SRS-SHADCN-P2-01`, `SRS-SHADCN-P2-02`                                                                                       | `WBS-SHADCN-20-01` | `ATP-SHADCN-P2-01`  | `progress.md`, `evidence/phase-20/ATP-SHADCN-P2-01.md`                    |
+| Phase 3 dependency compatibility evaluation  | `PRD-SHADCN-P3-01`, `PRD-SHADCN-P3-02`                                             | `SRS-SHADCN-P3-01`, `SRS-SHADCN-P3-02`                                                                                       | `WBS-SHADCN-30-01` | `ATP-SHADCN-P3-01`  | `progress.md`, `evidence/phase-30/ATP-SHADCN-P3-01.md` (after evaluation) |
 
 ## Completion and Evidence Rules
 

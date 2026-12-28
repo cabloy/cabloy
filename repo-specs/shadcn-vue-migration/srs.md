@@ -18,6 +18,7 @@ The POC runs in the existing Vue 3 + Quasar/Vite + Tailwind CSS 4 + Zova SSR app
 
 - **SRS-SHADCN-POC-01**: POC visual primitives are owned by `a-demo/demo-basic`; Zova Controller/Bean/IoC remains the component lifecycle and state integration owner. No persistence, Resource, Model, or API ownership is introduced. Traceability: `PRD-SHADCN-POC-01`, `WBS-SHADCN-10-01`.
 - **SRS-SHADCN-P2-01**: Phase 2 Card, Badge, and Button adapters remain owned by `a-demo/demo-basic`; normal Button actions delegate to `ZButton`, and no `asChild`-style path may bypass Cabloy button behavior ownership. Traceability: `PRD-SHADCN-P2-01`, `WBS-SHADCN-20-01`.
+- **SRS-SHADCN-P3-01**: The dependency evaluation records exact candidate versions, peer/dependency metadata, MIT license and transitive supply-chain findings, dependency owner, and an explicit adoption/rejection/defer gate; evaluation does not mutate the application dependency closure. Traceability: `PRD-SHADCN-P3-01`, `WBS-SHADCN-30-01`.
 
 ## Tenant, Identity, Privacy, and Authorization Contracts
 
@@ -30,6 +31,7 @@ The POC introduces no persisted resource, identity, authorization, tenant, or AP
 ## Frontend State, Route, Site, and SSR Contracts
 
 - **SRS-SHADCN-P2-02**: Phase 2 theme checks use the existing Cabloy Theme Bean and `body[data-theme]`; they cover light, dark, and the existing named `home-theme:orange` theme on Basic Admin and Basic Web without creating a second theme state owner. Traceability: `PRD-SHADCN-P2-02`, `WBS-SHADCN-20-01`.
+- **SRS-SHADCN-P3-02**: A candidate primitive or generated component must be evaluated for Vue/Quasar/Vite/Zova SSR and hydration, Teleport/focus/keyboard behavior, relative source-suffix imports, module-boundary ownership, and compatibility with `ZButton`, `ZForm`/`ZFormField`, Theme Bean, and AppModal/routed dialog; no generated source is accepted merely because the CLI completes. Traceability: `PRD-SHADCN-P3-02`, `WBS-SHADCN-30-01`.
 - **SRS-SHADCN-POC-03**: `ZButton` continues to own async action behavior; `ZForm`/`ZFormField` continue to own values, blur, validation, readonly semantics, and schema state; Cabloy Theme Bean and `body[data-theme]` continue to own theme state. Traceability: `PRD-SHADCN-POC-03`, `WBS-SHADCN-10-01`.
 - **SRS-SHADCN-POC-04**: The existing `/admin/demo/basic/component` and `/demo/basic/component` routes retain their current SSR admission/profile and must render an SSR/hydration-equivalent initial POC structure on `cabloyBasicAdmin` and `cabloyBasicWeb`. Traceability: `PRD-SHADCN-POC-02`, `WBS-SHADCN-10-01`.
 
@@ -42,6 +44,8 @@ The POC introduces no persisted resource, identity, authorization, tenant, or AP
 ## Acceptance Mapping
 
 - `SRS-SHADCN-P2-01` -> `PRD-SHADCN-P2-01`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
+- `SRS-SHADCN-P3-01` -> `PRD-SHADCN-P3-01`, `WBS-SHADCN-30-01`, `ATP-SHADCN-P3-01`
+- `SRS-SHADCN-P3-02` -> `PRD-SHADCN-P3-02`, `WBS-SHADCN-30-01`, `ATP-SHADCN-P3-01`
 - `SRS-SHADCN-P2-02` -> `PRD-SHADCN-P2-02`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
 - `SRS-SHADCN-POC-01` -> `PRD-SHADCN-POC-01`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
 - `SRS-SHADCN-POC-02` -> `PRD-SHADCN-POC-02`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
