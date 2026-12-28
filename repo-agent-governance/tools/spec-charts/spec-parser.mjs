@@ -409,13 +409,90 @@ function taskReference(value) {
   return match[1];
 }
 
+function implementationLayers(value) {
+  if (value === undefined) return [];
+  return value
+    .toLowerCase()
+    .replace(/`/g, '')
+    .split(/\s*,\s*|\s*\/\s*|\s*\+\s*|\s*、\s*/)
+    .map(layer => layer.trim().replace(/\.$/, ''))
+    .filter(Boolean)
+    .map(layer =>
+      layer === 'backend-only' ? 'backend' : layer === 'frontend-only' ? 'frontend' : layer,
+    );
+}
+
+function capabilityNames(value) {
+  if (value === undefined) return [];
+  return value
+    .split(/[,;、]/)
+    .map(capability => capability.trim().replace(/^`|`$/g, ''))
+    .filter(Boolean);
+}
+
+function resourceFieldScopeText(task) {
+  return task.body
+    .split(/\r?\n/)
+    .filter(line => !/\b(?:leave|defer|deferred|out of scope|not included)\b/i.test(line))
+    .join('\n');
+}
+
 export function validateTaskSemantics(tasks) {
   const byId = new Map(tasks.map(task => [task.id, task]));
   const issues = [];
   const add = (task, message, code = 'semantic-dependency') => issues.push({ task, message, code });
+  const capabilityOwners = new Map();
+  for (const task of tasks) {
+    for (const capability of task.capabilitiesOwned ?? []) {
+      const owners = capabilityOwners.get(capability) ?? [];
+      owners.push(task);
+      capabilityOwners.set(capability, owners);
+    }
+  }
+  for (const [capability, owners] of capabilityOwners) {
+    if (owners.length < 2) continue;
+    for (const task of owners) {
+      add(
+        task,
+        `Capability ${JSON.stringify(capability)} is owned by multiple WBS tasks: ${owners.map(owner => owner.id).join(', ')}. Split ownership or assign one lifecycle owner before dispatch.`,
+        'duplicate-ownership',
+      );
+    }
+  }
   for (const task of tasks) {
     if (!task.taskKind) continue;
+    const layers = implementationLayers(task.implementationLayers);
+    // Missing layers remain compatible with legacy plans; new complete baselines should declare them.
+    if (
+      task.taskKind === 'resource-crud' &&
+      layers.length &&
+      (layers.length !== 1 || layers[0] !== 'backend')
+    ) {
+      add(
+        task,
+        'resource-crud must be backend-only; keep generated CRUD and generic Admin Resource baseline separate from frontend consumer work.',
+        'semantic-scope',
+      );
+    }
     if (task.taskKind === 'resource-field') {
+      if (layers.length && (layers.length !== 1 || layers[0] !== 'backend')) {
+        add(
+          task,
+          'resource-field must be backend-only; move frontend renderers and consumers to a resource-consumer task after contract-sync.',
+          'semantic-scope',
+        );
+      }
+      if (
+        /\b(?:frontend|renderer|renderers|consumer|consumers|zova|image\s+form|markdown\s+editor)\b/i.test(
+          resourceFieldScopeText(task),
+        )
+      ) {
+        add(
+          task,
+          'resource-field task body includes frontend, renderer, or consumer work; move it to a resource-consumer task after contract-sync.',
+          'semantic-scope',
+        );
+      }
       if (!task.resourceOwner) {
         add(task, 'resource-field tasks require Resource owner: WBS-*.', 'semantic-metadata');
         continue;
@@ -430,6 +507,30 @@ export function validateTaskSemantics(tasks) {
       }
       if (!task.dependencyIds.includes(owner.id)) {
         add(task, `resource-field must depend on its Resource owner ${owner.id}.`);
+      }
+    }
+    if (
+      task.taskKind === 'resource-consumer' &&
+      layers.length &&
+      (layers.length !== 1 || layers[0] !== 'frontend')
+    ) {
+      add(
+        task,
+        'resource-consumer must be frontend-only and must follow its contract predecessor.',
+        'semantic-scope',
+      );
+    }
+    if (task.taskKind === 'contract-sync' && layers.length) {
+      const hasBackend = layers.includes('backend');
+      const hasGeneratedHandoff = layers.some(layer =>
+        /generated[- ]consumer\s+handoff/.test(layer),
+      );
+      if (!hasBackend || !hasGeneratedHandoff || layers.includes('frontend')) {
+        add(
+          task,
+          'contract-sync must declare backend plus generated-consumer handoff layers; do not make it frontend-only.',
+          'semantic-scope',
+        );
       }
     }
     if (task.taskKind === 'fixture-seed') {
@@ -469,27 +570,6 @@ export function validateTaskSemantics(tasks) {
         add(
           task,
           `${task.taskKind} must depend on its contract predecessor ${task.contractPredecessor}.`,
-        );
-      }
-    }
-    if (task.taskKind === 'resource-crud') {
-      if (!task.implementationLayers) {
-        add(
-          task,
-          'resource-crud tasks require Implementation layers: backend.',
-          'semantic-metadata',
-        );
-        continue;
-      }
-      const layers = task.implementationLayers
-        .split(/[+,/、\s]+/)
-        .map(value => value.trim().toLowerCase())
-        .filter(Boolean);
-      if (layers.includes('backend') && layers.includes('frontend')) {
-        add(
-          task,
-          'resource-crud must not combine backend producer and frontend consumer work; split the WBS task and add a contract predecessor.',
-          'semantic-scope',
         );
       }
     }
@@ -686,6 +766,8 @@ export function parseWbs(markdown, { file } = {}) {
         taskField(task.body, ['contract predecessor', 'backend contract']),
       );
       task.implementationLayers = taskField(task.body, ['implementation layers']);
+      task.capabilitiesOwned = capabilityNames(taskField(task.body, ['capabilities owned']));
+      task.scopeBoundary = taskField(task.body, ['scope boundary']);
       const statusRecords = task.body.filter(record => labeledValue(record, ['status']) !== null);
       if (statusRecords.length > 1) {
         throw new Error(

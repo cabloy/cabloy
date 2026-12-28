@@ -562,9 +562,50 @@ export async function auditPlanning(
       a.code.localeCompare(b.code, 'en') ||
       (a.id ?? '').localeCompare(b.id ?? '', 'en'),
   );
+  const gateGroups = {
+    structural: diagnostics.filter(item =>
+      [
+        'declaration',
+        'missing-record',
+        'missing-adr',
+        'missing-definition',
+        'undefined-reference',
+        'traceability-incoming',
+        'traceability-outgoing',
+        'traceability-exception',
+        'traceability-mode',
+        'completion-mode',
+      ].includes(item.code),
+    ),
+    semantic: diagnostics.filter(item =>
+      [
+        'semantic-dependency',
+        'semantic-metadata',
+        'semantic-scope',
+        'duplicate-ownership',
+      ].includes(item.code),
+    ),
+    progress: diagnostics.filter(item =>
+      [
+        'progress',
+        'missing-progress',
+        'unknown-progress',
+        'status-conflict',
+        'dependency-state',
+      ].includes(item.code),
+    ),
+    links: diagnostics.filter(item => item.code.startsWith('link-')),
+  };
+  const gateSummary = Object.fromEntries(
+    Object.entries(gateGroups).map(([name, items]) => [
+      name,
+      { ok: items.length === 0, diagnostics: items },
+    ]),
+  );
   return {
     mode: lightweight ? 'lightweight' : 'complete',
     ok: diagnostics.length === 0,
+    gateSummary,
     files: records.size,
     definitions: definitions.size,
     coverage: lightweight

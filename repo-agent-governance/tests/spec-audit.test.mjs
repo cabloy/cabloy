@@ -55,6 +55,10 @@ test('complete baseline checks exact traceability without treating a Proposed AD
   assert.equal(result.definitions, 4);
   assert.equal(result.ok, true);
   assert.match(result.limitations, /approval.*evidence authenticity/);
+  assert.equal(result.gateSummary.structural.ok, true);
+  assert.equal(result.gateSummary.semantic.ok, true);
+  assert.equal(result.gateSummary.progress.ok, true);
+  assert.equal(result.gateSummary.links.ok, true);
 });
 
 test('Resource field WBS tasks require a CRUD owner edge', async t => {
@@ -69,6 +73,60 @@ test('Resource field WBS tasks require a CRUD owner edge', async t => {
   const result = await auditPlanning(await fixture(t, records));
   assert.ok(codes(result).includes('semantic-dependency'), JSON.stringify(result.diagnostics));
   assert.ok(!result.ok);
+});
+
+test('Resource lifecycle rejects mixed field consumers and duplicate declared capability ownership', async t => {
+  const records = {
+    ...BASELINE,
+    'pdp-wbs.md': [
+      '# Delivery',
+      '',
+      '### Phase 20: Resource',
+      '',
+      'Dependencies: none.',
+      '',
+      '#### WBS-DEMO-20-01: Create Resource',
+      '',
+      'Task kind: resource-crud',
+      'Implementation layers: backend',
+      'Capabilities owned: Book.resource',
+      '',
+      'Traceability: `SRS-DEMO-01`, `ATP-DEMO-01`',
+      '',
+      'Dependencies: none.',
+      '',
+      '#### WBS-DEMO-20-02: Add Resource fields',
+      '',
+      'Task kind: resource-field',
+      'Resource owner: WBS-DEMO-20-01',
+      'Implementation layers: backend, frontend',
+      'Capabilities owned: Book.resource',
+      '',
+      'Traceability: `SRS-DEMO-01`, `ATP-DEMO-01`',
+      '',
+      'Dependencies: WBS-DEMO-20-01.',
+      '',
+      'Tasks:',
+      '',
+      '- Add backend fields and wire the frontend renderer.',
+      '',
+      'Acceptance checks:',
+      '',
+      '- The generated consumer renders the field.',
+      '',
+    ].join('\n'),
+    'srs.md':
+      '# Contracts\n\n- **SRS-DEMO-01**: Contract. Traceability: `PRD-DEMO-01`, `WBS-DEMO-20-01`, `WBS-DEMO-20-02`.\n',
+    'prd.md': '# Product\n\n- **PRD-DEMO-01**: Outcome. Traceability: `SRS-DEMO-01`.\n',
+    'test-plan.md':
+      '# Acceptance\n\n## Acceptance Scenarios\n\n### ATP-DEMO-01: Verify\n\nSetup: synthetic state.\n\nProcedure: inspect output.\n\nExpected result: contract holds.\n\nMinimum proof: redacted observation.\n\nTraceability: `WBS-DEMO-20-02`.\n',
+    'progress.md':
+      '# Progress\n\n| WBS ID | Status |\n| --- | --- |\n| WBS-DEMO-20-01 | not-started |\n| WBS-DEMO-20-02 | not-started |\n',
+  };
+  const result = await auditPlanning(await fixture(t, records));
+  assert.ok(codes(result).includes('semantic-scope'), JSON.stringify(result.diagnostics));
+  assert.ok(codes(result).includes('duplicate-ownership'), JSON.stringify(result.diagnostics));
+  assert.ok(result.diagnostics.some(item => /resource-consumer task/.test(item.message)));
 });
 
 const PLANNING_GATE = {

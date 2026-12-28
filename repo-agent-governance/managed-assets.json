@@ -305,7 +305,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "38e6d9fb5ecdafceea73e47843d1d5134ee73ade90e39c920736497416ec7361",
+      "sha256": "c40ced087810a28f6336c9403cb9f8723c8ea73dce064c55cbe56cb86dfdb89f",
       "source": "skills/cabloy-spec-execution-batch/references/continuous-execution.md",
       "target": ".agents/skills/cabloy-spec-execution-batch/references/continuous-execution.md"
     },
@@ -326,7 +326,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "429f0325208d9c6ebf8521003e793cf7987aa5f866deb82139c85488a4ec084f",
+      "sha256": "244627414d0519a8a3d9b97843e39d7b41e7978dbc38d75d2842dbfbbcc9331f",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".agents/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -375,7 +375,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "668b718e176454d8b9b5f01a8790f02dc6a575a3c50c2552b31b161ca7632466",
+      "sha256": "e3d0897a9b70b4550a3575edd85604cd2b3b5d3b1bc55549dac6af5dfc7c5d26",
       "source": "skills/cabloy-spec-execution-task/SKILL.md",
       "target": ".agents/skills/cabloy-spec-execution-task/SKILL.md"
     },
@@ -410,7 +410,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "232542434fc2d835fd5d58dd87cc0dd4e031aab1b642819767e53781850ad691",
+      "sha256": "2433127ab83ca9049ba7835aeb2c7b3a8baaf19f650c056ea51bfb5bbd667f2e",
       "source": "skills/cabloy-spec-generation/references/canonical-spec-input.md",
       "target": ".agents/skills/cabloy-spec-generation/references/canonical-spec-input.md"
     },
@@ -420,6 +420,13 @@
       "sha256": "1b1be2645ffceb4bba6396a4c4ceb53e1356345db328be1ceacc0f1d47a73cb8",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".agents/skills/cabloy-spec-generation/references/git-workflow.md"
+    },
+    {
+      "adapter": "codex",
+      "category": "skill",
+      "sha256": "c5e0be5da7fc396fea9b58fd8a91b23dfb8589e0a707af234c5fd6b7267e86f5",
+      "source": "skills/cabloy-spec-generation/references/quality-gates.md",
+      "target": ".agents/skills/cabloy-spec-generation/references/quality-gates.md"
     },
     {
       "adapter": "codex",
@@ -438,6 +445,13 @@
     {
       "adapter": "codex",
       "category": "skill",
+      "sha256": "3a03745675d2a60302c2dd8d73cd60fd11722721e9fdaa8996a393a05b85707f",
+      "source": "skills/cabloy-spec-generation/references/spec-repair.md",
+      "target": ".agents/skills/cabloy-spec-generation/references/spec-repair.md"
+    },
+    {
+      "adapter": "codex",
+      "category": "skill",
       "sha256": "4b1182bd77aaa08b8eb7bd4de4474e000672e5a9cfd58ea1fc7204af1ca7ba76",
       "source": "skills/cabloy-spec-generation/references/ssr-menu-contract.md",
       "target": ".agents/skills/cabloy-spec-generation/references/ssr-menu-contract.md"
@@ -452,7 +466,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "382fee1a737ea17de84fc22070f409cb6dc764baf871d45ec7d31cc6d0d8f50c",
+      "sha256": "7e0538460e4bbaad96f2880926856e9208f62af440cf6dc90ae7fe773b5d2784",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".agents/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -928,7 +942,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "38e6d9fb5ecdafceea73e47843d1d5134ee73ade90e39c920736497416ec7361",
+      "sha256": "c40ced087810a28f6336c9403cb9f8723c8ea73dce064c55cbe56cb86dfdb89f",
       "source": "skills/cabloy-spec-execution-batch/references/continuous-execution.md",
       "target": ".claude/skills/cabloy-spec-execution-batch/references/continuous-execution.md"
     },
@@ -949,7 +963,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "429f0325208d9c6ebf8521003e793cf7987aa5f866deb82139c85488a4ec084f",
+      "sha256": "244627414d0519a8a3d9b97843e39d7b41e7978dbc38d75d2842dbfbbcc9331f",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".claude/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -998,7 +1012,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "668b718e176454d8b9b5f01a8790f02dc6a575a3c50c2552b31b161ca7632466",
+      "sha256": "e3d0897a9b70b4550a3575edd85604cd2b3b5d3b1bc55549dac6af5dfc7c5d26",
       "source": "skills/cabloy-spec-execution-task/SKILL.md",
       "target": ".claude/skills/cabloy-spec-execution-task/SKILL.md"
     },
@@ -1033,7 +1047,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "232542434fc2d835fd5d58dd87cc0dd4e031aab1b642819767e53781850ad691",
+      "sha256": "2433127ab83ca9049ba7835aeb2c7b3a8baaf19f650c056ea51bfb5bbd667f2e",
       "source": "skills/cabloy-spec-generation/references/canonical-spec-input.md",
       "target": ".claude/skills/cabloy-spec-generation/references/canonical-spec-input.md"
     },
@@ -1043,6 +1057,13 @@
       "sha256": "1b1be2645ffceb4bba6396a4c4ceb53e1356345db328be1ceacc0f1d47a73cb8",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".claude/skills/cabloy-spec-generation/references/git-workflow.md"
+    },
+    {
+      "adapter": "claude",
+      "category": "skill",
+      "sha256": "c5e0be5da7fc396fea9b58fd8a91b23dfb8589e0a707af234c5fd6b7267e86f5",
+      "source": "skills/cabloy-spec-generation/references/quality-gates.md",
+      "target": ".claude/skills/cabloy-spec-generation/references/quality-gates.md"
     },
     {
       "adapter": "claude",
@@ -1061,6 +1082,13 @@
     {
       "adapter": "claude",
       "category": "skill",
+      "sha256": "3a03745675d2a60302c2dd8d73cd60fd11722721e9fdaa8996a393a05b85707f",
+      "source": "skills/cabloy-spec-generation/references/spec-repair.md",
+      "target": ".claude/skills/cabloy-spec-generation/references/spec-repair.md"
+    },
+    {
+      "adapter": "claude",
+      "category": "skill",
       "sha256": "4b1182bd77aaa08b8eb7bd4de4474e000672e5a9cfd58ea1fc7204af1ca7ba76",
       "source": "skills/cabloy-spec-generation/references/ssr-menu-contract.md",
       "target": ".claude/skills/cabloy-spec-generation/references/ssr-menu-contract.md"
@@ -1075,7 +1103,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "382fee1a737ea17de84fc22070f409cb6dc764baf871d45ec7d31cc6d0d8f50c",
+      "sha256": "7e0538460e4bbaad96f2880926856e9208f62af440cf6dc90ae7fe773b5d2784",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".claude/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -1243,7 +1271,7 @@
     {
       "adapter": "cursor",
       "category": "policy",
-      "sha256": "5d3250dd666d06677ad37717837ac71dc3547f786a4a075fb308e111fa573533",
+      "sha256": "d6cd3c31c3d69af4adc57d27945a387632f586ad24978d369e50ef2e2c1d5eb9",
       "source": "policies/repository.md",
       "target": ".cursor/rules/cabloy-governance.mdc"
     },
@@ -1551,7 +1579,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "38e6d9fb5ecdafceea73e47843d1d5134ee73ade90e39c920736497416ec7361",
+      "sha256": "c40ced087810a28f6336c9403cb9f8723c8ea73dce064c55cbe56cb86dfdb89f",
       "source": "skills/cabloy-spec-execution-batch/references/continuous-execution.md",
       "target": ".cursor/skills/cabloy-spec-execution-batch/references/continuous-execution.md"
     },
@@ -1572,7 +1600,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "429f0325208d9c6ebf8521003e793cf7987aa5f866deb82139c85488a4ec084f",
+      "sha256": "244627414d0519a8a3d9b97843e39d7b41e7978dbc38d75d2842dbfbbcc9331f",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".cursor/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -1621,7 +1649,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "668b718e176454d8b9b5f01a8790f02dc6a575a3c50c2552b31b161ca7632466",
+      "sha256": "e3d0897a9b70b4550a3575edd85604cd2b3b5d3b1bc55549dac6af5dfc7c5d26",
       "source": "skills/cabloy-spec-execution-task/SKILL.md",
       "target": ".cursor/skills/cabloy-spec-execution-task/SKILL.md"
     },
@@ -1656,7 +1684,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "232542434fc2d835fd5d58dd87cc0dd4e031aab1b642819767e53781850ad691",
+      "sha256": "2433127ab83ca9049ba7835aeb2c7b3a8baaf19f650c056ea51bfb5bbd667f2e",
       "source": "skills/cabloy-spec-generation/references/canonical-spec-input.md",
       "target": ".cursor/skills/cabloy-spec-generation/references/canonical-spec-input.md"
     },
@@ -1666,6 +1694,13 @@
       "sha256": "1b1be2645ffceb4bba6396a4c4ceb53e1356345db328be1ceacc0f1d47a73cb8",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".cursor/skills/cabloy-spec-generation/references/git-workflow.md"
+    },
+    {
+      "adapter": "cursor",
+      "category": "skill",
+      "sha256": "c5e0be5da7fc396fea9b58fd8a91b23dfb8589e0a707af234c5fd6b7267e86f5",
+      "source": "skills/cabloy-spec-generation/references/quality-gates.md",
+      "target": ".cursor/skills/cabloy-spec-generation/references/quality-gates.md"
     },
     {
       "adapter": "cursor",
@@ -1684,6 +1719,13 @@
     {
       "adapter": "cursor",
       "category": "skill",
+      "sha256": "3a03745675d2a60302c2dd8d73cd60fd11722721e9fdaa8996a393a05b85707f",
+      "source": "skills/cabloy-spec-generation/references/spec-repair.md",
+      "target": ".cursor/skills/cabloy-spec-generation/references/spec-repair.md"
+    },
+    {
+      "adapter": "cursor",
+      "category": "skill",
       "sha256": "4b1182bd77aaa08b8eb7bd4de4474e000672e5a9cfd58ea1fc7204af1ca7ba76",
       "source": "skills/cabloy-spec-generation/references/ssr-menu-contract.md",
       "target": ".cursor/skills/cabloy-spec-generation/references/ssr-menu-contract.md"
@@ -1698,7 +1740,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "382fee1a737ea17de84fc22070f409cb6dc764baf871d45ec7d31cc6d0d8f50c",
+      "sha256": "7e0538460e4bbaad96f2880926856e9208f62af440cf6dc90ae7fe773b5d2784",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".cursor/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -2167,7 +2209,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "38e6d9fb5ecdafceea73e47843d1d5134ee73ade90e39c920736497416ec7361",
+      "sha256": "c40ced087810a28f6336c9403cb9f8723c8ea73dce064c55cbe56cb86dfdb89f",
       "source": "skills/cabloy-spec-execution-batch/references/continuous-execution.md",
       "target": ".workbuddy/skills/cabloy-spec-execution-batch/references/continuous-execution.md"
     },
@@ -2188,7 +2230,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "429f0325208d9c6ebf8521003e793cf7987aa5f866deb82139c85488a4ec084f",
+      "sha256": "244627414d0519a8a3d9b97843e39d7b41e7978dbc38d75d2842dbfbbcc9331f",
       "source": "skills/cabloy-spec-execution-batch/SKILL.md",
       "target": ".workbuddy/skills/cabloy-spec-execution-batch/SKILL.md"
     },
@@ -2237,7 +2279,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "668b718e176454d8b9b5f01a8790f02dc6a575a3c50c2552b31b161ca7632466",
+      "sha256": "e3d0897a9b70b4550a3575edd85604cd2b3b5d3b1bc55549dac6af5dfc7c5d26",
       "source": "skills/cabloy-spec-execution-task/SKILL.md",
       "target": ".workbuddy/skills/cabloy-spec-execution-task/SKILL.md"
     },
@@ -2272,7 +2314,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "232542434fc2d835fd5d58dd87cc0dd4e031aab1b642819767e53781850ad691",
+      "sha256": "2433127ab83ca9049ba7835aeb2c7b3a8baaf19f650c056ea51bfb5bbd667f2e",
       "source": "skills/cabloy-spec-generation/references/canonical-spec-input.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/references/canonical-spec-input.md"
     },
@@ -2282,6 +2324,13 @@
       "sha256": "1b1be2645ffceb4bba6396a4c4ceb53e1356345db328be1ceacc0f1d47a73cb8",
       "source": "skills/cabloy-spec-generation/references/git-workflow.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/references/git-workflow.md"
+    },
+    {
+      "adapter": "workbuddy",
+      "category": "skill",
+      "sha256": "c5e0be5da7fc396fea9b58fd8a91b23dfb8589e0a707af234c5fd6b7267e86f5",
+      "source": "skills/cabloy-spec-generation/references/quality-gates.md",
+      "target": ".workbuddy/skills/cabloy-spec-generation/references/quality-gates.md"
     },
     {
       "adapter": "workbuddy",
@@ -2300,6 +2349,13 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
+      "sha256": "3a03745675d2a60302c2dd8d73cd60fd11722721e9fdaa8996a393a05b85707f",
+      "source": "skills/cabloy-spec-generation/references/spec-repair.md",
+      "target": ".workbuddy/skills/cabloy-spec-generation/references/spec-repair.md"
+    },
+    {
+      "adapter": "workbuddy",
+      "category": "skill",
       "sha256": "4b1182bd77aaa08b8eb7bd4de4474e000672e5a9cfd58ea1fc7204af1ca7ba76",
       "source": "skills/cabloy-spec-generation/references/ssr-menu-contract.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/references/ssr-menu-contract.md"
@@ -2314,7 +2370,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "382fee1a737ea17de84fc22070f409cb6dc764baf871d45ec7d31cc6d0d8f50c",
+      "sha256": "7e0538460e4bbaad96f2880926856e9208f62af440cf6dc90ae7fe773b5d2784",
       "source": "skills/cabloy-spec-generation/SKILL.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/SKILL.md"
     },
@@ -2482,14 +2538,14 @@
     {
       "adapter": "codex",
       "category": "policy",
-      "sha256": "556f3464e69c42bbc49ca74586a275977ebecdc45920bdb9b3ef6e750b159224",
+      "sha256": "7286a99dee1b7f1caf3aa16580e6eaf1e1b7cd43ad80ad9d1dc48a943544d7ce",
       "source": "policies/repository.md",
       "target": "AGENTS.md"
     },
     {
       "adapter": "claude",
       "category": "policy",
-      "sha256": "556f3464e69c42bbc49ca74586a275977ebecdc45920bdb9b3ef6e750b159224",
+      "sha256": "7286a99dee1b7f1caf3aa16580e6eaf1e1b7cd43ad80ad9d1dc48a943544d7ce",
       "source": "policies/repository.md",
       "target": "CLAUDE.md"
     }
