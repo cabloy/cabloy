@@ -53,6 +53,20 @@
 
 `verified`: the Phase 5 ATP passed for root source/dependency ownership, paired builds, integrated Admin/Web SSR, standalone SSR, scoped two-instance behavior, formatting, spec/chart and rollback checks.
 
+## Official Dialog follow-up (2026-12-28)
+
+This section supersedes the manual-host runtime contract above; the original acceptance is retained as historical evidence. Source baseline: `28591e1da1` (official `add dialog` source already present). Worktree started with the scoped consumer change and the SSR `body` serialization experiment. Final scoped code/test/dependency diff SHA-256: `e4e6eeb6c818e8837d075a21bce9415dfa00d02bc975906a310ff098b0f4d5b8`.
+
+- The two `demo-basic` callers now use official controlled composition. No closed overlay is rendered in SSR or initial hydration; the default portal mounts only after hydration. The two triggers are native Reka controls; application actions still use `ZButton`. No AppModal, DaisyUI, Theme Bean, form, OpenAPI, or generated consumer source changes.
+- The server `body` experiment is **rejected**: in Chromium, with `vue/server-renderer` and the actual Cabloy Vue client runtime, markup inserted after `#q-app` produced two copies of the portaled element and a hydration mismatch. A dedicated `#id` target produced one copy and no mismatch. The experiment was reverted; `node --test zova/packages-utils/zova-vite/test/teleports.test.ts` passed 6/6 with `body` rejected by the serializer. Client-only `body` portals do not depend on that serializer.
+- Cabloy Vue skips callback refs on Reka's `inheritAttrs: false` `Primitive`. The generated `zova/patches/reka-ui@2.13.1.patch` switches the `DismissableLayer` internal ref to an object ref, which restores native Reka Escape and backdrop handling. It covers both package entry formats; `pnpm patch-commit` synchronized the lockfile. No replacement handlers in the Dialog components.
+- `npm run tsc:zova` and `npm run build:zova` passed. Admin and Web SSR/REST pairs were published, with DaisyUI active.
+- `npm run test:e2e -- shadcn-vue-poc` passed 3/3 on Vona integrated SSR. The focused spec covers accessible naming and description, Tab loop, Escape, close button, backdrop, trigger focus, independent instances, and hydration diagnostics alongside existing form/theme scenarios.
+- Standalone Web SSR Chromium smoke on `/demo/basic/component`: HTTP 200, hydrated with no initial overlay; client `body` portal, Escape, Close, backdrop and correct trigger focus passed with no page, console, hydration or Teleport errors.
+- `pnpm exec license-checker --version` could not run because this workspace does not contain the CLI. The historical Phase 4 license scan is not a fresh scan of the current dependency closure.
+
+Rollback: revert the official source/consumer/test boundary together if returning to the manual adapter; remove the version-specific Reka patch through the package manager if no consumer needs it. No backend or theme rollback is required.
+
 ## Redaction
 
 Only repository-relative paths, commands, counts, and outcomes are retained. Machine-local paths, secrets, credentials, raw logs, and customer data are not retained.

@@ -186,7 +186,7 @@ Traceability: `PRD-SHADCN-P5-01`, `SRS-SHADCN-P5-01`, `ATP-SHADCN-P5-01`.
 Dependencies: `WBS-SHADCN-40-01`.
 
 - Apply [ADR 0005](./decisions/0005-root-owned-shadcn-components.md) in the existing application only. Author `zova/components.json`; move the exact Reka UI dependency to `zova/package.original.json` and synchronize with `npm run deps:zova` rather than editing generated files.
-- Move only Dialog to `zova/src/components/ui/`; switch the existing `demo-basic` consumer to the shared import. Use two Dialog instances on the existing demo page to exercise portal isolation. No CLI installation or generation, other component migration, independently published UI package, or backend contract change.
+- Move only Dialog to `zova/src/components/ui/` and use the reviewed source from the approved Dialog `add`; do not run CLI initialization. Exercise two independent controlled Dialog instances on the existing demo page with Reka's client-only portal. No other component migration, independently published UI package, or backend contract change.
 - Pass `ATP-SHADCN-P5-01` on affected paired artifacts, Vona integrated SSR Basic Admin/Web, and standalone Web SSR. Record the observed scope, results, and rollback boundary in `evidence/phase-50/ATP-SHADCN-P5-01.md`.
 
 ## Dependency and Contract-Loop Rules

@@ -16,6 +16,12 @@ The first consumer is the existing `demo-basic` Dialog. Move its previously veri
 
 This supersedes [ADR 0004](./0004-manual-reka-ui-shadcn-integration.md) only for shared source placement, dependency ownership, and root `components.json` in this increment. The manual intake, behavior-owner boundaries, no-CLI-init rule, and local Phase 4 evidence remain in effect. `WBS-SHADCN-50-01` / `ATP-SHADCN-P5-01` govern implementation and proof: application import on Basic Admin/Web, scoped multi-instance regression, and Zova standalone as well as Vona integrated SSR. Roll back by returning Dialog source and the dependency declaration to `demo-basic`, then regenerating the normal closure; no DaisyUI or backend rollback is required.
 
+## Follow-up: official Dialog composition
+
+The reviewed output of `pnpm dlx shadcn-vue@latest add dialog` now replaces the manual Dialog source. This supersedes the original no-`add` and per-instance-host decisions for Dialog only; `shadcn-vue init` remains out of scope. Both callers keep their own open state. SSR and initial hydration render closed triggers without overlay markup. Reka's default portal mounts into `body` **on the client**; Zova's SSR serializer still accepts only dedicated simple `#id` targets. In a Chromium probe with the actual Cabloy Vue runtime, appending SSR Teleport markup to `body` duplicated the portaled element and produced a hydration mismatch. The same probe with a dedicated `#id` produced one element and no mismatch.
+
+Keep the generated Dialog components unchanged. The workspace's version-pinned `reka-ui@2.13.1` patch uses an object ref in `DismissableLayer` because Cabloy's Vue skips callback refs on components with `inheritAttrs: false`. This restores Reka's own dismissal and pointer handling without duplicate listeners. The demo uses the primitive's native trigger for synchronous focus capture; `ZButton` still owns application actions. Reassess the patch when upgrading Reka UI or Cabloy's Vue runtime. Roll back this follow-up with its matching consumer, generated Dialog source and test contract; remove the dependency patch through pnpm if no remaining consumer needs it.
+
 ## References
 
 - [Manual installation](https://shadcn-vue.com/docs/installation/manual)

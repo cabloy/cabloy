@@ -7,6 +7,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from 'components/ui/dialog';
 import { z } from 'zod';
 import { BeanControllerPageBase } from 'zova';
@@ -216,25 +217,6 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             v-slots={{ header: () => <div class="shadcn-poc-card-heading">Dialog / Popover</div> }}
           >
             <div class="shadcn-poc-row">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  this.dialogOpen = true;
-                }}
-                id="shadcn-poc-dialog-open"
-                data-testid="shadcn-poc-dialog-open"
-              >
-                打开 Dialog
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  this.secondDialogOpen = true;
-                }}
-                id="shadcn-poc-second-dialog-open"
-              >
-                打开第二个 Dialog
-              </Button>
               <Popover
                 open={this.popoverOpen}
                 onUpdate:open={value => {
@@ -250,16 +232,23 @@ export class ControllerPageComponent extends BeanControllerPageBase {
 
           <Dialog
             open={this.dialogOpen}
-            restoreFocusId="shadcn-poc-dialog-open"
             onUpdate:open={value => {
               this.dialogOpen = value;
             }}
           >
-            <DialogContent portalId="shadcn-dialog-primary">
+            <DialogTrigger
+              class="shadcn-poc-button shadcn-poc-button-outline"
+              data-testid="shadcn-poc-dialog-open"
+            >
+              打开 Dialog
+            </DialogTrigger>
+            <DialogContent>
               <DialogHeader>
                 <DialogTitle>shadcn-vue POC Dialog</DialogTitle>
+                <DialogDescription>
+                  这是由官方 shadcn-vue Dialog 组件组合而成的 caller-owned Dialog。
+                </DialogDescription>
               </DialogHeader>
-              <DialogDescription>Dialog content</DialogDescription>
               <div class="shadcn-dialog-body">
                 <p class="shadcn-poc-muted">
                   Escape、关闭按钮和遮罩点击会关闭这个 caller-owned Dialog。
@@ -273,18 +262,23 @@ export class ControllerPageComponent extends BeanControllerPageBase {
           </Dialog>
           <Dialog
             open={this.secondDialogOpen}
-            restoreFocusId="shadcn-poc-second-dialog-open"
             onUpdate:open={value => {
               this.secondDialogOpen = value;
             }}
           >
-            <DialogContent portalId="shadcn-dialog-secondary">
+            <DialogTrigger
+              class="shadcn-poc-button shadcn-poc-button-outline"
+              data-testid="shadcn-poc-second-dialog-open"
+            >
+              打开第二个 Dialog
+            </DialogTrigger>
+            <DialogContent>
               <DialogHeader>
                 <DialogTitle>Second shared Dialog</DialogTitle>
+                <DialogDescription>第二个官方 Dialog 实例。</DialogDescription>
               </DialogHeader>
-              <DialogDescription>Dialog content</DialogDescription>
               <div class="shadcn-dialog-body">
-                <p class="shadcn-poc-muted">同一共享组件，使用独立的 Teleport 容器。</p>
+                <p class="shadcn-poc-muted">两个实例都使用官方 shadcn-vue Dialog 组合。</p>
               </div>
               <DialogFooter />
             </DialogContent>

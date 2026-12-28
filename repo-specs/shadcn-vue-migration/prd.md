@@ -27,7 +27,7 @@ This lightweight planning record defines the bounded outcome for the Cabloy Basi
 ### Deferred
 
 - A separately published UI adapter module.
-- shadcn-vue CLI initialization and direct CLI generation into the working application.
+- shadcn-vue CLI initialization or generation beyond the explicitly approved Dialog `add` under the Zova root.
 - Cross-suite migration, Commerce coverage, and DaisyUI removal.
 
 ### Out of Scope

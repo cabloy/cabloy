@@ -1,4 +1,23 @@
+import type { Page } from '@playwright/test';
+
 import { expect, test } from '../scripts/managedTest.ts';
+
+async function expectDialogKeyboardInteraction(page: Page) {
+  const trigger = page.getByTestId('shadcn-poc-dialog-open');
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'shadcn-vue POC Dialog' });
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleDescription(/caller-owned Dialog/);
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
 
 test.describe('shadcn-vue coexistence POC', () => {
   test('renders the Admin SSR page and preserves Zova interactions', async ({ page, request }) => {
@@ -50,19 +69,7 @@ test.describe('shadcn-vue coexistence POC', () => {
     await darkModeSelect.selectOption('false');
     await expect(page.locator('body')).toHaveAttribute('data-theme', 'light');
 
-    const dialogTrigger = page.getByTestId('shadcn-poc-dialog-open');
-    await dialogTrigger.click();
-    const dialog = page.getByRole('dialog').filter({ hasText: 'shadcn-vue POC Dialog' });
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAttribute('aria-labelledby', /.+/);
-    await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Close dialog');
-    await page.keyboard.press('Tab');
-    await expect(page.locator(':focus')).toHaveText('关闭');
-    await page.keyboard.press('Tab');
-    await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Close dialog');
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(dialogTrigger).toBeFocused();
+    await expectDialogKeyboardInteraction(page);
 
     const popoverTrigger = page.getByRole('button', { name: '打开 Popover' });
     await popoverTrigger.click();
@@ -111,19 +118,7 @@ test.describe('shadcn-vue coexistence POC', () => {
     await darkModeSelect.selectOption('false');
     await expect(page.locator('body')).toHaveAttribute('data-theme', 'light');
 
-    const dialogTrigger = page.getByTestId('shadcn-poc-dialog-open');
-    await dialogTrigger.click();
-    const dialog = page.getByRole('dialog').filter({ hasText: 'shadcn-vue POC Dialog' });
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAttribute('aria-labelledby', /.+/);
-    await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Close dialog');
-    await page.keyboard.press('Tab');
-    await expect(page.locator(':focus')).toHaveText('关闭');
-    await page.keyboard.press('Tab');
-    await expect(page.locator(':focus')).toHaveAttribute('aria-label', 'Close dialog');
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(dialogTrigger).toBeFocused();
+    await expectDialogKeyboardInteraction(page);
 
     const popoverTrigger = page.getByRole('button', { name: '打开 Popover' });
     await popoverTrigger.click();
@@ -136,43 +131,48 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(popoverTrigger).toBeFocused();
   });
 
-  test('hydrates and operates two shared Dialogs in independent portal hosts', async ({ page }) => {
+  test('hydrates closed Dialogs and portals each instance to body after interaction', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error' || /hydration|teleport/i.test(message.text())) {
+        errors.push(message.text());
+      }
+    });
     const response = await page.goto('/demo/basic/component', { waitUntil: 'load' });
     expect(response?.ok()).toBe(true);
     const serverHtml = await response!.text();
-    expect(serverHtml.match(/data-slot="dialog-portal"/g)).toHaveLength(2);
+    expect(serverHtml).toContain('data-testid="shadcn-poc-dialog-open"');
+    expect(serverHtml).toContain('data-testid="shadcn-poc-second-dialog-open"');
+    expect(serverHtml).not.toContain('data-slot="dialog-content"');
     await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
-    const hosts = page.locator('[data-slot="dialog-portal"]');
-    await expect(hosts).toHaveCount(2);
-    const first = hosts.nth(0);
-    const second = hosts.nth(1);
-    await expect(first).toHaveAttribute('id', /^shadcn-dialog-/);
-    await expect(second).toHaveAttribute('id', /^shadcn-dialog-/);
-    expect(await first.getAttribute('id')).not.toBe(await second.getAttribute('id'));
-    await expect(first).toBeEmpty();
-    await expect(second).toBeEmpty();
 
     const trigger = page.getByTestId('shadcn-poc-dialog-open');
+    const secondTrigger = page.getByTestId('shadcn-poc-second-dialog-open');
     await trigger.click();
-    const dialog = first.getByRole('dialog', { name: 'shadcn-vue POC Dialog' });
+    const dialog = page.getByRole('dialog', { name: 'shadcn-vue POC Dialog' });
     await expect(dialog).toBeVisible();
-    await expect(second).toBeEmpty();
-    await dialog.getByRole('button', { name: 'Close dialog' }).click();
-    await expect(first).toBeEmpty();
+    await expect(page.locator('body > [data-slot="dialog-overlay"]')).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-controls', (await dialog.getAttribute('id')) ?? '');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
 
-    const secondTrigger = page.getByRole('button', { name: '打开第二个 Dialog' });
     await secondTrigger.click();
-    await expect(second.getByRole('dialog', { name: 'Second shared Dialog' })).toBeVisible();
-    await expect(first).toBeEmpty();
+    const secondDialog = page.getByRole('dialog', { name: 'Second shared Dialog' });
+    await expect(secondDialog).toBeVisible();
+    await expect(dialog).toBeHidden();
     await page.keyboard.press('Escape');
-    await expect(second).toBeEmpty();
+    await expect(secondDialog).toBeHidden();
     await expect(secondTrigger).toBeFocused();
 
     await trigger.click();
     await expect(dialog).toBeVisible();
-    await first.locator('[data-slot="dialog-overlay"]').click({ position: { x: 4, y: 4 } });
-    await expect(first).toBeEmpty();
+    await page.locator('body > [data-slot="dialog-overlay"]').click({ position: { x: 4, y: 4 } });
+    await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
+    expect(errors).toEqual([]);
   });
 });
