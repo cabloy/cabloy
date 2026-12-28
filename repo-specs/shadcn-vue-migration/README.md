@@ -9,6 +9,8 @@
 ## 文档范围
 
 - [迁移计划](./migration-plan.md)：目标架构、阶段、任务、验收门槛、风险和待决策事项。
+- [基线盘点](./baseline-inventory.md)：Phase 0 首个任务的 edition、flavor、构建映射、主题入口和 DaisyUI 影响面记录。
+- [Phase 1 POC 记录](./phase-1-poc.md)：demo-basic owning module 内的 shadcn 风格组件共存实现、验证命令和限制。
 
 ## 基本判断
 

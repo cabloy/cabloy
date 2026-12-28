@@ -1,51 +1,177 @@
+import type { ControllerForm } from 'zova-module-a-form';
+
+import { z } from 'zod';
 import { BeanControllerPageBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
+import { ZForm, ZFormField } from 'zova-module-a-form';
+import { ZButton } from 'zova-module-basic-button';
 import { ZPage } from 'zova-module-home-base';
 
-import type { ControllerCard } from '../../.metadata/index.ts';
+import Badge from '../../component/shadcn/Badge.vue';
+import Button from '../../component/shadcn/Button.vue';
+import Card from '../../component/shadcn/Card.vue';
+import Dialog from '../../component/shadcn/Dialog.vue';
+import Input from '../../component/shadcn/Input.vue';
+import Popover from '../../component/shadcn/Popover.vue';
+import Select from '../../component/shadcn/Select.vue';
 
-import { ZCard } from '../../.metadata/index.ts';
+interface PocFormData {
+  name: string;
+  quantity: number;
+}
 
 @Controller()
 export class ControllerPageComponent extends BeanControllerPageBase {
   resetTime: Date = new Date();
-  cardRef?: ControllerCard;
+  dialogOpen = false;
+  popoverOpen = false;
+  submittedName = '';
+  formData: PocFormData = { name: '', quantity: 1 };
+  formController?: ControllerForm<PocFormData>;
 
   protected render() {
     return (
       <ZPage>
-        <ZCard
-          controllerRef={ref => {
-            this.cardRef = ref;
-            // eslint-disable-next-line
-            console.log('cardRef.$props: ', this.cardRef?.$props);
-          }}
-          header="header"
-          content={this.resetTime.toString()}
-          footer="footer"
-          onReset={time => {
-            this.resetTime = time;
-          }}
-          slotHeader={() => {
-            return <div>this is a header slot from parent</div>;
-          }}
-          slotFooter={() => {
-            return <div>this is a footer slot from parent</div>;
-          }}
-        >
-          <div>this is a default slot from parent</div>
-        </ZCard>
-        <label>Input: </label>
-        <input
-          bs-behaviors-focus
-          type="text"
-          class="input w-full max-w-xs"
-          value={this.resetTime.toString()}
-          ref={ref => {
-            // eslint-disable-next-line
-            console.log('outer:', ref);
-          }}
-        ></input>
+        <div class="shadcn-poc-stack" data-testid="shadcn-poc">
+          <Card
+            v-slots={{
+              header: () => <div class="shadcn-poc-card-heading">shadcn-vue 共存 POC</div>,
+              footer: () => (
+                <div class="shadcn-poc-row shadcn-poc-row-end">
+                  <ZButton
+                    class="shadcn-poc-button shadcn-poc-button-outline"
+                    onPerform={() => {
+                      this.resetTime = new Date();
+                    }}
+                  >
+                    使用 ZButton 重置
+                  </ZButton>
+                  <span class="shadcn-poc-muted">{this.resetTime.toLocaleTimeString()}</span>
+                </div>
+              ),
+            }}
+          >
+            <p class="shadcn-poc-muted">
+              组件只负责视觉与原生交互；Zova Controller、ZForm、ZFormField 和 ZButton
+              继续拥有行为状态。
+            </p>
+            <div class="shadcn-poc-row">
+              <Badge>Card / Badge</Badge>
+              <span class="shadcn-poc-muted">主题由 Cabloy Theme Bean 和 data-theme 驱动</span>
+            </div>
+          </Card>
+
+          <Card
+            v-slots={{ header: () => <div class="shadcn-poc-card-heading">ZFormField 绑定</div> }}
+          >
+            <ZForm<PocFormData>
+              controllerRef={ref => {
+                this.formController = ref;
+              }}
+              data={this.formData}
+              zodSchema={z.object({
+                name: z.string().min(3, '至少输入 3 个字符'),
+                quantity: z.number().int().min(1).max(10),
+              })}
+              onSubmitData={({ value }) => {
+                this.submittedName = value.name;
+                this.formData = value;
+              }}
+              slotFooter={form => (
+                <div class="shadcn-poc-row shadcn-poc-row-end">
+                  <ZButton
+                    type="submit"
+                    class="shadcn-poc-button shadcn-poc-button-default"
+                    disabled={form.formState.isSubmitting}
+                  >
+                    {form.formState.isSubmitting ? '提交中…' : '提交 ZForm'}
+                  </ZButton>
+                </div>
+              )}
+            >
+              <ZFormField
+                name="name"
+                slotDefault={({ props }, field) => (
+                  <Input
+                    {...props}
+                    class="shadcn-poc-input"
+                    modelValue={field.field.state.value as string}
+                    onUpdate:modelValue={value => {
+                      field.setValue(value);
+                    }}
+                    onBlur={() => field.handleBlur()}
+                    placeholder="输入至少 3 个字符"
+                    data-testid="shadcn-poc-input"
+                  ></Input>
+                )}
+              ></ZFormField>
+              <ZFormField
+                name="quantity"
+                slotDefault={({ props }, field) => (
+                  <Select
+                    {...props}
+                    class="shadcn-poc-select"
+                    modelValue={field.field.state.value as number}
+                    items={[
+                      { label: '数量 1', value: 1 },
+                      { label: '数量 2', value: 2 },
+                      { label: '数量 3', value: 3 },
+                    ]}
+                    onUpdate:modelValue={value => field.setValue(value)}
+                    onBlur={() => field.handleBlur()}
+                    data-testid="shadcn-poc-select"
+                  ></Select>
+                )}
+              ></ZFormField>
+            </ZForm>
+            {this.submittedName && (
+              <p class="shadcn-poc-success" role="status">
+                已提交：{this.submittedName}
+              </p>
+            )}
+          </Card>
+
+          <Card
+            v-slots={{ header: () => <div class="shadcn-poc-card-heading">Dialog / Popover</div> }}
+          >
+            <div class="shadcn-poc-row">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  this.dialogOpen = true;
+                }}
+                data-testid="shadcn-poc-dialog-open"
+              >
+                打开 Dialog
+              </Button>
+              <Popover
+                open={this.popoverOpen}
+                onUpdate:open={value => {
+                  this.popoverOpen = value;
+                }}
+                v-slots={{
+                  trigger: () => '打开 Popover',
+                  default: () => <span>Popover 内容可通过同一主题 token 渲染。</span>,
+                }}
+              ></Popover>
+            </div>
+          </Card>
+
+          <Dialog
+            open={this.dialogOpen}
+            title="shadcn-vue POC Dialog"
+            onUpdate:open={value => {
+              this.dialogOpen = value;
+            }}
+          >
+            <p class="shadcn-poc-muted">
+              Escape、关闭按钮和遮罩点击会关闭这个 caller-owned Dialog。
+            </p>
+            <Button variant="secondary" onClick={() => (this.dialogOpen = false)}>
+              关闭
+            </Button>
+          </Dialog>
+        </div>
       </ZPage>
     );
   }
