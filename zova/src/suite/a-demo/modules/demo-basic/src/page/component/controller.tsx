@@ -1,6 +1,13 @@
 import type { ControllerForm } from 'zova-module-a-form';
 
-import Dialog from 'components/ui/dialog/Dialog.vue';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from 'components/ui/dialog';
 import { z } from 'zod';
 import { BeanControllerPageBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
@@ -243,30 +250,44 @@ export class ControllerPageComponent extends BeanControllerPageBase {
 
           <Dialog
             open={this.dialogOpen}
-            title="shadcn-vue POC Dialog"
-            portalId="shadcn-dialog-primary"
             restoreFocusId="shadcn-poc-dialog-open"
             onUpdate:open={value => {
               this.dialogOpen = value;
             }}
           >
-            <p class="shadcn-poc-muted">
-              Escape、关闭按钮和遮罩点击会关闭这个 caller-owned Dialog。
-            </p>
-            <Button variant="secondary" onClick={() => (this.dialogOpen = false)}>
-              关闭
-            </Button>
+            <DialogContent portalId="shadcn-dialog-primary">
+              <DialogHeader>
+                <DialogTitle>shadcn-vue POC Dialog</DialogTitle>
+              </DialogHeader>
+              <DialogDescription>Dialog content</DialogDescription>
+              <div class="shadcn-dialog-body">
+                <p class="shadcn-poc-muted">
+                  Escape、关闭按钮和遮罩点击会关闭这个 caller-owned Dialog。
+                </p>
+                <Button variant="secondary" onClick={() => (this.dialogOpen = false)}>
+                  关闭
+                </Button>
+              </div>
+              <DialogFooter />
+            </DialogContent>
           </Dialog>
           <Dialog
             open={this.secondDialogOpen}
-            title="Second shared Dialog"
-            portalId="shadcn-dialog-secondary"
             restoreFocusId="shadcn-poc-second-dialog-open"
             onUpdate:open={value => {
               this.secondDialogOpen = value;
             }}
           >
-            <p class="shadcn-poc-muted">同一共享组件，使用独立的 Teleport 容器。</p>
+            <DialogContent portalId="shadcn-dialog-secondary">
+              <DialogHeader>
+                <DialogTitle>Second shared Dialog</DialogTitle>
+              </DialogHeader>
+              <DialogDescription>Dialog content</DialogDescription>
+              <div class="shadcn-dialog-body">
+                <p class="shadcn-poc-muted">同一共享组件，使用独立的 Teleport 容器。</p>
+              </div>
+              <DialogFooter />
+            </DialogContent>
           </Dialog>
         </div>
       </ZPage>

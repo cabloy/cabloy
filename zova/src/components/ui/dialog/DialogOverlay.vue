@@ -11,6 +11,7 @@ const props = defineProps<DialogOverlayProps & { class?: HTMLAttributes['class']
   <RekaDialogOverlay
     data-slot="dialog-overlay"
     v-bind="props"
+    force-mount
     :class="['shadcn-dialog-overlay', props.class]"
   >
     <slot />
