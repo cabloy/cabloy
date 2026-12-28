@@ -9,11 +9,15 @@ async function expectDialogKeyboardInteraction(page: Page) {
   const close = dialog.getByRole('button', { name: 'Close', exact: true });
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAccessibleDescription(/caller-owned Dialog/);
-  await expect(close).toBeFocused();
+  await expect(dialog.getByRole('heading', { name: 'shadcn-vue POC Dialog' })).toBeFocused();
+  const footerClose = dialog.getByRole('button', { name: '关闭', exact: true });
   await page.keyboard.press('Tab');
-  await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeFocused();
+  await expect(footerClose).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(close).toBeFocused();
+  await expect(close).not.toHaveCSS('box-shadow', 'none');
+  await page.keyboard.press('Tab');
+  await expect(footerClose).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -160,10 +164,12 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
 
-    await secondTrigger.click();
+    await secondTrigger.press('Enter');
     const secondDialog = page.getByRole('dialog', { name: 'Second shared Dialog' });
-    await expect(secondDialog).toBeVisible();
+    await expect(secondDialog.getByRole('heading', { name: 'Second shared Dialog' })).toBeFocused();
     await expect(dialog).toBeHidden();
+    await page.keyboard.press('Tab');
+    await expect(secondDialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(secondDialog).toBeHidden();
     await expect(secondTrigger).toBeFocused();

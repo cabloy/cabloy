@@ -38,6 +38,16 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   formData: PocFormData = { name: '', quantity: 1 };
   formController?: ControllerForm<PocFormData>;
 
+  private _focusDialogTitle(event: Event) {
+    if (!(event.target instanceof HTMLElement)) return;
+    const title = event.target.querySelector<HTMLElement>(
+      '[data-slot="dialog-title"][tabindex="-1"]',
+    );
+    if (!title) return;
+    event.preventDefault();
+    title.focus();
+  }
+
   protected render() {
     return (
       <ZPage>
@@ -242,9 +252,11 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             >
               打开 Dialog
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent onOpenAutoFocus={this._focusDialogTitle}>
               <DialogHeader>
-                <DialogTitle>shadcn-vue POC Dialog</DialogTitle>
+                <DialogTitle tabindex={-1} class="outline-none">
+                  shadcn-vue POC Dialog
+                </DialogTitle>
                 <DialogDescription>
                   这是由官方 shadcn-vue Dialog 组件组合而成的 caller-owned Dialog。
                 </DialogDescription>
@@ -272,9 +284,11 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             >
               打开第二个 Dialog
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent onOpenAutoFocus={this._focusDialogTitle}>
               <DialogHeader>
-                <DialogTitle>Second shared Dialog</DialogTitle>
+                <DialogTitle tabindex={-1} class="outline-none">
+                  Second shared Dialog
+                </DialogTitle>
                 <DialogDescription>第二个官方 Dialog 实例。</DialogDescription>
               </DialogHeader>
               <div class="shadcn-dialog-body">
