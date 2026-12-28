@@ -1,139 +1,53 @@
 <script setup lang="ts">
-import type { DialogContentEmits, DialogContentProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
-
+import type { DialogContentEmits, DialogContentProps } from "reka-ui"
+import type { HTMLAttributes } from "vue"
+import { Cross2Icon } from '@radix-icons/vue'
+import { reactiveOmit } from "@vueuse/core"
+import { cn } from "cn"
 import {
-  DialogContent as RekaDialogContent,
+  DialogClose,
+  DialogContent,
   DialogPortal,
-  injectDialogRootContext,
   useForwardPropsEmits,
-} from 'reka-ui';
-import { computed, ref } from 'vue';
+} from "reka-ui"
+import DialogOverlay from "./DialogOverlay.vue"
 
-import DialogClose from './DialogClose.vue';
+defineOptions({
+  inheritAttrs: false,
+})
 
-defineOptions({ inheritAttrs: false });
+const props = withDefaults(defineProps<DialogContentProps & { class?: HTMLAttributes["class"], showCloseButton?: boolean }>(), {
+  showCloseButton: true,
+})
+const emits = defineEmits<DialogContentEmits>()
 
-const props = withDefaults(
-  defineProps<
-    DialogContentProps & {
-      class?: HTMLAttributes['class'];
-      portalId?: string;
-      showCloseButton?: boolean;
-      onClose?: () => void;
-    }
-  >(),
-  { portalId: 'shadcn-dialog-instance', showCloseButton: true, onClose: undefined },
-);
-const emits = defineEmits<DialogContentEmits>();
-const rootContext = injectDialogRootContext();
-const portal = ref<HTMLElement>();
+const delegatedProps = reactiveOmit(props, "class")
 
-const delegatedProps = computed(() => {
-  const {
-    class: _class,
-    portalId: _portalId,
-    showCloseButton: _showCloseButton,
-    onClose: _onClose,
-    ...rest
-  } = props;
-  return rest;
-});
-const forwarded = useForwardPropsEmits(delegatedProps, emits);
-
-function closeDialog() {
-  rootContext.onOpenChange(false);
-  props.onClose?.();
-}
-
-function handleKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') closeDialog();
-}
+const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
 
 <template>
-  <!-- Zova standalone SSR accepts simple #id Teleport targets, not body. -->
-  <div ref="portal" :id="props.portalId" data-slot="dialog-portal"></div>
-  <DialogPortal v-if="portal && rootContext.open.value" :to="portal">
-    <div
-      data-slot="dialog-overlay"
-      class="shadcn-dialog-overlay"
-      aria-hidden="true"
-      @click="closeDialog"
-    />
-    <RekaDialogContent
+  <DialogPortal>
+    <DialogOverlay />
+    <DialogContent
       data-slot="dialog-content"
       v-bind="{ ...$attrs, ...forwarded }"
-      :class="['shadcn-dialog-content', props.class]"
-      @escape-key-down="closeDialog"
-      @keydown="handleKeydown"
+      :class="
+        cn(
+          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg',
+          props.class,
+        )"
     >
       <slot />
 
-      <DialogClose v-if="props.showCloseButton" as-child>
-        <button
-          type="button"
-          class="shadcn-dialog-close"
-          aria-label="Close dialog"
-          @click="closeDialog"
-        >
-          <span aria-hidden="true">×</span>
-          <span class="shadcn-dialog-sr-only">Close</span>
-        </button>
+      <DialogClose
+        v-if="showCloseButton"
+        data-slot="dialog-close"
+        class="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+      >
+        <Cross2Icon />
+        <span class="sr-only">Close</span>
       </DialogClose>
-    </RekaDialogContent>
+    </DialogContent>
   </DialogPortal>
 </template>
-
-<style>
-.shadcn-dialog-overlay {
-  position: fixed;
-  z-index: 40;
-  inset: 0;
-  background: rgb(0 0 0 / 50%);
-}
-
-.shadcn-dialog-content {
-  position: fixed;
-  z-index: 41;
-  pointer-events: auto;
-  top: 50%;
-  left: 50%;
-  width: min(32rem, calc(100vw - 2rem));
-  transform: translate(-50%, -50%);
-  border: 1px solid var(--color-shadcn-border);
-  border-radius: 0.75rem;
-  background: var(--color-shadcn-background);
-  color: var(--color-shadcn-foreground);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
-}
-
-.shadcn-dialog-close {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  border: 0;
-  border-radius: 0.25rem;
-  background: transparent;
-  color: var(--color-shadcn-foreground);
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
-.shadcn-dialog-close:focus-visible {
-  outline: 2px solid var(--color-shadcn-ring);
-  outline-offset: 2px;
-}
-
-.shadcn-dialog-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  padding: 0;
-  margin: -1px;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-</style>

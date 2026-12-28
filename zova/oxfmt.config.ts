@@ -27,6 +27,8 @@ export default defineConfig(
       '.quasar',
       'packages-cli/cli-set-front/cli/templates',
       '**/.vitepress/cache',
+      // shadcn-vue
+      'src/components',
     ],
   }),
 );

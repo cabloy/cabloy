@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import type { DialogTriggerProps } from 'reka-ui';
+import type { DialogTriggerProps } from "reka-ui"
+import { DialogTrigger } from "reka-ui"
 
-import { DialogTrigger as RekaDialogTrigger } from 'reka-ui';
-
-const props = defineProps<DialogTriggerProps>();
+const props = defineProps<DialogTriggerProps>()
 </script>
 
 <template>
-  <RekaDialogTrigger data-slot="dialog-trigger" v-bind="props">
+  <DialogTrigger
+    data-slot="dialog-trigger"
+    v-bind="props"
+  >
     <slot />
-  </RekaDialogTrigger>
+  </DialogTrigger>
 </template>

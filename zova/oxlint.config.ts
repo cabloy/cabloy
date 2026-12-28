@@ -59,6 +59,8 @@ const config = defineConfig(
       'src-cordova',
       '.zova',
       'packages-cli/cli-set-front/cli/templates',
+      // shadcn-vue
+      'src/components',
     ],
   }),
 );

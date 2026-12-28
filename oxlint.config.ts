@@ -70,6 +70,8 @@ const config = defineConfig(
       'vona/packages-cli/cli-set-api/cli/templates',
       // zova-specific
       'zova/packages-cli/cli-set-front/cli/templates',
+      // shadcn-vue
+      'zova/src/components',
     ],
   }),
 );
