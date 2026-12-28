@@ -1,5 +1,8 @@
 import type { ControllerForm } from 'zova-module-a-form';
 
+import { Badge } from 'components/ui/badge';
+import { Button, buttonVariants } from 'components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from 'components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -9,19 +12,21 @@ import {
   DialogTitle,
   DialogTrigger,
 } from 'components/ui/dialog';
+import { Input } from 'components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from 'components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from 'components/ui/select';
 import { z } from 'zod';
 import { BeanControllerPageBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 import { ZForm, ZFormField } from 'zova-module-a-form';
 import { ZButton } from 'zova-module-basic-button';
 import { ZPage } from 'zova-module-home-base';
-
-import Badge from '../../component/shadcn/Badge.vue';
-import Button from '../../component/shadcn/Button.vue';
-import Card from '../../component/shadcn/Card.vue';
-import Input from '../../component/shadcn/Input.vue';
-import Popover from '../../component/shadcn/Popover.vue';
-import Select from '../../component/shadcn/Select.vue';
 
 interface PocFormData {
   name: string;
@@ -52,40 +57,40 @@ export class ControllerPageComponent extends BeanControllerPageBase {
     return (
       <ZPage>
         <div class="shadcn-poc-stack" data-testid="shadcn-poc">
-          <Card
-            v-slots={{
-              header: () => <div class="shadcn-poc-card-heading">shadcn-vue 共存 POC</div>,
-              footer: () => (
-                <div class="shadcn-poc-row shadcn-poc-row-end">
-                  <ZButton
-                    class="shadcn-poc-button shadcn-poc-button-outline"
-                    onPerform={() => {
-                      this.resetTime = new Date();
-                    }}
-                  >
-                    使用 ZButton 重置
-                  </ZButton>
-                  <span class="shadcn-poc-muted">{this.resetTime.toLocaleTimeString()}</span>
-                </div>
-              ),
-            }}
-          >
-            <p class="shadcn-poc-muted">
-              组件只负责视觉与原生交互；Zova Controller、ZForm、ZFormField 和 ZButton
-              继续拥有行为状态。
-            </p>
-            <div class="shadcn-poc-row">
-              <Badge>Card / Badge</Badge>
-              <span class="shadcn-poc-muted">主题由 Cabloy Theme Bean 和 data-theme 驱动</span>
-            </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>shadcn-vue 共存 POC</CardTitle>
+            </CardHeader>
+            <CardContent class="space-y-3">
+              <p class="text-muted-foreground">
+                组件只负责视觉与原生交互；Zova Controller、ZForm、ZFormField 和 ZButton
+                继续拥有行为状态。
+              </p>
+              <div class="shadcn-poc-row">
+                <Badge>Card / Badge</Badge>
+                <span class="text-muted-foreground">
+                  主题由 Cabloy Theme Bean 和 data-theme 驱动
+                </span>
+              </div>
+            </CardContent>
+            <CardFooter class="justify-end gap-3">
+              <ZButton
+                class={buttonVariants({ variant: 'outline' })}
+                onPerform={() => {
+                  this.resetTime = new Date();
+                }}
+              >
+                使用 ZButton 重置
+              </ZButton>
+              <span class="text-muted-foreground">{this.resetTime.toLocaleTimeString()}</span>
+            </CardFooter>
           </Card>
 
-          <Card
-            v-slots={{
-              header: () => <div class="shadcn-poc-card-heading">Foundation variants</div>,
-            }}
-          >
-            <div class="shadcn-poc-row" data-testid="shadcn-poc-foundation">
+          <Card>
+            <CardHeader>
+              <CardTitle>Foundation variants</CardTitle>
+            </CardHeader>
+            <CardContent class="shadcn-poc-row" data-testid="shadcn-poc-foundation">
               <Button variant="default" data-testid="shadcn-poc-button-default">
                 Default
               </Button>
@@ -98,146 +103,177 @@ export class ControllerPageComponent extends BeanControllerPageBase {
               <Button variant="destructive" data-testid="shadcn-poc-button-destructive">
                 Destructive
               </Button>
-            </div>
+            </CardContent>
           </Card>
 
-          <Card v-slots={{ header: () => <div class="shadcn-poc-card-heading">Theme matrix</div> }}>
-            <div class="shadcn-poc-row" data-testid="shadcn-poc-theme-matrix">
-              <label class="shadcn-poc-theme-control">
-                <span>Dark mode</span>
-                <select
-                  aria-label="POC dark mode"
-                  class="shadcn-poc-select shadcn-poc-theme-select"
-                  onChange={event => {
-                    const value = (event.target as HTMLSelectElement).value;
-                    this.$theme.darkMode = value === 'auto' ? value : value === 'true';
-                  }}
-                >
-                  <option value="false" selected={this.$theme.darkMode === false}>
-                    Light
-                  </option>
-                  <option value="true" selected={this.$theme.darkMode === true}>
-                    Dark
-                  </option>
-                  <option value="auto" selected={this.$theme.darkMode === 'auto'}>
-                    Auto
-                  </option>
-                </select>
-              </label>
-              <label class="shadcn-poc-theme-control">
-                <span>Theme</span>
-                <select
-                  aria-label="POC theme"
-                  class="shadcn-poc-select shadcn-poc-theme-select"
-                  onChange={event => {
-                    this.$theme.name = (event.target as HTMLSelectElement).value as any;
-                  }}
-                >
-                  <option
-                    value="home-theme:default"
-                    selected={this.$theme.name === 'home-theme:default'}
-                  >
-                    Default
-                  </option>
-                  <option
-                    value="home-theme:orange"
-                    selected={this.$theme.name === 'home-theme:orange'}
-                  >
-                    Orange
-                  </option>
-                </select>
-              </label>
-            </div>
-            <p class="shadcn-poc-muted" data-testid="shadcn-poc-theme-state">
-              {`theme=${String(this.$theme.name)}; dark=${String(this.$theme.dark)}`}
-            </p>
-          </Card>
-
-          <Card
-            v-slots={{ header: () => <div class="shadcn-poc-card-heading">ZFormField 绑定</div> }}
-          >
-            <ZForm<PocFormData>
-              controllerRef={ref => {
-                this.formController = ref;
-              }}
-              data={this.formData}
-              zodSchema={z.object({
-                name: z.string().min(3, '至少输入 3 个字符'),
-                quantity: z.number().int().min(1).max(10),
-              })}
-              onSubmitData={({ value }) => {
-                this.submittedName = value.name;
-                this.formData = value;
-              }}
-              slotFooter={form => (
-                <div class="shadcn-poc-row shadcn-poc-row-end">
-                  <ZButton
-                    type="submit"
-                    class="shadcn-poc-button shadcn-poc-button-default"
-                    disabled={form.formState.isSubmitting}
-                  >
-                    {form.formState.isSubmitting ? '提交中…' : '提交 ZForm'}
-                  </ZButton>
-                </div>
-              )}
-            >
-              <ZFormField
-                name="name"
-                slotDefault={({ props }, field) => (
-                  <Input
-                    {...props}
-                    class="shadcn-poc-input"
-                    modelValue={field.field.state.value as string}
-                    onUpdate:modelValue={value => {
-                      field.setValue(value);
+          <Card>
+            <CardHeader>
+              <CardTitle>Theme matrix</CardTitle>
+            </CardHeader>
+            <CardContent class="space-y-3" data-testid="shadcn-poc-theme-matrix">
+              <div class="shadcn-poc-row">
+                <label class="shadcn-poc-theme-control">
+                  <span>Dark mode</span>
+                  <select
+                    aria-label="POC dark mode"
+                    class="rounded-md border border-input px-3 py-2"
+                    onChange={event => {
+                      const value = (event.target as HTMLSelectElement).value;
+                      this.$theme.darkMode = value === 'auto' ? value : value === 'true';
                     }}
-                    onBlur={() => field.handleBlur()}
-                    placeholder="输入至少 3 个字符"
-                    data-testid="shadcn-poc-input"
-                  ></Input>
-                )}
-              ></ZFormField>
-              <ZFormField
-                name="quantity"
-                slotDefault={({ props }, field) => (
-                  <Select
-                    {...props}
-                    class="shadcn-poc-select"
-                    modelValue={field.field.state.value as number}
-                    items={[
-                      { label: '数量 1', value: 1 },
-                      { label: '数量 2', value: 2 },
-                      { label: '数量 3', value: 3 },
-                    ]}
-                    onUpdate:modelValue={value => field.setValue(value)}
-                    onBlur={() => field.handleBlur()}
-                    data-testid="shadcn-poc-select"
-                  ></Select>
-                )}
-              ></ZFormField>
-            </ZForm>
-            {this.submittedName && (
-              <p class="shadcn-poc-success" role="status">
-                已提交：{this.submittedName}
+                  >
+                    <option value="false" selected={this.$theme.darkMode === false}>
+                      Light
+                    </option>
+                    <option value="true" selected={this.$theme.darkMode === true}>
+                      Dark
+                    </option>
+                    <option value="auto" selected={this.$theme.darkMode === 'auto'}>
+                      Auto
+                    </option>
+                  </select>
+                </label>
+                <label class="shadcn-poc-theme-control">
+                  <span>Theme</span>
+                  <select
+                    aria-label="POC theme"
+                    class="rounded-md border border-input px-3 py-2"
+                    onChange={event => {
+                      this.$theme.name = (event.target as HTMLSelectElement).value as any;
+                    }}
+                  >
+                    <option
+                      value="home-theme:default"
+                      selected={this.$theme.name === 'home-theme:default'}
+                    >
+                      Default
+                    </option>
+                    <option
+                      value="home-theme:orange"
+                      selected={this.$theme.name === 'home-theme:orange'}
+                    >
+                      Orange
+                    </option>
+                  </select>
+                </label>
+              </div>
+              <p class="text-muted-foreground" data-testid="shadcn-poc-theme-state">
+                {`theme=${String(this.$theme.name)}; dark=${String(this.$theme.dark)}`}
               </p>
-            )}
+            </CardContent>
           </Card>
 
-          <Card
-            v-slots={{ header: () => <div class="shadcn-poc-card-heading">Dialog / Popover</div> }}
-          >
-            <div class="shadcn-poc-row">
+          <Card>
+            <CardHeader>
+              <CardTitle>ZFormField 绑定</CardTitle>
+            </CardHeader>
+            <CardContent class="space-y-3">
+              <ZForm<PocFormData>
+                controllerRef={ref => {
+                  this.formController = ref;
+                }}
+                data={this.formData}
+                zodSchema={z.object({
+                  name: z.string().min(3, '至少输入 3 个字符'),
+                  quantity: z.number().int().min(1).max(10),
+                })}
+                onSubmitData={({ value }) => {
+                  this.submittedName = value.name;
+                  this.formData = value;
+                }}
+                slotFooter={form => (
+                  <div class="shadcn-poc-row justify-end">
+                    <ZButton
+                      type="submit"
+                      class={buttonVariants()}
+                      disabled={form.formState.isSubmitting}
+                    >
+                      {form.formState.isSubmitting ? '提交中…' : '提交 ZForm'}
+                    </ZButton>
+                  </div>
+                )}
+              >
+                <ZFormField
+                  name="name"
+                  slotDefault={({ props }, field) => (
+                    <Input
+                      {...props}
+                      modelValue={field.field.state.value as string}
+                      onUpdate:modelValue={value => {
+                        field.setValue(value);
+                      }}
+                      onBlur={() => field.handleBlur()}
+                      placeholder="输入至少 3 个字符"
+                      data-testid="shadcn-poc-input"
+                    ></Input>
+                  )}
+                ></ZFormField>
+                <ZFormField
+                  name="quantity"
+                  slotDefault={({ props }, field) => (
+                    <Select
+                      name={props.name}
+                      disabled={!!props.readonly}
+                      modelValue={field.field.state.value as number}
+                      onUpdate:modelValue={value => field.setValue(value)}
+                    >
+                      <SelectTrigger
+                        class="w-full"
+                        aria-label="数量"
+                        onBlur={() => field.handleBlur()}
+                        data-testid="shadcn-poc-select"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[1, 2, 3].map(value => (
+                          <SelectItem key={value} value={value}>
+                            数量 {value}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                ></ZFormField>
+              </ZForm>
+              {this.submittedName && (
+                <p class="text-success" role="status">
+                  已提交：{this.submittedName}（数量 {this.formData.quantity}）
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Dialog / Popover</CardTitle>
+            </CardHeader>
+            <CardContent>
               <Popover
                 open={this.popoverOpen}
                 onUpdate:open={value => {
                   this.popoverOpen = value;
                 }}
-                v-slots={{
-                  trigger: () => '打开 Popover',
-                  default: () => <span>Popover 内容可通过同一主题 token 渲染。</span>,
-                }}
-              ></Popover>
-            </div>
+              >
+                <PopoverTrigger class={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                  打开 Popover
+                </PopoverTrigger>
+                <PopoverContent
+                  onOpenAutoFocus={(event: Event) => {
+                    if (!(event.target instanceof HTMLElement)) return;
+                    const content = event.target.querySelector<HTMLElement>(
+                      '[data-slot="popover-content"]',
+                    );
+                    if (!content) return;
+                    // The floating positioning wrapper is not the focusable dialog panel.
+                    event.preventDefault();
+                    content.focus({ preventScroll: true });
+                  }}
+                >
+                  Popover 内容可通过同一主题 token 渲染。
+                </PopoverContent>
+              </Popover>
+            </CardContent>
           </Card>
 
           <Dialog
@@ -247,7 +283,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             }}
           >
             <DialogTrigger
-              class="shadcn-poc-button shadcn-poc-button-outline"
+              class={buttonVariants({ variant: 'outline' })}
               data-testid="shadcn-poc-dialog-open"
             >
               打开 Dialog
@@ -264,7 +300,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                 </DialogDescription>
               </DialogHeader>
               <div class="shadcn-dialog-body">
-                <p class="shadcn-poc-muted">
+                <p class="text-muted-foreground">
                   Escape、关闭按钮和遮罩点击会关闭这个 caller-owned Dialog。
                 </p>
                 <Button variant="secondary" onClick={() => (this.dialogOpen = false)}>
@@ -281,7 +317,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             }}
           >
             <DialogTrigger
-              class="shadcn-poc-button shadcn-poc-button-outline"
+              class={buttonVariants({ variant: 'outline' })}
               data-testid="shadcn-poc-second-dialog-open"
             >
               打开第二个 Dialog
@@ -296,7 +332,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                 <DialogDescription>第二个官方 Dialog 实例。</DialogDescription>
               </DialogHeader>
               <div class="shadcn-dialog-body">
-                <p class="shadcn-poc-muted">两个实例都使用官方 shadcn-vue Dialog 组合。</p>
+                <p class="text-muted-foreground">两个实例都使用官方 shadcn-vue Dialog 组合。</p>
               </div>
               <DialogFooter />
             </DialogContent>

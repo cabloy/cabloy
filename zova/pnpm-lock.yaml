@@ -182,7 +182,7 @@ patchedDependencies:
   '@code-inspector/core@2.0.9': 52c2224fd8665cfd1383566c2974e489c16471ff80d0408d426453ef70206dd9
   '@code-inspector/vite@2.0.9': 064f45cd46c3c17c825b9cd282d91afa4b0092147456bcdc045ed0975f66e0a5
   '@vitejs/plugin-vue@6.1.1': ccb81cc0eb4b7701e0d60ee4b8620cfc5f4149ee1250335e1a64e66b18250f9f
-  reka-ui@2.13.1: bc552bef0f692ef0088d3cd28a0ff723d8aead3dbf19911cd62590d2fd5e16bd
+  reka-ui@2.13.1: 083cca5020a47334b0085bc88a28336289e9949ff9f1b684c65f8c2925680e5f
 
 importers:
 
@@ -295,7 +295,7 @@ importers:
         version: 2.32.2
       reka-ui:
         specifier: 2.13.1
-        version: 2.13.1(patch_hash=bc552bef0f692ef0088d3cd28a0ff723d8aead3dbf19911cd62590d2fd5e16bd)(vue@3.5.42(typescript@5.9.3))
+        version: 2.13.1(patch_hash=083cca5020a47334b0085bc88a28336289e9949ff9f1b684c65f8c2925680e5f)(vue@3.5.42(typescript@5.9.3))
       shadcn-vue:
         specifier: ^2.9.0
         version: 2.9.0(esbuild@0.25.12)(eslint@10.10.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)
@@ -15534,7 +15534,7 @@ snapshots:
       gopd: 1.2.0
       set-function-name: 2.0.2
 
-  reka-ui@2.13.1(patch_hash=bc552bef0f692ef0088d3cd28a0ff723d8aead3dbf19911cd62590d2fd5e16bd)(vue@3.5.42(typescript@5.9.3)):
+  reka-ui@2.13.1(patch_hash=083cca5020a47334b0085bc88a28336289e9949ff9f1b684c65f8c2925680e5f)(vue@3.5.42(typescript@5.9.3)):
     dependencies:
       '@floating-ui/vue': 2.0.2(vue@3.5.42(typescript@5.9.3))
       '@internationalized/date': 3.12.4
@@ -15914,7 +15914,7 @@ snapshots:
       postcss-selector-parser: 7.1.6
       prettier: 3.10.3
       prompts: 2.4.2
-      reka-ui: 2.13.1(patch_hash=bc552bef0f692ef0088d3cd28a0ff723d8aead3dbf19911cd62590d2fd5e16bd)(vue@3.5.42(typescript@5.9.3))
+      reka-ui: 2.13.1(patch_hash=083cca5020a47334b0085bc88a28336289e9949ff9f1b684c65f8c2925680e5f)(vue@3.5.42(typescript@5.9.3))
       rolldown: 1.4.0
       semver: 7.8.5
       stringify-object: 7.0.0

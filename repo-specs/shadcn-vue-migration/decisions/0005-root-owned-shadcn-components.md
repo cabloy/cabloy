@@ -22,6 +22,12 @@ The reviewed output of `pnpm dlx shadcn-vue@latest add dialog` now replaces the 
 
 Keep the generated Dialog components unchanged. The workspace's version-pinned `reka-ui@2.13.1` patch uses an object ref in `DismissableLayer` because Cabloy's Vue skips callback refs on components with `inheritAttrs: false`. This restores Reka's own dismissal and pointer handling without duplicate listeners. The demo uses the primitive's native trigger for synchronous focus capture; `ZButton` still owns application actions. Reassess the patch when upgrading Reka UI or Cabloy's Vue runtime. Roll back this follow-up with its matching consumer, generated Dialog source and test contract; remove the dependency patch through pnpm if no remaining consumer needs it.
 
+## Follow-up: replace the remaining demo adapters
+
+The approved `pnpm dlx shadcn-vue@latest add badge button card input popover select --yes` runs at the Zova root. It replaces the remaining `demo-basic/src/component/shadcn/` adapters with application-owned official components. Existing generated Button and Dialog source is retained. This does not authorize `init`, Commerce migration, or DaisyUI removal. The shared CSS maps the official components’ semantic utilities to the existing Theme Bean/DaisyUI colors; the demo keeps `ZButton`, `ZForm` and `ZFormField` ownership and uses official Select and Popover composition.
+
+The version-pinned Reka patch now uses Cabloy Vue’s empty attribute allowlist on `Primitive` and `PopperContent`. It preserves their manual attribute forwarding while allowing callback refs, replacing the earlier `DismissableLayer`-only workaround. This restores the positioning refs needed by Select and Popover as well as Dialog dismissal. The demo Popover focuses its actual dialog panel instead of the floating wrapper. No SSR Teleport policy change.
+
 ## References
 
 - [Manual installation](https://shadcn-vue.com/docs/installation/manual)

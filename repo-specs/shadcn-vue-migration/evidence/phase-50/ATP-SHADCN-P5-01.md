@@ -67,6 +67,13 @@ This section supersedes the manual-host runtime contract above; the original acc
 
 Rollback: revert the official source/consumer/test boundary together if returning to the manual adapter; remove the version-specific Reka patch through the package manager if no consumer needs it. No backend or theme rollback is required.
 
+## Official demo adapter replacement
+
+- Ran `pnpm dlx shadcn-vue@latest add badge button card input popover select --yes` in `zova/`: 29 new registry files, two existing Button files skipped, no initialization or new dependency version. Removed the six hand-written demo adapters after switching their consumer to the shared components.
+- Replaced the earlier `DismissableLayer` ref patch with the `Primitive`/`PopperContent` callback-ref compatibility patch. Cabloy Theme Bean and DaisyUI continue to supply the colors, and `ZForm`/`ZFormField` still own the numeric Select field and validation. `ZButton` continues to own form submission and reset.
+- `npm run tsc:zova`, Admin/Web paired `npm run build:zova`, and `npm run test:e2e -- shadcn-vue-poc` passed. The 3 E2E scenarios verify Input validation, real Select option selection and numeric submission, official Button theme color, Popover positioning/ARIA/Escape/focus restoration, and the existing two-Dialog flow.
+- Standalone SSR retest requires restarting the running Zova dev process: its served client bundle was confirmed to contain the previous Reka patch, not the newly installed one. No process or environment settings were changed for that check.
+
 ## Redaction
 
 Only repository-relative paths, commands, counts, and outcomes are retained. Machine-local paths, secrets, credentials, raw logs, and customer data are not retained.

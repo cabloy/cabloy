@@ -1,46 +1,56 @@
-diff --git a/dist/DismissableLayer/DismissableLayer.cjs b/dist/DismissableLayer/DismissableLayer.cjs
-index 816be90c4833be8022d7222149b6d1fc33f5fd57..5df085743ed56c2d4e90aa98e0d2655561de0293 100644
---- a/dist/DismissableLayer/DismissableLayer.cjs
-+++ b/dist/DismissableLayer/DismissableLayer.cjs
-@@ -50,7 +50,8 @@ var DismissableLayer_vue_vue_type_script_setup_true_lang_default = /* @__PURE__
- 		const props = __props;
- 		const emits = __emit;
- 		const isActive = (0, vue.computed)(() => props.present && !props.exiting);
--		const { forwardRef, currentElement: layerElement } = require_shared_useForwardExpose.useForwardExpose();
-+		// Cabloy Vue skips callback refs on components with inheritAttrs: false.
-+		const { currentRef, currentElement: layerElement } = require_shared_useForwardExpose.useForwardExpose();
- 		const ownerDocument = (0, vue.computed)(() => layerElement.value?.ownerDocument ?? globalThis.document);
- 		const layers = (0, vue.computed)(() => [...require_DismissableLayer_context.context.layersRoot].filter((layer) => layer.ownerDocument === ownerDocument.value));
- 		const blockingLayers = (0, vue.computed)(() => [...require_DismissableLayer_context.context.layersWithOutsidePointerEventsDisabled].filter((layer) => layer.ownerDocument === ownerDocument.value));
-@@ -118,7 +119,7 @@ var DismissableLayer_vue_vue_type_script_setup_true_lang_default = /* @__PURE__
- 		});
- 		return (_ctx, _cache) => {
- 			return (0, vue.openBlock)(), (0, vue.createBlock)((0, vue.unref)(require_Primitive_Primitive.Primitive), {
--				ref: (0, vue.unref)(forwardRef),
-+				ref: currentRef,
- 				"as-child": __props.asChild,
- 				as: __props.as,
- 				"data-dismissable-layer": "",
-diff --git a/dist/DismissableLayer/DismissableLayer.js b/dist/DismissableLayer/DismissableLayer.js
-index 0e38c7257e61920e7fd5e780018823ac5e8c70b4..2a3d88ed77b9323373b56322037988af40e0ecb8 100644
---- a/dist/DismissableLayer/DismissableLayer.js
-+++ b/dist/DismissableLayer/DismissableLayer.js
-@@ -49,7 +49,8 @@ var DismissableLayer_vue_vue_type_script_setup_true_lang_default = /* @__PURE__
- 		const props = __props;
- 		const emits = __emit;
- 		const isActive = computed(() => props.present && !props.exiting);
--		const { forwardRef, currentElement: layerElement } = useForwardExpose();
-+		// Cabloy Vue skips callback refs on components with inheritAttrs: false.
-+		const { currentRef, currentElement: layerElement } = useForwardExpose();
- 		const ownerDocument = computed(() => layerElement.value?.ownerDocument ?? globalThis.document);
- 		const layers = computed(() => [...context.layersRoot].filter((layer) => layer.ownerDocument === ownerDocument.value));
- 		const blockingLayers = computed(() => [...context.layersWithOutsidePointerEventsDisabled].filter((layer) => layer.ownerDocument === ownerDocument.value));
-@@ -117,7 +118,7 @@ var DismissableLayer_vue_vue_type_script_setup_true_lang_default = /* @__PURE__
- 		});
- 		return (_ctx, _cache) => {
- 			return openBlock(), createBlock(unref(Primitive), {
--				ref: unref(forwardRef),
-+				ref: currentRef,
- 				"as-child": __props.asChild,
- 				as: __props.as,
- 				"data-dismissable-layer": "",
+diff --git a/dist/Popper/PopperContent.cjs b/dist/Popper/PopperContent.cjs
+index a642577f2460562f96c541db516ad066e4b66463..9b8b4d95cfc9751dfab0f6a71ab01af9d45af9a1 100644
+--- a/dist/Popper/PopperContent.cjs
++++ b/dist/Popper/PopperContent.cjs
+@@ -31,7 +31,8 @@ const PopperContentPropsDefaultValue = {
+ 	prioritizePosition: false
+ };
+ var PopperContent_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */ (0, vue.defineComponent)({
+-	inheritAttrs: false,
++	// Cabloy Vue: keep manual attribute forwarding without suppressing callback refs.
++	inheritAttrs: [],
+ 	__name: "PopperContent",
+ 	props: /* @__PURE__ */ (0, vue.mergeDefaults)({
+ 		memoDependencies: {
+diff --git a/dist/Popper/PopperContent.js b/dist/Popper/PopperContent.js
+index 06706ba1d0ee0bf35faca7e8faf14a67b584d527..612a38010367ce31d3986d2e9895ed80eac88e8a 100644
+--- a/dist/Popper/PopperContent.js
++++ b/dist/Popper/PopperContent.js
+@@ -30,7 +30,8 @@ const PopperContentPropsDefaultValue = {
+ 	prioritizePosition: false
+ };
+ var PopperContent_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ */ defineComponent({
+-	inheritAttrs: false,
++	// Cabloy Vue: keep manual attribute forwarding without suppressing callback refs.
++	inheritAttrs: [],
+ 	__name: "PopperContent",
+ 	props: /* @__PURE__ */ mergeDefaults({
+ 		memoDependencies: {
+diff --git a/dist/Primitive/Primitive.cjs b/dist/Primitive/Primitive.cjs
+index 4c614f1c774b1291004ee48da089acdac0fea159..b4b7e5b0843741c4d5c6246f46fa6166041023f3 100644
+--- a/dist/Primitive/Primitive.cjs
++++ b/dist/Primitive/Primitive.cjs
+@@ -46,7 +46,8 @@ function warnUnsafeAs(value) {
+ }
+ const Primitive = (0, vue.defineComponent)({
+ 	name: "Primitive",
+-	inheritAttrs: false,
++	// Cabloy Vue: keep manual attribute forwarding without suppressing callback refs.
++	inheritAttrs: [],
+ 	props: {
+ 		asChild: {
+ 			type: Boolean,
+diff --git a/dist/Primitive/Primitive.js b/dist/Primitive/Primitive.js
+index 5cbe36672e2e9433c86be195994bab6bce263faa..b877191f87c3adc12b185671629bcbf3dbaad4c2 100644
+--- a/dist/Primitive/Primitive.js
++++ b/dist/Primitive/Primitive.js
+@@ -45,7 +45,8 @@ function warnUnsafeAs(value) {
+ }
+ const Primitive = /*#__PURE__*/ defineComponent({
+ 	name: "Primitive",
+-	inheritAttrs: false,
++	// Cabloy Vue: keep manual attribute forwarding without suppressing callback refs.
++	inheritAttrs: [],
+ 	props: {
+ 		asChild: {
+ 			type: Boolean,

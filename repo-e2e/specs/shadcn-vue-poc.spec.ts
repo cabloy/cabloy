@@ -39,8 +39,8 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(poc).toBeVisible();
     await expect(poc).toContainText('shadcn-vue 共存 POC');
     await expect(page.locator('body[data-theme]')).toHaveCount(1);
-    await expect(page.locator('.shadcn-poc-button').first()).toBeVisible();
-    await expect(page.locator('.shadcn-poc-card').first()).toBeVisible();
+    await expect(poc.locator('[data-slot="card"]').first()).toBeVisible();
+    await expect(poc.locator('[data-slot="badge"]')).toHaveText('Card / Badge');
 
     const input = page.getByTestId('shadcn-poc-input');
     await input.fill('ab');
@@ -48,9 +48,12 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(page.getByRole('status')).toHaveCount(0);
 
     await input.fill('shadcn');
-    await page.getByTestId('shadcn-poc-select').selectOption('2');
+    const quantity = page.getByRole('combobox', { name: '数量', exact: true });
+    await quantity.click();
+    await page.getByRole('option', { name: '数量 2' }).click();
+    await expect(quantity).toContainText('数量 2');
     await page.getByRole('button', { name: '提交 ZForm' }).click();
-    await expect(page.getByRole('status')).toContainText('已提交：shadcn');
+    await expect(page.getByRole('status')).toHaveText('已提交：shadcn（数量 2）');
 
     await expect(page.getByTestId('shadcn-poc-foundation')).toBeVisible();
     for (const testId of [
@@ -68,6 +71,10 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(page.getByTestId('shadcn-poc-theme-state')).toContainText('home-theme:orange');
     await expect(page.locator('body')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('body')).toHaveCSS('--color-primary', '#f28238');
+    await expect(page.getByTestId('shadcn-poc-button-default')).toHaveCSS(
+      'background-color',
+      'rgb(242, 130, 56)',
+    );
     await darkModeSelect.selectOption('true');
     await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
     await darkModeSelect.selectOption('false');
@@ -77,8 +84,8 @@ test.describe('shadcn-vue coexistence POC', () => {
 
     const popoverTrigger = page.getByRole('button', { name: '打开 Popover' });
     await popoverTrigger.click();
-    const popover = page.locator('.shadcn-poc-popover-content');
-    await expect(popover).toBeVisible();
+    const popover = page.locator('[data-slot="popover-content"]');
+    await expect(popover).toBeInViewport();
     await expect(popoverTrigger).toHaveAttribute('aria-controls', await popover.getAttribute('id'));
     await expect(popover).toBeFocused();
     await page.keyboard.press('Escape');
@@ -117,6 +124,10 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(page.getByTestId('shadcn-poc-theme-state')).toContainText('home-theme:orange');
     await expect(page.locator('body')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('body')).toHaveCSS('--color-primary', '#f28238');
+    await expect(page.getByTestId('shadcn-poc-button-default')).toHaveCSS(
+      'background-color',
+      'rgb(242, 130, 56)',
+    );
     await darkModeSelect.selectOption('true');
     await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
     await darkModeSelect.selectOption('false');
@@ -126,8 +137,8 @@ test.describe('shadcn-vue coexistence POC', () => {
 
     const popoverTrigger = page.getByRole('button', { name: '打开 Popover' });
     await popoverTrigger.click();
-    const popover = page.locator('.shadcn-poc-popover-content');
-    await expect(popover).toBeVisible();
+    const popover = page.locator('[data-slot="popover-content"]');
+    await expect(popover).toBeInViewport();
     await expect(popoverTrigger).toHaveAttribute('aria-controls', await popover.getAttribute('id'));
     await expect(popover).toBeFocused();
     await page.keyboard.press('Escape');
