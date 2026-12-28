@@ -254,8 +254,10 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             </DialogTrigger>
             <DialogContent onOpenAutoFocus={this._focusDialogTitle}>
               <DialogHeader>
-                <DialogTitle tabindex={-1} class="outline-none">
-                  shadcn-vue POC Dialog
+                <DialogTitle as-child>
+                  <h2 tabindex={-1} class="outline-none">
+                    shadcn-vue POC Dialog
+                  </h2>
                 </DialogTitle>
                 <DialogDescription>
                   这是由官方 shadcn-vue Dialog 组件组合而成的 caller-owned Dialog。
@@ -286,8 +288,10 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             </DialogTrigger>
             <DialogContent onOpenAutoFocus={this._focusDialogTitle}>
               <DialogHeader>
-                <DialogTitle tabindex={-1} class="outline-none">
-                  Second shared Dialog
+                <DialogTitle as-child>
+                  <h2 tabindex={-1} class="outline-none">
+                    Second shared Dialog
+                  </h2>
                 </DialogTitle>
                 <DialogDescription>第二个官方 Dialog 实例。</DialogDescription>
               </DialogHeader>
