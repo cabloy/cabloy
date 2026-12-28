@@ -5,6 +5,7 @@ import { BeanCliBase } from '@cabloy/cli';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { assertSafeComponentOrPageName } from '../common/inputValidation.ts';
 import { getControllerFileName } from '../common/utils.ts';
 import { __ThisSetName__ } from '../this.ts';
 
@@ -23,6 +24,8 @@ declare module '@cabloy/cli' {
 export class CliRefactorComponentModel extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    const componentName = argv.componentName;
+    assertSafeComponentOrPageName(componentName, 'component name');
     // super
     await super.execute();
     // module name/info
@@ -31,8 +34,6 @@ export class CliRefactorComponentModel extends BeanCliBase {
     const _module = this.helper.findModuleCanonical(moduleName);
     // target dir
     const targetDir = await this.helper.ensureDir(_module.root);
-    // componentName
-    const componentName = argv.componentName;
     // nameMeta
     argv.nameMeta = this.helper.parseNameMeta(componentName, ['component']);
     argv.controllerClassName = `Controller${argv.nameMeta.shortCapitalize}`;

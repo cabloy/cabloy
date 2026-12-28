@@ -4,6 +4,8 @@ import { BeanCliBase } from '@cabloy/cli';
 import fse from 'fs-extra';
 import path from 'node:path';
 
+import { assertSafePathSegment } from '../common/inputValidation.ts';
+
 declare module '@cabloy/cli' {
   interface ICommandArgv {
     module: string;
@@ -15,6 +17,7 @@ declare module '@cabloy/cli' {
 export class CliInitAsset extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertSafePathSegment(argv.scene, 'asset scene');
     // super
     await super.execute();
     // module name/info

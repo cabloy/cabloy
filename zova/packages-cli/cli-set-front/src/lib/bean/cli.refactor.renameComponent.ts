@@ -7,6 +7,8 @@ import { globbySync } from 'globby';
 import gogocode from 'gogocode';
 import path from 'node:path';
 
+import { assertSafeComponentOrPageName, assertSafePathSegment } from '../common/inputValidation.ts';
+
 declare module '@cabloy/cli' {
   interface ICommandArgv {
     module: string;
@@ -21,6 +23,9 @@ declare module '@cabloy/cli' {
 export class CliRefactorRenameComponent extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    const componentName = argv.componentName;
+    assertSafeComponentOrPageName(componentName, 'component name');
+    assertSafePathSegment(argv.componentNameNew, 'new component name');
     // super
     await super.execute();
     // module name/info
@@ -29,8 +34,6 @@ export class CliRefactorRenameComponent extends BeanCliBase {
     const _module = this.helper.findModuleCanonical(moduleName);
     // target dir
     const targetDir = await this.helper.ensureDir(_module.root);
-    // componentName
-    const componentName = argv.componentName;
     // nameMeta
     argv.nameMeta = this.helper.parseNameMeta(componentName, ['component', 'page']);
     argv.componentNameNewCapitalize = this.helper.firstCharToUpperCase(argv.componentNameNew);
@@ -69,6 +72,9 @@ export class CliRefactorRenameComponent extends BeanCliBase {
       argv.nameMeta.directory === 'page' ? 'page' : 'component',
       argv.componentNameNew,
     );
+    if (fse.existsSync(componentDirNew)) {
+      throw new Error(`component exists: ${componentDirNew}`);
+    }
     await fse.rename(componentDir, componentDirNew);
   }
 

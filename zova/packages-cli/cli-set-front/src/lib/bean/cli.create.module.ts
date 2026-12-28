@@ -4,6 +4,7 @@ import { BeanCliBase } from '@cabloy/cli';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { assertSafeRelativePath } from '../common/inputValidation.ts';
 import { __ThisSetName__ } from '../this.ts';
 
 declare module '@cabloy/cli' {
@@ -20,6 +21,7 @@ declare module '@cabloy/cli' {
 export class CliCreateModule extends BeanCliBase {
   async execute() {
     const { argv } = this.context;
+    assertSafeRelativePath(argv.name, 'module name');
     // super
     await super.execute();
     // suite name/info
