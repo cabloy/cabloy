@@ -1,0 +1,107 @@
+# shadcn-vue Migration POC Product Delivery Plan and WBS
+
+## Delivery Objective
+
+Deliver and retain one bounded, reversible shadcn-vue coexistence POC in the existing Cabloy Basic Zova application. The POC proves the approved Admin/Web vertical slice without expanding to DaisyUI removal, a new UI module, or cross-suite migration.
+
+## Delivery Principles
+
+- Keep `demo-basic` as the owning module for this POC.
+- Preserve Zova Controller/Bean/IoC and Cabloy UI behavior ownership.
+- Keep DaisyUI installed and active for unchanged consumers.
+- Treat Admin and Web SSR/REST outputs as paired affected flavor artifacts.
+- Do not hand-edit generated consumers, lockfiles, or `.zova-rest` artifacts.
+
+## Work Breakdown Structure
+
+### Phase 20: Low-risk foundation and theme matrix
+
+Dependencies: `WBS-SHADCN-10-01`.
+
+#### WBS-SHADCN-20-01: Implement and verify the Card/Badge/Button foundation
+
+Traceability: `PRD-SHADCN-P2-01`, `PRD-SHADCN-P2-02`, `SRS-SHADCN-P2-01`, `SRS-SHADCN-P2-02`, `ATP-SHADCN-P2-01`.
+
+Dependencies: `WBS-SHADCN-10-01`.
+
+Source areas:
+
+- `zova/src/suite/a-demo/modules/demo-basic/src/component/shadcn/`
+- `zova/src/suite/a-demo/modules/demo-basic/src/page/component/controller.tsx`
+- `zova/src/suite/a-demo/modules/demo-basic/src/page/style/controller.tsx`
+- `zova/src/css/tailwind.css`
+- `repo-e2e/specs/shadcn-vue-poc.spec.ts`
+
+Tasks:
+
+- Resolve the reviewed Button API boundary so no presentational path bypasses `ZButton` behavior ownership.
+- Keep Card and Badge stateless and verify default, secondary, outline, and destructive Button variants through the existing `demo-basic` consumer.
+- Add an explicit Admin/Web light, dark, and existing `home-theme:orange` theme matrix using the Cabloy Theme Bean.
+- Keep the implementation dependency-neutral: do not add `reka-ui`, shadcn CLI, a public shared UI module, or generated dependency artifacts.
+- Retain the Dialog/Popover accessibility findings as a separate follow-up boundary; do not claim them closed through this low-risk task.
+
+Acceptance checks:
+
+- `npm run tsc:zova` passes.
+- `npm run build:zova` completes paired SSR and REST builds for `cabloyBasicAdmin` and `cabloyBasicWeb`.
+- Focused Admin/Web E2E covers the foundation variants and light/dark/orange theme matrix through the existing Theme Bean path.
+- No new external UI dependency, lockfile, generated manifest, `.zova-rest`, backend contract, or public shared adapter is introduced.
+- The linked ATP evidence records revision, dirty-worktree attribution, exact commands, affected flavors, observed results, and a redacted artifact path.
+
+### Phase 10: Phase 1 coexistence POC
+
+Dependencies: none.
+
+#### WBS-SHADCN-10-01: Implement and verify the demo-basic coexistence POC
+
+Traceability: `PRD-SHADCN-POC-01`, `PRD-SHADCN-POC-02`, `PRD-SHADCN-POC-03`, `PRD-SHADCN-POC-04`, `SRS-SHADCN-POC-01`, `SRS-SHADCN-POC-02`, `SRS-SHADCN-POC-03`, `SRS-SHADCN-POC-04`, `SRS-SHADCN-POC-05`, `SRS-SHADCN-POC-06`, `ATP-SHADCN-POC-01`.
+
+Dependencies: none.
+
+Source areas:
+
+- `zova/src/suite/a-demo/modules/demo-basic/`
+- `zova/src/css/tailwind.css`
+- `repo-e2e/specs/shadcn-vue-poc.spec.ts`
+
+Tasks:
+
+- Add the owning-module Card, Badge, Button, Input, Select, Dialog, and Popover POC primitives.
+- Integrate the primitives into the existing component page without introducing a second state owner.
+- Add the scoped semantic token bridge while retaining DaisyUI.
+- Declare module-boundary dependencies and synchronize the Zova closure.
+- Add focused Admin/Web SSR browser acceptance coverage.
+
+Acceptance checks:
+
+- `npm run deps:zova` completes without hand-editing generated manifests or lockfiles.
+- `npm run tsc:zova` passes.
+- `npm run build:zova` completes paired SSR and REST builds for `cabloyBasicAdmin` and `cabloyBasicWeb`.
+- `npm run test:e2e -- shadcn-vue-poc` passes the Admin and Web SSR/hydration scenarios.
+- `pnpm exec oxfmt --check ...` and `git diff --check` pass for the changed source and test files.
+- Retained evidence identifies the dirty-worktree revision, scoped patch digest, commands, results, and redacted artifact location.
+
+## Dependency and Contract-Loop Rules
+
+This is a UI-only increment. It does not require OpenAPI regeneration. The affected reverse build still completes both SSR and REST outputs for Basic Admin and Basic Web. If later work changes backend contracts or generated consumers, route it through the contract-loop workflow rather than extending this WBS item.
+
+## Traceability Matrix
+
+| Product area                                 | PRD                                                                                | SRS                                             | WBS                | ATP                 | Evidence/status                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------ | ------------------- | ------------------------------------------------------------------------ |
+| Phase 2 low-risk foundation and theme matrix | `PRD-SHADCN-P2-01`, `PRD-SHADCN-P2-02`                                             | `SRS-SHADCN-P2-01`, `SRS-SHADCN-P2-02`          | `WBS-SHADCN-20-01` | `ATP-SHADCN-P2-01`  | `progress.md`, `evidence/phase-20/ATP-SHADCN-P2-01.md` (after execution) |
+| ---                                          | ---                                                                                | ---                                             | ---                | ---                 | ---                                                                      |
+| Phase 1 coexistence POC                      | `PRD-SHADCN-POC-01`, `PRD-SHADCN-POC-02`, `PRD-SHADCN-POC-03`, `PRD-SHADCN-POC-04` | `SRS-SHADCN-POC-01` through `SRS-SHADCN-POC-06` | `WBS-SHADCN-10-01` | `ATP-SHADCN-POC-01` | `progress.md`, `evidence/phase-10/ATP-SHADCN-POC-01.md`                  |
+
+## Completion and Evidence Rules
+
+The task is `verified` only when the focused ATP passes and the evidence record retains revision, dirty-worktree attribution, exact commands, environment/flavor scope, observed results, and a redacted artifact path. The POC result does not authorize Phase 2, DaisyUI removal, or a new shared UI module.
+
+## Related Records
+
+- [README](./README.md)
+- [PRD](./prd.md)
+- [SRS](./srs.md)
+- [Test Plan](./test-plan.md)
+- [Progress](./progress.md)
+- [Phase 1 POC](./phase-1-poc.md)

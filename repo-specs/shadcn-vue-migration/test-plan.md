@@ -1,0 +1,137 @@
+# shadcn-vue Migration POC Test Plan
+
+## Purpose and Authority
+
+This document defines the executable acceptance scenario for the bounded Phase 1 coexistence POC. The [PRD](./prd.md) owns outcomes, the [SRS](./srs.md) owns technical contracts, and the [PDP/WBS](./pdp-wbs.md) owns delivery sequencing. This record defines proof and must not authorize later migration phases.
+
+## Scope, Quality Priorities, and Risk
+
+The focused risk is that locally added shadcn-style Vue primitives could bypass Zova behavior ownership or produce SSR/hydration/theme drift. The scenario covers Basic Admin and Basic Web only. It does not requalify unchanged generic login/site admission, backend APIs, Commerce pages, or DaisyUI removal.
+
+## Verification Model
+
+### Narrow level
+
+Run formatting, `npm run tsc:zova`, and the focused browser scenario after the owning-module change.
+
+### Contract level
+
+Run the affected paired Basic Admin/Web SSR and REST build and inspect generated-file boundaries. UI-only source skips OpenAPI regeneration.
+
+### Full closure level
+
+Not in scope for this bounded POC. Cross-suite migration, Commerce, and DaisyUI removal require separate WBS/ATP records.
+
+## Test Levels and Ownership Locations
+
+| Level        | Owner                                   | Procedure                                                    |
+| ------------ | --------------------------------------- | ------------------------------------------------------------ |
+| Type/format  | root and Zova frontend                  | `npm run tsc:zova`, `oxfmt`, `git diff --check`              |
+| Paired build | root isolated Zova build                | `npm run build:zova`                                         |
+| SSR/browser  | `repo-e2e/specs/shadcn-vue-poc.spec.ts` | managed isolated E2E for Admin and Web                       |
+| Contract     | not applicable to this UI-only change   | no OpenAPI regeneration; inspect no generated consumer edits |
+
+## Fixtures, Cleanup, Privacy, and Data Minimization
+
+The browser scenario uses synthetic form values only: `shadcn`, numeric quantity `2`, and local UI state. It uses the repository-managed isolated E2E run and creates no business fixture that needs durable cleanup. No credentials, tokens, signed callback state, provider identifiers, or customer data are retained.
+
+## Evidence Record
+
+Retained evidence must include:
+
+- `PRD-SHADCN-POC-*`, `SRS-SHADCN-POC-*`, `WBS-SHADCN-10-01`, and `ATP-SHADCN-POC-01` links;
+- source revision and dirty-worktree classification;
+- the scoped patch/diff digest;
+- exact commands and affected flavors;
+- observed pass/fail results;
+- a repository-relative redacted artifact path.
+
+## Acceptance Scenario Catalogue
+
+### ATP-SHADCN-P2-01: Card/Badge/Button foundation and Admin/Web theme matrix
+
+Setup:
+
+- Use the existing `demo-basic` component page on `cabloyBasicAdmin` and `cabloyBasicWeb`.
+- Use the existing Cabloy Theme Bean controls to select light, dark, and `home-theme:orange`; do not set a second theme state.
+- Use synthetic local UI data only.
+
+Procedure:
+
+- Request both Admin and Web routes directly and assert successful server HTML contains the foundation marker and the expected initial POC structure.
+- Load each route in the managed browser and assert the corresponding hydrated flavor marker and one `body[data-theme]` attribute.
+- Exercise Card and Badge rendering plus Button default, secondary, outline, and destructive variants; assert the normal Button path remains a `ZButton`-owned action.
+- For each of light, dark, and `home-theme:orange`, change the existing Theme Bean control, assert the body theme attribute and foundation visibility, then reload the route and assert SSR/hydration remains equivalent.
+- Collect browser diagnostics and require no page errors or console errors.
+
+Expected result:
+
+- The low-risk foundation renders on both Admin and Web without an external primitive dependency or a second behavior/theme state owner.
+- All three theme selections preserve the semantic token bridge and the existing Cabloy theme path through SSR and hydration.
+- The task does not claim Dialog/Popover accessibility closure, Commerce migration, shared adapter extraction, or DaisyUI removal.
+
+Minimum proof:
+
+- Retain revision, dirty-worktree attribution, exact commands, affected flavors, theme matrix results, assertions, and a repository-relative redacted artifact location.
+
+Traceability: `PRD-SHADCN-P2-01`, `PRD-SHADCN-P2-02`, `SRS-SHADCN-P2-01`, `SRS-SHADCN-P2-02`, `WBS-SHADCN-20-01`.
+
+### ATP-SHADCN-POC-01: Admin/Web SSR and Zova behavior-preserving coexistence
+
+Setup:
+
+- Use the existing `demo-basic` component route on `cabloyBasicAdmin` and `cabloyBasicWeb`.
+- Prepare the affected paired SSR/REST artifacts through the root isolated build.
+- Use synthetic input `shadcn` and numeric Select value `2`.
+
+Procedure:
+
+- Request `/admin/demo/basic/component` and `/demo/basic/component` directly and assert successful server HTML contains the POC marker.
+- Load each route in the managed browser and assert the expected `data-zova-hydrated` flavor marker and one `body[data-theme]` attribute.
+- Assert Card/Badge and POC Button render.
+- Submit an invalid short name and assert no success status; submit `shadcn` with Select value `2` and assert the success status.
+- Open Dialog, assert it is visible, press Escape, and assert it closes; open and close Popover; on Web close Dialog through its close button.
+- Collect browser diagnostics and require no page errors or console errors.
+
+Expected result:
+
+- Both SSR documents contain the POC structure and hydrate without theme or component-structure mismatch.
+- Zova-owned form validation and numeric value semantics remain intact.
+- Dialog/Popover keyboard, close, Teleport, and focus interactions work in the focused flow.
+- No backend contract or generated consumer is changed.
+
+Minimum proof:
+
+- Retain the successful `npm run deps:zova`, `npm run tsc:zova`, `npm run build:zova`, focused E2E result, format/diff checks, source revision, dirty-worktree patch digest, and repository-relative redacted diagnostic/artifact location.
+
+Traceability: `PRD-SHADCN-POC-01`, `PRD-SHADCN-POC-02`, `PRD-SHADCN-POC-03`, `PRD-SHADCN-POC-04`, `SRS-SHADCN-POC-01`, `SRS-SHADCN-POC-02`, `SRS-SHADCN-POC-03`, `SRS-SHADCN-POC-04`, `SRS-SHADCN-POC-05`, `SRS-SHADCN-POC-06`, `WBS-SHADCN-10-01`.
+
+## Contract, SSR, Browser, and Integration Procedures
+
+- SSR document assertions are part of `ATP-SHADCN-POC-01`; no separate public-cache or authenticated-session contract is introduced.
+- Hydration is asserted through the existing Zova hydrated markers and focused browser interaction.
+- The build procedure must complete SSR and REST output for both affected Basic flavors; REST-only output is insufficient.
+
+## Commands
+
+```text
+npm run deps:zova
+npm run tsc:zova
+npm run build:zova
+npm run test:e2e -- shadcn-vue-poc
+pnpm exec oxfmt --check zova/src/css/tailwind.css zova/src/suite/a-demo/modules/demo-basic/package.json zova/src/suite/a-demo/modules/demo-basic/src/page/component/controller.tsx zova/src/suite/a-demo/modules/demo-basic/src/component/shadcn/*.vue repo-e2e/specs/shadcn-vue-poc.spec.ts
+git diff --check
+```
+
+## Release Closure Gate
+
+This POC has no release or DaisyUI-removal gate. A later phase must define its own WBS and ATP records before claiming cross-suite migration or removal readiness.
+
+## Related Records
+
+- [README](./README.md)
+- [PRD](./prd.md)
+- [SRS](./srs.md)
+- [PDP/WBS](./pdp-wbs.md)
+- [Progress](./progress.md)
+- [Phase 1 POC](./phase-1-poc.md)

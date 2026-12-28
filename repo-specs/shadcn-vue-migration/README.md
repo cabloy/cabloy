@@ -9,8 +9,22 @@
 ## 文档范围
 
 - [迁移计划](./migration-plan.md)：目标架构、阶段、任务、验收门槛、风险和待决策事项。
+- [PRD](./prd.md)：Phase 1 POC 的产品目标、范围和产品要求。
+- [SRS](./srs.md)：Phase 1 POC 的前端状态、SSR、依赖和迁移技术契约。
+- [PDP/WBS](./pdp-wbs.md)：正式 Phase 1 WBS、依赖和完成检查。
+- [Test Plan](./test-plan.md)：`ATP-SHADCN-POC-01` 验收场景、命令和证据要求。
+- [Progress](./progress.md)：WBS 派生状态、开放决策和证据索引。
 - [基线盘点](./baseline-inventory.md)：Phase 0 首个任务的 edition、flavor、构建映射、主题入口和 DaisyUI 影响面记录。
 - [Phase 1 POC 记录](./phase-1-poc.md)：demo-basic owning module 内的 shadcn 风格组件共存实现、验证命令和限制。
+- [ATP-SHADCN-POC-01 evidence](./evidence/phase-10/ATP-SHADCN-POC-01.md)：本次 focused acceptance 的 revision、命令、结果和脱敏证据。
+
+## Development Progress Tracking
+
+- [implementation-gantt.svg](./implementation-gantt.svg)：正式 WBS 的阶段、任务顺序、依赖和派生状态。
+- [implementation-burndown.svg](./implementation-burndown.svg)：WBS 范围计数和剩余项参考，不是时间趋势或交付预测。
+- [progress.md](./progress.md)：任务状态、开放决策、证据指针和下一步。
+
+这些记录是可回看的快照，不是实时活动监控。任务执行会按“证据 → progress → 图表”的顺序更新记录；图表使用相对任务顺序，不代表日历日期或工期承诺。
 
 ## 基本判断
 

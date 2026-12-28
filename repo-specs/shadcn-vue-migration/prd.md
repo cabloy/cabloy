@@ -1,0 +1,72 @@
+# shadcn-vue Migration POC Product Requirements
+
+## Purpose
+
+This lightweight planning record defines the bounded outcome for the Cabloy Basic shadcn-vue coexistence POC. It does not authorize removal of DaisyUI or a full-suite migration.
+
+## Product Goals
+
+- Establish a repeatable, reversible UI coexistence slice inside the existing Zova application.
+- Preserve Cabloy interaction, form, theme, SSR, and hydration behavior while introducing shadcn-style visual primitives.
+- Validate a low-risk Phase 2 Card/Badge/Button foundation and Admin/Web theme matrix without committing to an external primitive dependency.
+
+## Personas
+
+- **PRD-SHADCN-POC-01**: A Cabloy frontend maintainer can inspect and regress the POC on both Basic Admin and Basic Web.
+
+## Scope
+
+### In Scope
+
+- `demo-basic` component page as the owning-module POC consumer.
+- Card, Badge, Button, Input, Select, Dialog, and Popover visual primitives.
+- Zova Controller/Bean/IoC, `ZButton`, `ZForm`, `ZFormField`, and Cabloy Theme Bean remain behavior owners.
+- Admin/Web SSR, hydration, theme attribute, form validation, Select numeric values, keyboard Escape, focus, and Teleport checks.
+
+### Deferred
+
+- A public shared UI adapter module.
+- `reka-ui` dependency selection and shadcn CLI template adoption.
+- Cross-suite migration, Commerce coverage, and DaisyUI removal.
+
+### Out of Scope
+
+- Backend, OpenAPI, Resource/Model ownership, and generated REST consumer changes.
+- A new Vue/Vite application.
+
+## Primary User Journeys
+
+- **PRD-SHADCN-POC-02**: A maintainer opens the Admin and Web POC route, sees server-rendered Card/Badge primitives, hydrates without structural/theme mismatch, submits a valid Zova form, and exercises Dialog/Popover interactions.
+
+## Product Requirements
+
+- **PRD-SHADCN-POC-03**: An existing Cabloy page can use the POC primitives without losing Zova-owned button loading/error behavior, form value/blur/validation behavior, or theme state.
+- **PRD-SHADCN-P2-01**: A bounded Phase 2 foundation can render Card, Badge, and Button variants on the existing demo-basic consumer while preserving the existing Cabloy behavior owners and reversible DaisyUI coexistence.
+- **PRD-SHADCN-P2-02**: Maintainers can exercise the Phase 2 foundation on Basic Admin and Basic Web in light, dark, and an existing named Cabloy theme without adding a second theme state owner.
+
+## Business Rules
+
+- **PRD-SHADCN-POC-04**: DaisyUI remains installed and active during the POC; no POC result may be represented as approval for global removal.
+
+## Launch Criteria
+
+- The scoped Admin/Web SSR and browser acceptance scenarios pass on the affected paired build.
+- The POC remains isolated to the approved owning module and does not change backend contracts or generated consumers.
+
+## Requirement Traceability
+
+- `PRD-SHADCN-P2-01` -> `SRS-SHADCN-P2-01`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
+- `PRD-SHADCN-P2-02` -> `SRS-SHADCN-P2-02`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
+- `PRD-SHADCN-POC-01` -> `SRS-SHADCN-POC-01`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+- `PRD-SHADCN-POC-02` -> `SRS-SHADCN-POC-02`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+- `PRD-SHADCN-POC-03` -> `SRS-SHADCN-POC-03`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+- `PRD-SHADCN-POC-04` -> `SRS-SHADCN-POC-04`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+
+## Related Records
+
+- [README](./README.md)
+- [SRS](./srs.md)
+- [PDP/WBS](./pdp-wbs.md)
+- [Test Plan](./test-plan.md)
+- [Progress](./progress.md)
+- [Phase 1 POC](./phase-1-poc.md)

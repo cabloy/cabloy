@@ -1,0 +1,58 @@
+# shadcn-vue Migration POC System Requirements
+
+## Purpose and Authority
+
+This lightweight SRS defines the technical contracts for the bounded Phase 1 coexistence POC. It does not redefine Zova architecture or authorize a global component migration.
+
+## Current-Source Facts and Target Contracts
+
+- Current source facts are recorded in [baseline-inventory](./baseline-inventory.md).
+- The POC target is observed existing `a-demo/demo-basic`, with `.vue` primitives authored under its `src/component/shadcn/` path.
+- DaisyUI remains an existing shared CSS dependency during this increment.
+
+## System Context
+
+The POC runs in the existing Vue 3 + Quasar/Vite + Tailwind CSS 4 + Zova SSR application. It must compile through the existing root Zova commands and must not create a second application runtime.
+
+## Capability and Persistence Ownership
+
+- **SRS-SHADCN-POC-01**: POC visual primitives are owned by `a-demo/demo-basic`; Zova Controller/Bean/IoC remains the component lifecycle and state integration owner. No persistence, Resource, Model, or API ownership is introduced. Traceability: `PRD-SHADCN-POC-01`, `WBS-SHADCN-10-01`.
+- **SRS-SHADCN-P2-01**: Phase 2 Card, Badge, and Button adapters remain owned by `a-demo/demo-basic`; normal Button actions delegate to `ZButton`, and no `asChild`-style path may bypass Cabloy button behavior ownership. Traceability: `PRD-SHADCN-P2-01`, `WBS-SHADCN-20-01`.
+
+## Tenant, Identity, Privacy, and Authorization Contracts
+
+The POC introduces no persisted resource, identity, authorization, tenant, or API boundary. Existing route admission and application behavior remain unchanged.
+
+## API, DTO, OpenAPI, and Contract-Loop Contracts
+
+- **SRS-SHADCN-POC-02**: The POC is UI-only; it must not alter Vona DTOs, OpenAPI schemas, generated REST consumers, or `.zova-rest` ownership. Traceability: `PRD-SHADCN-POC-02`, `WBS-SHADCN-10-01`.
+
+## Frontend State, Route, Site, and SSR Contracts
+
+- **SRS-SHADCN-P2-02**: Phase 2 theme checks use the existing Cabloy Theme Bean and `body[data-theme]`; they cover light, dark, and the existing named `home-theme:orange` theme on Basic Admin and Basic Web without creating a second theme state owner. Traceability: `PRD-SHADCN-P2-02`, `WBS-SHADCN-20-01`.
+- **SRS-SHADCN-POC-03**: `ZButton` continues to own async action behavior; `ZForm`/`ZFormField` continue to own values, blur, validation, readonly semantics, and schema state; Cabloy Theme Bean and `body[data-theme]` continue to own theme state. Traceability: `PRD-SHADCN-POC-03`, `WBS-SHADCN-10-01`.
+- **SRS-SHADCN-POC-04**: The existing `/admin/demo/basic/component` and `/demo/basic/component` routes retain their current SSR admission/profile and must render an SSR/hydration-equivalent initial POC structure on `cabloyBasicAdmin` and `cabloyBasicWeb`. Traceability: `PRD-SHADCN-POC-02`, `WBS-SHADCN-10-01`.
+
+## Non-Functional and Migration Requirements
+
+- **SRS-SHADCN-POC-05**: POC styling uses a scoped semantic token bridge and namespaced classes; DaisyUI remains available for unchanged consumers and the POC remains reversible. Traceability exception: technical-only — the migration safety contract has no independent product requirement; `WBS-SHADCN-10-01`.
+- **SRS-SHADCN-POC-06**: The owning module declares its ordinary lifecycle dependencies through its module boundary, and dependency synchronization uses `npm run deps:zova`; generated manifests and lockfiles are not hand-edited. Traceability exception: technical-only — dependency closure is an implementation safety contract; `WBS-SHADCN-10-01`.
+
+## Acceptance Mapping
+
+- `SRS-SHADCN-P2-01` -> `PRD-SHADCN-P2-01`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
+- `SRS-SHADCN-P2-02` -> `PRD-SHADCN-P2-02`, `WBS-SHADCN-20-01`, `ATP-SHADCN-P2-01`
+- `SRS-SHADCN-POC-01` -> `PRD-SHADCN-POC-01`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+- `SRS-SHADCN-POC-02` -> `PRD-SHADCN-POC-02`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+- `SRS-SHADCN-POC-03` -> `PRD-SHADCN-POC-03`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+- `SRS-SHADCN-POC-04` -> `PRD-SHADCN-POC-02`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+- `SRS-SHADCN-POC-05` -> `PRD-SHADCN-POC-04`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+- `SRS-SHADCN-POC-06` -> `PRD-SHADCN-POC-01`, `WBS-SHADCN-10-01`, `ATP-SHADCN-POC-01`
+
+## Related Records
+
+- [README](./README.md)
+- [PRD](./prd.md)
+- [PDP/WBS](./pdp-wbs.md)
+- [Test Plan](./test-plan.md)
+- [Progress](./progress.md)
