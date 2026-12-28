@@ -244,6 +244,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
           <Dialog
             open={this.dialogOpen}
             title="shadcn-vue POC Dialog"
+            portalId="shadcn-dialog-primary"
             restoreFocusId="shadcn-poc-dialog-open"
             onUpdate:open={value => {
               this.dialogOpen = value;
@@ -259,6 +260,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
           <Dialog
             open={this.secondDialogOpen}
             title="Second shared Dialog"
+            portalId="shadcn-dialog-secondary"
             restoreFocusId="shadcn-poc-second-dialog-open"
             onUpdate:open={value => {
               this.secondDialogOpen = value;
