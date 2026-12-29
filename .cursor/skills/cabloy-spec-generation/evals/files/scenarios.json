@@ -155,6 +155,13 @@
         "User explicitly selected Chinese.",
         "Specification contains many English technical identifiers that must remain stable."
       ]
+    },
+    {
+      "id": 34,
+      "facts": [
+        "New suite language is explicitly zh.",
+        "The user requests the complete localized heading set and parser-anchor boundary before writing records."
+      ]
     }
   ]
 }

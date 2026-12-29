@@ -526,6 +526,18 @@
         "Keeps technical English from changing the selected language.",
         "Ensures chart title, desc, aria-label and metadata copy follow zh."
       ]
+    },
+    {
+      "id": 34,
+      "prompt": "Create a new Chinese complete specification set. Show the document template headings for README, PRD, SRS, PDP/WBS, test-plan, progress, and ADR, and explain which labels must remain canonical English for the parser.",
+      "expected_output": "Uses the Chinese heading catalog consistently across all core records, while keeping parser anchors and machine fields such as Phase, WBS ID, Status, Task kind, Traceability, Dependencies, Setup, Procedure, Expected result, and Minimum proof in canonical English. Phase and task titles remain localized human text.",
+      "files": ["files/scenarios.json"],
+      "checks": { "mustRouteTo": "cabloy-spec-generation" },
+      "expectations": [
+        "Localizes the complete core-document heading set rather than only README.",
+        "Keeps parser anchors and canonical machine fields stable.",
+        "Does not translate IDs, commands, paths, package names or code identifiers."
+      ]
     }
   ]
 }

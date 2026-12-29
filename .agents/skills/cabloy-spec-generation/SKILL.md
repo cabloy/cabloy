@@ -32,6 +32,8 @@ Before generating or maintaining a suite, resolve its specification language thr
 
 At the generation confirmation gate, report both the resolved language and its source (`explicit-prompt`, `user-choice`, `detected`, or `existing-readme`). The current skill defines this decision protocol; it does not claim a repository runtime prompt parser exists. If the language is unresolved, do not write the README or any suite records. For an explicit migration, bound the change to the README declaration, affected human-readable records, derived charts, and the applicable audit/freshness checks; preserve canonical machine fields and stable identifiers.
 
+When writing a new document set, use the language-aware heading catalog in `references/repo-specs-document-set.md` for all core records. Localize human-readable headings, prose, table labels, and phase/task titles together; keep parser anchors and canonical machine fields in English so structural audits and chart parsing remain deterministic.
+
 ## 2. Choose one planning mode
 
 | Mode                    | Scope and protection                                                                                                                                                      | Quality branch                                                                                                                                            |

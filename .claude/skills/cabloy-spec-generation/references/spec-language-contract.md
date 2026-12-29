@@ -48,6 +48,10 @@ Keep canonical English machine content stable:
 
 This separation keeps parsers and traceability deterministic while making the planning material readable in the selected language.
 
+## Template generation
+
+Use the language-aware heading catalog in `repo-specs-document-set.md` when creating README, PRD, SRS, PDP/WBS, test-plan, progress, and ADR records. Localize section headings and surrounding prose as a set; do not mix English and Chinese headings merely because the prompt contains technical English. Keep parser anchors such as `Phase`, `WBS ID`, `Status`, `Traceability`, `Dependencies`, `Setup`, `Procedure`, `Expected result`, and `Minimum proof` in canonical English unless a parser alias is explicitly implemented and covered by tests. Phase and task titles remain human-readable and follow `specLanguage`.
+
 ## Legacy transition
 
 During migration, a README without `specLanguage` may be read by a diagnostic legacy heuristic and must produce a warning. The fallback does not write a declaration back or authorize a new specification. New generation should stop and request a language choice when the declaration is absent. Existing formal suites should be migrated in a separate scoped change before strict mode is enabled.
