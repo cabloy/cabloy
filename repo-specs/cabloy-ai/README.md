@@ -10,6 +10,16 @@ Deliver one connected, provider-neutral AI SDK v7 capability in Cabloy Basic: co
 
 Public usage and configuration belong in the [AI SDK, Agents, and Chat Guide](../../repo-docs/ai/ai-guide.md). This record owns only the bounded delivery and acceptance scope.
 
+## Reading Order
+
+1. [Product Requirements Document](./prd.md) defines the bounded MVP outcomes and exclusions.
+2. [Software Requirements Specification](./srs.md) defines configuration, isolation, invocation, durable-turn, streaming, and frontend contracts.
+3. [Product Delivery Plan and Work Breakdown Structure](./pdp-wbs.md) sequences the three existing delivery tasks.
+4. [Test Strategy and Acceptance Plan](./test-plan.md) defines executable ATP scenarios and proof requirements.
+5. [Delivery Progress](./progress.md) records observed implementation status and historical evidence limitations.
+6. [ADR 0001: Establish Cabloy AI MVP Boundaries](./decisions/0001-cabloy-ai-boundary.md) records the proposed suite boundary and exclusions.
+7. [Implementation Gantt](./implementation-gantt.svg) and [Implementation Burndown](./implementation-burndown.svg) are generated, non-authoritative delivery views.
+
 ## Accepted boundaries
 
 - One backend module and one frontend module named `cabloy-ai`, each in the `cabloy-ai` suite.

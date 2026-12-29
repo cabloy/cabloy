@@ -10,6 +10,12 @@ Dependency: none.
 
 #### WBS-AI-10-01: Deliver configuration persistence and the scene facade
 
+Traceability: `PRD-AI-CONFIG-01`, `PRD-AI-ISOLATION-01`, `PRD-AI-INVOKE-01`, `SRS-AI-CONFIG-01`, `SRS-AI-AUTH-01`, `SRS-AI-INVOKE-01`, `ATP-AI-CONFIG-01`, `ATP-AI-AUTH-01`, `ATP-AI-INVOKE-01`.
+
+Dependencies: none.
+
+Source areas: `vona/src/suite-vendor/cabloy-ai/modules/cabloy-ai/`; `zova/src/suite/cabloy-ai/modules/cabloy-ai/`.
+
 Tasks:
 
 - Generate the owning backend/frontend modules through the existing CLIs.
@@ -27,6 +33,12 @@ Dependency: `WBS-AI-10-01`.
 
 #### WBS-AI-20-01: Deliver private conversation execution and native streaming
 
+Traceability: `PRD-AI-ISOLATION-01`, `PRD-AI-TURN-01`, `PRD-AI-STREAM-01`, `SRS-AI-AUTH-01`, `SRS-AI-TURN-01`, `SRS-AI-STREAM-01`, `ATP-AI-AUTH-01`, `ATP-AI-TURN-01`, `ATP-AI-STREAM-01`.
+
+Dependencies: `WBS-AI-10-01`.
+
+Source areas: `vona/src/suite-vendor/cabloy-ai/modules/cabloy-ai/src/controller/`; `vona/src/suite-vendor/cabloy-ai/modules/cabloy-ai/src/service/`; `zova/src/suite/cabloy-ai/modules/cabloy-ai/src/api/`.
+
 Tasks:
 
 - Add the initial migration and ordinary lookup indexes for configuration and conversation/message/run/usage records.
@@ -43,6 +55,12 @@ Acceptance checks:
 Dependency: `WBS-AI-20-01`.
 
 #### WBS-AI-30-01: Deliver the session-SSR chat page and verify the connected slice
+
+Traceability: `PRD-AI-STREAM-01`, `PRD-AI-CHAT-01`, `SRS-AI-STREAM-01`, `SRS-AI-FE-01`, `ATP-AI-STREAM-01`, `ATP-AI-BROWSER-01`.
+
+Dependencies: `WBS-AI-20-01`.
+
+Source areas: `zova/src/suite/cabloy-ai/modules/cabloy-ai/src/page/chat/`; `zova/src/suite/cabloy-ai/modules/cabloy-ai/src/model/chat.ts`; `repo-e2e/specs/cabloy-ai.spec.ts`.
 
 Tasks:
 
