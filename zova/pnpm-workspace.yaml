@@ -66,5 +66,4 @@ patchedDependencies:
   '@code-inspector/core@2.0.9': patches/@code-inspector__core@2.0.9.patch
   '@code-inspector/vite@2.0.9': patches/@code-inspector__vite@2.0.9.patch
   '@vitejs/plugin-vue@6.1.1': patches/@vitejs__plugin-vue@6.1.1.patch
-  reka-ui@2.13.1: patches/reka-ui@2.13.1.patch
 ignoreWorkspaceRootCheck: true

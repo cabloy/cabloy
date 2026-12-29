@@ -21,6 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'components/ui/select';
+import { Primitive } from 'reka-ui';
+import { markRaw, ref } from 'vue';
 import { z } from 'zod';
 import { BeanControllerPageBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
@@ -53,6 +55,11 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   selectProbeChangeCount = 0;
   selectProbeBlurCount = 0;
   selectProbeCallbackValue = 'pending';
+  rekaPrimitiveRefReady = false;
+  rekaPrimitiveObjectRef = markRaw({ ref: ref<HTMLElement | null>(null) });
+  rekaPrimitiveAsChildRef = markRaw({ ref: ref<HTMLElement | null>(null) });
+  rekaPopoverContentRefReady = false;
+  rekaPopoverContentObjectRef = markRaw({ ref: ref<HTMLElement | null>(null) });
 
   private _focusDialogTitle(event: Event) {
     if (!(event.target instanceof HTMLElement)) return;
@@ -346,6 +353,38 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             </CardContent>
           </Card>
 
+          <div data-testid="reka-ref-probe">
+            <Primitive
+              as="span"
+              data-testid="reka-primitive-ref-target"
+              ref={(element: unknown) => {
+                this.rekaPrimitiveRefReady = !!element;
+              }}
+            >
+              Primitive ref probe
+            </Primitive>
+            <Primitive
+              asChild
+              ref={this.rekaPrimitiveAsChildRef.ref}
+              data-testid="reka-primitive-as-child-target"
+            >
+              <span>Primitive asChild ref probe</span>
+            </Primitive>
+            <span ref={this.rekaPrimitiveObjectRef.ref} data-testid="reka-primitive-object-target">
+              Primitive object ref probe
+            </span>
+            <span data-testid="reka-primitive-ref-state">
+              {this.rekaPrimitiveRefReady && this.rekaPrimitiveObjectRef.ref.value
+                ? 'ready'
+                : 'pending'}
+            </span>
+            <span data-testid="reka-primitive-as-child-ref-state">
+              {this.rekaPrimitiveAsChildRef.ref.value ? 'ready' : 'pending'}
+            </span>
+            <span data-testid="reka-popover-content-ref-state">
+              {this.rekaPopoverContentObjectRef.ref.value ? 'ready' : 'pending'}
+            </span>
+          </div>
           <Card>
             <CardHeader>
               <CardTitle>Dialog / Popover</CardTitle>
@@ -361,6 +400,8 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                   打开 Popover
                 </PopoverTrigger>
                 <PopoverContent
+                  ref={this.rekaPopoverContentObjectRef.ref}
+                  data-testid="reka-popover-content-ref-target"
                   onOpenAutoFocus={(event: Event) => {
                     if (!(event.target instanceof HTMLElement)) return;
                     const content = event.target.querySelector<HTMLElement>(
