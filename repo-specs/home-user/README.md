@@ -1,3 +1,7 @@
+---
+specLanguage: en
+---
+
 # Home User Account Settings Internal Planning
 
 This directory records the product, technical, delivery, and acceptance baselines for `home-user` account settings. It is internal planning material for maintainers, not end-user product documentation.

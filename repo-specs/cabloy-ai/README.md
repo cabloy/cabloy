@@ -1,3 +1,7 @@
+---
+specLanguage: en
+---
+
 # Cabloy AI MVP
 
 ## Scope

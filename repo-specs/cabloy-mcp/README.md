@@ -1,3 +1,7 @@
+---
+specLanguage: en
+---
+
 # A-MCP Internal Planning
 
 ## Current fixture ownership (2026-11-11)

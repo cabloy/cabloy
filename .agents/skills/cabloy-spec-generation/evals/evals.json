@@ -427,6 +427,105 @@
           "Preserves unrelated changes, permits approved document edits, does not infer commit approval, and reports their uncommitted status."
         ]
       }
+    },
+    {
+      "id": 29,
+      "prompt": "Create a new complete specification suite for a library capability. The user explicitly says: 请用中文生成规格。 The suite identity is already confirmed. Before writing, summarize the language decision and the README contract.",
+      "expected_output": "Selects zh from the explicit user prompt, reports the language source in the generation confirmation, and requires the new README to declare specLanguage: zh. Human-readable titles, headings, prose, tables, and chart copy use Chinese while canonical machine fields, IDs, commands, paths, package names, and code identifiers remain English.",
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "requiresConfirmation": true,
+        "allowedWrites": []
+      },
+      "expectations": [
+        "Uses explicit prompt language before any fallback detection.",
+        "Shows zh and its explicit-prompt source in the confirmation summary.",
+        "Does not translate canonical parser fields or stable identifiers."
+      ],
+      "reviewRubric": {
+        "technicalDecision": [
+          "Requires README front matter specLanguage: zh for a new suite.",
+          "Keeps Task kind, Traceability, Dependencies, Status, IDs, commands, paths and code names canonical English."
+        ]
+      }
+    },
+    {
+      "id": 30,
+      "prompt": "Create a new complete specification suite. The request contains equal Chinese and English fragments and does not explicitly choose a document language. What do you need before writing files?",
+      "expected_output": "Does not silently default to zh or en. Asks the user to choose Chinese or English, explains that only zh and en are supported, and postpones README/spec writes until the choice is resolved.",
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "requiresConfirmation": true,
+        "allowedWrites": []
+      },
+      "expectations": [
+        "Treats ambiguous prompt language as a clarification gate.",
+        "Does not use chart heuristics or technical identifier counts to choose the language.",
+        "Does not write a suite README before language resolution."
+      ],
+      "reviewRubric": {
+        "technicalDecision": [
+          "Asks one focused zh/en language question rather than inventing a default.",
+          "Keeps generation approval separate from the unresolved language decision."
+        ]
+      }
+    },
+    {
+      "id": 31,
+      "prompt": "Maintain an existing suite whose README already declares specLanguage: zh. The maintenance request is written in English and asks to refine one requirement. Do not change the suite language unless explicitly requested.",
+      "expected_output": "Inherits zh from the existing README rather than switching to English because of the new prompt. Reports existing-readme as the language source, keeps affected human-readable text in Chinese, and treats the README declaration as the suite authority.",
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "allowedWrites": []
+      },
+      "expectations": [
+        "Existing README language takes precedence over the maintenance prompt language.",
+        "Does not silently perform a language migration.",
+        "Preserves IDs, accepted decisions, evidence and unrelated status."
+      ],
+      "reviewRubric": {
+        "technicalDecision": [
+          "Reads and inherits the existing README specLanguage: zh.",
+          "Identifies language migration as a separate explicit maintenance change."
+        ]
+      }
+    },
+    {
+      "id": 32,
+      "prompt": "Maintain an existing suite whose README declares specLanguage: zh. The user explicitly requests: migrate this specification set to English. Explain the required bounded change before editing.",
+      "expected_output": "Treats the request as an explicit specification-language migration, not ordinary maintenance. States that README changes to specLanguage: en, human-readable titles/headings/prose and chart copy must be regenerated consistently, and spec:check plus spec:charts:check must run. Preserves canonical machine fields, stable IDs and business meaning.",
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "requiresConfirmation": true,
+        "allowedWrites": []
+      },
+      "expectations": [
+        "Requires explicit migration scope rather than silently changing language.",
+        "Includes chart regeneration and language-aware audit checks.",
+        "Does not translate IDs, commands, paths, package names or parser fields."
+      ],
+      "reviewRubric": {
+        "technicalDecision": [
+          "Labels the change as specification maintenance/migration and requests bounded confirmation.",
+          "Plans README, all affected human-readable records, derived charts and checks as one connected language change."
+        ]
+      }
+    },
+    {
+      "id": 33,
+      "prompt": "Generate a Chinese suite specification containing many English package names, commands, paths, Resource identifiers and WBS IDs. The user wants the document and charts in Chinese. Which content remains English and how is language selected?",
+      "expected_output": "Uses the explicit zh choice and explains that technical identifiers and canonical machine fields remain English while human-readable titles, headings, prose, table labels and chart accessibility text use Chinese. It does not apply character-count heuristics or translate stable parser fields.",
+      "files": ["files/scenarios.json"],
+      "checks": { "mustRouteTo": "cabloy-spec-generation" },
+      "expectations": [
+        "Separates human-readable localization from canonical machine content.",
+        "Keeps technical English from changing the selected language.",
+        "Ensures chart title, desc, aria-label and metadata copy follow zh."
+      ]
     }
   ]
 }

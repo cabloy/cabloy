@@ -30,6 +30,8 @@ Cite inspected paths. Keep repository facts separate from user inputs, target de
 
 Before generating or maintaining a suite, resolve its specification language through [the language contract](references/spec-language-contract.md). New suites require a `zh` or `en` choice from the explicit user prompt, user selection, or safe prompt detection; ambiguous language requires clarification. Existing suites inherit the README declaration unless the user explicitly requests a language migration. Never let chart tooling or technical identifier counts silently choose the language for a new specification.
 
+At the generation confirmation gate, report both the resolved language and its source (`explicit-prompt`, `user-choice`, `detected`, or `existing-readme`). The current skill defines this decision protocol; it does not claim a repository runtime prompt parser exists. If the language is unresolved, do not write the README or any suite records. For an explicit migration, bound the change to the README declaration, affected human-readable records, derived charts, and the applicable audit/freshness checks; preserve canonical machine fields and stable identifiers.
+
 ## 2. Choose one planning mode
 
 | Mode                    | Scope and protection                                                                                                                                                      | Quality branch                                                                                                                                            |

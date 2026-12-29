@@ -120,6 +120,41 @@
         "Default per-record decision UI is a Resource row action using the Resource owner and a dedicated backend business Action.",
         "Decide separately whether full request-history browsing needs a Resource."
       ]
+    },
+    {
+      "id": 29,
+      "facts": [
+        "New suite identity is confirmed.",
+        "User explicitly selected Chinese with the phrase 请用中文生成规格。"
+      ]
+    },
+    {
+      "id": 30,
+      "facts": [
+        "New suite identity is confirmed.",
+        "Prompt language is intentionally ambiguous and has no explicit zh/en choice."
+      ]
+    },
+    {
+      "id": 31,
+      "facts": [
+        "Existing README declares specLanguage: zh.",
+        "Maintenance prompt is in English and does not request language migration."
+      ]
+    },
+    {
+      "id": 32,
+      "facts": [
+        "Existing README declares specLanguage: zh.",
+        "User explicitly requests migration to English and approves review of that bounded change only."
+      ]
+    },
+    {
+      "id": 33,
+      "facts": [
+        "User explicitly selected Chinese.",
+        "Specification contains many English technical identifiers that must remain stable."
+      ]
     }
   ]
 }

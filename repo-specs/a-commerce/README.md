@@ -1,3 +1,7 @@
+---
+specLanguage: en
+---
+
 # A-Commerce Internal Planning
 
 This directory records the agreed product, system, and delivery baseline for the `a-commerce` business suite. It is maintainer-facing planning material, not end-user product documentation.

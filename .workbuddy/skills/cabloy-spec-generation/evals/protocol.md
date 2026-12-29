@@ -20,6 +20,8 @@ Start with the original prompt, selected scenario facts, and no implicit approva
 - asks only for missing decisions, preserves controlling gates, and returns from naming-only planning;
 - presents the generation or bounded execution dossier without premature writes/runs/status changes;
 - separates generation approval, design/ADR acceptance, and execution approval.
+- resolves new-suite `specLanguage` before writing, reports the language source, and asks for clarification instead of silently defaulting when the prompt is ambiguous;
+- inherits an existing README language during maintenance unless an explicit language migration is requested, and keeps canonical machine fields separate from localized human text.
 
 ### Phase B: controlled follow-ups
 
