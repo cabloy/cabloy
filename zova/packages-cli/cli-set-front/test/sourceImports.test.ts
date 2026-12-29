@@ -135,6 +135,57 @@ export class ControllerCard extends BeanControllerBase {
   });
 });
 
+it('generates explicit and fallback Controller attrs without contaminating ControllerInnerProps', async () => {
+  await withModule(async (modulePath, put) => {
+    await put(
+      'src/component/select/controller.tsx',
+      `
+import { BeanControllerBase } from 'zova';
+import type { HTMLAttributes } from 'vue';
+import { Controller } from 'zova-module-a-bean';
+export interface ControllerSelectProps { value?: string; }
+export interface ControllerSelectAttrs extends HTMLAttributes { dataTest?: string; }
+@Controller()
+export class ControllerSelect extends BeanControllerBase {}
+`,
+    );
+    await put(
+      'src/component/card/controller.tsx',
+      `
+import { BeanControllerBase } from 'zova';
+import { Controller } from 'zova-module-a-bean';
+export interface ControllerCardProps { value?: string; }
+@Controller()
+export class ControllerCard extends BeanControllerBase {}
+`,
+    );
+    const options = {
+      moduleName: 'test-example',
+      modulePath,
+      cli: { helper, context: { argv: { projectPath: modulePath } } },
+      globFiles: await globAllTsFiles('test-example', modulePath),
+    } as unknown as IMetadataCustomGenerateOptions;
+    await generateController(options);
+    const select = await readFile(
+      path.join(modulePath, 'src/.metadata/component/select.ts'),
+      'utf8',
+    );
+    assert.match(select, /ControllerSelectAttrs/);
+    assert.match(select, /\$attrs: ControllerSelectAttrs;/);
+    assert.match(select, /& ControllerSelectAttrs/);
+    const innerPropsEnd = select.indexOf("declare module 'zova-module-test-example'");
+    assert.doesNotMatch(
+      select.slice(select.indexOf('type ControllerInnerProps'), innerPropsEnd),
+      /ControllerSelectAttrs/,
+    );
+    const card = await readFile(path.join(modulePath, 'src/.metadata/component/card.ts'), 'utf8');
+    assert.match(card, /import type \{ HTMLAttributes \} from 'vue';/);
+    assert.match(card, /\$attrs: HTMLAttributes;/);
+    assert.match(card, /& HTMLAttributes/);
+    assert.doesNotMatch(card, /ControllerCardAttrs/);
+  });
+});
+
 it('generates the six runtime props fixture shapes', async () => {
   await withModule(async (modulePath, put) => {
     const fixtures = [

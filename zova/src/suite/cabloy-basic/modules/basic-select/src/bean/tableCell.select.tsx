@@ -17,7 +17,8 @@ declare module 'zova-module-a-openapi' {
   }
 }
 
-export interface ITableCellOptionsSelect extends IResourceTableCellOptionsBase, ZSelectProps {}
+export interface ITableCellOptionsSelect
+  extends IResourceTableCellOptionsBase, Omit<ZSelectProps, 'style'> {}
 
 @TableCell<ITableCellOptionsSelect>({
   itemValue: 'value',

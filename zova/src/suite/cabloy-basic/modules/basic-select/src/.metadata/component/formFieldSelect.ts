@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'vue';
 import type { TypeControllerInnerProps } from 'zova';
 
 import { defineComponent } from 'vue';
@@ -8,7 +9,8 @@ import type { ControllerFormFieldSelectProps } from '../../component/formFieldSe
 import { ControllerFormFieldSelect } from '../../component/formFieldSelect/controller.tsx';
 export type ZFormFieldSelectProps = {
   controllerRef?: (ref: ControllerFormFieldSelect) => void;
-} & ControllerFormFieldSelectProps;
+} & ControllerFormFieldSelectProps &
+  HTMLAttributes;
 
 type ControllerInnerProps = TypeControllerInnerProps<
   ControllerFormFieldSelectProps,
@@ -17,6 +19,7 @@ type ControllerInnerProps = TypeControllerInnerProps<
 declare module 'zova-module-basic-select' {
   export interface ControllerFormFieldSelect {
     $props: ControllerInnerProps;
+    $attrs: HTMLAttributes;
   }
 }
 

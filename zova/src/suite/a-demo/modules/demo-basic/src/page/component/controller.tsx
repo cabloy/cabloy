@@ -51,6 +51,8 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   buttonControllerReady = false;
   selectProbeValue = 'a';
   selectProbeChangeCount = 0;
+  selectProbeBlurCount = 0;
+  selectProbeCallbackValue = 'pending';
 
   private _focusDialogTitle(event: Event) {
     if (!(event.target instanceof HTMLElement)) return;
@@ -147,10 +149,14 @@ export class ControllerPageComponent extends BeanControllerPageBase {
               }}
               onChange={() => {
                 this.selectProbeChangeCount += 1;
+                this.selectProbeCallbackValue = this.selectProbeValue;
+              }}
+              onBlur={() => {
+                this.selectProbeBlurCount += 1;
               }}
             />
             <span data-testid="zova-select-runtime-state">
-              {`${this.selectProbeValue}:${this.selectProbeChangeCount}`}
+              {`${this.selectProbeValue}:${this.selectProbeChangeCount}:${this.selectProbeBlurCount}:${this.selectProbeCallbackValue}`}
             </span>
           </div>
           <Card>

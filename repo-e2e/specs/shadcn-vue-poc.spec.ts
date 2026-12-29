@@ -58,7 +58,10 @@ async function probeSelectProps(page: Page) {
   await expect(select).toHaveClass(/zova-select-runtime-probe/);
   await expect(select).toHaveCSS('outline-width', '1px');
   await select.selectOption('b');
-  await expect(page.getByTestId('zova-select-runtime-state')).toHaveText('b:1');
+  await expect(page.getByTestId('zova-select-runtime-state')).toHaveText('b:1:0:b');
+  await select.focus();
+  await select.blur();
+  await expect(page.getByTestId('zova-select-runtime-state')).toHaveText('b:1:1:b');
 }
 
 async function expectDialogKeyboardInteraction(page: Page) {

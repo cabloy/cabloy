@@ -1,26 +1,22 @@
-import type { NestedCSSProperties } from 'typestyle/lib/types.js';
+import type { SelectHTMLAttributes, StyleValue, VNode } from 'vue';
+import type { IComponentOptions } from 'zova';
 
 import { isNil } from '@cabloy/utils';
-import { VNode } from 'vue';
+import { normalizeStyle } from '@vue/shared';
 import { BeanControllerBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 
 import { isSelectValueEqual } from '../../lib/utils.ts';
 
 export interface ControllerSelectProps {
-  [key: string]: any;
-  style?: NestedCSSProperties;
-  id?: string;
-  name?: string;
-  disabled?: boolean;
-  required?: boolean;
-  multiple?: boolean;
   placeholder?: string;
   items?: any[] | undefined;
   itemTitle?: string;
   itemValue?: string;
-  onChange?: (e: Event) => void;
-  onBlur?: (e: Event) => void;
+}
+
+export interface ControllerSelectAttrs extends SelectHTMLAttributes {
+  style?: StyleValue;
 }
 
 export interface ControllerSelectModels {
@@ -29,13 +25,13 @@ export interface ControllerSelectModels {
 
 @Controller()
 export class ControllerSelect extends BeanControllerBase {
+  static $componentOptions: IComponentOptions = { inheritAttrs: false };
+
   static $propsRuntime = [
     'placeholder',
     'items',
     'itemTitle',
     'itemValue',
-    'onChange',
-    'onBlur',
     'modelValue',
     'onUpdate:modelValue',
   ];
@@ -59,14 +55,17 @@ export class ControllerSelect extends BeanControllerBase {
       placeholder,
       modelValue,
       controllerRef,
-      onChange,
-      onBlur,
-      style,
       'onUpdate:modelValue': _onUpdateModelValue,
       ...props
     } = this.$props as any;
-    const selectBackgroundColor = style?.backgroundColor ?? 'var(--color-base-100)';
-    const selectColor = style?.color ?? 'var(--color-base-content)';
+    const attrs = this.$attrs as ControllerSelectAttrs;
+    const style = attrs.style;
+    const normalizedStyle = normalizeStyle(style);
+    const styleObject =
+      normalizedStyle && typeof normalizedStyle === 'object' ? normalizedStyle : undefined;
+    const selectBackgroundColor = String(styleObject?.backgroundColor ?? 'var(--color-base-100)');
+    const selectColor = String(styleObject?.color ?? 'var(--color-base-content)');
+    const { style: _style, onChange, ...attrsWithoutStyleAndChange } = attrs as any;
     const optionStyle = {
       backgroundColor: selectBackgroundColor,
       color: selectColor,
@@ -75,12 +74,14 @@ export class ControllerSelect extends BeanControllerBase {
       backgroundColor: selectBackgroundColor,
       color: `color-mix(in oklch, ${selectColor} 60%, transparent)`,
     };
-    const selectStyle = {
-      ...style,
-      colorScheme: this.$theme.dark ? 'dark' : 'light',
-      backgroundColor: selectBackgroundColor,
-      color: selectColor,
-    };
+    const selectStyle: StyleValue = [
+      style,
+      {
+        colorScheme: this.$theme.dark ? 'dark' : 'light',
+        backgroundColor: selectBackgroundColor,
+        color: selectColor,
+      },
+    ];
     const domOptions: VNode[] = [];
     let modelValueDom = '';
     if (items) {
@@ -100,6 +101,7 @@ export class ControllerSelect extends BeanControllerBase {
     return (
       <select
         {...props}
+        {...attrsWithoutStyleAndChange}
         value={modelValueDom}
         style={selectStyle}
         onChange={(e: Event) => {
@@ -111,10 +113,11 @@ export class ControllerSelect extends BeanControllerBase {
           });
           const value = selectedValue === '' ? undefined : item?.[itemValue];
           this.modelValue = value;
-          onChange?.(e);
-        }}
-        onBlur={(e: Event) => {
-          onBlur?.(e);
+          if (Array.isArray(onChange)) {
+            onChange.forEach(handler => handler?.(e));
+          } else {
+            onChange?.(e);
+          }
         }}
       >
         {!!placeholder && (

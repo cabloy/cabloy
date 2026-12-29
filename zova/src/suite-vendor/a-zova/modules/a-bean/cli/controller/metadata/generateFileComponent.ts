@@ -20,6 +20,8 @@ export async function generateFileComponent(
     hasComponentOptions,
     nameProps,
     hasProps,
+    nameAttrs,
+    hasAttrs,
     propsRuntime,
     hasGeneric,
     nameModels,
@@ -60,6 +62,7 @@ export async function generateFileComponent(
   const _contentImportTypeController: string[] = [];
   if (hasModels) _contentImportTypeController.push(nameModels);
   if (hasProps) _contentImportTypeController.push(nameProps);
+  if (hasAttrs) _contentImportTypeController.push(nameAttrs);
   if (_contentImportTypeController.length > 0) {
     contentImports.push(
       `import type { ${_contentImportTypeController.join(', ')} } from '../../component/${name}/controller${controllerExtTs}';`,
@@ -70,6 +73,9 @@ export async function generateFileComponent(
       "import { routeLocationKey, routerKey, routerViewLocationKey, viewDepthKey } from '@cabloy/vue-router';",
       "import { computed, provide, shallowReactive } from 'vue';",
     );
+  }
+  if (!hasAttrs) {
+    contentImports.push("import type { HTMLAttributes } from 'vue';");
   }
   contentImports.push("import { defineComponent } from 'vue'");
   contentImports.push("import { prepareComponentOptions, useController } from 'zova';");
@@ -93,6 +99,7 @@ export async function generateFileComponent(
   if (hasProps) {
     contentTypeControllerPublicProps += ` & ${nameProps}${genericArguments}`;
   }
+  contentTypeControllerPublicProps += ` & ${hasAttrs ? nameAttrs : 'HTMLAttributes'}${hasAttrs ? genericArguments : ''}`;
   if (hasModels) {
     contentTypeControllerPublicProps += ` & ${nameModels}${genericArguments} &
 {
@@ -136,14 +143,14 @@ export async function generateFileComponent(
       `$useModel(options?: DefineModelOptions<TypeModelArguments${genericArguments}['modelValue']>): ControllerInnerProps${genericArguments}['modelValue'];`,
     );
   }
-  let contentControllerInterface = '';
-  if (hasProps || hasModels) {
-    contentControllerInterface = `declare module 'zova-module-${moduleName}' {
-      export interface ${className}${genericDeclare} {
-        ${contentControllerInterfaceMethods.join('\n')}
-      }
-    }`;
-  }
+  contentControllerInterfaceMethods.push(
+    `$attrs: ${hasAttrs ? nameAttrs : 'HTMLAttributes'}${hasAttrs ? genericArguments : ''};`,
+  );
+  const contentControllerInterface = `declare module 'zova-module-${moduleName}' {
+    export interface ${className}${genericDeclare} {
+      ${contentControllerInterfaceMethods.join('\n')}
+    }
+  }`;
   // runtime props
   const runtimePropNames =
     propsRuntime.length || name === 'routedDialog'

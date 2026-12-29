@@ -11,12 +11,14 @@ import { prepareComponentOptions, useController } from 'zova';
 import type {
   ControllerSelectModels,
   ControllerSelectProps,
+  ControllerSelectAttrs,
 } from '../../component/select/controller.tsx';
 
 import { ControllerSelect } from '../../component/select/controller.tsx';
 export type ZSelectProps = {
   controllerRef?: (ref: ControllerSelect) => void;
 } & ControllerSelectProps &
+  ControllerSelectAttrs &
   ControllerSelectModels & {
     [
       KEY in keyof ControllerSelectModels as TypePropValueFromModel<KEY>
@@ -44,6 +46,7 @@ declare module 'zova-module-basic-select' {
       name: K,
       options?: DefineModelOptions<TypeModelArguments[K]>,
     ): ControllerInnerProps[K];
+    $attrs: ControllerSelectAttrs;
   }
 }
 
@@ -53,15 +56,13 @@ export const ZSelect = defineComponent(
     return () => {};
   },
   {
-    ...prepareComponentOptions(),
+    ...prepareComponentOptions(ControllerSelect.$componentOptions),
     props: {
       'controllerRef': null,
       'placeholder': null,
       'items': null,
       'itemTitle': null,
       'itemValue': null,
-      'onChange': null,
-      'onBlur': null,
       'modelValue': null,
       'onUpdate:modelValue': null,
     },

@@ -17,7 +17,7 @@ declare module 'zova-module-a-openapi' {
 }
 
 export interface IResourceFormFieldSelectOptions
-  extends IResourceFormFieldOptionsBase, ZSelectProps {
+  extends IResourceFormFieldOptionsBase, Omit<ZSelectProps, 'style'> {
   readonlyAsSelect?: boolean;
 }
 
@@ -93,7 +93,7 @@ export class ControllerFormFieldSelect extends BeanControllerBase {
           } else if (!propsNew.placeholder) {
             propsNew.items = this._ensureEmptyItemFallback(propsNew.items, undefined);
           }
-          return <ZSelect {...propsNew}></ZSelect>;
+          return <ZSelect {...(propsNew as unknown as ZSelectProps)}></ZSelect>;
         }}
       ></ZFormField>
     );
