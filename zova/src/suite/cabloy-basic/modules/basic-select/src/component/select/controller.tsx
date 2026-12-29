@@ -1,3 +1,5 @@
+import type { NestedCSSProperties } from 'typestyle/lib/types.js';
+
 import { isNil } from '@cabloy/utils';
 import { VNode } from 'vue';
 import { BeanControllerBase } from 'zova';
@@ -6,6 +8,13 @@ import { Controller } from 'zova-module-a-bean';
 import { isSelectValueEqual } from '../../lib/utils.ts';
 
 export interface ControllerSelectProps {
+  [key: string]: any;
+  style?: NestedCSSProperties;
+  id?: string;
+  name?: string;
+  disabled?: boolean;
+  required?: boolean;
+  multiple?: boolean;
   placeholder?: string;
   items?: any[] | undefined;
   itemTitle?: string;
@@ -20,6 +29,17 @@ export interface ControllerSelectModels {
 
 @Controller()
 export class ControllerSelect extends BeanControllerBase {
+  static $propsRuntime = [
+    'placeholder',
+    'items',
+    'itemTitle',
+    'itemValue',
+    'onChange',
+    'onBlur',
+    'modelValue',
+    'onUpdate:modelValue',
+  ];
+
   static $propsDefault = {
     itemValue: 'value',
     itemTitle: 'title',

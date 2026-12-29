@@ -26,6 +26,7 @@ import { BeanControllerPageBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 import { ZForm, ZFormField } from 'zova-module-a-form';
 import { ZButton } from 'zova-module-basic-button';
+import { ZSelect } from 'zova-module-basic-select';
 import { ZPage } from 'zova-module-home-base';
 
 import { ZCard } from '../../.metadata/index.ts';
@@ -48,6 +49,8 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   cardResetCount = 0;
   cardHeader: string | undefined = 'Runtime props Card';
   buttonControllerReady = false;
+  selectProbeValue = 'a';
+  selectProbeChangeCount = 0;
 
   private _focusDialogTitle(event: Event) {
     if (!(event.target instanceof HTMLElement)) return;
@@ -128,6 +131,27 @@ export class ControllerPageComponent extends BeanControllerPageBase {
             <ZButton data-testid="zova-button-loading-probe" loading>
               Loading runtime probe
             </ZButton>
+            <ZSelect
+              id="zova-select-runtime-probe"
+              data-testid="zova-select-runtime-probe"
+              aria-label="Zova Select runtime probe"
+              class="zova-select-runtime-probe"
+              style={{ outline: '1px solid transparent' }}
+              items={[
+                { value: 'a', title: 'Option A' },
+                { value: 'b', title: 'Option B' },
+              ]}
+              modelValue={this.selectProbeValue}
+              onUpdate:modelValue={value => {
+                this.selectProbeValue = value;
+              }}
+              onChange={() => {
+                this.selectProbeChangeCount += 1;
+              }}
+            />
+            <span data-testid="zova-select-runtime-state">
+              {`${this.selectProbeValue}:${this.selectProbeChangeCount}`}
+            </span>
           </div>
           <Card>
             <CardHeader>

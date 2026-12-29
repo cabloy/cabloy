@@ -9,6 +9,7 @@ import { BeanBase } from './beanBase.ts';
 
 export class BeanControllerBase extends BeanBase {
   public $props: unknown;
+  public $attrs: unknown;
   public $slots: ISlotsDefault;
 
   /** @internal */
@@ -16,8 +17,9 @@ export class BeanControllerBase extends BeanBase {
     if (this.ctx.disposed) return;
     // slots
     this.$slots = controllerData.context.slots as any;
-    // props
+    // props and attrs
     this.__initControllerProps(this.__getControllerPropsInput());
+    this.__syncControllerAttrs();
     this.app.meta.module._monkeyModuleSync(
       true,
       'controllerDataInit',
@@ -30,8 +32,9 @@ export class BeanControllerBase extends BeanBase {
   /** @internal */
   public __updateControllerData() {
     if (this.ctx.disposed) return;
-    // props
+    // props and attrs
     this.__initControllerProps(this.__getControllerPropsInput());
+    this.__syncControllerAttrs();
     this.app.meta.module._monkeyModuleSync(true, 'controllerDataUpdate', undefined, this);
   }
 
@@ -56,6 +59,21 @@ export class BeanControllerBase extends BeanBase {
 
   public get $slotDefault(): ISlot | undefined {
     return cast(this.$props).slotDefault ?? this.$slots.default;
+  }
+
+  private __syncControllerAttrs() {
+    const attrs = this.ctx.instance.attrs;
+    if (!this.$attrs) {
+      const snapshot: Record<string, unknown> = { __proto__: null, ...attrs };
+      this.$attrs = process.env.SERVER ? snapshot : shallowReactive(snapshot);
+      return;
+    }
+    // Preserve the Controller's view without mutating Vue's fallthrough attrs.
+    const snapshot = this.$attrs as Record<string, unknown>;
+    Object.assign(snapshot, attrs);
+    for (const key of Object.keys(snapshot)) {
+      if (!Object.hasOwn(attrs, key)) delete snapshot[key];
+    }
   }
 
   private __initControllerProps(propsInput: unknown | undefined) {

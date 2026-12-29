@@ -47,10 +47,26 @@ declare module 'zova-module-basic-select' {
   }
 }
 
-export const ZSelect = defineComponent((_props: ZSelectProps) => {
-  useController(ControllerSelect, undefined, undefined);
-  return () => {};
-}, prepareComponentOptions());
+export const ZSelect = defineComponent(
+  (_props: ZSelectProps) => {
+    useController(ControllerSelect, undefined, undefined);
+    return () => {};
+  },
+  {
+    ...prepareComponentOptions(),
+    props: {
+      'controllerRef': null,
+      'placeholder': null,
+      'items': null,
+      'itemTitle': null,
+      'itemValue': null,
+      'onChange': null,
+      'onBlur': null,
+      'modelValue': null,
+      'onUpdate:modelValue': null,
+    },
+  },
+);
 declare module 'zova-module-a-bean' {
   export interface IVonaComponentRecord {
     'basic-select:select': ControllerSelectProps &

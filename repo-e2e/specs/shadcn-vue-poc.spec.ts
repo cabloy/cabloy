@@ -51,6 +51,16 @@ async function probeButtonProps(page: Page) {
   await expect(page.getByTestId('zova-card-reset-count')).toHaveText('11');
 }
 
+async function probeSelectProps(page: Page) {
+  const select = page.getByTestId('zova-select-runtime-probe');
+  await expect(select).toHaveAttribute('id', 'zova-select-runtime-probe');
+  await expect(select).toHaveAttribute('aria-label', 'Zova Select runtime probe');
+  await expect(select).toHaveClass(/zova-select-runtime-probe/);
+  await expect(select).toHaveCSS('outline-width', '1px');
+  await select.selectOption('b');
+  await expect(page.getByTestId('zova-select-runtime-state')).toHaveText('b:1');
+}
+
 async function expectDialogKeyboardInteraction(page: Page) {
   const trigger = page.getByTestId('shadcn-poc-dialog-open');
   await trigger.click();
@@ -104,6 +114,7 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expectZovaCardAttrsProbe(page);
     await probeCardProps(page);
     await probeButtonProps(page);
+    await probeSelectProps(page);
 
     const input = page.getByTestId('shadcn-poc-input');
     await input.fill('ab');
@@ -185,6 +196,7 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expectZovaCardAttrsProbe(page);
     await probeCardProps(page);
     await probeButtonProps(page);
+    await probeSelectProps(page);
     await expect(page.getByTestId('shadcn-poc-foundation')).toBeVisible();
     for (const testId of [
       'shadcn-poc-button-default',
