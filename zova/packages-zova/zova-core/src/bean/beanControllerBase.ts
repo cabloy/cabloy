@@ -17,7 +17,7 @@ export class BeanControllerBase extends BeanBase {
     // slots
     this.$slots = controllerData.context.slots as any;
     // props
-    this.__initControllerProps(this.ctx.instance.vnode.props);
+    this.__initControllerProps(this.__getControllerPropsInput());
     this.app.meta.module._monkeyModuleSync(
       true,
       'controllerDataInit',
@@ -31,8 +31,18 @@ export class BeanControllerBase extends BeanBase {
   public __updateControllerData() {
     if (this.ctx.disposed) return;
     // props
-    this.__initControllerProps(this.ctx.instance.vnode.props);
+    this.__initControllerProps(this.__getControllerPropsInput());
     this.app.meta.module._monkeyModuleSync(true, 'controllerDataUpdate', undefined, this);
+  }
+
+  /** @internal */
+  public __getControllerPropsInput() {
+    // Declared Vue props are normalized into instance.props. Keep the vnode
+    // fallback for legacy wrappers that still have no runtime props metadata.
+    const declaredProps = (this.ctx.instance.type as any).props;
+    return declaredProps && Object.keys(declaredProps).length > 0
+      ? this.ctx.instance.props
+      : this.ctx.instance.vnode.props;
   }
 
   public $useModel(name?, options?) {

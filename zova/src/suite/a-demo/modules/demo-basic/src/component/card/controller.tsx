@@ -12,6 +12,7 @@ export interface ControllerCardProps {
 
 @Controller()
 export class ControllerCard extends BeanControllerBase {
+  static $propsRuntime = ['header', 'content', 'footer', 'onReset', 'slotHeader', 'slotFooter'];
   static $propsDefault = {
     header: 'default header',
   };
@@ -33,7 +34,7 @@ export class ControllerCard extends BeanControllerBase {
               <div>Slot:</div>
               {this.$props.slotHeader?.()}
             </div>
-            <div>{`Prop: ${this.$props.header}`}</div>
+            <div data-testid="zova-card-prop-header">{`Prop: ${this.$props.header}`}</div>
           </div>
           <div style={{ backgroundColor: 'orange' }}>
             <div>

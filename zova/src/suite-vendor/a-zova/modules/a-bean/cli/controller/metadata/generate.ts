@@ -57,6 +57,10 @@ function _parseControllerInfo(
   // props
   const nameProps = `${className}Props`;
   const hasProps = fileContent.includes(nameProps);
+  const propsRuntimeMatched = fileContent.match(/static \$propsRuntime\s*=\s*\[([\s\S]*?)\];/);
+  const propsRuntime = propsRuntimeMatched
+    ? Array.from(propsRuntimeMatched[1].matchAll(/["']([^"']+)["']/g), match => match[1])
+    : [];
   // model
   const nameModels = `${className}Models`;
   const hasModels = fileContent.includes(nameModels);
@@ -117,6 +121,7 @@ function _parseControllerInfo(
     hasComponentOptions,
     nameProps,
     hasProps,
+    propsRuntime,
     nameModels,
     hasModels,
     hasModelValue,

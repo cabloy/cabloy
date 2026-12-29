@@ -28,6 +28,8 @@ import { ZForm, ZFormField } from 'zova-module-a-form';
 import { ZButton } from 'zova-module-basic-button';
 import { ZPage } from 'zova-module-home-base';
 
+import { ZCard } from '../../.metadata/index.ts';
+
 interface PocFormData {
   name: string;
   quantity: number;
@@ -42,6 +44,9 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   submittedName = '';
   formData: PocFormData = { name: '', quantity: 1 };
   formController?: ControllerForm<PocFormData>;
+  cardControllerReady = false;
+  cardResetCount = 0;
+  cardHeader: string | undefined = 'Runtime props Card';
 
   private _focusDialogTitle(event: Event) {
     if (!(event.target instanceof HTMLElement)) return;
@@ -57,6 +62,46 @@ export class ControllerPageComponent extends BeanControllerPageBase {
     return (
       <ZPage>
         <div class="shadcn-poc-stack" data-testid="shadcn-poc">
+          <div data-testid="zova-card-attrs-probe">
+            <ZCard
+              {...({
+                unknownObject: { value: 'must-not-reach-dom' },
+                unknownFunction: () => 'must-not-reach-dom',
+              } as any)}
+              header={this.cardHeader}
+              onReset={() => {
+                this.cardResetCount += 1;
+              }}
+              slotHeader={() => <span data-testid="zova-card-slot-header">declared slot</span>}
+              slotFooter={() => <span data-testid="zova-card-slot-footer">declared footer</span>}
+              id="zova-card-attrs-probe-root"
+              role="region"
+              aria-label="Zova Card attrs probe"
+              data-probe="zova-card-attrs-probe"
+              class="zova-card-attrs-probe-root"
+              style={{ outline: '1px solid transparent' }}
+              controllerRef={() => {
+                this.cardControllerReady = true;
+              }}
+            />
+            <span data-testid="zova-card-controller-state">
+              {this.cardControllerReady ? 'ready' : 'pending'}
+            </span>
+            <span data-testid="zova-card-reset-count">{this.cardResetCount}</span>
+            <ZButton
+              data-testid="zova-card-update-header"
+              onPerform={() => {
+                this.cardHeader =
+                  this.cardHeader === 'Runtime props Card'
+                    ? 'Updated Card'
+                    : this.cardHeader === 'Updated Card'
+                      ? undefined
+                      : 'Runtime props Card';
+              }}
+            >
+              更新 Card props
+            </ZButton>
+          </div>
           <Card>
             <CardHeader>
               <CardTitle>shadcn-vue 共存 POC</CardTitle>

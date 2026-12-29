@@ -20,6 +20,7 @@ export async function generateFileComponent(
     hasComponentOptions,
     nameProps,
     hasProps,
+    propsRuntime,
     hasGeneric,
     nameModels,
     hasModels,
@@ -143,6 +144,14 @@ export async function generateFileComponent(
       }
     }`;
   }
+  // runtime props
+  const runtimePropNames =
+    propsRuntime.length || name === 'routedDialog'
+      ? [...new Set(['controllerRef', ...propsRuntime])]
+      : [];
+  const runtimeProps = runtimePropNames.length
+    ? `props: {\n${runtimePropNames.map(name => `        '${name}': null,`).join('\n')}\n      }`
+    : '';
   // component
   const contentComponent =
     type === 'component' && name === 'routedDialog'
@@ -173,10 +182,25 @@ export async function generateFileComponent(
       ...prepareComponentOptions(${componentOptions}),
       props: {
         item: { type: Object, required: true },
+${runtimePropNames
+  .filter(name => name !== 'item')
+  .map(name => `        '${name}': null,`)
+  .join('\n')}
       },
     },
   );`
-      : `export const Z${nameCapitalize} = defineComponent(
+      : runtimeProps
+        ? `export const Z${nameCapitalize} = defineComponent(
+    ${genericDeclare}(_props: ${typeControllerPublicPropsName}${genericArguments}) => {
+      useController(${className}, ${hasRenderFirst ? classNameRenderFirst : undefined}, ${hasStyleFirst ? classNameStyleFirst : undefined});
+      return () => {};
+    },
+    {
+      ...prepareComponentOptions(${componentOptions}),
+      ${runtimeProps}
+    },
+  );`
+        : `export const Z${nameCapitalize} = defineComponent(
     ${genericDeclare}(_props: ${typeControllerPublicPropsName}${genericArguments}) => {
       useController(${className}, ${hasRenderFirst ? classNameRenderFirst : undefined}, ${hasStyleFirst ? classNameStyleFirst : undefined});
       return () => {};

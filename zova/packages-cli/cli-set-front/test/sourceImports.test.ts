@@ -100,6 +100,90 @@ it('generates wrappers from source controller, render and style extensions', asy
   });
 });
 
+it('generates declared runtime props from explicit controller metadata', async () => {
+  await withModule(async (modulePath, put) => {
+    await put(
+      'src/component/card/controller.tsx',
+      `
+import { BeanControllerBase } from 'zova';
+import { Controller } from 'zova-module-a-bean';
+export interface ControllerCardProps {
+  header?: string;
+  onReset?: (value: Date) => void;
+}
+@Controller()
+export class ControllerCard extends BeanControllerBase {
+  static $propsRuntime = ['header', 'onReset'];
+}
+`,
+    );
+    const options = {
+      moduleName: 'test-example',
+      modulePath,
+      cli: { helper, context: { argv: { projectPath: modulePath } } },
+      globFiles: await globAllTsFiles('test-example', modulePath),
+    } as unknown as IMetadataCustomGenerateOptions;
+    await generateController(options);
+    const content = await readFile(
+      path.join(modulePath, 'src/.metadata/component/card.ts'),
+      'utf8',
+    );
+    assert.match(
+      content,
+      /props: \{[\s\S]*'controllerRef': null,[\s\S]*'header': null,[\s\S]*'onReset': null/,
+    );
+  });
+});
+
+it('generates the six runtime props fixture shapes', async () => {
+  await withModule(async (modulePath, put) => {
+    const fixtures = [
+      ['card', ['header', 'content', 'footer', 'onReset', 'slotHeader', 'slotFooter']],
+      ['button', ['loading', 'onPerform', 'onError', 'disabled', 'type']],
+      ['select', ['placeholder', 'items', 'itemTitle', 'itemValue', 'modelValue', 'onChange']],
+      ['form', ['data', 'schema', 'onSubmitData', 'slotDefault']],
+      ['table', ['data', 'columns', 'sorting', 'onSortingChange', 'slotDefault']],
+      ['routedDialog', ['item']],
+    ] as const;
+    for (const [name, props] of fixtures) {
+      const className = `Controller${name[0].toUpperCase()}${name.slice(1)}`;
+      await put(
+        `src/component/${name}/controller.tsx`,
+        `
+import { BeanControllerBase } from 'zova';
+import { Controller } from 'zova-module-a-bean';
+export interface ${className}Props {}
+@Controller()
+export class ${className} extends BeanControllerBase {
+  static $propsRuntime = ${JSON.stringify(props)};
+}
+`,
+      );
+    }
+    const options = {
+      moduleName: 'test-example',
+      modulePath,
+      cli: { helper, context: { argv: { projectPath: modulePath } } },
+      globFiles: await globAllTsFiles('test-example', modulePath),
+    } as unknown as IMetadataCustomGenerateOptions;
+    await generateController(options);
+    for (const [name, props] of fixtures) {
+      const content = await readFile(
+        path.join(modulePath, `src/.metadata/component/${name}.ts`),
+        'utf8',
+      );
+      assert.match(content, /props:\s*\{/);
+      assert.match(content, /'controllerRef': null/);
+      for (const prop of props.filter(prop => prop !== 'item')) {
+        assert.match(content, new RegExp(`'${prop}': null`));
+      }
+      if (name === 'routedDialog') {
+        assert.match(content, /item: \{ type: Object, required: true \}/);
+      }
+    }
+  });
+});
+
 it('migrates only generator-owned exports and remains idempotent', async () => {
   await withModule(async (modulePath, put) => {
     const cli = Object.create(CliToolsMetadata.prototype) as CliToolsMetadata;

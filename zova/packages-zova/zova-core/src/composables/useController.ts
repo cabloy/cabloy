@@ -315,7 +315,11 @@ function setControllerRef(ctx: ZovaContext, on: boolean) {
   const controller = ctx.bean?._getBeanSyncOnly(BeanControllerIdentifier) as any;
   if (!controller || controller[SymbolControllerRefDisable]) return;
   // instanceScope useless for emit, because emiter and receiver not the same instance
-  const controllerRef = controller.ctx.instance.vnode.props?.controllerRef;
+  const instance = controller.ctx.instance;
+  const declaredProps = (instance.type as any).props;
+  const props =
+    declaredProps && Object.keys(declaredProps).length > 0 ? instance.props : instance.vnode.props;
+  const controllerRef = props?.controllerRef;
   if (controllerRef) {
     controllerRef(on ? controller : undefined);
   }

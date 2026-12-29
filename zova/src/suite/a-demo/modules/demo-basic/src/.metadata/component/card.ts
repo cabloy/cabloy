@@ -20,10 +20,24 @@ declare module 'zova-module-demo-basic' {
   }
 }
 
-export const ZCard = defineComponent((_props: ZCardProps) => {
-  useController(ControllerCard, undefined, undefined);
-  return () => {};
-}, prepareComponentOptions());
+export const ZCard = defineComponent(
+  (_props: ZCardProps) => {
+    useController(ControllerCard, undefined, undefined);
+    return () => {};
+  },
+  {
+    ...prepareComponentOptions(),
+    props: {
+      controllerRef: null,
+      header: null,
+      content: null,
+      footer: null,
+      onReset: null,
+      slotHeader: null,
+      slotFooter: null,
+    },
+  },
+);
 declare module 'zova-module-a-bean' {
   export interface IVonaComponentRecord {
     'demo-basic:card': ControllerCardProps;

@@ -2,6 +2,35 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '../scripts/managedTest.ts';
 
+async function expectZovaCardAttrsProbe(page: Page) {
+  const probe = page.getByTestId('zova-card-attrs-probe');
+  const cardRoot = probe.locator(':scope > div').first();
+  await expect(cardRoot).toHaveClass(/zova-card-attrs-probe-root/);
+  await expect(cardRoot).toHaveCSS('outline-width', '1px');
+  await expect(cardRoot).toHaveAttribute('id', 'zova-card-attrs-probe-root');
+  await expect(cardRoot).toHaveAttribute('role', 'region');
+  await expect(cardRoot).toHaveAttribute('aria-label', 'Zova Card attrs probe');
+  await expect(cardRoot).toHaveAttribute('data-probe', 'zova-card-attrs-probe');
+  await expect(probe.getByTestId('zova-card-controller-state')).toHaveText('ready');
+  await expect(probe.getByTestId('zova-card-slot-header')).toHaveText('declared slot');
+  await expect(probe.getByTestId('zova-card-slot-footer')).toHaveText('declared footer');
+  await expect(probe.getByTestId('zova-card-prop-header')).toHaveText('Prop: Runtime props Card');
+  await expect(cardRoot).not.toHaveAttribute('unknownObject');
+  await expect(cardRoot).not.toHaveAttribute('unknownFunction');
+  await expect(page.locator('[unknownObject]')).toHaveCount(0);
+  await expect(page.locator('[unknownFunction]')).toHaveCount(0);
+}
+
+async function probeCardProps(page: Page) {
+  const probe = page.getByTestId('zova-card-attrs-probe');
+  await probe.getByRole('button', { name: 'Reset Time', exact: true }).click();
+  await expect(probe.getByTestId('zova-card-reset-count')).toHaveText('1');
+  await probe.getByTestId('zova-card-update-header').click();
+  await expect(probe.getByTestId('zova-card-prop-header')).toHaveText('Prop: Updated Card');
+  await probe.getByTestId('zova-card-update-header').click();
+  await expect(probe.getByTestId('zova-card-prop-header')).toHaveText('Prop: default header');
+}
+
 async function expectDialogKeyboardInteraction(page: Page) {
   const trigger = page.getByTestId('shadcn-poc-dialog-open');
   await trigger.click();
@@ -30,6 +59,12 @@ test.describe('shadcn-vue coexistence POC', () => {
     const serverHtml = await serverResponse.text();
     expect(serverHtml).toContain('data-testid="shadcn-poc"');
     expect(serverHtml).toContain('shadcn-vue 共存 POC');
+    expect(serverHtml).toContain(
+      'id="zova-card-attrs-probe-root" role="region" aria-label="Zova Card attrs probe" data-probe="zova-card-attrs-probe"',
+    );
+    expect(serverHtml).toContain('Runtime props Card');
+    expect(serverHtml).not.toContain('must-not-reach-dom');
+    expect(serverHtml).not.toMatch(/(?:unknownObject|unknownFunction)=/);
 
     const response = await page.goto('/admin/demo/basic/component', { waitUntil: 'load' });
     expect(response?.ok()).toBe(true);
@@ -41,6 +76,8 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(page.locator('body[data-theme]')).toHaveCount(1);
     await expect(poc.locator('[data-slot="card"]').first()).toBeVisible();
     await expect(poc.locator('[data-slot="badge"]')).toHaveText('Card / Badge');
+    await expectZovaCardAttrsProbe(page);
+    await probeCardProps(page);
 
     const input = page.getByTestId('shadcn-poc-input');
     await input.fill('ab');
@@ -102,12 +139,20 @@ test.describe('shadcn-vue coexistence POC', () => {
     const serverHtml = await serverResponse.text();
     expect(serverHtml).toContain('data-testid="shadcn-poc"');
     expect(serverHtml).toContain('shadcn-vue 共存 POC');
+    expect(serverHtml).toContain(
+      'id="zova-card-attrs-probe-root" role="region" aria-label="Zova Card attrs probe" data-probe="zova-card-attrs-probe"',
+    );
+    expect(serverHtml).toContain('Runtime props Card');
+    expect(serverHtml).not.toContain('must-not-reach-dom');
+    expect(serverHtml).not.toMatch(/(?:unknownObject|unknownFunction)=/);
 
     const response = await page.goto('/demo/basic/component', { waitUntil: 'load' });
     expect(response?.ok()).toBe(true);
     await expect(page.locator('html')).toHaveAttribute('data-zova-hydrated', 'web');
     await expect(page.getByTestId('shadcn-poc')).toBeVisible();
     await expect(page.locator('body[data-theme]')).toHaveCount(1);
+    await expectZovaCardAttrsProbe(page);
+    await probeCardProps(page);
     await expect(page.getByTestId('shadcn-poc-foundation')).toBeVisible();
     for (const testId of [
       'shadcn-poc-button-default',

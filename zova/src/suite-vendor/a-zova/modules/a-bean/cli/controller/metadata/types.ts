@@ -7,6 +7,7 @@ export interface IControllerInfo {
   hasComponentOptions: boolean;
   nameProps: string;
   hasProps: boolean;
+  propsRuntime: string[];
   nameModels: string;
   hasModels: boolean;
   hasModelValue: boolean;
