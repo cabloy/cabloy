@@ -15,6 +15,7 @@ Read before substantial generation or revision:
 - `references/canonical-spec-input.md`: canonical declarations, parser compatibility, and the three quality gates;
 - `references/traceability-and-status-rules.md`: stable IDs, evidence, and authority-first updates.
 - `references/ssr-menu-contract.md`: navigation classification and the SRS/WBS/ATP Navigation Contract for SSR menu changes.
+- `references/spec-language-contract.md`: suite language authority, prompt selection, localized human text, and canonical machine fields.
 
 ## 1. Discover the active repository
 
@@ -26,6 +27,8 @@ Inspect the root, working tree, edition markers, root `package.json`, existing `
 - Neither: inspect the owning package and nearby structure, then ask before edition-sensitive planning.
 
 Cite inspected paths. Keep repository facts separate from user inputs, target design, and evidence. Inspect Git read-only using the shared procedure and classify its state. **No repository or unborn branch with eligible existing content is an explicit Git setup decision**, not just a discovery note: resolve it at the generation confirmation gate (section 6). Preview and discussion requests stay read-only. Never read or expose `.env*` contents to recommend worktree identity or ports.
+
+Before generating or maintaining a suite, resolve its specification language through [the language contract](references/spec-language-contract.md). New suites require a `zh` or `en` choice from the explicit user prompt, user selection, or safe prompt detection; ambiguous language requires clarification. Existing suites inherit the README declaration unless the user explicitly requests a language migration. Never let chart tooling or technical identifier counts silently choose the language for a new specification.
 
 ## 2. Choose one planning mode
 
@@ -92,7 +95,7 @@ Stop refining when the selected increment's material contracts, dependencies, sc
 
 ## 6. Confirm generation scope
 
-Before writing, present the edition/root, mode, identity/path, intended ownership, outcomes/scope, site strategy/target tuple classification, affected records, justified omissions/extensions, unresolved gates, and initial status/evidence policy. Include planned chart eligibility and README language.
+Before writing, present the edition/root, mode, identity/path, intended ownership, outcomes/scope, site strategy/target tuple classification, affected records, justified omissions/extensions, unresolved gates, initial status/evidence policy, and the resolved specification language plus its source. Include planned chart eligibility and README language.
 
 Compare the proposed scope with the user's stated requirements: preserve each material role, operation, channel, and target environment in the PRD and carry it through the SRS, WBS, and ATP. An exact-ID audit cannot detect a requirement omitted at intake. Surface any proposed narrowing or deferral in the existing scope confirmation; do not assume it is approved.
 
@@ -122,6 +125,8 @@ repo-specs/<suite-short-name>/
 ├── progress.md
 └── decisions/0001-<boundary>.md
 ```
+
+The suite README begins with `specLanguage: zh` or `specLanguage: en`. Localize human-readable titles, headings, prose, table labels, and derived chart copy to that language. Keep canonical parser fields, stable IDs, commands, paths, package names, and code identifiers in English. Do not translate machine fields merely to make prose uniform.
 
 With complete supported chart inputs, generate `implementation-gantt.svg` and `implementation-burndown.svg` as derived views. Use canonical declarations in `references/canonical-spec-input.md` for new records. Each exact PRD/SRS/WBS/ATP ID has one definition in its owner, not merely a matrix, range, or evidence mention.
 

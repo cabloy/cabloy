@@ -16,7 +16,7 @@ You do not need to provide every product or technical decision in the first prom
 
 A specification set establishes product intent, technical contracts, delivery structure, acceptance procedures, and decision history. It does **not** prove that application code, generated artifacts, tests, or acceptance evidence already exist.
 
-This guide is the planning half of [AI Spec-Driven Development](/ai/ai-spec-driven-development). It explains the visible workflow; the `cabloy-spec-generation` Skill retains the detailed procedural checks that operate it.
+This guide is the planning half of [AI Spec-Driven Development](/ai/ai-spec-driven-development). It explains the visible workflow; the `cabloy-spec-generation` Skill retains the detailed procedural checks that operate it. See the [Specification Language Contract](/ai/spec-language-contract) for the `specLanguage: zh|en` declaration and language inheritance rules.
 
 ## When to use it
 

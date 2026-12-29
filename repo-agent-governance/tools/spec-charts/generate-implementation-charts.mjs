@@ -2,6 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 
+import { parseSpecLanguage } from '../spec-language/language.mjs';
 import {
   isPlanningCompleteEligible,
   isPrerequisiteSatisfied,
@@ -162,12 +163,6 @@ function escapeXml(value) {
     .replace(/'/g, '&apos;');
 }
 
-function isAsciiLetter(character) {
-  if (!character || character.length !== 1) return false;
-  const codePoint = character.codePointAt(0);
-  return (codePoint >= 0x41 && codePoint <= 0x5a) || (codePoint >= 0x61 && codePoint <= 0x7a);
-}
-
 function isWideChartCharacter(character) {
   const codePoint = character.codePointAt(0);
   return (
@@ -176,11 +171,6 @@ function isWideChartCharacter(character) {
     (codePoint >= 0xac00 && codePoint <= 0xd7af) ||
     (codePoint >= 0xf900 && codePoint <= 0xfaff)
   );
-}
-
-function isCjkUnifiedIdeograph(character) {
-  const codePoint = character.codePointAt(0);
-  return codePoint >= 0x3400 && codePoint <= 0x9fff;
 }
 
 function chartTextWidth(value, fontSize) {
@@ -236,16 +226,6 @@ function wrapChartText(value, maxWidth, measure = value => [...String(value)].le
   return lines;
 }
 
-function languageFromReadme(readme) {
-  let cjk = 0;
-  let latin = 0;
-  for (const character of readme) {
-    if (isCjkUnifiedIdeograph(character)) cjk++;
-    if (isAsciiLetter(character)) latin++;
-  }
-  return cjk > latin / 3 ? 'zh' : 'en';
-}
-
 function completionCounts(tasks) {
   const verified = tasks.filter(task => task.status === 'verified').length;
   const planningComplete = tasks.filter(
@@ -256,7 +236,8 @@ function completionCounts(tasks) {
 }
 
 export function createChartModel({ readme, wbs, progress, testPlan }) {
-  const language = languageFromReadme(readme);
+  const languageInfo = parseSpecLanguage(readme);
+  const language = languageInfo.language;
   const atpIds = parseAtpIds(testPlan);
   const { phases, tasks, expandedEdges, semanticIssues = [] } = parseWbs(wbs);
   if (semanticIssues.length) {
@@ -300,6 +281,8 @@ export function createChartModel({ readme, wbs, progress, testPlan }) {
   const counts = completionCounts(activeTasks);
   return {
     language,
+    languageSource: languageInfo.source,
+    languageWarning: languageInfo.warning,
     copy: COPY[language],
     phases,
     tasks,
@@ -339,9 +322,9 @@ function renderChartTextLines(className, x, y, lines, lineHeight) {
   return `<text class="${className}" x="${x}" y="${y}">${lines.map((line, lineIndex) => `<tspan x="${x}" dy="${lineIndex ? lineHeight : 0}">${escapeXml(line)}</tspan>`).join('')}</text>`;
 }
 
-function svgDocument(title, desc, body, height, metadata, planningComplete = false) {
+function svgDocument(title, desc, body, height, metadata, language, planningComplete = false) {
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="${height}" viewBox="0 0 1600 ${height}" role="img" aria-labelledby="chart-title chart-desc">
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="${language}" data-spec-language="${language}" width="1600" height="${height}" viewBox="0 0 1600 ${height}" role="img" aria-labelledby="chart-title chart-desc">
   <title id="chart-title">${escapeXml(title)}</title>
   <desc id="chart-desc">${escapeXml(desc)}</desc>
   <metadata>${escapeXml(metadata)}</metadata>
@@ -457,7 +440,8 @@ export function renderGantt(model, suiteName) {
     `${t.ganttTitle}. ${t.ganttDescription(tasks.length, reviewed)} ${t.chartCaveat} ${t.candidateCaveat}`,
     body,
     height,
-    t.metadata,
+    `${t.metadata} specLanguage: ${language}.`,
+    language,
     tasks.some(task => task.status === 'planning-complete'),
   );
 }
@@ -543,7 +527,8 @@ export function renderBurndown(model, suiteName) {
     `${t.burndownTitle}. ${t.burndownDescription(total, verified, planningComplete, remaining)} ${t.noHistory}`,
     body,
     height,
-    t.metadata,
+    `${t.metadata} specLanguage: ${language}.`,
+    language,
     planningComplete > 0,
   );
 }
@@ -607,6 +592,9 @@ async function main() {
   const directory = target.includes('/') ? target : `repo-specs/${target}`;
   const result = await generateCharts(directory, { check });
   const mode = check ? 'checked' : 'generated';
+  if (result.model.languageWarning) {
+    process.stderr.write(`spec chart language warning: ${result.model.languageWarning}\n`);
+  }
   process.stdout.write(
     `${mode} implementation-gantt.svg and implementation-burndown.svg for ${directory} (${result.model.language}; ${result.model.verified}/${result.model.activeTasks.length} verified).\n`,
   );

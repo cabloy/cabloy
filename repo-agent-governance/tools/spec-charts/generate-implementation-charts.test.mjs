@@ -155,6 +155,20 @@ test('creates a mixed-status model with deferred scope separated', () => {
   assert.doesNotMatch(renderGantt(model, 'Demo'), /--teal:/);
 });
 
+test('explicit README language overrides technical identifier counts', () => {
+  const readme = `---\nspecLanguage: zh\n---\n# 中文规划\n\n${'package path command Resource MCP '.repeat(80)}`;
+  const model = createChartModel({
+    readme,
+    wbs: files['pdp-wbs.md'],
+    progress: files['progress.md'],
+    testPlan: files['test-plan.md'],
+  });
+  assert.equal(model.language, 'zh');
+  assert.equal(model.languageSource, 'readme');
+  assert.match(renderGantt(model, '示例'), /实施路线图/);
+  assert.match(renderGantt(model, '示例'), /data-spec-language="zh"/);
+});
+
 test('planning completion requires an explicit task mode and reduces only unfinished scope', () => {
   const wbs = files['pdp-wbs.md'].replace(
     '#### WBS-10-01: Freeze the baseline',
