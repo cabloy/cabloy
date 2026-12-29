@@ -445,7 +445,7 @@
     {
       "adapter": "codex",
       "category": "skill",
-      "sha256": "62ff51ba69e220b8b2bb247c977176c8abd93ace2c639f689b4386182f59ba71",
+      "sha256": "3acf5e7da09eb7070e302d01dd7c8fa532ff8ebb6b3db888dede40314f8cd312",
       "source": "skills/cabloy-spec-generation/references/spec-language-contract.md",
       "target": ".agents/skills/cabloy-spec-generation/references/spec-language-contract.md"
     },
@@ -1089,7 +1089,7 @@
     {
       "adapter": "claude",
       "category": "skill",
-      "sha256": "62ff51ba69e220b8b2bb247c977176c8abd93ace2c639f689b4386182f59ba71",
+      "sha256": "3acf5e7da09eb7070e302d01dd7c8fa532ff8ebb6b3db888dede40314f8cd312",
       "source": "skills/cabloy-spec-generation/references/spec-language-contract.md",
       "target": ".claude/skills/cabloy-spec-generation/references/spec-language-contract.md"
     },
@@ -1733,7 +1733,7 @@
     {
       "adapter": "cursor",
       "category": "skill",
-      "sha256": "62ff51ba69e220b8b2bb247c977176c8abd93ace2c639f689b4386182f59ba71",
+      "sha256": "3acf5e7da09eb7070e302d01dd7c8fa532ff8ebb6b3db888dede40314f8cd312",
       "source": "skills/cabloy-spec-generation/references/spec-language-contract.md",
       "target": ".cursor/skills/cabloy-spec-generation/references/spec-language-contract.md"
     },
@@ -2370,7 +2370,7 @@
     {
       "adapter": "workbuddy",
       "category": "skill",
-      "sha256": "62ff51ba69e220b8b2bb247c977176c8abd93ace2c639f689b4386182f59ba71",
+      "sha256": "3acf5e7da09eb7070e302d01dd7c8fa532ff8ebb6b3db888dede40314f8cd312",
       "source": "skills/cabloy-spec-generation/references/spec-language-contract.md",
       "target": ".workbuddy/skills/cabloy-spec-generation/references/spec-language-contract.md"
     },

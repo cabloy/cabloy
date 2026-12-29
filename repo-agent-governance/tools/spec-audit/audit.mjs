@@ -11,6 +11,7 @@ import {
   parseProgress,
   parseWbs,
 } from '../spec-charts/spec-parser.mjs';
+import { parseSpecLanguage } from '../spec-language/language.mjs';
 
 const OWNERS = new Map([
   ['PRD-', 'prd.md'],
@@ -22,12 +23,61 @@ const CORE = ['README.md', ...OWNERS.values(), 'progress.md'];
 const LIMITS =
   'Static structure only; approval, semantic sufficiency, implementation, and evidence authenticity require human review.';
 
+const DERIVED_CHARTS = ['implementation-gantt.svg', 'implementation-burndown.svg'];
+
 async function exists(path) {
   try {
     await access(path);
     return true;
   } catch {
     return false;
+  }
+}
+
+async function checkSpecLanguage(directory, records, report, warnings, { strict = false } = {}) {
+  const readme = records.get('README.md');
+  if (readme === undefined) return;
+  let languageInfo;
+  try {
+    languageInfo = parseSpecLanguage(readme, { allowLegacy: !strict });
+    if (languageInfo.warning) {
+      warnings.push({
+        code: 'language-legacy',
+        file: 'README.md',
+        line: 1,
+        message: languageInfo.warning,
+      });
+    }
+  } catch (error) {
+    report('language-declaration', 'README.md', 1, error.message);
+    return;
+  }
+
+  for (const chart of DERIVED_CHARTS) {
+    const chartPath = resolve(directory, chart);
+    if (!(await exists(chartPath))) continue;
+    let svg;
+    try {
+      svg = await readFile(chartPath, 'utf8');
+    } catch (error) {
+      report('language-chart', chart, 1, `Unable to read derived chart: ${error.message}.`);
+      continue;
+    }
+    const xmlLanguage = svg.match(/\bxml:lang="([^"]+)"/i)?.[1];
+    const dataLanguage = svg.match(/\bdata-spec-language="([^"]+)"/i)?.[1];
+    if (!xmlLanguage || !dataLanguage) {
+      const message = `Derived chart must declare xml:lang and data-spec-language matching README specLanguage ${languageInfo.language}.`;
+      if (languageInfo.source === 'legacy-heuristic')
+        warnings.push({ code: 'language-chart-legacy', file: chart, line: 1, message });
+      else report('language-chart', chart, 1, message);
+      continue;
+    }
+    if (xmlLanguage !== languageInfo.language || dataLanguage !== languageInfo.language) {
+      const message = `Chart language conflicts with README specLanguage ${languageInfo.language}: xml:lang=${xmlLanguage}, data-spec-language=${dataLanguage}.`;
+      if (languageInfo.source === 'legacy-heuristic')
+        warnings.push({ code: 'language-chart-legacy', file: chart, line: 1, message });
+      else report('language-chart', chart, 1, message);
+    }
   }
 }
 
@@ -381,15 +431,17 @@ async function checkLinks(directory, records, root, report) {
 
 export async function auditPlanning(
   directory,
-  { lightweight = false, root = resolve(directory, '../..') } = {},
+  { lightweight = false, strictLanguage = false, root = resolve(directory, '../..') } = {},
 ) {
   directory = resolve(directory);
   const diagnostics = [];
+  const warnings = [];
   const report = (code, file, line, message, id) =>
     diagnostics.push({ code, file, line, ...(id ? { id } : {}), message });
   const records = new Map();
   for (const file of await planningFiles(directory))
     records.set(file, await readFile(resolve(directory, file), 'utf8'));
+  await checkSpecLanguage(directory, records, report, warnings, { strict: strictLanguage });
   if (!lightweight) {
     for (const file of CORE) {
       if (!records.has(file))
@@ -575,6 +627,8 @@ export async function auditPlanning(
         'traceability-exception',
         'traceability-mode',
         'completion-mode',
+        'language-declaration',
+        'language-chart',
       ].includes(item.code),
     ),
     semantic: diagnostics.filter(item =>
@@ -604,6 +658,7 @@ export async function auditPlanning(
   );
   return {
     mode: lightweight ? 'lightweight' : 'complete',
+    strictLanguage,
     ok: diagnostics.length === 0,
     gateSummary,
     files: records.size,
@@ -613,6 +668,7 @@ export async function auditPlanning(
       : 'Complete-baseline structure and explicit exact-ID chain.',
     omittedRecords: CORE.filter(file => !records.has(file)),
     diagnostics,
+    warnings,
     limitations: LIMITS,
   };
 }
@@ -620,28 +676,34 @@ export async function auditPlanning(
 async function main(args) {
   let target;
   let lightweight = false;
+  let strictLanguage = false;
   let format = 'text';
   for (let index = 0; index < args.length; index++) {
     const value = args[index];
     if (value === '--lightweight') {
       lightweight = true;
+    } else if (value === '--strict-language') {
+      strictLanguage = true;
     } else if (value === '--format' && ['text', 'json'].includes(args[index + 1])) {
       format = args[++index];
     } else if (!value.startsWith('-') && !target) {
       target = value;
     } else {
       throw new Error(
-        `Unknown argument: ${value}. Usage: spec:check <suite-or-directory> [--lightweight] [--format text|json]`,
+        `Unknown argument: ${value}. Usage: spec:check <suite-or-directory> [--lightweight] [--strict-language] [--format text|json]`,
       );
     }
   }
-  if (!target)
-    throw new Error('Usage: spec:check <suite-or-directory> [--lightweight] [--format text|json]');
+  if (!target) {
+    throw new Error(
+      'Usage: spec:check <suite-or-directory> [--lightweight] [--strict-language] [--format text|json]',
+    );
+  }
   const root = process.cwd();
   const directory = (await exists(resolve(root, target)))
     ? resolve(root, target)
     : resolve(root, 'repo-specs', target);
-  const result = await auditPlanning(directory, { lightweight, root });
+  const result = await auditPlanning(directory, { lightweight, strictLanguage, root });
   if (format === 'json') {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else {
@@ -656,6 +718,10 @@ async function main(args) {
     process.stdout.write(`${result.coverage}\n`);
     if (result.omittedRecords.length)
       process.stdout.write(`Absent core records: ${result.omittedRecords.join(', ')}.\n`);
+    for (const warning of result.warnings)
+      process.stdout.write(
+        `${warning.file}:${warning.line} [${warning.code}] ${warning.message}\n`,
+      );
     process.stdout.write(`${result.limitations}\n`);
   }
   if (!result.ok) process.exitCode = 1;

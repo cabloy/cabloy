@@ -56,4 +56,4 @@ During migration, a README without `specLanguage` may be read by a diagnostic le
 
 - `npm run spec:charts -- <suite>` reads the README declaration and writes the resolved language to SVG `xml:lang`, `data-spec-language`, and metadata.
 - `npm run spec:charts:check -- <suite>` verifies deterministic output after language-affecting README changes.
-- `npm run spec:check -- <suite>` remains the authority/lifecycle gate; future strict language-consistency diagnostics belong there rather than in business implementation tasks.
+- `npm run spec:check -- <suite>` reports explicit declaration and chart-language conflicts. During migration, legacy missing declarations and legacy chart metadata gaps are warnings; use `--strict-language` when a suite is ready to require the declaration.

@@ -40,6 +40,8 @@ During migration, chart tooling may use a legacy character-count fallback for a 
 npm run spec:charts -- <suite>
 npm run spec:charts:check -- <suite>
 npm run spec:check -- <suite>
+# After a suite has been migrated:
+npm run spec:check -- <suite> --strict-language
 ```
 
-The chart generator records the resolved language in the SVG root as `xml:lang` and `data-spec-language`, making language drift diagnosable without inspecting every visible label.
+The chart generator records the resolved language in the SVG root as `xml:lang` and `data-spec-language`, making language drift diagnosable without inspecting every visible label. During migration, `spec:check` warns about legacy missing declarations and chart metadata; explicit invalid declarations and conflicts fail the audit.

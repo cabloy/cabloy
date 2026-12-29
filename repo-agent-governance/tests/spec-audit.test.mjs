@@ -61,6 +61,52 @@ test('complete baseline checks exact traceability without treating a Proposed AD
   assert.equal(result.gateSummary.semantic.ok, true);
   assert.equal(result.gateSummary.progress.ok, true);
   assert.equal(result.gateSummary.links.ok, true);
+  assert.equal(result.warnings.length, 1);
+  assert.equal(result.warnings[0].code, 'language-legacy');
+});
+
+test('explicit spec language passes and chart metadata must match it', async t => {
+  const records = {
+    ...BASELINE,
+    'README.md': '---\nspecLanguage: zh\n---\n# 规划\n',
+    'implementation-gantt.svg': '<svg xml:lang="zh" data-spec-language="zh"></svg>',
+    'implementation-burndown.svg': '<svg xml:lang="zh" data-spec-language="zh"></svg>',
+  };
+  const result = await auditPlanning(await fixture(t, records));
+  assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+  assert.deepEqual(result.warnings, []);
+});
+
+test('language audit reports invalid declarations and chart conflicts', async t => {
+  const records = {
+    ...BASELINE,
+    'README.md': '---\nspecLanguage: en\n---\n# Planning\n',
+    'implementation-gantt.svg': '<svg xml:lang="zh" data-spec-language="zh"></svg>',
+  };
+  const result = await auditPlanning(await fixture(t, records));
+  assert.ok(codes(result).includes('language-chart'), JSON.stringify(result.diagnostics));
+  assert.equal(result.ok, false);
+  const invalid = await auditPlanning(
+    await fixture(t, { ...BASELINE, 'README.md': '---\nspecLanguage: fr\n---\n# Planning\n' }),
+  );
+  assert.ok(codes(invalid).includes('language-declaration'), JSON.stringify(invalid.diagnostics));
+});
+
+test('strict language mode rejects legacy README declarations', async t => {
+  const result = await auditPlanning(await fixture(t), { strictLanguage: true });
+  assert.ok(codes(result).includes('language-declaration'), JSON.stringify(result.diagnostics));
+  assert.equal(result.strictLanguage, true);
+});
+
+test('legacy chart language gaps remain warnings during migration', async t => {
+  const result = await auditPlanning(
+    await fixture(t, {
+      ...BASELINE,
+      'implementation-gantt.svg': '<svg></svg>',
+    }),
+  );
+  assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+  assert.ok(result.warnings.some(item => item.code === 'language-chart-legacy'));
 });
 
 test('Resource field WBS tasks require a CRUD owner edge', async t => {
