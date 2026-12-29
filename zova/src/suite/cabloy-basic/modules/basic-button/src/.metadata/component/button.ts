@@ -20,10 +20,21 @@ declare module 'zova-module-basic-button' {
   }
 }
 
-export const ZButton = defineComponent((_props: ZButtonProps) => {
-  useController(ControllerButton, undefined, undefined);
-  return () => {};
-}, prepareComponentOptions(ControllerButton.$componentOptions));
+export const ZButton = defineComponent(
+  (_props: ZButtonProps) => {
+    useController(ControllerButton, undefined, undefined);
+    return () => {};
+  },
+  {
+    ...prepareComponentOptions(ControllerButton.$componentOptions),
+    props: {
+      controllerRef: null,
+      loading: null,
+      onPerform: null,
+      onError: null,
+    },
+  },
+);
 declare module 'zova-module-a-bean' {
   export interface IVonaComponentRecord {
     'basic-button:button': ControllerButtonProps;

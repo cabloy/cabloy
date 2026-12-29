@@ -41,7 +41,7 @@ export class BeanControllerBase extends BeanBase {
     // fallback for legacy wrappers that still have no runtime props metadata.
     const declaredProps = (this.ctx.instance.type as any).props;
     return declaredProps && Object.keys(declaredProps).length > 0
-      ? this.ctx.instance.props
+      ? { ...this.ctx.instance.attrs, ...this.ctx.instance.props }
       : this.ctx.instance.vnode.props;
   }
 

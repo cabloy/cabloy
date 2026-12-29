@@ -31,6 +31,26 @@ async function probeCardProps(page: Page) {
   await expect(probe.getByTestId('zova-card-prop-header')).toHaveText('Prop: default header');
 }
 
+async function probeButtonProps(page: Page) {
+  const button = page.getByTestId('zova-button-runtime-probe');
+  await expect(button).toHaveAttribute('id', 'zova-button-runtime-probe');
+  await expect(button).toHaveAttribute('type', 'button');
+  await expect(button).toHaveAttribute('aria-label', 'Zova Button runtime probe');
+  await expect(page.getByTestId('zova-button-controller-state')).toHaveText('ready');
+  await expect(button).toHaveClass(/zova-button-runtime-probe/);
+  await expect(button).toHaveCSS('outline-width', '1px');
+  await expect(button).not.toHaveAttribute('unknownButtonObject');
+  await expect(button).not.toHaveAttribute('unknownButtonFunction');
+  await expect(page.locator('[unknownButtonObject]')).toHaveCount(0);
+  await expect(page.locator('[unknownButtonFunction]')).toHaveCount(0);
+  const loadingButton = page.getByTestId('zova-button-loading-probe');
+  await expect(loadingButton).toBeDisabled();
+  await expect(loadingButton).toHaveAttribute('aria-busy', 'true');
+  await expect(loadingButton.locator('.loading-spinner')).toHaveCount(1);
+  await button.click();
+  await expect(page.getByTestId('zova-card-reset-count')).toHaveText('11');
+}
+
 async function expectDialogKeyboardInteraction(page: Page) {
   const trigger = page.getByTestId('shadcn-poc-dialog-open');
   await trigger.click();
@@ -64,7 +84,12 @@ test.describe('shadcn-vue coexistence POC', () => {
     );
     expect(serverHtml).toContain('Runtime props Card');
     expect(serverHtml).not.toContain('must-not-reach-dom');
-    expect(serverHtml).not.toMatch(/(?:unknownObject|unknownFunction)=/);
+    expect(serverHtml).not.toMatch(
+      /(?:unknownObject|unknownFunction|unknownButtonObject|unknownButtonFunction)=/,
+    );
+    expect(serverHtml).toContain(
+      'id="zova-button-runtime-probe" data-testid="zova-button-runtime-probe" aria-label="Zova Button runtime probe"',
+    );
 
     const response = await page.goto('/admin/demo/basic/component', { waitUntil: 'load' });
     expect(response?.ok()).toBe(true);
@@ -78,6 +103,7 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(poc.locator('[data-slot="badge"]')).toHaveText('Card / Badge');
     await expectZovaCardAttrsProbe(page);
     await probeCardProps(page);
+    await probeButtonProps(page);
 
     const input = page.getByTestId('shadcn-poc-input');
     await input.fill('ab');
@@ -144,7 +170,12 @@ test.describe('shadcn-vue coexistence POC', () => {
     );
     expect(serverHtml).toContain('Runtime props Card');
     expect(serverHtml).not.toContain('must-not-reach-dom');
-    expect(serverHtml).not.toMatch(/(?:unknownObject|unknownFunction)=/);
+    expect(serverHtml).not.toMatch(
+      /(?:unknownObject|unknownFunction|unknownButtonObject|unknownButtonFunction)=/,
+    );
+    expect(serverHtml).toContain(
+      'id="zova-button-runtime-probe" data-testid="zova-button-runtime-probe" aria-label="Zova Button runtime probe"',
+    );
 
     const response = await page.goto('/demo/basic/component', { waitUntil: 'load' });
     expect(response?.ok()).toBe(true);
@@ -153,6 +184,7 @@ test.describe('shadcn-vue coexistence POC', () => {
     await expect(page.locator('body[data-theme]')).toHaveCount(1);
     await expectZovaCardAttrsProbe(page);
     await probeCardProps(page);
+    await probeButtonProps(page);
     await expect(page.getByTestId('shadcn-poc-foundation')).toBeVisible();
     for (const testId of [
       'shadcn-poc-button-default',

@@ -47,6 +47,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   cardControllerReady = false;
   cardResetCount = 0;
   cardHeader: string | undefined = 'Runtime props Card';
+  buttonControllerReady = false;
 
   private _focusDialogTitle(event: Event) {
     if (!(event.target instanceof HTMLElement)) return;
@@ -100,6 +101,32 @@ export class ControllerPageComponent extends BeanControllerPageBase {
               }}
             >
               更新 Card props
+            </ZButton>
+            <ZButton
+              {...({
+                unknownButtonObject: { value: 'button-must-not-reach-dom' },
+                unknownButtonFunction: () => 'button-must-not-reach-dom',
+              } as any)}
+              id="zova-button-runtime-probe"
+              data-testid="zova-button-runtime-probe"
+              aria-label="Zova Button runtime probe"
+              type="button"
+              class="zova-button-runtime-probe"
+              style={{ outline: '1px solid transparent' }}
+              onClick={() => {
+                this.cardResetCount += 10;
+              }}
+              controllerRef={() => {
+                this.buttonControllerReady = true;
+              }}
+            >
+              Button runtime probe
+            </ZButton>
+            <span data-testid="zova-button-controller-state">
+              {this.buttonControllerReady ? 'ready' : 'pending'}
+            </span>
+            <ZButton data-testid="zova-button-loading-probe" loading>
+              Loading runtime probe
             </ZButton>
           </div>
           <Card>
