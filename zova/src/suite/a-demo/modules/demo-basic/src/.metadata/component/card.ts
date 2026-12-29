@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'vue';
 import type { TypeControllerInnerProps } from 'zova';
 
 import { defineComponent } from 'vue';
@@ -8,7 +9,8 @@ import type { ControllerCardProps } from '../../component/card/controller.tsx';
 import { ControllerCard } from '../../component/card/controller.tsx';
 export type ZCardProps = {
   controllerRef?: (ref: ControllerCard) => void;
-} & ControllerCardProps;
+} & ControllerCardProps &
+  HTMLAttributes;
 
 type ControllerInnerProps = TypeControllerInnerProps<
   ControllerCardProps,
@@ -17,6 +19,7 @@ type ControllerInnerProps = TypeControllerInnerProps<
 declare module 'zova-module-demo-basic' {
   export interface ControllerCard {
     $props: ControllerInnerProps;
+    $attrs: HTMLAttributes;
   }
 }
 

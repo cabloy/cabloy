@@ -5,11 +5,13 @@ import { Controller } from 'zova-module-a-bean';
 
 import type { IBehaviorOptionsPerform, TypeBehaviorOnError } from '../../bean/behavior.perform.tsx';
 
-export interface ControllerButtonProps extends Omit<ButtonHTMLAttributes, 'onError'> {
+export interface ControllerButtonProps {
   loading?: boolean;
   onPerform?: (e: MouseEvent) => Promise<void> | void;
   onError?: TypeBehaviorOnError;
 }
+
+export interface ControllerButtonAttrs extends Omit<ButtonHTMLAttributes, 'onError'> {}
 
 @Controller()
 export class ControllerButton extends BeanControllerBase {
@@ -19,7 +21,8 @@ export class ControllerButton extends BeanControllerBase {
   protected async __init__() {}
 
   protected render() {
-    const { loading, onError, onPerform, type } = this.$props as ControllerButtonProps;
+    const { loading, onError, onPerform } = this.$props as ControllerButtonProps;
+    const { type } = this.$attrs as ControllerButtonAttrs;
     const behaviorPerformOptions: IBehaviorOptionsPerform = {
       isLoading: loading,
       onError,
