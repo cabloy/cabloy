@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.1.341 (2026-12-29)
+
+- docs(spec): complete cabloy-mcp and cabloy-ai language closure
+- feat(governance): define localized spec template headings
+- feat(governance): clarify spec language decisions
+- enhance: skill spec
+- feat(governance): add specification language contract
+
 ## 5.1.340 (2026-12-28)
 
 - feat(governance): close spec readiness controls
