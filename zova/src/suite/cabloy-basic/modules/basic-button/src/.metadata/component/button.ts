@@ -26,7 +26,7 @@ export const ZButton = defineComponent(
     return () => {};
   },
   {
-    ...prepareComponentOptions(ControllerButton.$componentOptions),
+    ...prepareComponentOptions(),
     props: {
       controllerRef: null,
       loading: null,
