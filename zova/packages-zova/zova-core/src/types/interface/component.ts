@@ -13,39 +13,39 @@ declare module 'vue' {
   export interface AllowedComponentProps extends IComponentIntrinsicAttributes {}
 }
 
-interface INativeComponentListeners {
-  nativeOnClick?: (e: MouseEvent) => void;
-  nativeOnDblclick?: (e: MouseEvent) => void;
-  nativeOnMouseenter?: (e: MouseEvent) => void;
-  nativeOnMouseleave?: (e: MouseEvent) => void;
-  nativeOnMouseover?: (e: MouseEvent) => void;
-  nativeOnMouseout?: (e: MouseEvent) => void;
-  nativeOnMousedown?: (e: MouseEvent) => void;
-  nativeOnMouseup?: (e: MouseEvent) => void;
-  nativeOnKeydown?: (e: KeyboardEvent) => void;
-  nativeOnKeyup?: (e: KeyboardEvent) => void;
-  nativeOnFocus?: (e: FocusEvent) => void;
-  nativeOnBlur?: (e: FocusEvent) => void;
-  nativeOnChange?: (e: Event) => void;
-  nativeOnInput?: (e: Event) => void;
-  nativeOnSubmit?: (e: Event) => void;
-  nativeOnScroll?: (e: Event) => void;
-  nativeOnWheel?: (e: WheelEvent) => void;
-  nativeOnContextmenu?: (e: MouseEvent) => void;
+interface IComponentEventListeners {
+  onClick?: (e: MouseEvent) => void;
+  onDblclick?: (e: MouseEvent) => void;
+  onMouseenter?: (e: MouseEvent) => void;
+  onMouseleave?: (e: MouseEvent) => void;
+  onMouseover?: (e: MouseEvent) => void;
+  onMouseout?: (e: MouseEvent) => void;
+  onMousedown?: (e: MouseEvent) => void;
+  onMouseup?: (e: MouseEvent) => void;
+  onKeydown?: (e: KeyboardEvent) => void;
+  onKeyup?: (e: KeyboardEvent) => void;
+  onFocus?: (e: FocusEvent) => void;
+  onBlur?: (e: FocusEvent) => void;
+  onChange?: (e: Event) => void;
+  onInput?: (e: Event) => void;
+  onSubmit?: (e: Event) => void;
+  onScroll?: (e: Event) => void;
+  onWheel?: (e: WheelEvent) => void;
+  onContextmenu?: (e: MouseEvent) => void;
 }
 
-type ComponentFallthroughListeners = {
+type NativeComponentListeners = {
   [
-    K in keyof INativeComponentListeners as K extends `nativeOn${infer EventName}`
-      ? `on${EventName}`
+    K in keyof IComponentEventListeners as K extends `on${infer EventName}`
+      ? `nativeOn${EventName}`
       : never
-  ]: INativeComponentListeners[K];
+  ]: IComponentEventListeners[K];
 };
 
 // Type support only: the component controls fallthrough at runtime.
 // Vue intersects these listener types with any component-declared props or emits of the same name.
 export interface IComponentIntrinsicAttributes
-  extends INativeComponentListeners, ComponentFallthroughListeners {
+  extends IComponentEventListeners, NativeComponentListeners {
   'class'?: unknown;
   'style'?: unknown;
   'role'?: string;
