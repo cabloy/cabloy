@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.1.342 (2026-12-30)
+
+- feat(governance): strengthen specification and Git baseline preflight
+
 ## 5.1.341 (2026-12-29)
 
 - docs(spec): complete cabloy-mcp and cabloy-ai language closure
