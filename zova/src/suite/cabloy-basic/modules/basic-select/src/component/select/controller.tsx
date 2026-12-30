@@ -15,9 +15,7 @@ export interface ControllerSelectProps {
   itemValue?: string;
 }
 
-export interface ControllerSelectAttrs extends SelectHTMLAttributes {
-  style?: StyleValue;
-}
+export interface ControllerSelectAttrs extends SelectHTMLAttributes {}
 
 export interface ControllerSelectModels {
   vModel?: any;

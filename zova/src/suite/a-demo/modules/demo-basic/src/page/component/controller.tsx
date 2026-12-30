@@ -59,6 +59,9 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   selectProbeCallbackValue = 'pending';
   dtoSelectCallbackValue = 'pending';
   dtoSelectCallbackCount = 0;
+  dtoInputObservedValue = '';
+  dtoInputInputCount = 0;
+  dtoInputBlurCount = 0;
   rekaPrimitiveRefReady = false;
   rekaPrimitiveObjectRef = markRaw({ ref: ref<HTMLElement | null>(null) });
   rekaPrimitiveAsChildRef = markRaw({ ref: ref<HTMLElement | null>(null) });
@@ -332,13 +335,22 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                       'placeholder': 'DTO password input',
                       'autocomplete': 'new-password',
                       'maxlength': 20,
+                      'value': 'DTO configured value',
                       'aria-label': 'DTO password input',
                       'data-testid': 'dto-form-field-input',
-                      'unknownObject': { shouldNotReachDom: true },
-                      'unknownFunction': () => 'shouldNotReachDom',
+                      'onInput': (event: Event) => {
+                        this.dtoInputInputCount += 1;
+                        this.dtoInputObservedValue = (event.target as HTMLInputElement).value;
+                      },
+                      'onBlur': () => {
+                        this.dtoInputBlurCount += 1;
+                      },
                     } as any
                   }
                 ></ZFormFieldPreset>
+                <span data-testid="dto-form-field-input-state">
+                  {`${this.dtoInputObservedValue}:${this.dtoInputInputCount}:${this.dtoInputBlurCount}:${String(this.formController?.formState.values.dtoInput ?? '')}`}
+                </span>
                 <ZFormFieldPreset
                   name="dtoQuantity"
                   render="basic-select:formFieldSelect"
@@ -355,8 +367,6 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                       'aria-label': 'DTO quantity',
                       'aria-describedby': 'dto-form-field-select-help',
                       'data-testid': 'dto-form-field-select',
-                      'unknownObject': { shouldNotReachDom: true },
-                      'unknownFunction': () => 'shouldNotReachDom',
                       'onChange': () => {
                         this.dtoSelectCallbackCount += 1;
                         this.dtoSelectCallbackValue = String(

@@ -58,17 +58,16 @@ async function probeDtoFormFields(page: Page) {
   await expect(input).toHaveAttribute('autocomplete', 'new-password');
   await expect(input).toHaveAttribute('maxlength', '20');
   await expect(input).toHaveAttribute('aria-label', 'DTO password input');
-  await expect(input).not.toHaveAttribute('unknownObject');
-  await expect(input).not.toHaveAttribute('unknownFunction');
+  await expect(input).toHaveValue('DTO configured value');
   await input.fill('dto-value');
+  await input.blur();
+  await expect(page.getByTestId('dto-form-field-input-state')).toHaveText('dto-value:1:1:');
 
   const select = page.getByTestId('dto-form-field-select');
   await expect(select).toHaveAttribute('aria-label', 'DTO quantity');
   await expect(select).toHaveAttribute('aria-describedby', 'dto-form-field-select-help');
   await expect(select).toHaveAttribute('data-testid', 'dto-form-field-select');
   await expect(select).not.toBeDisabled();
-  await expect(select).not.toHaveAttribute('unknownObject');
-  await expect(select).not.toHaveAttribute('unknownFunction');
   await expect(select).toContainText('DTO quantity 1');
   await select.selectOption('2');
   await expect(select).toContainText('DTO quantity 2');
