@@ -26,7 +26,7 @@ import { markRaw, ref } from 'vue';
 import { z } from 'zod';
 import { BeanControllerPageBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
-import { ZForm, ZFormField } from 'zova-module-a-form';
+import { ZForm, ZFormField, ZFormFieldPreset } from 'zova-module-a-form';
 import { ZButton } from 'zova-module-basic-button';
 import { ZSelect } from 'zova-module-basic-select';
 import { ZPage } from 'zova-module-home-base';
@@ -36,6 +36,8 @@ import { ZCard } from '../../.metadata/index.ts';
 interface PocFormData {
   name: string;
   quantity: number;
+  dtoInput: string;
+  dtoQuantity: number;
 }
 
 @Controller()
@@ -45,7 +47,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   secondDialogOpen = false;
   popoverOpen = false;
   submittedName = '';
-  formData: PocFormData = { name: '', quantity: 1 };
+  formData: PocFormData = { name: '', quantity: 1, dtoInput: '', dtoQuantity: 1 };
   formController?: ControllerForm<PocFormData>;
   cardControllerReady = false;
   cardResetCount = 0;
@@ -55,6 +57,8 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   selectProbeChangeCount = 0;
   selectProbeBlurCount = 0;
   selectProbeCallbackValue = 'pending';
+  dtoSelectCallbackValue = 'pending';
+  dtoSelectCallbackCount = 0;
   rekaPrimitiveRefReady = false;
   rekaPrimitiveObjectRef = markRaw({ ref: ref<HTMLElement | null>(null) });
   rekaPrimitiveAsChildRef = markRaw({ ref: ref<HTMLElement | null>(null) });
@@ -285,6 +289,8 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                 zodSchema={z.object({
                   name: z.string().min(3, '至少输入 3 个字符'),
                   quantity: z.number().int().min(1).max(10),
+                  dtoInput: z.string(),
+                  dtoQuantity: z.number().int().min(1).max(10),
                 })}
                 onSubmitData={({ value }) => {
                   this.submittedName = value.name;
@@ -317,6 +323,53 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                     ></Input>
                   )}
                 ></ZFormField>
+                <ZFormFieldPreset
+                  name="dtoInput"
+                  render="basic-input:formFieldInput"
+                  options={
+                    {
+                      'type': 'password',
+                      'placeholder': 'DTO password input',
+                      'autocomplete': 'new-password',
+                      'maxlength': 20,
+                      'aria-label': 'DTO password input',
+                      'data-testid': 'dto-form-field-input',
+                      'unknownObject': { shouldNotReachDom: true },
+                      'unknownFunction': () => 'shouldNotReachDom',
+                    } as any
+                  }
+                ></ZFormFieldPreset>
+                <ZFormFieldPreset
+                  name="dtoQuantity"
+                  render="basic-select:formFieldSelect"
+                  options={
+                    {
+                      'items': [
+                        { value: 1, title: 'DTO quantity 1' },
+                        { value: 2, title: 'DTO quantity 2' },
+                      ],
+                      'itemValue': 'value',
+                      'itemTitle': 'title',
+                      'placeholder': 'DTO quantity',
+                      'disabled': false,
+                      'aria-label': 'DTO quantity',
+                      'aria-describedby': 'dto-form-field-select-help',
+                      'data-testid': 'dto-form-field-select',
+                      'unknownObject': { shouldNotReachDom: true },
+                      'unknownFunction': () => 'shouldNotReachDom',
+                      'onChange': () => {
+                        this.dtoSelectCallbackCount += 1;
+                        this.dtoSelectCallbackValue = String(
+                          this.formController?.formState.values.dtoQuantity,
+                        );
+                      },
+                    } as any
+                  }
+                ></ZFormFieldPreset>
+                <span id="dto-form-field-select-help">DTO quantity help</span>
+                <span data-testid="dto-form-field-select-state">
+                  {`${this.dtoSelectCallbackValue}:${this.dtoSelectCallbackCount}`}
+                </span>
                 <ZFormField
                   name="quantity"
                   slotDefault={({ props }, field) => (

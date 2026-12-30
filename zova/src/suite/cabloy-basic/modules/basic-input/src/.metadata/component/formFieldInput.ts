@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'vue';
 import type { TypeControllerInnerProps } from 'zova';
 
 import { defineComponent } from 'vue';
@@ -8,7 +9,8 @@ import type { ControllerFormFieldInputProps } from '../../component/formFieldInp
 import { ControllerFormFieldInput } from '../../component/formFieldInput/controller.tsx';
 export type ZFormFieldInputProps = {
   controllerRef?: (ref: ControllerFormFieldInput) => void;
-} & ControllerFormFieldInputProps;
+} & ControllerFormFieldInputProps &
+  HTMLAttributes;
 
 type ControllerInnerProps = TypeControllerInnerProps<
   ControllerFormFieldInputProps,
@@ -17,6 +19,7 @@ type ControllerInnerProps = TypeControllerInnerProps<
 declare module 'zova-module-basic-input' {
   export interface ControllerFormFieldInput {
     $props: ControllerInnerProps;
+    $attrs: HTMLAttributes;
   }
 }
 

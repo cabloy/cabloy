@@ -51,6 +51,30 @@ async function probeButtonProps(page: Page) {
   await expect(page.getByTestId('zova-card-reset-count')).toHaveText('11');
 }
 
+async function probeDtoFormFields(page: Page) {
+  const input = page.getByTestId('dto-form-field-input');
+  await expect(input).toHaveAttribute('type', 'password');
+  await expect(input).toHaveAttribute('placeholder', 'DTO password input');
+  await expect(input).toHaveAttribute('autocomplete', 'new-password');
+  await expect(input).toHaveAttribute('maxlength', '20');
+  await expect(input).toHaveAttribute('aria-label', 'DTO password input');
+  await expect(input).not.toHaveAttribute('unknownObject');
+  await expect(input).not.toHaveAttribute('unknownFunction');
+  await input.fill('dto-value');
+
+  const select = page.getByTestId('dto-form-field-select');
+  await expect(select).toHaveAttribute('aria-label', 'DTO quantity');
+  await expect(select).toHaveAttribute('aria-describedby', 'dto-form-field-select-help');
+  await expect(select).toHaveAttribute('data-testid', 'dto-form-field-select');
+  await expect(select).not.toBeDisabled();
+  await expect(select).not.toHaveAttribute('unknownObject');
+  await expect(select).not.toHaveAttribute('unknownFunction');
+  await expect(select).toContainText('DTO quantity 1');
+  await select.selectOption('2');
+  await expect(select).toContainText('DTO quantity 2');
+  await expect(page.getByTestId('dto-form-field-select-state')).toHaveText('2:1');
+}
+
 async function probeSelectProps(page: Page) {
   const select = page.getByTestId('zova-select-runtime-probe');
   await expect(select).toHaveAttribute('id', 'zova-select-runtime-probe');
@@ -103,6 +127,17 @@ test.describe('shadcn-vue coexistence POC', () => {
     expect(serverHtml).toContain(
       'id="zova-button-runtime-probe" data-testid="zova-button-runtime-probe" aria-label="Zova Button runtime probe"',
     );
+    for (const attribute of [
+      'type="password"',
+      'placeholder="DTO password input"',
+      'autocomplete="new-password"',
+      'maxlength="20"',
+      'aria-label="DTO password input"',
+      'data-testid="dto-form-field-input"',
+    ]) {
+      expect(serverHtml).toContain(attribute);
+    }
+    expect(serverHtml).not.toContain('unknownObject');
 
     const response = await page.goto('/admin/demo/basic/component', { waitUntil: 'load' });
     expect(response?.ok()).toBe(true);
@@ -118,6 +153,7 @@ test.describe('shadcn-vue coexistence POC', () => {
     await probeCardProps(page);
     await probeButtonProps(page);
     await probeSelectProps(page);
+    await probeDtoFormFields(page);
 
     const input = page.getByTestId('shadcn-poc-input');
     await input.fill('ab');
@@ -190,6 +226,17 @@ test.describe('shadcn-vue coexistence POC', () => {
     expect(serverHtml).toContain(
       'id="zova-button-runtime-probe" data-testid="zova-button-runtime-probe" aria-label="Zova Button runtime probe"',
     );
+    for (const attribute of [
+      'type="password"',
+      'placeholder="DTO password input"',
+      'autocomplete="new-password"',
+      'maxlength="20"',
+      'aria-label="DTO password input"',
+      'data-testid="dto-form-field-input"',
+    ]) {
+      expect(serverHtml).toContain(attribute);
+    }
+    expect(serverHtml).not.toContain('unknownObject');
 
     const response = await page.goto('/demo/basic/component', { waitUntil: 'load' });
     expect(response?.ok()).toBe(true);
@@ -200,6 +247,7 @@ test.describe('shadcn-vue coexistence POC', () => {
     await probeCardProps(page);
     await probeButtonProps(page);
     await probeSelectProps(page);
+    await probeDtoFormFields(page);
     await expect(page.getByTestId('shadcn-poc-foundation')).toBeVisible();
     for (const testId of [
       'shadcn-poc-button-default',
