@@ -53,7 +53,7 @@ export class RenderLayoutWeb extends BeanRenderBase {
               <div class="text-muted-foreground text-sm">{this.scope.locale.Storefront()}</div>
             </div>
             <nav aria-label={this.scope.locale.Storefront()} class="min-h-0 flex-1 overflow-y-auto">
-              {this.$$renderTabs.renderTabs()}
+              {this.$$renderTabs.renderMobileTabs()}
             </nav>
             <div class="border-t border-border pt-4">
               <div class="flex flex-col gap-2">

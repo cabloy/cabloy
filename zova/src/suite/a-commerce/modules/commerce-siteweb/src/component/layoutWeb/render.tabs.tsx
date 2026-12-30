@@ -19,6 +19,11 @@ export class RenderTabs extends BeanRenderBase {
     return this.$$renderHomeTabs.renderTabs();
   }
 
+  public renderMobileTabs(): VNode | undefined {
+    this.$$renderHomeTabs.menuItemExtra = item => this._renderMenuItemExtra(item);
+    return this.$$renderHomeTabs.renderMobileTabs();
+  }
+
   public _renderRouterViewTabs(): VNode {
     return this.$$renderHomeTabs._renderRouterViewTabs();
   }

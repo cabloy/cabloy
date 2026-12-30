@@ -2,6 +2,14 @@ import type { RouteLocationRaw } from '@cabloy/vue-router';
 import type { VNode } from 'vue';
 
 import { RouterLink } from '@cabloy/vue-router';
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from 'components/ui/navigation-menu';
 import { BeanRenderBase, ClientOnly } from 'zova';
 import { Render } from 'zova-module-a-bean';
 import { ZIcon } from 'zova-module-a-icon';
@@ -19,11 +27,13 @@ export class RenderTabs extends BeanRenderBase {
     const $$modelTabs = this.$$modelTabs;
     if (!$$modelTabs) return;
     const domWrapper = (
-      <ul class="flex w-full flex-wrap items-center gap-1">
-        {$$modelTabs.tabs.map(tab =>
-          this._renderMenuItem(tab.info as TypeMenuItem, true, tab.tabKey),
-        )}
-      </ul>
+      <NavigationMenu class="w-full max-w-none justify-start">
+        <NavigationMenuList class="flex-wrap justify-start gap-1">
+          {$$modelTabs.tabs.map(tab =>
+            this._renderMenuItem(tab.info as TypeMenuItem, true, tab.tabKey),
+          )}
+        </NavigationMenuList>
+      </NavigationMenu>
     );
     if (!$$modelTabs.cache) return domWrapper;
     return <ClientOnly>{domWrapper}</ClientOnly>;
@@ -33,88 +43,120 @@ export class RenderTabs extends BeanRenderBase {
     const $$modelTabs = this.$$modelTabs;
     if (!$$modelTabs) return;
     return (
-      <ul class="flex flex-col gap-1">
+      <div class="flex flex-col gap-1">
         {$$modelTabs.tabs.map(tab =>
-          this._renderMenuItem(tab.info as TypeMenuItem, true, tab.tabKey),
+          this._renderMobileMenuItem(tab.info as TypeMenuItem, tab.tabKey),
         )}
-      </ul>
+      </div>
     );
   }
 
-  private _renderMenuItem(item: TypeMenuItem, topLevel = false, tabKey?: string): VNode {
-    if (item.folder) return this._renderMenuFolder(item, topLevel);
-    if (item.separator) return this._renderMenuSeparator(item, topLevel);
-    return this._renderMenuLeaf(item, topLevel, tabKey);
+  private _renderMenuItem(item: TypeMenuItem, _topLevel = false, tabKey?: string): VNode {
+    if (item.folder) return this._renderMenuFolder(item, tabKey);
+    if (item.separator)
+      return (
+        <div key={`${this._getMenuItemKey(item)}:separator`} class="mx-1 h-px flex-1 bg-border" />
+      );
+    return this._renderMenuLeaf(item, tabKey);
   }
 
-  private _renderMenuFolder(item: TypeMenuGroup, _topLevel: boolean): VNode {
+  private _renderMenuFolder(item: TypeMenuGroup, tabKey?: string): VNode {
     const isActive = this._hasActiveDescendant(item);
-    const title = item.title ?? '';
     return (
-      <li key={this._getMenuItemKey(item)} class="min-w-0">
-        <details>
-          <summary class={this._getMenuItemClassName(isActive)}>
-            {this._renderItemIcon(item.icon as any)}
-            <span class="truncate">{title}</span>
-          </summary>
-          <ul class="mt-1 rounded-md border border-border bg-popover p-2 shadow-sm">
+      <NavigationMenuItem key={this._getMenuItemKey(item)} value={tabKey}>
+        <NavigationMenuTrigger class={this._getMenuItemClassName(isActive)}>
+          {this._renderItemIcon(item.icon as any)}
+          <span class="truncate">{item.title ?? ''}</span>
+        </NavigationMenuTrigger>
+        <NavigationMenuContent>
+          <div class="grid min-w-48 gap-1">
             {item.children.map(child => this._renderMenuItem(child, false))}
-          </ul>
-        </details>
-      </li>
+          </div>
+        </NavigationMenuContent>
+      </NavigationMenuItem>
     );
   }
 
-  private _renderMenuLeaf(item: TypeMenuLeaf, _topLevel: boolean, tabKey?: string): VNode {
-    const title = item.title ?? '';
+  private _renderMenuLeaf(item: TypeMenuLeaf, tabKey?: string): VNode {
     const key = this._getMenuItemKey(item);
     const className = this._getMenuItemClassName(this._isMenuLeafActive(item, tabKey));
-    const domContent = this._renderMenuItemContent(item.icon as any, title, item);
+    const content = this._renderMenuItemContent(item.icon as any, item.title ?? '', item);
     if (item.external) {
       return (
-        <li key={key}>
-          <a class={className} href={item.link ?? undefined} target={item.target ?? '_blank'}>
-            {domContent}
-          </a>
-        </li>
+        <NavigationMenuItem key={key}>
+          <NavigationMenuLink
+            as="a"
+            href={item.link ?? undefined}
+            target={item.target ?? '_blank'}
+            class={className}
+          >
+            {content}
+          </NavigationMenuLink>
+        </NavigationMenuItem>
       );
     }
-    const tabRouteLocation = this._buildMenuTo(item);
-    if (!tabRouteLocation)
+    const to = this._buildMenuTo(item);
+    if (!to)
       return (
-        <li key={key}>
-          <span class={className}>{domContent}</span>
-        </li>
+        <NavigationMenuItem key={key}>
+          <NavigationMenuLink class={className}>{content}</NavigationMenuLink>
+        </NavigationMenuItem>
       );
     return (
-      <li key={key}>
-        <RouterLink class={className} to={tabRouteLocation}>
-          {domContent}
-        </RouterLink>
-      </li>
+      <NavigationMenuItem key={key}>
+        <NavigationMenuLink as-child class={className}>
+          <RouterLink to={to}>{content}</RouterLink>
+        </NavigationMenuLink>
+      </NavigationMenuItem>
     );
   }
 
-  private _renderMenuSeparator(item: TypeMenuLeaf, topLevel: boolean): VNode {
-    const key = `${this._getMenuItemKey(item)}:separator`;
-    return topLevel ? (
-      <li key={key} class="mx-1 self-center text-muted-foreground/50">
-        <span aria-hidden="true">|</span>
-      </li>
+  private _renderMobileMenuItem(item: TypeMenuItem, tabKey?: string): VNode {
+    if (item.folder) {
+      return (
+        <div key={this._getMenuItemKey(item)} class="rounded-md border border-border p-1">
+          <div class="px-3 py-2 text-sm font-medium">{item.title}</div>
+          <div class="flex flex-col gap-1">
+            {item.children.map(child => this._renderMobileMenuItem(child, tabKey))}
+          </div>
+        </div>
+      );
+    }
+    if (item.separator)
+      return <div key={`${this._getMenuItemKey(item)}:separator`} class="my-1 h-px bg-border" />;
+    const content = this._renderMenuItemContent(item.icon as any, item.title ?? '', item);
+    const className = this._getMenuItemClassName(this._isMenuLeafActive(item, tabKey));
+    if (item.external)
+      return (
+        <a
+          key={this._getMenuItemKey(item)}
+          class={className}
+          href={item.link ?? undefined}
+          target={item.target ?? '_blank'}
+        >
+          {content}
+        </a>
+      );
+    const to = this._buildMenuTo(item);
+    return to ? (
+      <RouterLink key={this._getMenuItemKey(item)} class={className} to={to}>
+        {content}
+      </RouterLink>
     ) : (
-      <li key={key} class="my-1 h-px bg-border" />
+      <span key={this._getMenuItemKey(item)} class={className}>
+        {content}
+      </span>
     );
   }
 
   private _buildMenuTo(item: TypeMenuLeaf): RouteLocationRaw | undefined {
     if (!item.link) return;
-    if (this.$router.isRouterName(item.link)) {
+    if (this.$router.isRouterName(item.link))
       return {
         name: item.link,
         params: item.meta?.params as Record<string, any> | undefined,
         query: item.meta?.query as Record<string, any> | undefined,
       };
-    }
     return this.$router.getPagePath(item.link as never, item.meta as never);
   }
 
@@ -123,29 +165,24 @@ export class RenderTabs extends BeanRenderBase {
       child.folder ? this._hasActiveDescendant(child) : this._isMenuLeafCurrent(child),
     );
   }
-
   private _isMenuLeafActive(item: TypeMenuLeaf, tabKey?: string): boolean {
-    if (item.external || !item.link) return false;
-    if (tabKey && tabKey === this.$$modelTabs.tabKeyCurrent) return true;
-    return this._isMenuLeafCurrent(item);
+    return (
+      (!item.external && !!item.link && !!tabKey && tabKey === this.$$modelTabs.tabKeyCurrent) ||
+      this._isMenuLeafCurrent(item)
+    );
   }
-
   private _isMenuLeafCurrent(item: TypeMenuLeaf): boolean {
     return !item.external && !!item.link && this.$router.checkActiveOfFullPath(item.link);
   }
-
   private _getMenuItemKey(item: TypeMenuItem): string {
     return item.name || (item.folder ? item.title : item.link) || item.title || '';
   }
-
   private _getMenuItemClassName(isActive: boolean): string {
     return `flex min-w-0 items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted ${isActive ? 'bg-primary/10 text-primary' : 'text-foreground'}`;
   }
-
   protected _renderMenuItemExtra(_item: TypeMenuLeaf): VNode | undefined {
     return undefined;
   }
-
   protected _renderMenuItemContent(
     icon: string | undefined,
     title: string,
@@ -159,12 +196,9 @@ export class RenderTabs extends BeanRenderBase {
       </>
     );
   }
-
   private _renderItemIcon(icon?: string): VNode | undefined {
-    if (!icon) return;
-    return <ZIcon name={icon as any} width="20" height="20" />;
+    return icon ? <ZIcon name={icon as any} width="20" height="20" /> : undefined;
   }
-
   public _renderRouterViewTabs(): VNode {
     return <ZRouterViewTabs />;
   }
