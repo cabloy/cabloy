@@ -24,14 +24,18 @@ export class RenderTheme extends BeanRenderBase {
       },
     ];
     return (
-      <li>
+      <div class="relative min-w-0">
         <details>
-          <summary aria-label={this.scope.locale.ColorMode()} title={this.scope.locale.ColorMode()}>
+          <summary
+            class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
+            aria-label={this.scope.locale.ColorMode()}
+            title={this.scope.locale.ColorMode()}
+          >
             {$icon('::dark-theme', 24)}
             <span class="lg:hidden">{this.scope.locale.ColorMode()}</span>
           </summary>
           <ClientOnly>
-            <ul class="bg-base-100 rounded-t-none p-2 w-48">
+            <ul class="absolute right-0 z-50 mt-2 w-48 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg">
               {themes.map(item => {
                 return (
                   <li
@@ -39,6 +43,7 @@ export class RenderTheme extends BeanRenderBase {
                     class={this.$theme.darkMode === item.mode ? 'disabled' : ''}
                   >
                     <ZButton
+                      class="w-full justify-start border-0 bg-transparent text-left hover:bg-muted"
                       disabled={this.$theme.darkMode === item.mode}
                       onPerform={event => {
                         this.$theme.darkMode = item.mode as any;
@@ -54,22 +59,28 @@ export class RenderTheme extends BeanRenderBase {
             </ul>
           </ClientOnly>
         </details>
-      </li>
+      </div>
     );
   }
 
   renderThemeName() {
     const themes = this.getThemeNames();
     return (
-      <li>
+      <div class="relative min-w-0">
         <details>
-          <summary>{$icon(':outline:theme-outline', 24)}</summary>
+          <summary
+            class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
+            aria-label={this.scope.locale.ThemeOrange()}
+          >
+            {$icon(':outline:theme-outline', 24)}
+          </summary>
           <ClientOnly>
-            <ul class="bg-base-100 rounded-t-none p-2 w-48">
+            <ul class="absolute right-0 z-50 mt-2 w-48 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg">
               {themes.map(item => {
                 return (
                   <li key={item.name} class={this.$theme.name === item.name ? 'disabled' : ''}>
                     <a
+                      class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"
                       onClick={event => {
                         this.$theme.name = item.name as keyof IThemeRecord;
                         closeNearestDetails(event);
@@ -84,7 +95,7 @@ export class RenderTheme extends BeanRenderBase {
             </ul>
           </ClientOnly>
         </details>
-      </li>
+      </div>
     );
   }
 

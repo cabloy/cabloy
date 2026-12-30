@@ -12,9 +12,13 @@ export class RenderUser extends BeanRenderBase {
     const accountName = () =>
       this.$passport.isAuthenticated ? this.$passport.displayName : this.scope.locale.NotLoggedIn();
     return (
-      <li class="min-w-0">
+      <div class="relative min-w-0">
         <details>
-          <summary aria-label={this.scope.locale.Account()} title={this.scope.locale.Account()}>
+          <summary
+            class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
+            aria-label={this.scope.locale.Account()}
+            title={this.scope.locale.Account()}
+          >
             <ClientOnly
               v-slots={{
                 placeholder: () => (
@@ -43,8 +47,8 @@ export class RenderUser extends BeanRenderBase {
             </span>
           </summary>
           <ClientOnly>
-            <ul class="bg-base-100 rounded-t-none p-2 w-40">
-              <li class="menu-title mb-1 border-b border-base-content/15 whitespace-normal wrap-anywhere">
+            <ul class="absolute right-0 z-50 mt-2 w-56 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg">
+              <li class="mb-1 whitespace-normal wrap-anywhere border-b border-border pb-2 text-sm font-medium">
                 {accountName()}
               </li>
               {this.$passport.isAuthenticated ? (
@@ -81,7 +85,7 @@ export class RenderUser extends BeanRenderBase {
             </ul>
           </ClientOnly>
         </details>
-      </li>
+      </div>
     );
   }
 }

@@ -2,6 +2,7 @@ import type { VNode } from 'vue';
 import type { ModelCart } from 'zova-module-commerce-trade';
 import type { TypeMenuLeaf, RenderTabs as HomeRenderTabs } from 'zova-module-home-layoutweb';
 
+import { Badge } from 'components/ui/badge';
 import { BeanRenderBase, ClientOnly, Use } from 'zova';
 import { Render } from 'zova-module-a-bean';
 
@@ -32,9 +33,9 @@ export class RenderTabs extends BeanRenderBase {
     const quantity = cart?.items.reduce((total, item) => total + item.quantity, 0) ?? 0;
     if (quantity === 0) return;
     return (
-      <span class="badge badge-sm" data-testid="commerce-cart-quantity">
+      <Badge class="ml-1 h-5 px-1.5" data-testid="commerce-cart-quantity">
         {quantity}
-      </span>
+      </Badge>
     );
   }
 }

@@ -11,19 +11,24 @@ export class RenderLocale extends BeanRenderBase {
     const metaLocale = currentRoute?.meta?.locale;
     const locales = this.app.meta.locale.getItems(currentRoute?.meta?.locales);
     return (
-      <li>
+      <div class="relative min-w-0">
         <details>
-          <summary aria-label={this.scope.locale.Language()} title={this.scope.locale.Language()}>
+          <summary
+            class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
+            aria-label={this.scope.locale.Language()}
+            title={this.scope.locale.Language()}
+          >
             {$icon('::language', 24)}
             <span class="lg:hidden">{this.scope.locale.Language()}</span>
           </summary>
           <ClientOnly>
-            <ul class="bg-base-100 rounded-t-none p-2 w-48">
+            <ul class="absolute right-0 z-50 mt-2 w-48 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg">
               {Object.keys(locales).map(key => {
                 const title = this.$scopeBase.locale[locales[key]]();
                 return (
                   <li key={key} class={this.app.meta.locale.current === key ? 'disabled' : ''}>
                     <ZButton
+                      class="w-full justify-start border-0 bg-transparent text-left hover:bg-muted"
                       disabled={this.app.meta.locale.current === key}
                       onPerform={async event => {
                         closeNearestDetails({ currentTarget: event.target });
@@ -58,7 +63,7 @@ export class RenderLocale extends BeanRenderBase {
             </ul>
           </ClientOnly>
         </details>
-      </li>
+      </div>
     );
   }
 }

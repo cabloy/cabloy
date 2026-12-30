@@ -1,31 +1,17 @@
 // eslint-disable
 /** model: begin */
-export * from '../model/layout.ts';
 export * from '../model/menu.ts';
-import { IModelOptionsLayout } from '../model/layout.ts';
 import { IModelOptionsMenu } from '../model/menu.ts';
 import 'zova-module-a-model';
 declare module 'zova-module-a-model' {
 
     export interface IModelRecord {
-      'home-layoutweb:layout': IModelOptionsLayout;
-'home-layoutweb:menu': IModelOptionsMenu;
+      'home-layoutweb:menu': IModelOptionsMenu;
     }
 
 
 }
 declare module 'zova-module-home-layoutweb' {
-
-        export interface ModelLayout {
-          /** @internal */
-          get scope(): ScopeModuleHomeLayoutweb;
-        }
-
-        export interface ModelLayout {
-          get $beanFullName(): 'home-layoutweb.model.layout';
-          get $onionName(): 'home-layoutweb:layout';
-          get $onionOptions(): IModelOptionsLayout;
-        }
 
         export interface ModelMenu {
           /** @internal */
@@ -40,13 +26,11 @@ declare module 'zova-module-home-layoutweb' {
 }
 /** model: end */
 /** model: begin */
-import type { ModelLayout } from '../model/layout.ts';
 import type { ModelMenu } from '../model/menu.ts';
 import 'zova';
 declare module 'zova' {
   export interface IBeanRecordGeneral {
-    'home-layoutweb.model.layout': ModelLayout;
-'home-layoutweb.model.menu': ModelMenu;
+    'home-layoutweb.model.menu': ModelMenu;
   }
 }
 /** model: end */
@@ -165,31 +149,6 @@ declare module 'zova' {
   }
 }
 /** render: end */
-/** style: begin */
-export * from '../component/layoutWeb/style.ts';
-
-import 'zova';
-declare module 'zova' {
-
-
-}
-declare module 'zova-module-home-layoutweb' {
-
-        export interface StyleLayoutWeb {
-          /** @internal */
-          get scope(): ScopeModuleHomeLayoutweb;
-        }
-}
-/** style: end */
-/** style: begin */
-import type { StyleLayoutWeb } from '../component/layoutWeb/style.ts';
-import 'zova';
-declare module 'zova' {
-  export interface IBeanRecordLocal {
-    'home-layoutweb.style.layoutWeb': StyleLayoutWeb;
-  }
-}
-/** style: end */
 /** config: begin */
 export * from '../config/config.ts';
 import { config } from '../config/config.ts';

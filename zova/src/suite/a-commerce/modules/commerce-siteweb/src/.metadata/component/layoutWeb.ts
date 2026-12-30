@@ -1,3 +1,5 @@
+import type { HTMLAttributes } from 'vue';
+
 import { defineComponent } from 'vue';
 import { prepareComponentOptions, useController } from 'zova';
 
@@ -6,8 +8,13 @@ import { RenderLayoutWeb } from '../../component/layoutWeb/render.tsx';
 import { StyleLayoutWeb } from '../../component/layoutWeb/style.ts';
 export type ZLayoutWebProps = {
   controllerRef?: (ref: ControllerLayoutWeb) => void;
-};
+} & HTMLAttributes;
 
+declare module 'zova-module-commerce-siteweb' {
+  export interface ControllerLayoutWeb {
+    $attrs: HTMLAttributes;
+  }
+}
 declare module 'zova-module-commerce-siteweb' {
   export interface StyleLayoutWeb extends ControllerLayoutWeb {}
   export interface RenderLayoutWeb extends StyleLayoutWeb {}

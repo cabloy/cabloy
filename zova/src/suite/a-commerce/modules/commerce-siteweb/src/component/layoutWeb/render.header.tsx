@@ -1,8 +1,8 @@
 import { RouterLink } from '@cabloy/vue-router';
-import { classes } from 'typestyle';
 import { BeanRenderBase, Use } from 'zova';
 import { Render } from 'zova-module-a-bean';
 import { ZIcon } from 'zova-module-a-icon';
+import { ZButton } from 'zova-module-basic-button';
 
 import type { RenderLayoutWeb } from './render.tsx';
 
@@ -18,70 +18,48 @@ export class RenderHeader extends BeanRenderBase {
 
   public render() {
     return (
-      <>
-        <div class="navbar bg-base-300 w-full flex-wrap lg:flex-nowrap">
-          <div class="flex-none">
-            <button
-              class="btn btn-square btn-ghost"
-              onClick={() => {
-                this.app.$gotoHome();
-              }}
-            >
-              <ZIcon name=":social:cabloy" width={24}></ZIcon>
-            </button>
-          </div>
-          <div class="text-xl px-4">{this.sys.env.APP_TITLE}</div>
-          <div class="order-last mx-2 min-w-0 basis-full px-2 lg:order-none lg:basis-auto lg:flex-1">
-            {this.$$r.$$renderTabs.renderTabs()}
-          </div>
-          <div
-            ref={ref => this.setHeaderActionsElement?.((ref as HTMLDivElement | null) ?? undefined)}
-            class={classes('relative ml-auto flex-none lg:ml-0', this.cHeaderActions)}
-            data-testid="header-actions"
-            onFocusout={event => this.onHeaderActionsFocusout?.(event)}
-            onKeydown={event => this.onHeaderActionsKeydown?.(event)}
+      <header class="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
+        <div class="mx-auto flex min-h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <ZButton
+            class="size-9 shrink-0 border-0 bg-transparent p-0 hover:bg-muted"
+            aria-label={this.scope.locale.Storefront()}
+            onPerform={async () => {
+              await this.app.$gotoHome();
+            }}
           >
-            <button
-              type="button"
-              class="btn btn-square btn-ghost lg:hidden"
-              aria-label={this.scope.locale.MoreActions()}
-              title={this.scope.locale.MoreActions()}
-              aria-expanded={this.headerActionsOpen}
-              aria-controls={this.headerActionsId}
-              onClick={() => this.toggleHeaderActions()}
-            >
-              <ZIcon name="::more-horiz" width={24} aria-hidden="true" />
-            </button>
-            <div
-              id={this.headerActionsId}
-              class={classes(
-                'header-actions-panel absolute right-0 top-full z-30 rounded-box bg-base-100 shadow-lg lg:static lg:bg-transparent lg:shadow-none',
-                this.headerActionsOpen ? 'block' : 'hidden',
-                'lg:block',
-              )}
-            >
-              <ul class="menu w-full lg:w-auto lg:menu-horizontal">
-                {this.sys.env.AI_CHAT_BOT_ENABLE === 'true' && (
-                  <li>
-                    <RouterLink
-                      to={this.$router.getPagePath('/cabloy/ai/chat')}
-                      aria-label={this.$$renderHomeHeader.scope.locale.AiChat()}
-                      title={this.$$renderHomeHeader.scope.locale.AiChat()}
-                      data-testid="ai-chat-nav"
-                    >
-                      <ZIcon name="::comment-dots" width={24} aria-hidden="true" />
-                      <span class="lg:hidden">{this.$$renderHomeHeader.scope.locale.AiChat()}</span>
-                    </RouterLink>
-                  </li>
-                )}
-                {this.$$r.$$renderLocale.render()}
-                {this.$$r.$$renderTheme.renderThemeDark()}
-                {this.$$r.$$renderUser.render()}
-              </ul>
+            <ZIcon name=":social:cabloy" width={24} />
+          </ZButton>
+          <div class="min-w-0 shrink-0">
+            <div class="truncate text-base font-semibold sm:text-lg">{this.sys.env.APP_TITLE}</div>
+            <div class="text-muted-foreground hidden text-xs sm:block">
+              {this.scope.locale.Storefront()}
+            </div>
+          </div>
+          <nav class="hidden min-w-0 flex-1 lg:block" aria-label={this.scope.locale.Storefront()}>
+            {this.$$r.$$renderTabs.renderTabs()}
+          </nav>
+          <div class="ml-auto flex items-center gap-1">
+            {this.sys.env.AI_CHAT_BOT_ENABLE === 'true' && (
+              <RouterLink
+                to={this.$router.getPagePath('/cabloy/ai/chat')}
+                class="hidden items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted lg:inline-flex"
+                aria-label={this.$$renderHomeHeader.scope.locale.AiChat()}
+                title={this.$$renderHomeHeader.scope.locale.AiChat()}
+                data-testid="ai-chat-nav"
+              >
+                <ZIcon name="::comment-dots" width={20} aria-hidden="true" />
+                <span>{this.$$renderHomeHeader.scope.locale.AiChat()}</span>
+              </RouterLink>
+            )}
+            <div class="hidden items-center gap-1 lg:flex">
+              {this.$$r.$$renderLocale.render()}
+              {this.$$r.$$renderTheme.renderThemeName()}
+              {this.$$r.$$renderTheme.renderThemeDark()}
+              {this.$$r.$$renderUser.render()}
             </div>
           </div>
         </div>
-      </>
+      </header>
     );
   }
 }

@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'vue';
 import type { TypeControllerInnerProps } from 'zova';
 
 import { defineComponent } from 'vue';
@@ -7,10 +8,10 @@ import type { ControllerLayoutWebProps } from '../../component/layoutWeb/control
 
 import { ControllerLayoutWeb } from '../../component/layoutWeb/controller.tsx';
 import { RenderLayoutWeb } from '../../component/layoutWeb/render.tsx';
-import { StyleLayoutWeb } from '../../component/layoutWeb/style.ts';
 export type ZLayoutWebProps = {
   controllerRef?: (ref: ControllerLayoutWeb) => void;
-} & ControllerLayoutWebProps;
+} & ControllerLayoutWebProps &
+  HTMLAttributes;
 
 type ControllerInnerProps = TypeControllerInnerProps<
   ControllerLayoutWebProps,
@@ -19,20 +20,20 @@ type ControllerInnerProps = TypeControllerInnerProps<
 declare module 'zova-module-home-layoutweb' {
   export interface ControllerLayoutWeb {
     $props: ControllerInnerProps;
+    $attrs: HTMLAttributes;
   }
 }
 declare module 'zova-module-home-layoutweb' {
-  export interface StyleLayoutWeb extends ControllerLayoutWeb {}
-  export interface RenderLayoutWeb extends StyleLayoutWeb {}
-  export interface RenderContent extends StyleLayoutWeb {}
-  export interface RenderHeader extends StyleLayoutWeb {}
-  export interface RenderLocale extends StyleLayoutWeb {}
-  export interface RenderTabs extends StyleLayoutWeb {}
-  export interface RenderTheme extends StyleLayoutWeb {}
-  export interface RenderUser extends StyleLayoutWeb {}
+  export interface RenderLayoutWeb extends ControllerLayoutWeb {}
+  export interface RenderContent extends ControllerLayoutWeb {}
+  export interface RenderHeader extends ControllerLayoutWeb {}
+  export interface RenderLocale extends ControllerLayoutWeb {}
+  export interface RenderTabs extends ControllerLayoutWeb {}
+  export interface RenderTheme extends ControllerLayoutWeb {}
+  export interface RenderUser extends ControllerLayoutWeb {}
 }
 export const ZLayoutWeb = defineComponent((_props: ZLayoutWebProps) => {
-  useController(ControllerLayoutWeb, RenderLayoutWeb, StyleLayoutWeb);
+  useController(ControllerLayoutWeb, RenderLayoutWeb, undefined);
   return () => {};
 }, prepareComponentOptions());
 declare module 'zova-module-a-bean' {
