@@ -1,0 +1,105 @@
+diff --git a/dist/runtime-core.cjs.js b/dist/runtime-core.cjs.js
+index 58b4783047dd8c5ec8ca12aecf6d8953dd095606..3b78dd7fab705610717966842fb27552b114a41b 100644
+--- a/dist/runtime-core.cjs.js
++++ b/dist/runtime-core.cjs.js
+@@ -2031,10 +2031,7 @@ function setRef(rawRef, oldRawRef, parentSuspense, vnode, isUnmount = false) {
+     }
+   }
+   if (shared.isFunction(ref)) {
+-    const ignore = vnode.shapeFlag & 4 && vnode.component && vnode.component.type.inheritAttrs === false;
+-    if (!ignore) {
+-      callWithErrorHandling(ref, owner, 12, [value, refs]);
+-    }
++    callWithErrorHandling(ref, owner, 12, [value, refs]);
+   } else {
+     const _isString = shared.isString(ref);
+     const _isRef = reactivity.isRef(ref);
+@@ -6738,6 +6735,8 @@ const filterZovaAttrs = (attrs, inheritAttrs = true) => {
+         } else if (key.startsWith("nativeOn")) {
+           const key2 = "on" + key.slice("nativeOn".length);
+           res[key2] = attrs[key];
++        } else if (shared.isOn(key) || isPrimitiveAttrValue(attrs[key])) {
++          res[key] = attrs[key];
+         }
+       } else if (inheritAttrs.includes(key)) {
+         res[key] = attrs[key];
+@@ -6748,6 +6747,9 @@ const filterZovaAttrs = (attrs, inheritAttrs = true) => {
+   }
+   return res;
+ };
++const isPrimitiveAttrValue = (value) => {
++  return value == null || (typeof value !== "object" && typeof value !== "function");
++};
+ const isElementRoot = (vnode) => {
+   return vnode.shapeFlag & (6 | 1) || vnode.type === Comment;
+ };
+diff --git a/dist/runtime-core.cjs.prod.js b/dist/runtime-core.cjs.prod.js
+index 09e5525b23a398a98c07ebb75eb0d5b79f1d772f..34652a89ac06db8f5177935de850b05fa02dd5f4 100644
+--- a/dist/runtime-core.cjs.prod.js
++++ b/dist/runtime-core.cjs.prod.js
+@@ -1543,10 +1543,7 @@ function setRef(rawRef, oldRawRef, parentSuspense, vnode, isUnmount = false) {
+     }
+   }
+   if (shared.isFunction(ref)) {
+-    const ignore = vnode.shapeFlag & 4 && vnode.component && vnode.component.type.inheritAttrs === false;
+-    if (!ignore) {
+-      callWithErrorHandling(ref, owner, 12, [value, refs]);
+-    }
++    callWithErrorHandling(ref, owner, 12, [value, refs]);
+   } else {
+     const _isString = shared.isString(ref);
+     const _isRef = reactivity.isRef(ref);
+@@ -5290,6 +5287,8 @@ const filterZovaAttrs = (attrs, inheritAttrs = true) => {
+         } else if (key.startsWith("nativeOn")) {
+           const key2 = "on" + key.slice("nativeOn".length);
+           res[key2] = attrs[key];
++        } else if (shared.isOn(key) || isPrimitiveAttrValue(attrs[key])) {
++          res[key] = attrs[key];
+         }
+       } else if (inheritAttrs.includes(key)) {
+         res[key] = attrs[key];
+@@ -5300,6 +5299,9 @@ const filterZovaAttrs = (attrs, inheritAttrs = true) => {
+   }
+   return res;
+ };
++const isPrimitiveAttrValue = (value) => {
++  return value == null || (typeof value !== "object" && typeof value !== "function");
++};
+ function shouldUpdateComponent(prevVNode, nextVNode, optimized) {
+   const { props: prevProps, children: prevChildren, component } = prevVNode;
+   const { props: nextProps, children: nextChildren, patchFlag } = nextVNode;
+diff --git a/dist/runtime-core.esm-bundler.js b/dist/runtime-core.esm-bundler.js
+index dc9c0102fcaad97f506559bc1bac29661885b37d..1da4a6dad9b05eb5920b87e1eb3cb97a8fcbb682 100644
+--- a/dist/runtime-core.esm-bundler.js
++++ b/dist/runtime-core.esm-bundler.js
+@@ -2035,10 +2035,7 @@ function setRef(rawRef, oldRawRef, parentSuspense, vnode, isUnmount = false) {
+     }
+   }
+   if (isFunction(ref)) {
+-    const ignore = vnode.shapeFlag & 4 && vnode.component && vnode.component.type.inheritAttrs === false;
+-    if (!ignore) {
+-      callWithErrorHandling(ref, owner, 12, [value, refs]);
+-    }
++    callWithErrorHandling(ref, owner, 12, [value, refs]);
+   } else {
+     const _isString = isString(ref);
+     const _isRef = isRef(ref);
+@@ -6795,6 +6792,8 @@ const filterZovaAttrs = (attrs, inheritAttrs = true) => {
+         } else if (key.startsWith("nativeOn")) {
+           const key2 = "on" + key.slice("nativeOn".length);
+           res[key2] = attrs[key];
++        } else if (isOn(key) || isPrimitiveAttrValue(attrs[key])) {
++          res[key] = attrs[key];
+         }
+       } else if (inheritAttrs.includes(key)) {
+         res[key] = attrs[key];
+@@ -6805,6 +6804,9 @@ const filterZovaAttrs = (attrs, inheritAttrs = true) => {
+   }
+   return res;
+ };
++const isPrimitiveAttrValue = (value) => {
++  return value == null || (typeof value !== "object" && typeof value !== "function");
++};
+ const isElementRoot = (vnode) => {
+   return vnode.shapeFlag & (6 | 1) || vnode.type === Comment;
+ };

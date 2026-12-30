@@ -89,6 +89,7 @@ Those concerns should live elsewhere.
 - [SSR Leak Experiment Flags Inventory](./architecture/ssr-leak-experiment-flags-inventory.md)
 - [SSR Leak Experiment Cleanup Checklist](./architecture/ssr-leak-experiment-cleanup-checklist.md)
 - [Vona/Zova Install-Time Type Patch](./architecture/vona-zova-install-time-type-patch.md)
+- [Zova Vue Runtime Compatibility Patch](./architecture/zova-vue-runtime-compatibility-patch.md)
 - [SSR Route Typing and Zova Rest Declaration Visibility](./architecture/ssr-route-typing-zova-rest-declaration-visibility.md)
 - [SSR Request-Local Profiles](./architecture/ssr-request-local-profiles.md)
 - [SSR Test-Isolation Baseline — 2026-10-29](./architecture/ssr-test-baseline-2026-10-29.md)

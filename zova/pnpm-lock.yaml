@@ -179,6 +179,7 @@ overrides:
   zod: npm:@cabloy/zod@4.3.8
 
 patchedDependencies:
+  '@cabloy/vue-runtime-core@3.5.57': 48a1dbf911afc4ab01599707bb7d2c2fa908c954b27a920fe88e9be1a9d5bfb2
   '@code-inspector/core@2.0.9': 52c2224fd8665cfd1383566c2974e489c16471ff80d0408d426453ef70206dd9
   '@code-inspector/vite@2.0.9': 064f45cd46c3c17c825b9cd282d91afa4b0092147456bcdc045ed0975f66e0a5
   '@vitejs/plugin-vue@6.1.1': ccb81cc0eb4b7701e0d60ee4b8620cfc5f4149ee1250335e1a64e66b18250f9f
@@ -982,7 +983,7 @@ importers:
         version: 4.4.18(vue@3.5.42(typescript@5.9.3))
       '@cabloy/vue-runtime-core':
         specifier: ^3.5.57
-        version: 3.5.57
+        version: 3.5.57(patch_hash=48a1dbf911afc4ab01599707bb7d2c2fa908c954b27a920fe88e9be1a9d5bfb2)
       '@cabloy/vue-runtime-dom':
         specifier: ^3.5.13
         version: 3.5.13
@@ -1107,7 +1108,7 @@ importers:
         version: 4.4.18(vue@3.5.42(typescript@5.9.3))
       '@cabloy/vue-runtime-core':
         specifier: ^3.5.57
-        version: 3.5.57
+        version: 3.5.57(patch_hash=48a1dbf911afc4ab01599707bb7d2c2fa908c954b27a920fe88e9be1a9d5bfb2)
       '@cabloy/vue-runtime-dom':
         specifier: ^3.5.13
         version: 3.5.13
@@ -10154,7 +10155,7 @@ snapshots:
       '@vue/devtools-api': 6.6.4
       vue: 3.5.42(typescript@5.9.3)
 
-  '@cabloy/vue-runtime-core@3.5.57':
+  '@cabloy/vue-runtime-core@3.5.57(patch_hash=48a1dbf911afc4ab01599707bb7d2c2fa908c954b27a920fe88e9be1a9d5bfb2)':
     dependencies:
       '@vue/reactivity': '@cabloy/vue-reactivity@3.5.16'
       '@vue/shared': 3.5.13
@@ -10162,7 +10163,7 @@ snapshots:
   '@cabloy/vue-runtime-dom@3.5.13':
     dependencies:
       '@vue/reactivity': '@cabloy/vue-reactivity@3.5.16'
-      '@vue/runtime-core': '@cabloy/vue-runtime-core@3.5.57'
+      '@vue/runtime-core': '@cabloy/vue-runtime-core@3.5.57(patch_hash=48a1dbf911afc4ab01599707bb7d2c2fa908c954b27a920fe88e9be1a9d5bfb2)'
       '@vue/shared': 3.5.13
       csstype: 3.2.3
 
