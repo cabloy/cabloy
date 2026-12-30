@@ -106,6 +106,11 @@ async function expectDialogKeyboardInteraction(page: Page) {
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await footerClose.click();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
 }
 
 test.describe('shadcn-vue coexistence POC', () => {
@@ -155,12 +160,20 @@ test.describe('shadcn-vue coexistence POC', () => {
     await probeDtoFormFields(page);
 
     const input = page.getByTestId('shadcn-poc-input');
+    await expect(input).toHaveAttribute('placeholder', '输入至少 3 个字符');
+    await expect(input).toHaveAttribute('data-blur-count', '0');
     await input.fill('ab');
+    await input.blur();
+    await expect(input).toHaveAttribute('data-blur-count', '1');
     await page.getByRole('button', { name: '提交 ZForm' }).click();
     await expect(page.getByRole('status')).toHaveCount(0);
 
     await input.fill('shadcn');
     const quantity = page.getByRole('combobox', { name: '数量', exact: true });
+    await expect(quantity).toHaveAttribute('data-blur-count', '0');
+    await quantity.focus();
+    await quantity.blur();
+    await expect(quantity).toHaveAttribute('data-blur-count', '1');
     await quantity.click();
     await page.getByRole('option', { name: '数量 2' }).click();
     await expect(quantity).toContainText('数量 2');

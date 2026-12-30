@@ -1,3 +1,4 @@
+import type { InputHTMLAttributes } from 'vue';
 import type { ControllerForm } from 'zova-module-a-form';
 
 import { Badge } from 'components/ui/badge';
@@ -62,6 +63,8 @@ export class ControllerPageComponent extends BeanControllerPageBase {
   dtoInputObservedValue = '';
   dtoInputInputCount = 0;
   dtoInputBlurCount = 0;
+  inputBlurCount = 0;
+  quantityBlurCount = 0;
   rekaPrimitiveRefReady = false;
   rekaPrimitiveObjectRef = markRaw({ ref: ref<HTMLElement | null>(null) });
   rekaPrimitiveAsChildRef = markRaw({ ref: ref<HTMLElement | null>(null) });
@@ -315,14 +318,20 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                   name="name"
                   slotDefault={({ props }, field) => (
                     <Input
-                      {...props}
+                      {...({
+                        ...props,
+                        placeholder: '输入至少 3 个字符',
+                      } satisfies InputHTMLAttributes)}
                       modelValue={field.field.state.value as string}
                       onUpdate:modelValue={value => {
                         field.setValue(value);
                       }}
-                      onBlur={() => field.handleBlur()}
-                      placeholder="输入至少 3 个字符"
+                      onBlur={() => {
+                        field.handleBlur();
+                        this.inputBlurCount += 1;
+                      }}
                       data-testid="shadcn-poc-input"
+                      data-blur-count={this.inputBlurCount}
                     ></Input>
                   )}
                 ></ZFormField>
@@ -392,8 +401,12 @@ export class ControllerPageComponent extends BeanControllerPageBase {
                       <SelectTrigger
                         class="w-full"
                         aria-label="数量"
-                        onBlur={() => field.handleBlur()}
+                        onBlur={() => {
+                          field.handleBlur();
+                          this.quantityBlurCount += 1;
+                        }}
                         data-testid="shadcn-poc-select"
+                        data-blur-count={this.quantityBlurCount}
                       >
                         <SelectValue />
                       </SelectTrigger>
