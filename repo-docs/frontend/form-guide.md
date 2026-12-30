@@ -200,6 +200,52 @@ Use this when you need to:
 - intercept input and blur behavior yourself
 - mix Zova form state with a custom render contract
 
+## DTO-driven renderer options are typed configuration, not generic attrs
+
+A schema-driven renderer may expose an `options` object for backend DTO configuration. Treat that object as the renderer's typed configuration contract, not as an arbitrary Vue `$attrs` bag or a general-purpose DOM sanitizer.
+
+For example, `basic-input:formFieldInput` accepts `IResourceFormFieldInputOptions`. The renderer owns one explicit assembly point for the native input props:
+
+```tsx
+const propsNew = {
+  // Renderer defaults and FormField behavior.
+  type: 'text',
+  placeholder: undefined,
+  onInput: formFieldInputHandler,
+  onBlur: formFieldBlurHandler,
+  value: propsBucket.value,
+
+  // DTO/preset configuration is intentionally applied afterwards.
+  ...propsBucket.options,
+
+  // FormField render-context props are applied after renderer options.
+  ...props,
+
+  // Layout and validation styling remains renderer-owned.
+  class: className,
+};
+```
+
+This spread order is part of the renderer contract:
+
+- renderer defaults provide the baseline behavior;
+- `propsBucket.options` is the externally authored, interface-checked configuration and may override the baseline, including `type`, `value`, `onInput`, or `onBlur` when the interface exposes those properties;
+- `props` supplies the FormField render context, such as the field `name`, readonly state, and class;
+- the final `class` is assembled by the renderer so field layout and validation styling are preserved.
+
+An option callback replaces the renderer callback; callbacks are not merged implicitly. In particular, configuring `onInput` or `onBlur` means that the caller has explicitly taken over that part of the field behavior and is responsible for calling `formField.setValue(...)` or `formField.handleBlur()` when that is required by the renderer's contract. Likewise, configuring `value` explicitly takes ownership of the value supplied to the native control.
+
+The interface is the boundary for normal authoring:
+
+1. define the supported renderer options in `IResourceFormFieldXXXOptions`;
+2. expose those options through the DTO or preset type contract;
+3. assemble the target component props in one renderer-owned `propsNew` object;
+4. preserve the documented spread order and override semantics.
+
+Do not add a separate `pickXXXAttrs`, controller-key allowlist, or `mergeXXXListeners` implementation to every FormField renderer merely to turn this typed configuration object into a generic attrs router. Values such as an undeclared object or function passed through an unchecked cast are outside the supported DTO contract; their behavior is not a FormField renderer guarantee. If DTO data is untrusted, validate or sanitize it once at the DTO/schema boundary rather than duplicating defensive filtering in every renderer.
+
+This contract is specific to DTO/preset renderer options. It does not change ordinary Zova component `$props`/`$attrs` separation, Vue fallthrough behavior, or the attrs policy of unrelated wrappers.
+
 ### Initialize external state with `onFieldStateReady`
 
 A custom field sometimes has two state surfaces:
