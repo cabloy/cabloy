@@ -22,8 +22,8 @@ export class ThemeOrange extends BeanThemeBase implements IThemeBase {
       },
       component: {
         page: {
-          background: dark ? 'oklch(25.33% 0.016 252.42)' : '#fff',
-          color: dark ? '#fff' : '#000',
+          background: dark ? 'oklch(0.2533 0.016 252.42)' : 'oklch(1 0 0)',
+          color: dark ? 'oklch(0.985 0 0)' : 'oklch(0.145 0 0)',
         },
       },
     };
