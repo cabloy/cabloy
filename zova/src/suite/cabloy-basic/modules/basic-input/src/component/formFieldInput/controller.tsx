@@ -3,6 +3,7 @@ import type { HTMLInputElementType, IFormFieldComponentOptions } from 'zova-modu
 import type { IResourceFormFieldOptionsBase } from 'zova-module-a-openapi';
 
 import { classes } from 'typestyle';
+import { InputHTMLAttributes } from 'vue';
 import { BeanControllerBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 import { constFieldBindingSlot, ZFormField } from 'zova-module-a-form';
@@ -13,7 +14,8 @@ declare module 'zova-module-a-openapi' {
   }
 }
 
-export interface IResourceFormFieldInputOptions extends IResourceFormFieldOptionsBase {
+export interface IResourceFormFieldInputOptions
+  extends IResourceFormFieldOptionsBase, Omit<InputHTMLAttributes, 'style'> {
   value?: any;
   type?: HTMLInputElementType;
   placeholder?: string;
