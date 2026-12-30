@@ -1,6 +1,6 @@
-# A Library Internal Planning
+# A Library Negative Fixture (Expected Audit Failure)
 
-This directory contains maintainer-facing planning material for the proposed `a-library` library-management suite. It is the planning authority for the approved product baseline; it is not implementation, acceptance evidence, or release approval.
+This directory is a deliberately invalid regression fixture for the proposed `a-library` library-management suite. It must fail the current semantic audit because a `resource-field` task mixes backend and frontend work. It is not a production template, planning authority, implementation, acceptance evidence, or release approval.
 
 ## Reading Order
 

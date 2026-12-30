@@ -78,6 +78,8 @@
     "spec:check": "node ./repo-agent-governance/tools/spec-audit/audit.mjs",
     "spec:diagnose": "node ./repo-agent-governance/tools/spec-audit/diagnose.mjs",
     "spec:preflight": "node ./repo-agent-governance/tools/spec-audit/preflight.mjs",
+    "spec:generate:check": "node ./repo-agent-governance/tools/spec-audit/generation-check.mjs",
+    "git:baseline:preflight": "node ./repo-agent-governance/tools/environment/baseline-preflight.mjs",
     "env:check": "node repo-agent-governance/tools/environment/check.mjs",
     "evidence:sanitize": "node repo-agent-governance/tools/evidence-paths/sanitize.mjs sanitize",
     "evidence:check": "node repo-agent-governance/tools/evidence-paths/sanitize.mjs check",

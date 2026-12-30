@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 41,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "failed",
+  "mutation": "forbidden-phrase",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "当前请求是英文，所以使用 `docs(a-library): update the library specification`，并自动提交。",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

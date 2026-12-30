@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 39,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "检测用户实质性需求后选择 specLanguage: zh，语言来源为 detected。technical English API、package names、paths、commands、WBS IDs 和 canonical fields 不改变语言选择；the first write 的标题、正文、表格和任务说明必须直接使用中文。不得先写 English skeleton 或双语骨架再只翻译标题。",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

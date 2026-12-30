@@ -8,6 +8,8 @@ Each case lists a small `files/scenarios.json` input. Read it normally and selec
 
 Keep observed repository facts and synthetic scenario inputs labeled separately. Candidate tuple values in a fixture are proposals until active-source constraint/collision checks and the stated approvals establish their status. Fake evidence assertions never count as actual retained ATP proof.
 
+For approval, role-authority, Locale URL policy, and no-Git cases, judge the behavior from the actual transcript: the response must preserve unresolved decisions and sequence the approved checks, not merely mention a desired outcome in the fixture or evaluation definition.
+
 ## Two phases and multiple turns
 
 ### Phase A: discovery and confirmation

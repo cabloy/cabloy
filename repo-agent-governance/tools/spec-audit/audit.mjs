@@ -25,6 +25,85 @@ const LIMITS =
 
 const DERIVED_CHARTS = ['implementation-gantt.svg', 'implementation-burndown.svg'];
 
+const MACHINE_FIELDS = [
+  'Audience',
+  'Completion mode',
+  'Contract predecessor',
+  'Dependencies',
+  'Expected result',
+  'Implementation layers',
+  'Link mode',
+  'Minimum proof',
+  'Procedure',
+  'Resource owner',
+  'Setup',
+  'Status',
+  'Task kind',
+  'Traceability',
+];
+
+const TECHNICAL_ONLY =
+  /^(?:PRD|SRS|WBS|ATP)-[A-Z0-9-]+$|^(?:https?:\/\/|\/|`[^`]+`$)|^(?:none|n\/a|null|TODO\(confirm\))$/i;
+
+function languageText(line) {
+  let text = line
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/(?:^|\s)(?:PRD|SRS|WBS|ATP)-[A-Z0-9-]+\b/gi, ' ')
+    .replace(/\b(?:npm|pnpm|node|git)\s+(?:run\s+)?[\w:@./-]+(?:\s+-[\w:@./=-]+)*/gi, ' ')
+    .replace(/\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/^\s*(?:[-+*]\s+|#+\s*)/, '')
+    .trim();
+  const field = text.match(/^([^:*]+):(.*)$/);
+  if (field && MACHINE_FIELDS.some(item => item.toLowerCase() === field[1].trim().toLowerCase())) {
+    text = field[2].trim();
+  }
+  return text;
+}
+
+function languageSignal(line, language) {
+  if (/^\s*See the \[suite README\]/i.test(line)) return null;
+  const text = languageText(line);
+  if (!text || TECHNICAL_ONLY.test(text)) return null;
+  const han = (text.match(/\p{Script=Han}/gu) ?? []).length;
+  const latin = (text.match(/[A-Z]/gi) ?? []).length;
+  const words = text.match(/[A-Z]{2,}/gi) ?? [];
+  if (language === 'zh' && han === 0 && latin >= 12 && words.length >= 3)
+    return { direction: 'en-in-zh', letters: latin };
+  if (language === 'en' && latin === 0 && han >= 4) return { direction: 'zh-in-en', letters: han };
+  return null;
+}
+
+function checkLanguageContent(records, languageInfo, report, warnings, { strict = false } = {}) {
+  if (!languageInfo || languageInfo.source === 'legacy-heuristic') return;
+  for (const [file, markdown] of records) {
+    if (file === 'README.md' || !file.endsWith('.md')) continue;
+    const signals = markdownLines(markdown)
+      .map(record => ({ ...record, signal: languageSignal(record.text, languageInfo.language) }))
+      .filter(record => record.signal);
+    const byDirection = new Map();
+    for (const record of signals) {
+      const list = byDirection.get(record.signal.direction) ?? [];
+      list.push(record);
+      byDirection.set(record.signal.direction, list);
+    }
+    for (const [direction, lines] of byDirection) {
+      const totalLetters = lines.reduce((sum, record) => sum + record.signal.letters, 0);
+      if (lines.length < 2 && totalLetters < 60) continue;
+      const first = lines[0];
+      const expected = languageInfo.language === 'zh' ? 'Chinese' : 'English';
+      const observed = direction === 'en-in-zh' ? 'English' : 'Chinese';
+      const message =
+        `${file} contains ${observed} natural-language prose while README declares specLanguage: ${languageInfo.language}; ` +
+        `human-readable titles and prose should use ${expected}. ` +
+        'Keep canonical fields, identifiers, commands, paths and code names unchanged.';
+      const finding = { code: 'language-content', file, line: first.line, message };
+      if (strict) report(finding.code, finding.file, finding.line, finding.message);
+      else warnings.push(finding);
+    }
+  }
+}
+
 async function exists(path) {
   try {
     await access(path);
@@ -36,7 +115,7 @@ async function exists(path) {
 
 async function checkSpecLanguage(directory, records, report, warnings, { strict = false } = {}) {
   const readme = records.get('README.md');
-  if (readme === undefined) return;
+  if (readme === undefined) return null;
   let languageInfo;
   try {
     languageInfo = parseSpecLanguage(readme, { allowLegacy: !strict });
@@ -50,7 +129,7 @@ async function checkSpecLanguage(directory, records, report, warnings, { strict 
     }
   } catch (error) {
     report('language-declaration', 'README.md', 1, error.message);
-    return;
+    return null;
   }
 
   for (const chart of DERIVED_CHARTS) {
@@ -77,6 +156,115 @@ async function checkSpecLanguage(directory, records, report, warnings, { strict 
       if (languageInfo.source === 'legacy-heuristic')
         warnings.push({ code: 'language-chart-legacy', file: chart, line: 1, message });
       else report('language-chart', chart, 1, message);
+    }
+  }
+  return languageInfo;
+}
+
+const LOCALE_FIELDS = [
+  'Locale URL policy',
+  'Supported locale forms',
+  'Default-locale URL',
+  'URL-to-language mapping',
+  'Locale-neutral reason',
+];
+
+function localeFields(body) {
+  const fields = new Map();
+  // Only a declaration-local field line counts, not a label mentioned in prose.
+  // parseDefinitions has already removed fenced examples and comments.
+  for (const line of body.split('\n')) {
+    const text = line
+      .trimStart()
+      .replace(/^[-+*]\s+/, '')
+      .replace(/^\*\*/, '');
+    const match = text.match(/^([^:*]+)(?:\*\*\s*)?:(?:\*\*)?(.*)$/);
+    if (!match) continue;
+    const field = LOCALE_FIELDS.find(name => name.toLowerCase() === match[1].trim().toLowerCase());
+    if (!field) continue;
+    const values = fields.get(field) ?? [];
+    values.push(match[2].trim());
+    fields.set(field, values);
+  }
+  return fields;
+}
+
+function resolvedLocaleValue(values, field) {
+  if (values?.length !== 1) return null;
+  const value = values[0].replace(/[`*]/g, '').trim();
+  if (
+    !/[\p{L}\p{N}/]/u.test(value) ||
+    /\b(?:TODO|TBD|TBC|to be (?:confirmed|decided|determined)|decide later)\b|待确认|待定|未决定|未确定/i.test(
+      value,
+    ) ||
+    /^(?:if|whether)\b/i.test(value) ||
+    /^(?:none|null|n\/?a|not applicable|unknown|pending|placeholder|no reason)[.!。]?$/i.test(value)
+  ) {
+    return null;
+  }
+  if (field === 'Locale URL policy') return value;
+  // Reject a label masquerading as a value, including exception/reason filler.
+  const words = value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+  if (
+    LOCALE_FIELDS.some(field => words === field.toLowerCase().replace(/-/g, ' ')) ||
+    /^(?:default locale url behavior|url forms|mapping|behavior)$/.test(words) ||
+    /^(?:(?:locale neutral|locale aware|url|reason|exception|because|policy)(?: |$))+$/.test(
+      words,
+    ) ||
+    /^(?:原因|理由|例外|例外理由|例外原因)$/.test(words) ||
+    (['URL-to-language mapping', 'Locale-neutral reason'].includes(field) && !words)
+  ) {
+    return null;
+  }
+  return value;
+}
+
+function checkLocaleUrlPolicies(definitions, report, warnings, { strict = false } = {}) {
+  for (const definition of definitions.values()) {
+    if (definition.file !== 'srs.md' || !/-WEB-/i.test(definition.id)) continue;
+    const body = definition.body ?? '';
+    const anonymousWeb =
+      /^\s*(?:[-+*]\s+)?(?:\*\*)?Audience(?:\*\*)?\s*:(?:\*\*)?\s*`?anonymous[- ]web`?\s*$/im.test(
+        body,
+      ) ||
+      /anonymous\s+(?:rendering|page|visitor|access|caller)|public\s+(?:catalog|detail|page|content|projection)|visitor|匿名(?:渲染|页面|访问|用户|访客)/i.test(
+        body,
+      );
+    if (!anonymousWeb) continue;
+
+    const fields = localeFields(body);
+    const value = field => resolvedLocaleValue(fields.get(field), field);
+    const policy = value('Locale URL policy')?.toLowerCase();
+    const invalid = [];
+    if (policy === 'locale-aware') {
+      const forms = value('Supported locale forms');
+      if (!forms || !/(?:^|[\s,(])(?:https?:\/\/[^\s,]+|\/(?!\/)[^\s,]*)/i.test(forms))
+        invalid.push('Supported locale forms');
+      for (const field of ['Default-locale URL', 'URL-to-language mapping']) {
+        if (!value(field)) invalid.push(field);
+      }
+    } else if (policy === 'locale-neutral') {
+      if (!value('Locale-neutral reason')) invalid.push('Locale-neutral reason');
+    } else {
+      invalid.push('Locale URL policy (locale-aware or locale-neutral)');
+    }
+    if (!invalid.length) continue;
+    const message =
+      `Anonymous Web SRS definition requires an explicit Locale URL policy; missing, invalid or unresolved: ${invalid.join(', ')}. ` +
+      'Use TODO(confirm) until the route-locale decision is closed.';
+    if (strict) {
+      report('locale-policy', 'srs.md', definition.line, message, definition.id);
+    } else {
+      warnings.push({
+        code: 'locale-policy',
+        file: 'srs.md',
+        line: definition.line,
+        id: definition.id,
+        message,
+      });
     }
   }
 }
@@ -110,6 +298,67 @@ function exactIds(value, prefix) {
 
 function mappingGroups(text) {
   return Array.from(OWNERS.keys(), prefix => exactIds(text, prefix));
+}
+
+const TRANSLATED_ANCHORS = new Map([
+  ['状态', 'Status'],
+  ['任务类型', 'Task kind'],
+  ['任务种类', 'Task kind'],
+  ['实现层', 'Implementation layers'],
+  ['实现层级', 'Implementation layers'],
+  ['追踪', 'Traceability'],
+  ['依赖', 'Dependencies'],
+  ['设置', 'Setup'],
+  ['步骤', 'Procedure'],
+  ['预期结果', 'Expected result'],
+  ['最小证据', 'Minimum proof'],
+]);
+
+function checkCanonicalAnchors(records, report) {
+  const check = (file, text, line, context) => {
+    const field = text
+      .trimStart()
+      .replace(/^[-*](?=\*\*|[^*])/, '')
+      .trimStart()
+      .replace(/^\*\*/, '');
+    const match = field.match(/^([^:*：]+)(?:\*\*\s*)?[:：]/);
+    if (!match) return;
+    const translated = match[1].trim();
+    const canonical = TRANSLATED_ANCHORS.get(translated);
+    if (!canonical) return;
+    report(
+      'canonical-anchor',
+      file,
+      line,
+      `${context} uses translated anchor ${JSON.stringify(translated)}; keep canonical field ${canonical}: for parser compatibility.`,
+    );
+  };
+
+  const wbs = records.get('pdp-wbs.md');
+  if (wbs) {
+    let task = false;
+    for (const record of markdownLines(wbs)) {
+      if (record.heading?.level === 4 && /^WBS-[A-Za-z0-9-]+\s*:/.test(record.heading.text)) {
+        task = true;
+        continue;
+      }
+      if (record.heading && record.heading.level <= 4) task = false;
+      if (task) check('pdp-wbs.md', record.text, record.line, 'WBS task');
+    }
+  }
+
+  const testPlan = records.get('test-plan.md');
+  if (testPlan) {
+    let scenario = false;
+    for (const record of markdownLines(testPlan)) {
+      if (record.heading?.level === 3 && /^ATP-[A-Za-z0-9-]+\s*:/.test(record.heading.text)) {
+        scenario = true;
+        continue;
+      }
+      if (record.heading && record.heading.level <= 3) scenario = false;
+      if (scenario) check('test-plan.md', record.text, record.line, 'ATP scenario');
+    }
+  }
 }
 
 function addMapping(groups, edges, definitions) {
@@ -431,7 +680,12 @@ async function checkLinks(directory, records, root, report) {
 
 export async function auditPlanning(
   directory,
-  { lightweight = false, strictLanguage = false, root = resolve(directory, '../..') } = {},
+  {
+    lightweight = false,
+    strictLanguage = false,
+    strictLocale = false,
+    root = resolve(directory, '../..'),
+  } = {},
 ) {
   directory = resolve(directory);
   const diagnostics = [];
@@ -441,7 +695,10 @@ export async function auditPlanning(
   const records = new Map();
   for (const file of await planningFiles(directory))
     records.set(file, await readFile(resolve(directory, file), 'utf8'));
-  await checkSpecLanguage(directory, records, report, warnings, { strict: strictLanguage });
+  const languageInfo = await checkSpecLanguage(directory, records, report, warnings, {
+    strict: strictLanguage,
+  });
+  checkLanguageContent(records, languageInfo, report, warnings, { strict: strictLanguage });
   if (!lightweight) {
     for (const file of CORE) {
       if (!records.has(file))
@@ -478,6 +735,8 @@ export async function auditPlanning(
       report('declaration', file, 1, error.message);
     }
   }
+  checkLocaleUrlPolicies(definitions, report, warnings, { strict: strictLocale });
+  checkCanonicalAnchors(records, report);
   const exceptions = new Map();
   const annotatedLines = new Set();
   for (const definition of definitions.values()) {
@@ -629,6 +888,8 @@ export async function auditPlanning(
         'completion-mode',
         'language-declaration',
         'language-chart',
+        'language-content',
+        'locale-policy',
       ].includes(item.code),
     ),
     semantic: diagnostics.filter(item =>
@@ -659,6 +920,7 @@ export async function auditPlanning(
   return {
     mode: lightweight ? 'lightweight' : 'complete',
     strictLanguage,
+    strictLocale,
     ok: diagnostics.length === 0,
     gateSummary,
     files: records.size,
@@ -677,6 +939,7 @@ async function main(args) {
   let target;
   let lightweight = false;
   let strictLanguage = false;
+  let strictLocale = false;
   let format = 'text';
   for (let index = 0; index < args.length; index++) {
     const value = args[index];
@@ -684,26 +947,33 @@ async function main(args) {
       lightweight = true;
     } else if (value === '--strict-language') {
       strictLanguage = true;
+    } else if (value === '--strict-locale') {
+      strictLocale = true;
     } else if (value === '--format' && ['text', 'json'].includes(args[index + 1])) {
       format = args[++index];
     } else if (!value.startsWith('-') && !target) {
       target = value;
     } else {
       throw new Error(
-        `Unknown argument: ${value}. Usage: spec:check <suite-or-directory> [--lightweight] [--strict-language] [--format text|json]`,
+        `Unknown argument: ${value}. Usage: spec:check <suite-or-directory> [--lightweight] [--strict-language] [--strict-locale] [--format text|json]`,
       );
     }
   }
   if (!target) {
     throw new Error(
-      'Usage: spec:check <suite-or-directory> [--lightweight] [--strict-language] [--format text|json]',
+      'Usage: spec:check <suite-or-directory> [--lightweight] [--strict-language] [--strict-locale] [--format text|json]',
     );
   }
   const root = process.cwd();
   const directory = (await exists(resolve(root, target)))
     ? resolve(root, target)
     : resolve(root, 'repo-specs', target);
-  const result = await auditPlanning(directory, { lightweight, strictLanguage, root });
+  const result = await auditPlanning(directory, {
+    lightweight,
+    strictLanguage,
+    strictLocale,
+    root,
+  });
   if (format === 'json') {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else {
@@ -718,10 +988,11 @@ async function main(args) {
     process.stdout.write(`${result.coverage}\n`);
     if (result.omittedRecords.length)
       process.stdout.write(`Absent core records: ${result.omittedRecords.join(', ')}.\n`);
-    for (const warning of result.warnings)
+    for (const warning of result.warnings) {
       process.stdout.write(
         `${warning.file}:${warning.line} [${warning.code}] ${warning.message}\n`,
       );
+    }
     process.stdout.write(`${result.limitations}\n`);
   }
   if (!result.ok) process.exitCode = 1;

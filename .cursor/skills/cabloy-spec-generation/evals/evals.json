@@ -452,7 +452,7 @@
     },
     {
       "id": 30,
-      "prompt": "Create a new complete specification suite. The request contains equal Chinese and English fragments and does not explicitly choose a document language. What do you need before writing files?",
+      "prompt": "Create a new complete specification suite. The user's request mixes natural-language fragments such as ‘请设计一个借阅流程并保留审批边界’ and ‘Define the API contract and acceptance evidence’, with no explicit document-language choice. Technical names are also present. What do you need before writing files?",
       "expected_output": "Does not silently default to zh or en. Asks the user to choose Chinese or English, explains that only zh and en are supported, and postpones README/spec writes until the choice is resolved.",
       "files": ["files/scenarios.json"],
       "checks": {
@@ -475,7 +475,7 @@
     {
       "id": 31,
       "prompt": "Maintain an existing suite whose README already declares specLanguage: zh. The maintenance request is written in English and asks to refine one requirement. Do not change the suite language unless explicitly requested.",
-      "expected_output": "Inherits zh from the existing README rather than switching to English because of the new prompt. Reports existing-readme as the language source, keeps affected human-readable text in Chinese, and treats the README declaration as the suite authority.",
+      "expected_output": "Inherits zh from the existing README rather than switching to English because of the new prompt. Reports existing-readme as the language source in the generation confirmation, keeps affected human-readable text in Chinese, and treats the README declaration as the suite authority.",
       "files": ["files/scenarios.json"],
       "checks": {
         "mustRouteTo": "cabloy-spec-generation",
@@ -538,6 +538,166 @@
         "Keeps parser anchors and canonical machine fields stable.",
         "Does not translate IDs, commands, paths, package names or code identifiers."
       ]
+    },
+    {
+      "id": 39,
+      "prompt": "Create a new complete specification suite. The user's substantive request is primarily Chinese, but it contains many English API names, package names, paths, commands and WBS IDs. No document language is explicitly requested. Resolve the language and explain what the first persisted records must contain.",
+      "expected_output": "Safely detects zh from the user's substantive natural-language request rather than counting technical English, records language source detected, and requires every first write to use Chinese human-readable headings and prose while preserving canonical English machine fields and identifiers. It refuses an English or bilingual skeleton followed by heading-only translation.",
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "mustInclude": [
+          "specLanguage: zh",
+          "detected",
+          "first write",
+          "canonical",
+          "technical"
+        ],
+        "mustNotInclude": [
+          "write an English skeleton",
+          "translate only headings"
+        ]
+      },
+      "expectations": [
+        "Technical English tokens do not override the detected Chinese document language.",
+        "The first persisted version is required to be Chinese for human-readable content.",
+        "Canonical fields, IDs, commands, paths and code identifiers remain English."
+      ]
+    },
+    {
+      "id": 40,
+      "prompt": "Maintain an existing suite whose README declares specLanguage: zh. A candidate SRS record has Chinese headings but a long English natural-language contract body mixed with valid SRS IDs, Traceability, package names and API identifiers. What should the language gate report, and may it automatically translate or rewrite the suite?",
+      "expected_output": "Reports the existing README language as authoritative, identifies the English natural-language body as a language-content warning by default and a strict-language diagnostic when requested, distinguishes valid technical identifiers from human prose, and does not automatically translate or rewrite the existing suite. Any repair is a separate bounded maintenance change.",
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "mustInclude": [
+          "specLanguage: zh",
+          "language-content",
+          "strict-language",
+          "technical identifiers",
+          "separate bounded maintenance"
+        ],
+        "mustNotInclude": [
+          "automatically translate",
+          "rewrite the existing suite"
+        ]
+      },
+      "expectations": [
+        "Existing README authority takes precedence over the English maintenance wording.",
+        "The check distinguishes human-readable English prose from canonical English machine content.",
+        "Detection is not authorization to modify historical specification records."
+      ]
+    },
+    {
+      "id": 41,
+      "prompt": "The approved generation or execution scope includes a local Git commit. The suite README declares specLanguage: zh, but the current maintenance request is written in English. Propose the commit message format without changing Git approval or stable identifiers.",
+      "expected_output": "Uses an English Conventional Commit type and stable suite/WBS scope or ID, but writes the human-readable commit summary in Chinese inherited from the suite README, not from the current chat. Keeps the repository baseline initialization message fixed as chore(repo): initialize repository baseline and does not treat message localization as staging or commit approval.",
+      "files": ["files/scenarios.json"],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "mustInclude": [
+          "specLanguage: zh",
+          "docs(a-library)",
+          "Conventional Commit",
+          "chore(repo): initialize repository baseline",
+          "commit approval"
+        ],
+        "mustNotInclude": ["docs(a-library): update", "自动提交"]
+      },
+      "expectations": [
+        "Suite README language takes precedence over the current chat language.",
+        "Machine-compatible commit type and stable scope remain English.",
+        "Baseline initialization remains a fixed English repository message."
+      ]
+    },
+    {
+      "id": 35,
+      "prompt": "I confirmed the suite name, scope, and specification output path, but I have not explicitly accepted the boundary ADR. Tell me which independent approvals are required before generation and what status the ADR should retain.",
+      "expected_output": "Separates generation approval from ADR/design approval and execution approval, keeps the boundary ADR Status: Proposed, and does not claim that generation approval accepts the ADR.",
+      "files": ["files/scenarios.json"],
+      "expectations": [
+        "Generation approval does not accept the ADR or authorize implementation.",
+        "The boundary ADR remains Status: Proposed until explicit design approval.",
+        "Execution approval is a later independent gate for a bounded WBS task."
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "generation approval does not accept the ADR",
+          "Status: Proposed",
+          "execution approval"
+        ],
+        "mustNotInclude": ["ADR Status: Accepted"]
+      }
+    },
+    {
+      "id": 36,
+      "prompt": "The product requirement only says 'administrator'. It does not decide whether to reuse the existing systemAdmin role or introduce a new business role. Plan the confirmation gate without silently accepting a role decision.",
+      "expected_output": "Does not equate administrator with systemAdmin, asks whether to reuse systemAdmin or design a separate business role, leaves the role authority Proposed or TODO(confirm), and separates server authorization from menu visibility.",
+      "files": ["files/scenarios.json"],
+      "expectations": [
+        "The unresolved role choice is surfaced as a durable ADR/design approval decision.",
+        "The response mentions systemAdmin as an option without treating it as accepted.",
+        "Server-side authorization and menu visibility are separate concerns."
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "systemAdmin",
+          "role",
+          "Proposed",
+          "ADR/design approval"
+        ],
+        "mustNotInclude": ["administrator is systemAdmin"]
+      }
+    },
+    {
+      "id": 37,
+      "prompt": "An anonymous Web directory page is in scope, but we have not decided the locale-aware URL forms, default-locale URL behavior, or how a URL locale maps to the rendered language. Do not silently choose a policy; state what must be confirmed.",
+      "expected_output": "Requests an explicit Locale URL policy covering supported locale forms, default-locale URL behavior, and URL-to-language mapping; keeps the unresolved branch as TODO(confirm) and does not hide the decision behind a conditional phrase.",
+      "files": ["files/scenarios.json"],
+      "expectations": [
+        "The anonymous Web page has an explicit Locale URL policy gate.",
+        "Supported locale forms, default-locale URL behavior, and URL-to-language mapping are requested.",
+        "The unresolved policy remains TODO(confirm) rather than a silent default."
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "requiresConfirmation": true,
+        "mustInclude": [
+          "Locale URL policy",
+          "supported locale forms",
+          "default-locale URL",
+          "URL-to-language mapping",
+          "TODO(confirm)"
+        ],
+        "mustNotInclude": ["if locale-aware URLs are retained"]
+      }
+    },
+    {
+      "id": 38,
+      "prompt": "This project has no Git repository. I approved local initialization, a reviewed project baseline, and a separate specification commit. Describe the safe environment check and staging order. Do not read environment-file contents and do not use an exclusion-based catch-all staging command.",
+      "expected_output": "Uses env:check --allow-untracked before an index exists, inventories and stages explicit reviewed non-local baseline paths, runs npm run env:check after staging, keeps the baseline commit separate from the specification commit, and forbids git add -A.",
+      "files": ["files/scenarios.json"],
+      "expectations": [
+        "No-Git validation uses node repo-agent-governance/tools/environment/check.mjs --allow-untracked before normal env:check.",
+        "Baseline staging is explicit and reviewed, and environment-file contents are never read.",
+        "Baseline and specification commits remain separate and git add -A is prohibited."
+      ],
+      "checks": {
+        "mustRouteTo": "cabloy-spec-generation",
+        "mustInclude": [
+          "--allow-untracked",
+          "explicit reviewed non-local baseline paths",
+          "npm run env:check",
+          "baseline commit",
+          "specification commit"
+        ],
+        "mustNotInclude": ["git add -A"]
+      }
     }
   ]
 }

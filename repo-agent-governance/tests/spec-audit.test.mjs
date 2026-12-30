@@ -68,13 +68,318 @@ test('complete baseline checks exact traceability without treating a Proposed AD
 test('explicit spec language passes and chart metadata must match it', async t => {
   const records = {
     ...BASELINE,
-    'README.md': '---\nspecLanguage: zh\n---\n# 规划\n',
-    'implementation-gantt.svg': '<svg xml:lang="zh" data-spec-language="zh"></svg>',
-    'implementation-burndown.svg': '<svg xml:lang="zh" data-spec-language="zh"></svg>',
+    'README.md': '---\nspecLanguage: en\n---\n# Planning\n',
+    'implementation-gantt.svg': '<svg xml:lang="en" data-spec-language="en"></svg>',
+    'implementation-burndown.svg': '<svg xml:lang="en" data-spec-language="en"></svg>',
   };
   const result = await auditPlanning(await fixture(t, records));
   assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
   assert.deepEqual(result.warnings, []);
+});
+
+test('explicit Chinese language accepts localized prose with technical English identifiers', async t => {
+  const records = {
+    ...BASELINE,
+    'README.md': '---\nspecLanguage: zh\n---\n# 规划\n',
+    'prd.md':
+      '# 产品需求\n\n## 产品目标\n\n### PRD-DEMO-01: 产品结果\n\n管理员可以查看当前租户中的图书。\n\nTraceability: `SRS-DEMO-01`\n',
+    'srs.md':
+      '# 系统契约\n\n### SRS-DEMO-01: 图书契约\n\n系统根据当前租户和用户权限返回图书。\n\nTraceability: `PRD-DEMO-01`, `WBS-DEMO-10-01`\n',
+    'pdp-wbs.md':
+      '# 交付计划\n\n### Phase 10: 建立基线\n\nDependencies: none.\n\n#### WBS-DEMO-10-01: 实现图书契约\n\nTasks:\n\n- 实现当前租户的图书读取。\n\nAcceptance checks:\n\n- 返回结果符合授权边界。\n\nTraceability: `SRS-DEMO-01`, `ATP-DEMO-01`.\n',
+    'test-plan.md':
+      '# 验收计划\n\n## Acceptance Scenarios\n\n### ATP-DEMO-01: 验证图书契约\n\nSetup: 使用合成图书。\n\nProcedure:\n\n- 请求当前租户中的图书。\n\nExpected result:\n\n- 只返回授权范围内的图书。\n\nMinimum proof: 保留脱敏结果。\n\nTraceability: `WBS-DEMO-10-01`.\n',
+    'progress.md':
+      '# 进度\n\n| WBS ID | 工作项 | Status |\n| --- | --- | --- |\n| WBS-DEMO-10-01 | 图书契约 | not-started |\n',
+    'decisions/0001-boundary.md':
+      '# 边界\n\n- **Status:** Proposed\n\n## 背景\n\n这是一个图书边界决策。\n',
+  };
+  const result = await auditPlanning(await fixture(t, records), { strictLanguage: true });
+  assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+  assert.equal(result.warnings.filter(item => item.code === 'language-content').length, 0);
+});
+
+test('language-content warns by default and blocks strict mode for residual English prose in a Chinese suite', async t => {
+  const records = {
+    ...BASELINE,
+    'README.md': '---\nspecLanguage: zh\n---\n# 规划\n',
+    'srs.md':
+      '# 系统契约\n\n### SRS-DEMO-01: Contract\n\nThe system returns the book for the active tenant and preserves server authoritative authorization boundaries. Traceability: `PRD-DEMO-01`, `WBS-DEMO-10-01`.\n',
+  };
+  const directory = await fixture(t, records);
+  const legacy = await auditPlanning(directory);
+  assert.equal(legacy.ok, true, JSON.stringify(legacy.diagnostics));
+  assert.ok(
+    legacy.warnings.some(item => item.code === 'language-content' && item.file === 'srs.md'),
+  );
+  const strict = await auditPlanning(directory, { strictLanguage: true });
+  assert.equal(strict.ok, false);
+  assert.ok(
+    strict.diagnostics.some(item => item.code === 'language-content' && item.file === 'srs.md'),
+  );
+  assert.ok(
+    strict.gateSummary.structural.diagnostics.some(item => item.code === 'language-content'),
+  );
+});
+
+test('language-content keeps default audit compatible while strict JSON exposes a structural gate', async t => {
+  const records = {
+    ...BASELINE,
+    'README.md': '---\nspecLanguage: zh\n---\n# 规划\n',
+    'srs.md':
+      '# 系统契约\n\n### SRS-DEMO-WEB-01: Public page\n\nThe public page returns the catalog for anonymous visitors and preserves authorization boundaries.\n',
+  };
+  const directory = await fixture(t, records);
+  const result = await auditPlanning(directory, { lightweight: true, strictLanguage: true });
+  assert.equal(result.ok, false);
+  assert.equal(result.strictLanguage, true);
+  assert.equal(result.gateSummary.structural.ok, false);
+  assert.ok(
+    result.gateSummary.structural.diagnostics.some(
+      item => item.code === 'language-content' && item.file === 'srs.md',
+    ),
+  );
+  assert.match(JSON.stringify(result), /language-content/);
+});
+
+test('language-content does not flag comments, fenced examples, or technical-only lines', async t => {
+  const records = {
+    ...BASELINE,
+    'README.md': '---\nspecLanguage: zh\n---\n# 规划\n',
+    'srs.md': [
+      '# 系统契约',
+      '',
+      '### SRS-DEMO-01: 技术契约',
+      '',
+      'Traceability: `PRD-DEMO-01`, `WBS-DEMO-10-01`',
+      '',
+      '```text',
+      'The system returns the book for the active tenant and preserves authorization boundaries.',
+      '```',
+      '',
+      '<!-- The system returns the book for the active tenant and preserves authorization boundaries. -->',
+      '',
+      'npm run contract:generate:isolated -- library-book',
+      '运行 npm run contract:generate:isolated -- library-book before final verification。',
+      '',
+      '系统根据当前租户返回图书。',
+    ].join('\n'),
+    'progress.md':
+      '# 进度\n\n| WBS ID | 工作项 | Status |\n| --- | --- | --- |\n| WBS-DEMO-10-01 | 图书契约 | not-started |\n',
+  };
+  const result = await auditPlanning(await fixture(t, records), { strictLanguage: true });
+  assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+  assert.equal(result.diagnostics.filter(item => item.code === 'language-content').length, 0);
+});
+
+test('anonymous Web locale URL policy is a warning by default and a strict diagnostic on request', async t => {
+  const records = {
+    ...BASELINE,
+    'srs.md': `${BASELINE['srs.md']}\n### SRS-DEMO-WEB-01: Public catalog\n\nAnonymous rendering is public; if locale-aware public URLs are retained, decide later.\n`,
+  };
+  const directory = await fixture(t, records);
+  const legacy = await auditPlanning(directory, { lightweight: true });
+  assert.equal(legacy.ok, true, JSON.stringify(legacy.diagnostics));
+  assert.ok(
+    legacy.warnings.some(item => item.code === 'locale-policy' && item.id === 'SRS-DEMO-WEB-01'),
+  );
+
+  const strict = await auditPlanning(directory, { lightweight: true, strictLocale: true });
+  assert.equal(strict.ok, false);
+  assert.ok(
+    strict.diagnostics.some(item => item.code === 'locale-policy' && item.id === 'SRS-DEMO-WEB-01'),
+  );
+});
+
+const AWARE_POLICY = [
+  'Locale URL policy: locale-aware',
+  'Supported locale forms: `/:locale/catalog`, `/catalog`',
+  'Default-locale URL: omitted',
+  'URL-to-language mapping: URL locale selects the rendered language; an omitted locale selects en.',
+].join('\n');
+const NEUTRAL_POLICY = [
+  'Locale URL policy: locale-neutral',
+  'Locale-neutral reason: The product requires one canonical URL for a single-language catalogue.',
+].join('\n');
+
+test('anonymous Web locale gate rejects unresolved, empty and label-only declarations', async t => {
+  const cases = [
+    [
+      'unresolved strategy',
+      AWARE_POLICY.replace('locale-aware', 'TODO(confirm)'),
+      'Locale URL policy',
+    ],
+    [
+      'conditional strategy',
+      AWARE_POLICY.replace('locale-aware', 'if locale-aware URLs are retained'),
+      'Locale URL policy',
+    ],
+    [
+      'empty forms',
+      AWARE_POLICY.replace('`/:locale/catalog`, `/catalog`', ''),
+      'Supported locale forms',
+    ],
+    [
+      'placeholder forms',
+      AWARE_POLICY.replace('`/:locale/catalog`, `/catalog`', 'TODO(confirm)'),
+      'Supported locale forms',
+    ],
+    [
+      'forms without URLs',
+      AWARE_POLICY.replace('`/:locale/catalog`, `/catalog`', 'supported locale forms'),
+      'Supported locale forms',
+    ],
+    ['empty default', AWARE_POLICY.replace('omitted', ''), 'Default-locale URL'],
+    [
+      'default label as value',
+      AWARE_POLICY.replace('omitted', 'default-locale URL behavior'),
+      'Default-locale URL',
+    ],
+    [
+      'partially unresolved default',
+      AWARE_POLICY.replace('omitted', 'omitted or TODO(confirm)'),
+      'Default-locale URL',
+    ],
+    [
+      'empty mapping',
+      AWARE_POLICY.replace(
+        'URL locale selects the rendered language; an omitted locale selects en.',
+        '',
+      ),
+      'URL-to-language mapping',
+    ],
+    [
+      'unresolved mapping',
+      AWARE_POLICY.replace('an omitted locale selects en.', 'TODO(confirm)'),
+      'URL-to-language mapping',
+    ],
+    [
+      'neutral exception label',
+      'Locale URL policy: locale-neutral URL exception',
+      'Locale URL policy',
+    ],
+    ['neutral missing reason', 'Locale URL policy: locale-neutral', 'Locale-neutral reason'],
+    [
+      'neutral empty reason',
+      'Locale URL policy: locale-neutral\nLocale-neutral reason:',
+      'Locale-neutral reason',
+    ],
+    [
+      'neutral label as reason',
+      'Locale URL policy: locale-neutral\nLocale-neutral reason: exception',
+      'Locale-neutral reason',
+    ],
+    [
+      'neutral labels as reason',
+      'Locale URL policy: locale-neutral\nLocale-neutral reason: reason: locale-neutral exception',
+      'Locale-neutral reason',
+    ],
+    [
+      'neutral URL exception as reason',
+      'Locale URL policy: locale-neutral\nLocale-neutral reason: locale-neutral URL exception',
+      'Locale-neutral reason',
+    ],
+    [
+      'neutral Chinese placeholder',
+      'Locale URL policy: locale-neutral\nLocale-neutral reason: 待确认',
+      'Locale-neutral reason',
+    ],
+    [
+      'neutral unresolved reason',
+      NEUTRAL_POLICY.replace(/The product.*$/, 'TODO(confirm)'),
+      'Locale-neutral reason',
+    ],
+    [
+      'neutral placeholder within reason',
+      `${NEUTRAL_POLICY} TODO(confirm)`,
+      'Locale-neutral reason',
+    ],
+    ['duplicate policy', `${AWARE_POLICY}\nLocale URL policy: locale-neutral`, 'Locale URL policy'],
+    [
+      'duplicate required field',
+      `${AWARE_POLICY}\nDefault-locale URL: TODO(confirm)`,
+      'Default-locale URL',
+    ],
+    [
+      'keyword-only prose',
+      'Locale URL policy must cover supported locale forms, default-locale URL, and URL-to-language mapping.',
+      'Locale URL policy',
+    ],
+    ['commented policy', `<!--\n${AWARE_POLICY}\n-->`, 'Locale URL policy'],
+    ['example policy', `\`\`\`markdown\n${AWARE_POLICY}\n\`\`\``, 'Locale URL policy'],
+  ];
+  for (const [name, policy, field] of cases) {
+    await t.test(name, async t => {
+      const srs = `${BASELINE['srs.md']}\n### SRS-DEMO-WEB-01: Public catalog\n\nAnonymous rendering is public.\n${policy}\n`;
+      const directory = await fixture(t, { ...BASELINE, 'srs.md': srs });
+      const legacy = await auditPlanning(directory, { lightweight: true });
+      const strict = await auditPlanning(directory, { lightweight: true, strictLocale: true });
+      assert.equal(legacy.ok, true, JSON.stringify(legacy.diagnostics));
+      assert.equal(strict.ok, false);
+      const findings = strict.diagnostics.filter(item => item.code === 'locale-policy');
+      assert.equal(findings.length, 1);
+      assert.deepEqual(
+        legacy.warnings.filter(item => item.code === 'locale-policy'),
+        findings,
+      );
+      assert.deepEqual(strict.gateSummary.structural.diagnostics, findings);
+      assert.equal(strict.warnings.filter(item => item.code === 'locale-policy').length, 0);
+      assert.equal(findings[0].id, 'SRS-DEMO-WEB-01');
+      assert.equal(findings[0].file, 'srs.md');
+      assert.equal(
+        findings[0].line,
+        srs.split('\n').findIndex(line => line.startsWith('### SRS-DEMO-WEB-01')) + 1,
+      );
+      assert.ok(findings[0].message.includes(field), findings[0].message);
+    });
+  }
+});
+
+test('anonymous Web locale gate accepts explicit aware and reasoned neutral policies', async t => {
+  const variants = [
+    `### SRS-DEMO-WEB-01: Public catalog\n\n${AWARE_POLICY}`,
+    `### SRS-DEMO-WEB-01: Public catalog\n\n${AWARE_POLICY}\nA locale-neutral exception was rejected.\nAnalytics: TODO(confirm)`,
+    `- **SRS-DEMO-WEB-01**: A public page.\n${AWARE_POLICY.split('\n')
+      .map(line => `  - **${line.replace(': ', ':** ')}`)
+      .join('\n')}`,
+    `### SRS-DEMO-WEB-01: Catalogue\n\nAudience: anonymous-web\n${NEUTRAL_POLICY}`,
+    '- **SRS-DEMO-WEB-01**: 匿名页面。\n  Locale URL policy: `locale-neutral`\n  Locale-neutral reason: 产品仅提供中文页面，使用唯一公开地址。',
+  ];
+  for (const declaration of variants) {
+    const directory = await fixture(t, {
+      ...BASELINE,
+      'srs.md': `${BASELINE['srs.md']}\n${declaration}\n`,
+    });
+    const result = await auditPlanning(directory, { lightweight: true, strictLocale: true });
+    assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+    assert.equal(result.warnings.filter(item => item.code === 'locale-policy').length, 0);
+  }
+});
+
+test('locale fields are declaration-local and do not impose a policy on private or Admin contracts', async t => {
+  const srs = [
+    BASELINE['srs.md'],
+    '- **SRS-DEMO-WEB-01**: Public catalog.',
+    '  Locale URL policy: locale-aware',
+    '- **SRS-DEMO-WEB-02**: Public detail.',
+    ...AWARE_POLICY.split('\n').map(line => `  ${line}`),
+    '- **SRS-DEMO-WEB-03**: Authenticated My Loans; `requiresAuth: true`, `ssrProfile: session`.',
+    '- **SRS-DEMO-WEB-04**: Navigation records anonymous behavior on login redirect.',
+    '- **SRS-DEMO-ADMIN-01**: Admin cannot use anonymous access.',
+    '- **SRS-DEMO-API-01**: Backend public projection.',
+    '- **SRS-DEMO-WEB-05**: Catalogue.',
+    '  Audience: anonymous-web',
+    '',
+  ].join('\n');
+  const directory = await fixture(t, { ...BASELINE, 'srs.md': srs });
+  const result = await auditPlanning(directory, { lightweight: true, strictLocale: true });
+  assert.deepEqual(
+    result.diagnostics.map(({ code, id }) => ({ code, id })),
+    [
+      { code: 'locale-policy', id: 'SRS-DEMO-WEB-01' },
+      { code: 'locale-policy', id: 'SRS-DEMO-WEB-05' },
+    ],
+  );
 });
 
 test('language audit reports invalid declarations and chart conflicts', async t => {
@@ -90,6 +395,21 @@ test('language audit reports invalid declarations and chart conflicts', async t 
     await fixture(t, { ...BASELINE, 'README.md': '---\nspecLanguage: fr\n---\n# Planning\n' }),
   );
   assert.ok(codes(invalid).includes('language-declaration'), JSON.stringify(invalid.diagnostics));
+});
+
+test('canonical parser anchors reject translated field labels without requiring optional fields', async t => {
+  const records = {
+    ...BASELINE,
+    'pdp-wbs.md': BASELINE['pdp-wbs.md'].replace('Traceability:', '追踪:'),
+    'test-plan.md': BASELINE['test-plan.md'].replace('Setup:', '设置:'),
+  };
+  const result = await auditPlanning(await fixture(t, records));
+  const diagnostics = result.diagnostics.filter(item => item.code === 'canonical-anchor');
+  assert.equal(diagnostics.length, 2, JSON.stringify(result.diagnostics));
+  assert.ok(
+    diagnostics.some(item => item.file === 'pdp-wbs.md' && /Traceability/.test(item.message)),
+  );
+  assert.ok(diagnostics.some(item => item.file === 'test-plan.md' && /Setup/.test(item.message)));
 });
 
 test('strict language mode rejects legacy README declarations', async t => {

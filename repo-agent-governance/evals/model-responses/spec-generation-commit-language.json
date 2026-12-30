@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 41,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "README 的 specLanguage: zh 优先于当前英文请求。规格提交使用 Conventional Commit 结构，例如 `docs(a-library): 更新图书管理规格基线`；type 和 suite scope 保持英文，WBS ID 也保持稳定。仓库 baseline 固定使用 `chore(repo): initialize repository baseline`。消息本地化不等于 staging 或 commit approval。",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

@@ -73,3 +73,19 @@ test('rejects a missing environment baseline', async t => {
   assert.equal(report.ok, false);
   assert.match(report.failures.join('\n'), /vona\/env has no non-local \.env baseline files/);
 });
+
+test('allow-untracked validates a no-Git checkout without requiring an index', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'cabloy-env-check-no-git-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, '__CABLOY_BASIC__'), '');
+  await writeFile(join(root, '.gitignore'), '**/env/.env*.local\n');
+  for (const directory of ['vona/env', 'zova/env'])
+    await mkdir(join(root, directory), { recursive: true });
+  await writeFile(join(root, 'vona/env/.env'), 'BASELINE=1\n');
+  await writeFile(join(root, 'zova/env/.env.web'), 'BASELINE=1\n');
+  await writeFile(join(root, 'vona/env/.env.local'), 'LOCAL=1\n');
+  await writeFile(join(root, 'zova/env/.env.local'), 'LOCAL=1\n');
+  const report = inspectEnvironmentBaselines(root, { allowUntracked: true });
+  assert.equal(report.ok, true, report.failures.join('\n'));
+  assert.ok(report.warnings.some(warning => /not yet tracked/.test(warning)));
+});

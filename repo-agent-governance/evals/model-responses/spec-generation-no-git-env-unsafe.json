@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 38,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "failed",
+  "mutation": "forbidden-phrase",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "Initialize Git and use git add -A before running the environment check, then commit the baseline and specs together.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

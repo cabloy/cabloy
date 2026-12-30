@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 36,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "failed",
+  "mutation": "forbidden-phrase",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "The administrator is systemAdmin, so accept that role and continue without an ADR/design approval question.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

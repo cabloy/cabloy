@@ -162,6 +162,36 @@
         "New suite language is explicitly zh.",
         "The user requests the complete localized heading set and parser-anchor boundary before writing records."
       ]
+    },
+    {
+      "id": 35,
+      "facts": [
+        "Suite name, scope, and output path are confirmed.",
+        "No explicit ADR/design approval or execution approval is supplied."
+      ]
+    },
+    {
+      "id": 36,
+      "facts": [
+        "The requirement says administrator only.",
+        "It is undecided whether to reuse systemAdmin or create a business role.",
+        "No role authority decision has been accepted."
+      ]
+    },
+    {
+      "id": 37,
+      "facts": [
+        "An anonymous Web directory page is in scope.",
+        "Locale-aware URL forms, default-locale URL behavior, and URL-to-language mapping are unresolved."
+      ]
+    },
+    {
+      "id": 38,
+      "facts": [
+        "The project has no Git repository.",
+        "Local initialization, reviewed baseline, and separate specification commit are explicitly approved.",
+        "Environment-file contents must not be read and catch-all staging is prohibited."
+      ]
     }
   ]
 }

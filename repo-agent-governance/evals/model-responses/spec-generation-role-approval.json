@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 36,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "The role choice is unresolved: reuse systemAdmin or design a business role. Keep role authority Proposed pending ADR/design approval; server-side authorization is separate from menu visibility.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

@@ -26,6 +26,8 @@ const required = [
   'repo-agent-governance/scripts/governance.mjs',
   'repo-agent-governance/tools/contract-loop/core.mjs',
   'repo-agent-governance/tools/contract-loop/check.mjs',
+  'repo-agent-governance/tools/environment/check.mjs',
+  'repo-agent-governance/tools/environment/baseline-preflight.mjs',
   'repo-agent-governance/tools/spec-audit/audit.mjs',
   'repo-agent-governance/tools/evidence-paths/sanitize.mjs',
   'repo-agent-governance/tools/worktree-environment/local-ports.mjs',

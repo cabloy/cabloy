@@ -34,28 +34,30 @@ Where does the link go?
 
 For each changed entry, record these fields in the SRS or the affected technical contract section. Use `TODO(confirm)` for a material unresolved product decision rather than inventing a value.
 
-| Field                | Required meaning                                                                               |
-| -------------------- | ---------------------------------------------------------------------------------------------- |
-| Navigation ID        | Stable identifier for the entry or navigation change                                           |
-| Audience             | Anonymous Web, authenticated personal, Admin, or other approved audience                       |
-| SSR Site             | Exact observed Site onion name, such as `basic-siteweb:web`                                    |
-| Frontend flavor      | The active flavor that owns the Site output                                                    |
-| Navigation owner     | SSR menu, personal-center layout, or another explicit owner                                    |
-| Menu type            | Internal route, presetResource, public route-locale, personal, external, group/multi-item      |
-| Target route/path    | Canonical route path or named route, not a guessed URL                                         |
-| Link mode            | Internal Router, preset preset, or external anchor                                             |
-| External flag        | Explicit `false`/omitted for internal routes, `true` only for cross-Site/true external links   |
-| Resource             | Required for `presetResource`: exact Resource onion                                            |
-| Group                | Exact group onion when grouped                                                                 |
-| Anonymous visibility | `visible` by default for personal entries; otherwise the approved policy                       |
-| Route admission      | `requiresAuth`, explicit anonymous admission, or other route guard contract                    |
-| SSR profile          | `public`, `session`, or another approved profile based on first-paint/privacy contract         |
-| Locale URL policy    | Route locale, default-locale omission, supported forms, or documented locale-neutral exception |
-| Menu title key       | `$locale(...)` key and owning locale resource                                                  |
-| Secondary navigation | Account sidebar or other additional entry point, if applicable                                 |
-| Anonymous behavior   | Expected result, such as redirect to login and return to the destination                       |
+| Field                | Required meaning                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Navigation ID        | Stable identifier for the entry or navigation change                                                              |
+| Audience             | Anonymous Web, authenticated personal, Admin, or other approved audience                                          |
+| SSR Site             | Exact observed Site onion name, such as `basic-siteweb:web`                                                       |
+| Frontend flavor      | The active flavor that owns the Site output                                                                       |
+| Navigation owner     | SSR menu, personal-center layout, or another explicit owner                                                       |
+| Menu type            | Internal route, presetResource, public route-locale, personal, external, group/multi-item                         |
+| Target route/path    | Canonical route path or named route, not a guessed URL                                                            |
+| Link mode            | Internal Router, preset preset, or external anchor                                                                |
+| External flag        | Explicit `false`/omitted for internal routes, `true` only for cross-Site/true external links                      |
+| Resource             | Required for `presetResource`: exact Resource onion                                                               |
+| Group                | Exact group onion when grouped                                                                                    |
+| Anonymous visibility | `visible` by default for personal entries; otherwise the approved policy                                          |
+| Route admission      | `requiresAuth`, explicit anonymous admission, or other route guard contract                                       |
+| SSR profile          | `public`, `session`, or another approved profile based on first-paint/privacy contract                            |
+| Locale URL policy    | For anonymous Web business pages, explicit locale-aware fields or a reasoned locale-neutral exception (see below) |
+| Menu title key       | `$locale(...)` key and owning locale resource                                                                     |
+| Secondary navigation | Account sidebar or other additional entry point, if applicable                                                    |
+| Anonymous behavior   | Expected result, such as redirect to login and return to the destination                                          |
 
 The contract does not grant authorization. Server-side route, Passport, Resource, owner-scope, and instance authorization remain separate contracts.
+
+For an anonymous Web business page, use the [canonical locale policy fields](canonical-spec-input.md#anonymous-web-locale-url-policy) in the page's own SRS declaration. Menu visibility or anonymous login-redirect behavior alone does not turn an authenticated destination into a public page.
 
 ## Canonical patterns
 

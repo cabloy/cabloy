@@ -23,20 +23,30 @@ The recommended choice with eligible existing files produces two local commits: 
 
 ## Prepare an approved baseline
 
-When the caller's approval includes Git setup, use `git init` at the Cabloy root only for a project outside any Git repository. An existing unborn branch needs only the baseline commit. Review ignore rules and inventory nonignored paths by name before staging. The project environment convention is that `vona/env/` and `zova/env/` non-local `.env*` files are versioned public baselines, while every `.env*.local` file contains local overrides or sensitive values and must remain ignored and untracked. Run `npm run env:check` before staging and stop on any missing baseline, tracked local file, or local file that is not ignored. Exclude credentials outside the approved environment convention, secrets, dependency trees, build outputs, runtime data, caches and local settings even if unignored. Never read environment file contents. Stage explicit reviewed files. Resolve unknown paths, preexisting staged work on an unborn branch and missing author identity before committing. Leave Git identity configuration to the user.
+Before any approved initialization or staging, preview the baseline candidates:
+
+```bash
+npm --silent run git:baseline:preflight -- --format json
+```
+
+The preflight reports `absent`, `unborn`, `existing`, or `setup-issue`, along with literal candidate paths, known exclusions, environment-file metadata, and blocking Git findings. Its manifest hash identifies only the ordered candidate names, not their contents. An absent repository has no authoritative Git ignore result; the inventory is provisional. Recheck ignore rules after approved initialization and review each literal path, including potential credentials the tool cannot identify by name. An unborn branch with pre-existing index entries requires ownership review. Do not treat a passing report as permission to stage or commit.
+
+Whitespace findings are advisory. Without HEAD, the tool summarizes existing trailing spaces/tabs and trailing blank lines in eligible small UTF-8 text files; there is no new-change comparison. With HEAD, it checks only eligible staged additions and modifications against HEAD, not unstaged edits or untracked files. It never opens `.env*` contents, emits offending source lines, or writes Git state. The approved baseline and scoped specification commit still require separate review.
+
+When the caller's approval includes Git setup, use `git init` at the Cabloy root only for a project outside any Git repository. An existing unborn branch needs only the baseline commit. Review ignore rules and inventory nonignored paths by name before staging. The project environment convention is that `vona/env/` and `zova/env/` non-local `.env*` files are versioned public baselines, while every `.env*.local` file contains local overrides or sensitive values and must remain ignored and untracked. In a no-Git checkout, first run `node repo-agent-governance/tools/environment/check.mjs --allow-untracked`; this validates markers, roots, file classification and ignore rules without requiring a Git index or reading environment contents. Then stage the explicit reviewed non-local baseline manifest, run the normal `npm run env:check`, and stop on any missing baseline, tracked local file, or local file that is not ignored. Exclude credentials outside the approved environment convention, secrets, dependency trees, build outputs, runtime data, caches and local settings even if unignored. Never read environment file contents. Stage explicit reviewed files. Resolve unknown paths, preexisting staged work on an unborn branch and missing author identity before committing. Leave Git identity configuration to the user. Do not use `git add -A` with exclusion pathspecs as a baseline manifest.
 
 Use the English message `chore(repo): initialize repository baseline` for the reviewed pre-existing project files. Record its SHA before edits. If there is no eligible existing content, skip the empty baseline and let the first approved scoped commit establish history. No Git remote is required. The baseline review must preserve the versioned environment files; they are part of the reproducible project baseline, not disposable local state.
 
 ## Commit the reviewed change
 
-Review the full delta against the initial worktree snapshot, including new files and both sides of renames. Pause the affected write or commit on overlapping edits, unexplained changes or unexpected HEAD movement until attribution is clear. Resolve unsafe hooks before committing. Exclude unrelated staged and unstaged changes. Use an explicit list of literal file paths for Git operations and an English commit message. The following example uses two reviewed paths.
+Review the full delta against the initial worktree snapshot, including new files and both sides of renames. Pause the affected write or commit on overlapping edits, unexplained changes or unexpected HEAD movement until attribution is clear. Resolve unsafe hooks before committing. Exclude unrelated staged and unstaged changes. Use an explicit list of literal file paths for Git operations. For a suite specification commit, keep the Conventional Commit type and stable scope/IDs in English but use the resolved suite `specLanguage` for the human-readable summary; for example `docs(a-library): 更新图书管理规格基线` for `zh` or `docs(a-library): update the library specification baseline` for `en`. Do not use the current chat language in place of the suite README language. The repository baseline initialization remains the fixed English message above.
 
 ```bash
 git --literal-pathspecs diff --check -- "$first_file" "$second_file"
 git --literal-pathspecs add -- "$first_file" "$second_file"
 git --literal-pathspecs diff --cached --check -- "$first_file" "$second_file"
 git --literal-pathspecs diff --cached -- "$first_file" "$second_file"
-git --literal-pathspecs commit --only -m "$english_message" -- "$first_file" "$second_file"
+git --literal-pathspecs commit --only -m "$localized_message" -- "$first_file" "$second_file"
 git show --format=fuller --stat HEAD
 git status --porcelain=v1 --untracked-files=all
 ```

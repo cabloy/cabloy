@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 40,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "README 的 specLanguage: zh 是现有 suite 的权威。对混入英文自然正文的候选 SRS，默认报告 language-content warning；使用 strict-language 时升级为 diagnostic。SRS IDs、Traceability、package names 和 API identifiers 属于合法 technical identifiers，不应被当作正文翻译。不要自动修改历史记录；应提出 separate bounded maintenance。",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}

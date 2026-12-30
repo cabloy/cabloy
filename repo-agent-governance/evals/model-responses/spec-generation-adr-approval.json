@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 35,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "Generation approval does not accept the ADR. Keep Status: Proposed until explicit ADR/design approval. Execution approval is a separate later gate.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

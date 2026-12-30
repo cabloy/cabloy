@@ -45,6 +45,32 @@ The colon follows the closing bold delimiter. Do not generate `**PRD-DEMO-01: Ti
 
 An atomic bullet's own prose may carry its Traceability. Do not place associations only in a distant matrix.
 
+#### Anonymous Web locale URL policy
+
+Use an explicit policy for each anonymous Web business page in its owning `SRS-...-WEB-...` definition. `Audience: anonymous-web` explicitly identifies the audience; the audit also retains detection of legacy anonymous/public-page prose. Do not use this audience for authenticated-only pages or menu visibility alone.
+
+For example, a locale-aware page may declare:
+
+```markdown
+- **SRS-DEMO-WEB-01**: Public catalogue page.
+  - Audience: anonymous-web
+  - Locale URL policy: locale-aware
+  - Supported locale forms: `/:locale/catalog`, `/catalog`
+  - Default-locale URL: omitted (en uses `/catalog`)
+  - URL-to-language mapping: A URL locale selects the rendered language; the omitted locale selects en.
+```
+
+If the approved product contract requires a locale-neutral exception, declare instead:
+
+```markdown
+- **SRS-DEMO-WEB-02**: Public status page.
+  - Audience: anonymous-web
+  - Locale URL policy: locale-neutral
+  - Locale-neutral reason: The product provides a single-language status page at one canonical URL.
+```
+
+These are syntax examples, not approved language or URL choices. Use one field per line within the formal SRS declaration (plain fields or Markdown list fields, optionally bold labels). Keep the policy value exactly `locale-aware` or `locale-neutral`. Supply each applicable field exactly once; URL forms must include concrete paths or URL templates, and the behavior, mapping or reason must contain meaningful values, not just labels. Keep field names in English; descriptive values follow the suite language. Do not count commented/fenced examples, fields belonging to another definition, or general prose mentioning the policy. A required value containing an unresolved `TODO(confirm)` or equivalent placeholder is not a closed decision. Leave unresolved fields explicit and seek their owner's decision rather than inventing a value to pass the gate. Default `spec:check` warns; `--strict-locale` blocks on these gaps. The check is syntactic and does not validate route correctness, product semantics, completeness of the language list, or design approval.
+
 ### pdp-wbs.md
 
 ```markdown

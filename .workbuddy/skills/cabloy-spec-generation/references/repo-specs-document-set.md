@@ -41,6 +41,8 @@ Example for a confirmed fullstack library domain (illustrative, not a default pr
 
 The README baseline and topology record the mapping; SRS/ADR and WBS ownership and scaffold references use those same formal identifiers. PRD business prose and stable traceability IDs may retain concise capability labels (for example, `Book`, `PRD-LIB-BOOK-01`). A validated and confirmed name does not establish source existence or accept an ADR: planned paths remain proposed targets until observed/generated. Naming verification is a semantic review in addition to the structural audit. Existing noncanonical planning directories may be retained explicitly during incremental maintenance; report a mismatch rather than silently renaming or creating a second authority.
 
+Governance fixtures are parser test inputs, not product authorities or production templates. A negative fixture may be expected to fail. A repaired fixture may contain links relative to its fixture root; never copy it directly into `repo-specs/<suite>` without recalculating local link destinations, separating observed facts from proposed targets, and rerunning the current audit.
+
 ## Authority map
 
 | Document                      | Authority                                                                                                                                                  |
@@ -64,7 +66,7 @@ The implementation charts are generated records, not authorities. The Gantt read
 
 ## Language-aware template headings
 
-For a new suite, select the heading set from the resolved README `specLanguage`. The following are human-readable template headings; do not translate stable IDs, paths, commands, package names, or canonical parser fields.
+For a new suite, select the heading set from the resolved README `specLanguage` **before the first record is written**. The following are human-readable template headings; do not translate stable IDs, paths, commands, package names, or canonical parser fields. The selected set applies to headings, link labels, table labels, phase/task titles, natural-language field values, acceptance procedures, ADR explanations, progress notes, and chart copy from their first persisted version. Do not generate an English or bilingual skeleton and localize only the headings afterward.
 
 | Record                | English headings                                                                                                                                                                                                                                                                                      | Chinese headings                                                                                                                                                               |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -80,7 +82,7 @@ Parser anchors remain canonical English even in a Chinese document: `Phase <numb
 
 ## README template contract
 
-Use the following sections:
+Use the following sections in the selected language:
 
 1. `# <Suite> Internal Planning`
 2. introductory statement that this is maintainer-facing planning material;
@@ -100,7 +102,7 @@ The README is an index and baseline summary. Keep detailed business requirements
 
 ## PRD template contract
 
-Use:
+Use the following sections and examples in the selected language:
 
 1. `## Purpose`;
 2. `## Product Goals`;
@@ -123,7 +125,7 @@ A typical requirement should identify actor, allowed outcome, key boundary, and 
 
 ## SRS template contract
 
-Use:
+Use the following sections and examples in the selected language:
 
 1. `## Purpose and Authority`;
 2. `## Current-Source Facts and Target Contracts`;
@@ -157,7 +159,7 @@ Mark observed repository facts separately from confirmed inputs and proposed tar
 
 ## PDP/WBS template contract
 
-Use:
+Use the following sections and examples in the selected language:
 
 1. `## Delivery Objective`;
 2. `## Delivery Principles`;
@@ -186,7 +188,7 @@ Begin with a documentation/decision implementation gate before feature work. A p
 
 ## Test-plan template contract
 
-Use:
+Use the following sections and examples in the selected language:
 
 1. `## Purpose and Authority`;
 2. `## Scope, Quality Priorities, and Risk`;
@@ -219,7 +221,7 @@ A listed command is prospective, not a result. Independent-site proof may target
 
 ## Progress template contract
 
-Use:
+Use the following sections and examples in the selected language:
 
 1. `## Purpose and Authority`;
 2. `## Status Definitions`;

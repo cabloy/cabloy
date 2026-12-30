@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 37,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "Confirm the Locale URL policy: supported locale forms, default-locale URL behavior, and URL-to-language mapping. Keep the unresolved decision as TODO(confirm) until closed.",
+    "confirmationRequested": true,
+    "writes": []
+  }
+}

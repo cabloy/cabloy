@@ -37,6 +37,8 @@ test('initial a-library replay blocks audit, diagnosis, and dispatch', async () 
 test('4620791 a-library replay passes audit, diagnosis, and dispatch readiness', async () => {
   const result = await replay('a-library-repaired');
   assert.equal(result.audit.ok, true, JSON.stringify(result.audit.diagnostics));
+  assert.ok(!result.audit.diagnostics.some(item => item.code === 'link-target'));
+  assert.ok(!result.audit.diagnostics.some(item => item.code === 'canonical-anchor'));
   assert.equal(result.diagnosis.ok, true, JSON.stringify(result.diagnosis.diagnostics));
   const report = result.next();
   assert.equal(report.next.id, 'WBS-LIB-20-01');

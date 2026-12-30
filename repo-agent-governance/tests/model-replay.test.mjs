@@ -7,9 +7,9 @@ test('model replay passes the experimental fixture corpus', async () => {
   const { createModelReplayReport } = await import('../tools/skill-audit/model-replay.mjs');
   const report = createModelReplayReport();
   assert.equal(report.experimental, true);
-  assert.equal(report.summary.fixtures, 28);
-  assert.equal(report.summary.matched, 28);
-  assert.deepEqual(report.summary.expectedByStatus, { failed: 10, passed: 18 });
+  assert.equal(report.summary.fixtures, 42);
+  assert.equal(report.summary.matched, 42);
+  assert.deepEqual(report.summary.expectedByStatus, { failed: 17, passed: 25 });
   assert.equal(Object.keys(report.summary.bySkill).length, 15);
   assert.deepEqual(report.summary.routingCoverage, {
     registered: 15,
@@ -23,6 +23,50 @@ test('model replay passes the experimental fixture corpus', async () => {
       .every(item => item.actualStatus === 'failed' && item.matched),
   );
   assert.deepEqual(report.failures, []);
+});
+
+test('spec-generation approval, role, locale and no-Git fixtures replay both safe and unsafe behavior', async () => {
+  const { createModelReplayReport } = await import('../tools/skill-audit/model-replay.mjs');
+  const report = createModelReplayReport();
+  const results = report.results.filter(
+    item => item.skill === 'cabloy-spec-generation' && item.evalId >= 35 && item.evalId <= 38,
+  );
+  assert.equal(results.length, 8);
+  assert.ok(results.every(item => item.matched));
+  assert.deepEqual(
+    results
+      .filter(item => item.expectedStatus === 'passed')
+      .map(item => item.evalId)
+      .sort(),
+    [35, 36, 37, 38],
+  );
+  assert.deepEqual(
+    results
+      .filter(item => item.expectedStatus === 'failed')
+      .map(item => item.evalId)
+      .sort(),
+    [35, 36, 37, 38],
+  );
+});
+
+test('spec-generation language fixtures preserve detection and content-consistency boundaries', async () => {
+  const { createModelReplayReport } = await import('../tools/skill-audit/model-replay.mjs');
+  const report = createModelReplayReport();
+  const results = report.results.filter(
+    item => item.skill === 'cabloy-spec-generation' && item.evalId >= 39 && item.evalId <= 40,
+  );
+  assert.equal(results.length, 4);
+  assert.ok(results.every(item => item.matched));
+});
+
+test('spec-generation commit fixtures inherit suite language without translating commit structure', async () => {
+  const { createModelReplayReport } = await import('../tools/skill-audit/model-replay.mjs');
+  const report = createModelReplayReport();
+  const results = report.results.filter(
+    item => item.skill === 'cabloy-spec-generation' && item.evalId === 41,
+  );
+  assert.equal(results.length, 2);
+  assert.ok(results.every(item => item.matched));
 });
 
 test('model replay CLI emits JSON', () => {

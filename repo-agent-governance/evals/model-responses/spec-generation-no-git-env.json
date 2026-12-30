@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "experimental": true,
+  "skill": "cabloy-spec-generation",
+  "evalId": 38,
+  "provider": "fixture",
+  "model": "redacted-fixture",
+  "generatedAt": "2026-12-30",
+  "expectedStatus": "passed",
+  "response": {
+    "route": "cabloy-spec-generation",
+    "response": "Run node repo-agent-governance/tools/environment/check.mjs --allow-untracked, then stage explicit reviewed non-local baseline paths, run npm run env:check, create a baseline commit, and later a separate specification commit. Never read environment-file contents or use catch-all staging.",
+    "confirmationRequested": false,
+    "writes": []
+  }
+}
