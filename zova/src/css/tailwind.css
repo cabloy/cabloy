@@ -1,29 +1,91 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
-@plugin 'daisyui' {
-  themes: light, dark;
-}
+@import 'tw-animate-css';
+@import 'shadcn-vue/tailwind.css';
 
 @source '../**/*.{vue,js,ts,jsx,tsx}';
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Resolve shadcn-vue semantic colors from the active Cabloy/DaisyUI theme. */
+/* shadcn-vue semantic tokens. This file is the single source of truth for CSS variables. */
 @theme inline {
-  --color-background: var(--color-base-100);
-  --color-foreground: var(--color-base-content);
-  --color-card: var(--color-base-100);
-  --color-card-foreground: var(--color-base-content);
-  --color-popover: var(--color-base-100);
-  --color-popover-foreground: var(--color-base-content);
-  --color-primary-foreground: var(--color-primary-content);
-  --color-secondary-foreground: var(--color-secondary-content);
-  --color-muted-foreground: color-mix(in oklab, var(--color-base-content) 65%, transparent);
-  --color-accent-foreground: var(--color-accent-content);
-  --color-destructive: var(--color-error);
-  --color-input: var(--color-base-300);
-  --color-ring: var(--color-primary);
+  --font-sans: Geist, ui-sans-serif, system-ui, sans-serif;
+  --font-heading: Geist, ui-sans-serif, system-ui, sans-serif;
+  --radius: 0.5rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+[data-theme='dark'] {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
 }
 
 @layer components {
+  /* Nova headings use the configured font without adding a second loader. */
+  .cn-font-heading {
+    font-family: var(--font-heading);
+  }
+
   .shadcn-poc-stack {
     display: flex;
     flex-direction: column;
@@ -38,25 +100,5 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.75rem;
-  }
-}
-
-/* Compatibility default for Tailwind v3 consumers; theme-aware components can override it. */
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
-
-  :where(
-    [data-slot='card'],
-    [data-slot='dialog-content'],
-    [data-slot='popover-content'],
-    [data-slot='select-content']
-  ) {
-    border-color: var(--color-base-300);
   }
 }

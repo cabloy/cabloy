@@ -9,20 +9,15 @@ export class MetaThemeHandler extends BeanBase implements IThemeHandler {
   @UseScope()
   $$scopeSsr: ScopeModuleASsr;
 
-  async apply({ name: _name, dark, token }: IThemeHandlerApplyParams): Promise<void> {
+  async apply({ dark }: IThemeHandlerApplyParams): Promise<void> {
     // themeName
     const themeName = dark ? 'dark' : 'light';
-    const colorPrimary = token.color.primary;
     // data-theme
     if (process.env.CLIENT) {
       // client
       this.$useMeta({
         bodyAttr: { 'data-theme': themeName },
       });
-      const body = window?.document?.body;
-      if (body) {
-        body.style.setProperty('--color-primary', colorPrimary);
-      }
     } else {
       // server
       if (!this.$ssr.profileOptions.useCookie) {
@@ -31,9 +26,6 @@ export class MetaThemeHandler extends BeanBase implements IThemeHandler {
       } else {
         this.$useMeta({
           bodyAttr: { 'data-theme': themeName },
-          bodyStyle: {
-            '--color-primary': colorPrimary,
-          },
         });
       }
     }
