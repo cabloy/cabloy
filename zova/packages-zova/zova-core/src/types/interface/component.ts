@@ -54,6 +54,8 @@ export interface IComponentIntrinsicAttributes
   'aria-describedby'?: string;
   'aria-label'?: string;
   'aria-live'?: 'off' | 'assertive' | 'polite';
+  'value'?: unknown;
+  'onSelect'?: unknown;
 }
 
 declare module 'vue/jsx-runtime' {
