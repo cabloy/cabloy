@@ -64,6 +64,25 @@ describe('socket.test.ts', { concurrency: false, timeout: 15000 }, () => {
       },
     );
   });
+
+  it('registers a noServer upgrade handler scoped to the socket prefix', async () => {
+    assert.equal(app.wss.options.noServer, true);
+    const scope = app.scope('a-socket');
+    assert.equal(scope.config.globalPrefix, '/ws');
+    assert.equal(app.server.listenerCount('upgrade') > 0, true);
+  });
+
+  it('reuses the shared a-web upgrade listener for additional owners', async () => {
+    const web = app.scope('a-web').service.web;
+    const before = app.server.listenerCount('upgrade');
+    const dispose = web.registerUpgradeHandler(
+      () => false,
+      () => {},
+    );
+    assert.equal(app.server.listenerCount('upgrade'), before);
+    dispose();
+    assert.equal(app.server.listenerCount('upgrade'), before);
+  });
 });
 
 async function withConnection(

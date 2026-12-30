@@ -1,5 +1,52 @@
 // eslint-disable
 import type { TypeControllerOptionsActions } from 'vona-module-a-openapi';
+/** controller: begin */
+export * from '../controller/memoryDiag.ts';
+import type { IControllerOptionsMemoryDiag } from '../controller/memoryDiag.ts';
+import 'vona-module-a-web';
+declare module 'vona-module-a-web' {
+
+    export interface IControllerRecord {
+      'a-ssr:memoryDiag': IControllerOptionsMemoryDiag;
+    }
+
+
+}
+declare module 'vona-module-a-ssr' {
+
+        export interface ControllerMemoryDiag {
+          /** @internal */
+          get scope(): ScopeModuleASsr;
+        }
+
+          export interface ControllerMemoryDiag {
+            get $beanFullName(): 'a-ssr.controller.memoryDiag';
+            get $onionName(): 'a-ssr:memoryDiag';
+            get $onionOptions(): IControllerOptionsMemoryDiag;
+          }
+}
+/** controller: end */
+/** controller: begin */
+// @ts-ignore ignore
+import type { ControllerMemoryDiag } from '../controller/memoryDiag.ts';
+declare module 'vona-module-a-ssr' {
+
+    export interface IControllerOptionsMemoryDiag {
+      actions?: TypeControllerOptionsActions<ControllerMemoryDiag>;
+    }
+}
+declare module 'vona-module-a-web' {
+  export interface IApiPathGetRecord{
+        '/ssr/memoryDiag/stats': undefined;
+    }
+export interface IApiPathPostRecord{
+        '/ssr/memoryDiag/gc': undefined;
+'/ssr/memoryDiag/heapSnapshot': undefined;
+    }
+
+}
+
+/** controller: end */
 /** interceptor: begin */
 export * from '../bean/interceptor.ssrRedirect.ts';
 export * from '../bean/interceptor.ssrRender.ts';
@@ -93,6 +140,7 @@ declare module 'vona' {
 /** bean: end */
 /** service: begin */
 export * from '../service/devProxy.ts';
+export * from '../service/embeddedDevRuntime.ts';
 export * from '../service/ssr.ts';
 export * from '../service/ssrHandler.ts';
 
@@ -101,6 +149,7 @@ declare module 'vona-module-a-bean' {
 
     export interface IServiceRecord {
       'a-ssr:devProxy': never;
+'a-ssr:embeddedDevRuntime': never;
 'a-ssr:ssr': never;
 'a-ssr:ssrHandler': never;
     }
@@ -117,6 +166,16 @@ declare module 'vona-module-a-ssr' {
           export interface ServiceDevProxy {
             get $beanFullName(): 'a-ssr.service.devProxy';
             get $onionName(): 'a-ssr:devProxy';
+          }
+
+        export interface ServiceEmbeddedDevRuntime {
+          /** @internal */
+          get scope(): ScopeModuleASsr;
+        }
+
+          export interface ServiceEmbeddedDevRuntime {
+            get $beanFullName(): 'a-ssr.service.embeddedDevRuntime';
+            get $onionName(): 'a-ssr:embeddedDevRuntime';
           }
 
         export interface ServiceSsr {
@@ -142,10 +201,12 @@ declare module 'vona-module-a-ssr' {
 /** service: end */
 /** service: begin */
 import type { ServiceDevProxy } from '../service/devProxy.ts';
+import type { ServiceEmbeddedDevRuntime } from '../service/embeddedDevRuntime.ts';
 import type { ServiceSsr } from '../service/ssr.ts';
 import type { ServiceSsrHandler } from '../service/ssrHandler.ts';
 export interface IModuleService {
   'devProxy': ServiceDevProxy;
+'embeddedDevRuntime': ServiceEmbeddedDevRuntime;
 'ssr': ServiceSsr;
 'ssrHandler': ServiceSsrHandler;
 }
@@ -156,6 +217,7 @@ import 'vona';
 declare module 'vona' {
   export interface IBeanRecordGeneral {
     'a-ssr.service.devProxy': ServiceDevProxy;
+'a-ssr.service.embeddedDevRuntime': ServiceEmbeddedDevRuntime;
 'a-ssr.service.ssr': ServiceSsr;
 'a-ssr.service.ssrHandler': ServiceSsrHandler;
   }
@@ -315,53 +377,32 @@ declare module 'vona-module-a-ssr' {
           }
 }
 /** hmr: end */
-/** controller: begin */
-export * from '../controller/memoryDiag.ts';
-import type { IControllerOptionsMemoryDiag } from '../controller/memoryDiag.ts';
-import 'vona-module-a-web';
-declare module 'vona-module-a-web' {
+/** startup: begin */
+export * from '../bean/startup.embeddedDevRuntime.ts';
 
-    export interface IControllerRecord {
-      'a-ssr:memoryDiag': IControllerOptionsMemoryDiag;
+import { type IDecoratorStartupOptions } from 'vona-module-a-startup';
+declare module 'vona-module-a-startup' {
+
+    export interface IStartupRecord {
+      'a-ssr:embeddedDevRuntime': IDecoratorStartupOptions;
     }
 
 
 }
 declare module 'vona-module-a-ssr' {
 
-        export interface ControllerMemoryDiag {
+        export interface StartupEmbeddedDevRuntime {
           /** @internal */
           get scope(): ScopeModuleASsr;
         }
 
-          export interface ControllerMemoryDiag {
-            get $beanFullName(): 'a-ssr.controller.memoryDiag';
-            get $onionName(): 'a-ssr:memoryDiag';
-            get $onionOptions(): IControllerOptionsMemoryDiag;
+          export interface StartupEmbeddedDevRuntime {
+            get $beanFullName(): 'a-ssr.startup.embeddedDevRuntime';
+            get $onionName(): 'a-ssr:embeddedDevRuntime';
+            get $onionOptions(): IDecoratorStartupOptions;
           }
 }
-/** controller: end */
-/** controller: begin */
-// @ts-ignore ignore
-import type { ControllerMemoryDiag } from '../controller/memoryDiag.ts';
-declare module 'vona-module-a-ssr' {
-
-    export interface IControllerOptionsMemoryDiag {
-      actions?: TypeControllerOptionsActions<ControllerMemoryDiag>;
-    }
-}
-declare module 'vona-module-a-web' {
-  export interface IApiPathGetRecord{
-        '/ssr/memoryDiag/stats': undefined;
-    }
-export interface IApiPathPostRecord{
-        '/ssr/memoryDiag/gc': undefined;
-'/ssr/memoryDiag/heapSnapshot': undefined;
-    }
-
-}
-
-/** controller: end */
+/** startup: end */
 /** config: begin */
 export * from '../config/config.ts';
 import type { config } from '../config/config.ts';

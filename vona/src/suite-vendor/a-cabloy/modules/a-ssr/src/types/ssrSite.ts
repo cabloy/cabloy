@@ -56,6 +56,23 @@ export interface ISsrSiteDiagnosticsOptions {
   buildCommand?: string;
 }
 
+export type TypeSsrSiteDevMode = 'proxy' | 'embedded';
+
+export interface ISsrSiteDevOptions {
+  /** Keep the legacy external Zova dev-server proxy as the default. */
+  mode?: TypeSsrSiteDevMode;
+  /** External Zova SSR dev-server origin used by proxy mode. */
+  host?: string;
+  /** Zova flavor used by an embedded runtime, for example cabloyBasicWeb. */
+  flavor?: string;
+  /** Zova project root used by an embedded runtime. */
+  projectPath?: string;
+  /** Optional module exporting createEmbeddedSsrDevRuntime(). */
+  runtimeModule?: string;
+  /** Site-specific Vite HMR path. */
+  hmrPath?: string;
+}
+
 export type TypeMergePagesAndPagesData<Pages extends {} = {}, PagesData extends {} = {}> = {
   // @ts-ignore: ignore
   [K in keyof Pages]: Pages[K] & { data?: PagesData[K] };
@@ -77,9 +94,7 @@ export interface IDecoratorSsrSiteOptions<
   envServer?: ZovaConfigEnv;
   envClient?: ZovaConfigEnv;
   apiType: 'performAction' | 'api' | 'dev';
-  dev: {
-    host: string;
-  };
+  dev: ISsrSiteDevOptions;
   pages: TypeMergePagesAndPagesData<Pages, PagesData>;
   icons: Icons;
 }

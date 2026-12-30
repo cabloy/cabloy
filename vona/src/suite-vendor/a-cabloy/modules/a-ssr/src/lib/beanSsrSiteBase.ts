@@ -32,6 +32,7 @@ import type {
 } from '../types/ssrSite.ts';
 
 import { ServiceDevProxy } from '../service/devProxy.ts';
+import { ServiceEmbeddedDevRuntime } from '../service/embeddedDevRuntime.ts';
 import { ServiceSsrHandler } from '../service/ssrHandler.ts';
 import { SymbolCacheMenus } from './const.ts';
 import { getSsrBundleDir, lookupSsrClientFile } from './ssrClientFile.ts';
@@ -51,11 +52,15 @@ export class BeanSsrSiteBase<
 > extends BeanBase {
   private _siteOptions: SsrSiteOptions;
   private _devProxy: ServiceDevProxy;
+  private _embeddedDevRuntime: ServiceEmbeddedDevRuntime;
   private _ssrHandler: ServiceSsrHandler;
 
   protected async __dispose__() {
     if (this._devProxy) {
       this._devProxy.dispose();
+    }
+    if (this._embeddedDevRuntime) {
+      await this._embeddedDevRuntime.dispose();
     }
     if (this._ssrHandler) {
       await this._ssrHandler.dispose();
@@ -69,6 +74,31 @@ export class BeanSsrSiteBase<
     const { req, res } = this.ctx;
     // dev proxy
     if (this.siteOptions.apiType === 'dev') {
+      if (this.siteOptions.dev.mode === 'embedded') {
+        const result = await this.embeddedDevRuntime.handleHttp(
+          this.siteOptions,
+          this.$onionName,
+          this[SymbolModuleName]!,
+          this._getBundleDir(),
+          req,
+          res,
+        );
+        if (result) return result;
+        const rendered = await this.embeddedDevRuntime.render(
+          this.siteOptions,
+          this.$onionName,
+          this[SymbolModuleName]!,
+          this._getBundleDir(),
+          { req, res, filename: data.filename },
+        );
+        if (typeof rendered === 'string') {
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/html');
+          res.end(rendered);
+          return true;
+        }
+        return rendered;
+      }
       return await this.devProxy.web(req, res, onForward);
     }
     const client = await lookupSsrClientFile(this._getBundleDir(), data.filename);
@@ -101,7 +131,12 @@ export class BeanSsrSiteBase<
     PAGEOPTIONS extends Omit<SsrSiteOptions['pages'][PAGEPATH], 'data'>,
   >(pagePath?: PAGEPATH, pageOptions?: PAGEOPTIONS): Promise<undefined | never> {
     const pagePathFull = this.getPagePath(pagePath, pageOptions);
-    if (this.siteOptions.apiType === 'dev') {
+    if (this.siteOptions.apiType === 'dev' && this.siteOptions.dev.mode !== 'embedded') {
+      if (!this.siteOptions.dev.host) {
+        throw new Error(
+          `SSR dev proxy requires dev.host for site ${String(this.siteOptions.siteId)}.`,
+        );
+      }
       const url = `${this.siteOptions.dev.host}${pagePathFull}`;
       this.ctx.redirect(url);
     } else {
@@ -250,6 +285,13 @@ export class BeanSsrSiteBase<
       this._devProxy = this.bean._newBean(ServiceDevProxy, this.siteOptions);
     }
     return this._devProxy;
+  }
+
+  private get embeddedDevRuntime() {
+    if (!this._embeddedDevRuntime) {
+      this._embeddedDevRuntime = this.bean._newBean(ServiceEmbeddedDevRuntime);
+    }
+    return this._embeddedDevRuntime;
   }
 
   private get ssrHandler() {

@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { IInstanceRecord, ILocaleRecord, Next } from 'vona';
 import type { IOnionSlice } from 'vona-module-a-onion';
+import type { TypeWebUpgradeHandler } from 'vona-module-a-web';
 
 import { compose } from '@cabloy/compose';
 import { AsyncResource } from 'node:async_hooks';
@@ -23,21 +24,40 @@ import { getCacheSocketConnections, getCacheSocketPackets } from '../lib/const.t
 
 @Service()
 export class ServiceSocket extends BeanBase {
+  private _disposeUpgrade?: () => void;
+
   async appReady() {
     // maybe running in play
     if (!this.app.server) return;
     // wss
-    this.app.wss = new WebSocketServer({ server: this.app.server });
+    this.app.wss = new WebSocketServer({ noServer: true });
     this.app.wss.on('connection', (ws, req) => {
       this._onConnection(ws, req);
     });
+    const handleUpgrade: TypeWebUpgradeHandler = (req, socket, head) => {
+      this.app.wss.handleUpgrade(req, socket, head, ws => {
+        this.app.wss.emit('connection', ws, req);
+      });
+    };
+    this._disposeUpgrade = this.$scope.web.service.web.registerUpgradeHandler(
+      req => this._isSocketUpgrade(req),
+      handleUpgrade,
+    );
   }
 
   async appClose() {
+    this._disposeUpgrade?.();
+    this._disposeUpgrade = undefined;
     if (this.app.wss) {
       this.app.wss.close();
     }
     this.bean.socket.close();
+  }
+
+  private _isSocketUpgrade(req: IncomingMessage) {
+    const pathname = new URL(req.url ?? '/', 'http://vona.local').pathname;
+    const globalPrefix = this.scope.config.globalPrefix.replace(/\/$/, '') || '/';
+    return pathname === globalPrefix || pathname.startsWith(`${globalPrefix}/`);
   }
 
   private async _onConnection(ws: WebSocket, req: IncomingMessage) {

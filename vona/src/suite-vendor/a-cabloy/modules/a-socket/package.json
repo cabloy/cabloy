@@ -51,7 +51,8 @@
   "title": "a-socket",
   "vonaModule": {
     "dependencies": {
-      "a-vona": "5.0.0"
+      "a-vona": "5.0.0",
+      "a-web": "5.0.0"
     },
     "globalDependencies": {
       "@cabloy/socket": true

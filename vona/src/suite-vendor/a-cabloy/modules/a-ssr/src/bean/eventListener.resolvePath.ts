@@ -35,6 +35,7 @@ export class EventListenerResolvePath
       const options = getStockSiteOptions(ctx, site);
       if (!options) return false;
       if (options.apiType === 'dev') {
+        if (options.dev?.mode === 'embedded') return false;
         const target = options.dev?.host;
         if (!target || !ctx.app.meta.isDev || isApiPath(ctx)) return false;
         if (await isDevProxyClaimedLocally(ctx, ctx.req, getLocalPath)) return false;
@@ -65,6 +66,7 @@ export class EventListenerResolvePath
         dispatch.url === ctx.req.url &&
         beanInstance.resolvePath === BeanSsrSiteBase.prototype.resolvePath &&
         beanInstance.siteOptions.apiType === 'dev' &&
+        beanInstance.siteOptions.dev?.mode !== 'embedded' &&
         beanInstance.siteOptions.dev?.host === dispatch.target;
       if (stockProxy && dispatch.attempted) continue;
       if (dispatch?.pending) {

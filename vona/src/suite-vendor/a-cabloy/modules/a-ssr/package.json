@@ -55,6 +55,7 @@
   "vonaModule": {
     "dependencies": {
       "a-vona": "5.0.0",
+      "a-startup": "5.0.0",
       "a-ratelimit": "5.0.0",
       "a-socket": "5.0.0"
     },

@@ -8,7 +8,9 @@ export function config(_app: VonaApplication) {
       default: {
         apiType: 'performAction',
         dev: {
+          mode: 'proxy',
           host: 'http://localhost:9000',
+          runtimeModule: '../zova/src-ssr/embedded-dev-runtime.ts',
         },
       } as IDecoratorSsrSiteOptions,
     },

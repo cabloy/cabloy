@@ -1,5 +1,6 @@
 export * from './collect-css-ssr.ts';
 export * from './configUtils.ts';
+export * from './embeddedSsrDevRuntime.ts';
 export * from './generateEntryFiles.ts';
 export * from './teleports.ts';
 export * from './types.ts';
