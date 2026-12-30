@@ -93,7 +93,11 @@ export class ServiceEmbeddedDevRuntime extends BeanBase {
       );
     }
     if (!this._runtimePromise) {
-      this._runtimePromise = this._create(siteOptions, siteName, moduleName, siteAssetDir);
+      const runtimePromise = this._create(siteOptions, siteName, moduleName, siteAssetDir);
+      this._runtimePromise = runtimePromise;
+      runtimePromise.catch(() => {
+        if (this._runtimePromise === runtimePromise) this._runtimePromise = undefined;
+      });
     }
     return await this._runtimePromise;
   }

@@ -55,6 +55,8 @@ zova/.zova-rest-build-*
 zova/.quasar-build-*
 zova/.zova-build-diagnostics/
 zova/.tsconfig.rest-build-*.json
+zova/.quasar-embedded-*
+zova/.zova-embedded-*
 
 **/src-cordova/node_modules
 **/src-cordova/platforms

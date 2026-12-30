@@ -65,15 +65,19 @@ export async function createEmbeddedSsrDevRuntime(
   context: EmbeddedSsrDevRuntimeContext,
 ): Promise<EmbeddedSsrDevRuntime> {
   const flavor = requireFlavor(context.siteOptions.dev.flavor, context.siteOptions.siteId);
+  const siteId = requireSlugPart(String(context.siteOptions.siteId), 'siteId');
   const projectPath = path.resolve(
     context.siteOptions.dev.projectPath || path.resolve(context.app.projectPath, '..', 'zova'),
   );
-  const slug = `${flavor}-${context.siteOptions.siteId}`.replace(/[^\w-]/g, '-');
+  const slug = `${flavor}-${siteId}`;
   const generatedRoot = path.join(projectPath, `.quasar-embedded-${slug}`);
   const cacheRoot = path.join(generatedRoot, 'cache');
   const configTempDir = path.join(generatedRoot, 'config');
   const runtimeDir = `.zova-embedded-${slug}`;
+  const runtimeRoot = path.join(projectPath, runtimeDir);
   const hmrPath = context.siteOptions.dev.hmrPath || `/__zova_hmr/${slug}`;
+  const ownsGeneratedRoot = !(await fse.pathExists(generatedRoot));
+  const ownsRuntimeRoot = !(await fse.pathExists(runtimeRoot));
   const privateApi = await loadQuasarPrivateApi(projectPath);
   if (!context.app.server) {
     throw new Error(
@@ -118,6 +122,9 @@ export async function createEmbeddedSsrDevRuntime(
         privateApi.quasarSsrConfig.viteServer(quasarConf),
       ]);
       clientConfig.experimental = { ...(clientConfig.experimental || {}), bundledDev: false };
+      if (clientConfig.server?.hmr && typeof clientConfig.server.hmr === 'object') {
+        delete clientConfig.server.hmr.port;
+      }
       return {
         ctx,
         quasarConf,
@@ -172,21 +179,46 @@ export async function createEmbeddedSsrDevRuntime(
     return {
       async handleHttp(req, res) {
         if (isApiPath(context.app, req.url)) return undefined;
+        if (isHmrPath(req.url, hmrPath)) {
+          if (!res.writableEnded) {
+            res.statusCode = 404;
+            res.end('Vite HMR is available only through WebSocket upgrade.');
+          }
+          return true;
+        }
         const url = req.url;
         await new Promise<void>((resolve, reject) => {
+          let settled = false;
+          let onFinish: () => void;
+          let onClose: () => void;
+          let onError: (error: unknown) => void;
+          function settle(error?: unknown) {
+            if (settled) return;
+            settled = true;
+            res.removeListener('finish', onFinish);
+            res.removeListener('close', onClose);
+            res.removeListener('error', onError);
+            if (error) reject(error);
+            else resolve();
+          }
+          onFinish = () => settle();
+          onClose = () => settle();
+          onError = (error: unknown) => settle(error);
+          res.once('finish', onFinish);
+          res.once('close', onClose);
+          res.once('error', onError);
           viteClient!.middlewares.handle(req, res, err => {
             req.url = url;
-            if (err) reject(err);
-            else resolve();
+            settle(err);
           });
-          if (res.writableEnded) resolve();
+          if (res.writableEnded || res.destroyed) settle();
         });
         req.url = url;
-        return res.writableEnded ? true : undefined;
+        return res.writableEnded || res.destroyed ? true : undefined;
       },
 
       async render({ req, res, filename }) {
-        if (isApiPath(context.app, req.url)) return undefined;
+        if (isApiPath(context.app, req.url) || isHmrPath(req.url, hmrPath)) return undefined;
         const renderApp = await runner!.import(prepared.serverEntryFile);
         const ssrContext: any = {
           req,
@@ -286,6 +318,12 @@ export async function createEmbeddedSsrDevRuntime(
                 viteClient = undefined;
                 templateWatcher?.close();
                 templateWatcher = undefined;
+                await cleanupOwnedRuntimeDirs(
+                  ownsGeneratedRoot,
+                  ownsRuntimeRoot,
+                  generatedRoot,
+                  runtimeRoot,
+                );
               }
             }
           }
@@ -298,6 +336,7 @@ export async function createEmbeddedSsrDevRuntime(
     await runner?.close?.().catch(() => {});
     await viteServer?.close().catch(() => {});
     await viteClient?.close().catch(() => {});
+    await cleanupOwnedRuntimeDirs(ownsGeneratedRoot, ownsRuntimeRoot, generatedRoot, runtimeRoot);
     throw error;
   }
 }
@@ -309,10 +348,33 @@ function requireFlavor(flavor: string | undefined, siteId: string) {
   return flavor;
 }
 
+function requireSlugPart(value: string, label: string) {
+  if (!value || !/^[\w-]+$/.test(value)) {
+    throw new Error(`Embedded SSR dev runtime requires a slug-safe ${label}: ${value}.`);
+  }
+  return value;
+}
+
 function isApiPath(app: EmbeddedSsrDevRuntimeContext['app'], url: string | undefined) {
   const pathname = new URL(url || '/', 'http://embedded.local').pathname;
   const prefix = app.config.server.globalPrefix;
   return !!prefix && (pathname === prefix || pathname.startsWith(`${prefix.replace(/\/$/, '')}/`));
+}
+
+function isHmrPath(url: string | undefined, hmrPath: string) {
+  const pathname = new URL(url || '/', 'http://embedded.local').pathname.replace(/\/$/, '') || '/';
+  const expected = new URL(hmrPath, 'http://embedded.local').pathname.replace(/\/$/, '') || '/';
+  return pathname === expected;
+}
+
+async function cleanupOwnedRuntimeDirs(
+  ownsGeneratedRoot: boolean,
+  ownsRuntimeRoot: boolean,
+  generatedRoot: string,
+  runtimeRoot: string,
+) {
+  if (ownsRuntimeRoot) await fse.remove(runtimeRoot);
+  if (ownsGeneratedRoot) await fse.remove(generatedRoot);
 }
 
 function stripPublicPath(url: string, publicPath?: string) {
