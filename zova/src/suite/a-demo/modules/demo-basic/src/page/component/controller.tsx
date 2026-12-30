@@ -188,7 +188,7 @@ export class ControllerPageComponent extends BeanControllerPageBase {
               <div class="shadcn-poc-row">
                 <Badge>Card / Badge</Badge>
                 <span class="text-muted-foreground">
-                  主题由 Cabloy Theme Bean 和 data-theme 驱动
+                  品牌主题由 data-theme 选择，明暗主题由 dark class 选择
                 </span>
               </div>
             </CardContent>

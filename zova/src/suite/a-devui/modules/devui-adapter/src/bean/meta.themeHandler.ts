@@ -9,23 +9,28 @@ export class MetaThemeHandler extends BeanBase implements IThemeHandler {
   @UseScope()
   $$scopeSsr: ScopeModuleASsr;
 
-  async apply({ dark }: IThemeHandlerApplyParams): Promise<void> {
-    // themeName
-    const themeName = dark ? 'dark' : 'light';
-    // data-theme
+  async apply({ name, dark }: IThemeHandlerApplyParams): Promise<void> {
+    // `data-theme` selects the brand theme; shadcn-vue uses the `dark` class for light/dark mode.
     if (process.env.CLIENT) {
       // client
       this.$useMeta({
-        bodyAttr: { 'data-theme': themeName },
+        bodyAttr: { 'data-theme': name },
+        bodyClass: { dark },
       });
     } else {
       // server
       if (!this.$ssr.profileOptions.useCookie) {
         // BeanTheme applies twice in SSR Web mode so both dark/light markers are available here.
-        this.$useMeta({ bodyAttr: { [`data-ssr-theme-dark-${dark}`]: themeName } });
+        this.$useMeta({
+          bodyAttr: {
+            'data-theme': name,
+            [`data-ssr-theme-dark-${dark}`]: dark ? 'dark' : 'light',
+          },
+        });
       } else {
         this.$useMeta({
-          bodyAttr: { 'data-theme': themeName },
+          bodyAttr: { 'data-theme': name },
+          bodyClass: { dark },
         });
       }
     }

@@ -4,7 +4,7 @@
 @import 'shadcn-vue/tailwind.css';
 
 @source '../**/*.{vue,js,ts,jsx,tsx}';
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* shadcn-vue semantic tokens. This file is the single source of truth for CSS variables. */
 @theme inline {
@@ -58,7 +58,7 @@
   --ring: oklch(0.708 0 0);
 }
 
-[data-theme='dark'] {
+.dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -78,6 +78,51 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+}
+
+/* Orange brand theme: the `data-theme` attribute selects the brand, `.dark` selects the mode. */
+[data-theme='home-theme:orange'] {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: #f28238;
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0.01 70);
+  --secondary-foreground: oklch(0.205 0.01 50);
+  --muted: oklch(0.97 0.01 70);
+  --muted-foreground: oklch(0.556 0.02 50);
+  --accent: oklch(0.97 0.01 70);
+  --accent-foreground: oklch(0.205 0.01 50);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: #f28d49;
+  --input: #f28d49;
+  --ring: #f28238;
+}
+
+[data-theme='home-theme:orange'].dark {
+  --background: oklch(0.2533 0.016 252.42);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.3 0.016 252.42);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.3 0.016 252.42);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: #f28238;
+  --primary-foreground: oklch(0.205 0.01 50);
+  --secondary: oklch(0.32 0.016 252.42);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.32 0.016 252.42);
+  --muted-foreground: oklch(0.708 0.01 252.42);
+  --accent: oklch(0.32 0.016 252.42);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: #f28d49;
+  --input: #f28d49;
+  --ring: #f28238;
 }
 
 @layer components {

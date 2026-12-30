@@ -23,7 +23,8 @@ export class ServiceSsrLayout extends BeanBase {
         if (!this.$ssr.profileOptions.useCookie) {
           // Apply the final browser-selected theme from the SSR dual markers as early as possible.
           this.ctx.meta.$ssr.context._meta.bodyTags += `<script id="__prefersColorSchemeDarkJS">
-            document.body.setAttribute('data-theme', window.ssr_themedark_data);
+            document.body.setAttribute('data-theme', window.ssr_local_themename);
+            document.body.classList.toggle('dark', window.ssr_themedark_data === 'dark');
             document.querySelector('#__prefersColorSchemeDarkJS').remove();
           </script>`.replaceAll('\n', '');
         }
