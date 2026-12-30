@@ -244,7 +244,7 @@ The interface is the boundary for normal authoring:
 
 Do not add a separate `pickXXXAttrs`, controller-key allowlist, or `mergeXXXListeners` implementation to every FormField renderer merely to turn this typed configuration object into a generic attrs router. Values such as an undeclared object or function passed through an unchecked cast are outside the supported DTO contract; their behavior is not a FormField renderer guarantee. If DTO data is untrusted, validate or sanitize it once at the DTO/schema boundary rather than duplicating defensive filtering in every renderer.
 
-This contract is specific to DTO/preset renderer options. It does not change ordinary Zova component `$props`/`$attrs` separation, Vue fallthrough behavior, or the attrs policy of unrelated wrappers.
+This contract is specific to DTO/preset renderer options. `FormFieldInput` assembles its input props explicitly; the wrapper's automatic fallthrough filter does not govern that spread. For ordinary Zova components, see [Choose automatic or explicit attribute forwarding](/frontend/component-props-guide#choose-automatic-or-explicit-attribute-forwarding).
 
 ### Initialize external state with `onFieldStateReady`
 
