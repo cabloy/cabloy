@@ -20,8 +20,8 @@ export class RenderHeader extends BeanRenderBase {
               <ZButton
                 variant="ghost"
                 size="icon"
-                aria-label={this.scope.locale.MoreActions()}
-                title={this.scope.locale.MoreActions()}
+                aria-label={this.scope.locale.ExpandSidebar()}
+                title={this.scope.locale.ExpandSidebar()}
                 onPerform={async () => {
                   this.toggleLeftDrawer();
                 }}

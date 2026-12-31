@@ -20,8 +20,8 @@ export class RenderSidebar extends BeanRenderBase {
             <ZButton
               variant="ghost"
               size="icon"
-              aria-label={this.scope.locale.MoreActions()}
-              title={this.scope.locale.MoreActions()}
+              aria-label={this.scope.locale.CollapseSidebar()}
+              title={this.scope.locale.CollapseSidebar()}
               onPerform={async () => {
                 this.$$r.toggleLeftDrawer();
               }}

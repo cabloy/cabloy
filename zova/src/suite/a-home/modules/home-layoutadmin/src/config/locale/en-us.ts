@@ -2,6 +2,8 @@ export default {
   'Home': 'Home',
   'AiChat': 'AI Chat',
   'MoreActions': 'More actions',
+  'ExpandSidebar': 'Expand sidebar',
+  'CollapseSidebar': 'Collapse sidebar',
   'AllTabs': 'All tabs',
   'CloseTab': 'Close tab: %s',
   'ReturnToTab': 'Return to %s',

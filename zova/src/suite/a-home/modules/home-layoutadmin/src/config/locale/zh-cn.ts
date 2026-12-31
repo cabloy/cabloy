@@ -2,6 +2,8 @@ export default {
   'Home': '首页',
   'AiChat': 'AI对话',
   'MoreActions': '更多操作',
+  'ExpandSidebar': '展开侧边栏',
+  'CollapseSidebar': '收起侧边栏',
   'AllTabs': '全部页签',
   'CloseTab': '关闭页签：%s',
   'ReturnToTab': '返回 · %s',
