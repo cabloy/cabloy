@@ -60,8 +60,11 @@ export class BeanTheme extends BeanModelBase {
 
     this.$watch(
       () => this.darkMode,
-      () => {
+      async () => {
         this._updateDark();
+        if (process.env.CLIENT) {
+          await this._applyTheme();
+        }
       },
     );
 

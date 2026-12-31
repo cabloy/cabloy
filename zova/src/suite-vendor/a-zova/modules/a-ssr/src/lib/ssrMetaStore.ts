@@ -68,6 +68,7 @@ export class CtxSSRMetaStore extends BeanSimple {
       script: {},
       htmlAttr: {},
       bodyAttr: {},
+      bodyClass: {},
     };
 
     for (let i = 0; i < this._clientList.length; i++) {
@@ -262,7 +263,7 @@ function diff(meta, other) {
     add.title = other.title;
   }
 
-  ['meta', 'link', 'script', 'htmlAttr', 'bodyAttr'].forEach(type => {
+  ['meta', 'link', 'script', 'htmlAttr', 'bodyAttr', 'bodyClass'].forEach(type => {
     const old = meta[type];
     const cur = other[type];
     remove[type] = [];
@@ -309,6 +310,9 @@ function apply({ add, remove }) {
     remove.bodyAttr.filter(bodyFilter).forEach(name => {
       document.body.removeAttribute(name);
     });
+    remove.bodyClass.forEach(name => {
+      document.body.classList.remove(name);
+    });
   }
 
   ['meta', 'link', 'script'].forEach(type => {
@@ -338,6 +342,9 @@ function apply({ add, remove }) {
     .forEach(name => {
       document.body.setAttribute(name, add.bodyAttr[name] || '');
     });
+  Object.keys(add.bodyClass).forEach(name => {
+    document.body.classList.toggle(name, !!add.bodyClass[name]);
+  });
 }
 
 function getAttr(seed) {

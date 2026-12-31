@@ -13,6 +13,11 @@ export class MetaThemeHandler extends BeanBase implements IThemeHandler {
     // `data-theme` selects the brand theme; shadcn-vue uses the `dark` class for light/dark mode.
     if (process.env.CLIENT) {
       // client
+      // Apply immediately as well as through the meta store. This keeps the visible
+      // shadcn-vue color mode in sync with the theme selection without waiting for
+      // the debounced meta update cycle.
+      document.body.classList.toggle('dark', dark);
+      document.body.setAttribute('data-theme', name);
       this.$useMeta({
         bodyAttr: { 'data-theme': name },
         bodyClass: { dark },

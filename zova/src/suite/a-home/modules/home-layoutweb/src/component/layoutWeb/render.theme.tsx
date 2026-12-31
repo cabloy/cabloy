@@ -35,7 +35,7 @@ export class RenderTheme extends BeanRenderBase {
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-48">
           <ClientOnly>
-            <DropdownMenuRadioGroup value={String(this.$theme.darkMode)}>
+            <DropdownMenuRadioGroup modelValue={String(this.$theme.darkMode)}>
               {themes.map(item => (
                 <DropdownMenuRadioItem
                   key={String(item.mode)}
@@ -70,7 +70,7 @@ export class RenderTheme extends BeanRenderBase {
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-48">
           <ClientOnly>
-            <DropdownMenuRadioGroup value={this.$theme.name}>
+            <DropdownMenuRadioGroup modelValue={this.$theme.name}>
               {this.getThemeNames().map(item => (
                 <DropdownMenuRadioItem
                   key={item.name}

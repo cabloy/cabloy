@@ -31,7 +31,7 @@ export class RenderLocale extends BeanRenderBase {
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-48">
           <ClientOnly>
-            <DropdownMenuRadioGroup value={this.app.meta.locale.current}>
+            <DropdownMenuRadioGroup modelValue={this.app.meta.locale.current}>
               {Object.keys(locales).map(key => {
                 const title = this.$scopeBase.locale[locales[key]]();
                 return (
