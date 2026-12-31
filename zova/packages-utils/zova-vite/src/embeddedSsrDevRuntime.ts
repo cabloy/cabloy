@@ -146,6 +146,7 @@ export async function createEmbeddedSsrDevRuntime(
         quasarConf,
         clientConfig,
         serverConfig,
+        clientEntryFile: ctx.appPaths.resolve.entry('client-entry.js'),
         serverEntryFile: ctx.appPaths.resolve.entry('server-entry.js'),
         templateFile: ctx.appPaths.resolve.app('index.html'),
       };
@@ -300,6 +301,18 @@ export async function createEmbeddedSsrDevRuntime(
                 )
                 .filter(Boolean),
             );
+          }
+          const clientModuleGraph =
+            (viteClient as any).environments?.client?.moduleGraph ??
+            (viteClient as any).moduleGraph;
+          if (clientModuleGraph) {
+            await viteClient!.transformRequest(prepared.clientEntryFile);
+            const clientEntryModule = clientModuleGraph.getModuleById(
+              prepared.clientEntryFile.replaceAll('\\', '/'),
+            );
+            if (clientEntryModule) {
+              ssrContext._meta.endingHeadTags += collectCss([clientEntryModule]);
+            }
           }
           const html = await viteClient!.transformIndexHtml(
             req.url || '/',

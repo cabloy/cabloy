@@ -136,9 +136,11 @@ describe(
       const webPage = await request(origin, '/', 'web page');
       assert.equal(webPage.status, 200);
       assert.match(webPage.body, /id="q-app"/);
+      assert.match(webPage.body, /<style vite-css-module-id="[^"]+">[^<]+<\/style>/);
       const adminPage = await request(origin, '/admin/', 'admin page');
       assert.equal(adminPage.status, 200);
       assert.match(adminPage.body, /id="q-app"/);
+      assert.match(adminPage.body, /<style vite-css-module-id="[^"]+">[^<]+<\/style>/);
     });
   },
 );

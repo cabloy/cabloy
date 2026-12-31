@@ -15,19 +15,42 @@ const hashCode = (moduleId: string) => {
   return hash;
 };
 
-const moduleIsStyle = (mod: ModuleNode) =>
-  (mod?.file?.endsWith('.sass') ||
-    mod?.file?.endsWith('.scss') ||
-    mod?.file?.endsWith('.css') ||
-    mod?.id?.includes('vue&type=style')) &&
-  (mod?.ssrModule || mod?.ssrTransformResult);
+const moduleIsStyle = (mod: ModuleNode) => {
+  const id = mod?.id || mod?.file || '';
+  const cleanId = id.split('?')[0];
+  const isStyle =
+    cleanId.endsWith('.sass') ||
+    cleanId.endsWith('.scss') ||
+    cleanId.endsWith('.css') ||
+    id.includes('vue&type=style');
+  return isStyle && (mod?.ssrModule || mod?.ssrTransformResult || mod?.transformResult);
+};
 
 function getCssContent(mod) {
   if (mod._ssrModule?.[SymbolCssResult]) return mod._ssrModule[SymbolCssResult];
-  if (mod.ssrModule) return mod.ssrModule.default;
+  if (mod.ssrModule && typeof mod.ssrModule.default === 'string' && mod.ssrModule.default) {
+    return mod.ssrModule.default;
+  }
   const __vite_ssr_exports__ = { default: '' };
+  const transformResult = mod.ssrTransformResult || mod.transformResult;
+  if (!transformResult?.code) return '';
+  const cssLiteral = transformResult.code.match(
+    /__vite__css\s*=\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/,
+  );
+  if (cssLiteral) {
+    try {
+      return cssLiteral[1].startsWith('"')
+        ? JSON.parse(cssLiteral[1])
+        : cssLiteral[1]
+            .slice(1, -1)
+            .replace(/\\(['\\])/g, '$1')
+            .replace(/\\n/g, '\n');
+    } catch {
+      // Fall through to Vite's SSR module evaluation.
+    }
+  }
   // eslint-disable-next-line
-  eval(mod.ssrTransformResult.code);
+  eval(transformResult.code);
   return __vite_ssr_exports__.default;
 }
 
@@ -51,10 +74,14 @@ function _collectCss(
       styles.set(mod.url, getCssContent(mod));
     }
 
-    if (mod?.importedModules?.size > 0 && !checkedMods.has(mod.id)) {
+    if (!checkedMods.has(mod.id)) {
       checkedMods.add(mod.id);
-
-      _collectCss(mod.importedModules, styles, checkedMods);
+      if (mod?.importedModules?.size > 0) {
+        _collectCss(mod.importedModules, styles, checkedMods);
+      }
+      if (mod?.dynamicallyImportedModules?.size > 0) {
+        _collectCss(mod.dynamicallyImportedModules, styles, checkedMods);
+      }
     }
   });
 
