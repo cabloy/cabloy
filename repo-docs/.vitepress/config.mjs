@@ -308,6 +308,10 @@ export default defineConfig({
     lineNumbers: true,
   },
   themeConfig: {
+    logo: {
+      light: '/cabloy-mark.svg',
+      dark: '/cabloy-mark-white.svg',
+    },
     nav: [
       { text: 'Home', link: '/' },
       {
