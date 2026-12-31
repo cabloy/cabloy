@@ -206,7 +206,19 @@ export async function createEmbeddedSsrDevRuntime(
         const url = req.url;
         req.url = stripPublicPath(url || '/', context.siteOptions.publicPath);
         if (clientConfig.experimental?.bundledDev) {
-          req.url = mapBundledClientEntryUrl(req.url, projectPath, prepared.clientEntryFile);
+          const mappedUrl = mapBundledClientEntryUrl(
+            req.url,
+            projectPath,
+            prepared.clientEntryFile,
+          );
+          const isBundledVirtualAsset = mappedUrl !== req.url && mappedUrl.startsWith('/assets/');
+          req.url = mappedUrl;
+          if (isBundledVirtualAsset) {
+            // Full Bundle Dev emits the facade and its hashed chunks lazily. Build
+            // the entry before serving a virtual asset, otherwise the first
+            // browser request can fall through to the SSR HTML renderer.
+            await viteClient!.transformRequest(prepared.clientEntryFile);
+          }
         }
         // Vite's bundled-dev memory-file middleware writes the body without
         // changing the status code. Vona initializes unmatched paths as 404,
@@ -466,8 +478,16 @@ function stripPublicPath(url: string, publicPath?: string) {
 function mapBundledClientEntryUrl(url: string, projectPath: string, clientEntryFile: string) {
   const parsed = new URL(url || '/', 'http://embedded.local');
   const entryPath = `/${path.relative(projectPath, clientEntryFile).replaceAll(path.sep, '/')}`;
-  if (parsed.pathname !== entryPath) return url;
-  parsed.pathname = '/assets/client-entry.js';
+  const entryDir = path.posix.dirname(entryPath);
+  if (parsed.pathname === entryPath) {
+    parsed.pathname = '/assets/client-entry.js';
+  } else if (parsed.pathname.startsWith(`${entryDir}/`)) {
+    parsed.pathname = `/assets/${parsed.pathname.slice(entryDir.length + 1)}`;
+  } else {
+    const virtualAsset = parsed.pathname.match(/^\/\.quasar-embedded-[^/]+\/dev-ssr\/(.+)$/);
+    if (!virtualAsset) return url;
+    parsed.pathname = `/assets/${virtualAsset[1]}`;
+  }
   return `${parsed.pathname}${parsed.search}`;
 }
 
