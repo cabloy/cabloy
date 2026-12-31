@@ -14,21 +14,21 @@ export class RenderHeader extends BeanRenderBase {
   public render() {
     return (
       <>
-        <header class="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+        <header class="sticky top-0 z-40 bg-background/95 backdrop-blur">
           <div class="flex min-h-14 items-center gap-2 px-3 sm:px-4">
-            {!this.leftDrawerOpen && (
-              <ZButton
-                variant="ghost"
-                size="icon"
-                aria-label={this.scope.locale.ExpandSidebar()}
-                title={this.scope.locale.ExpandSidebar()}
-                onPerform={async () => {
-                  this.toggleLeftDrawer();
-                }}
-              >
-                <PanelLeftIcon class="size-4" aria-hidden="true" />
-              </ZButton>
-            )}
+            <ZButton
+              class="admin-sidebar-expand"
+              style={this.leftDrawerOpen ? { display: 'none' } : undefined}
+              variant="ghost"
+              size="icon"
+              aria-label={this.scope.locale.ExpandSidebar()}
+              title={this.scope.locale.ExpandSidebar()}
+              onPerform={async () => {
+                this.toggleLeftDrawer();
+              }}
+            >
+              <PanelLeftIcon class="size-4" aria-hidden="true" />
+            </ZButton>
             <div class="header-navigation min-w-0 flex-1 px-2">
               {this.$$r.$$renderTabs.renderTabItems()}
             </div>

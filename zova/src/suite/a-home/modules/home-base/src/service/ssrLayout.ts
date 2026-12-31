@@ -70,6 +70,25 @@ export class ServiceSsrLayout extends BeanBase {
   }
 
   private _getJsHandlerSidebar() {
+    const layoutClass = this.options?.layout === 'admin' ? 'admin-layout-open' : 'drawer-open';
+    const width =
+      this.options?.sidebarWidth !== undefined
+        ? `__domDrawer.style.width='${this.options.sidebarWidth}px';`
+        : '';
+    const adminState =
+      this.options?.layout === 'admin'
+        ? `__domDrawer.setAttribute('data-sidebar-open', __leftDrawerOpen?'true':'false');
+       const __domSidebarMenu=__domDrawer.querySelector('[data-sidebar-collapsed]');
+       if(__domSidebarMenu)__domSidebarMenu.setAttribute('data-sidebar-collapsed', __leftDrawerOpen?'false':'true');
+       const __domSidebarCollapse=__domDrawer.querySelector('.admin-sidebar-collapse');
+       if(__domSidebarCollapse)__domSidebarCollapse.style.display=__leftDrawerOpen?'':'none';
+       const __domSidebarExpand=__domDrawerContainer.querySelector('.admin-sidebar-expand');
+       if(__domSidebarExpand)__domSidebarExpand.style.display=__leftDrawerOpen?'none':'';`
+        : '';
+    const openStyle =
+      this.options?.layout === 'admin'
+        ? `if(__leftDrawerOpen){${width}}`
+        : `if(__leftDrawerOpen){__domDrawer.style.transform='translateX(0px)';${width}}`;
     return `window.ssr_body_ready_handler_sidebar=__targets=>{
       const __belowBreakpoint=document.documentElement.clientWidth <= ${this.options?.sidebarBreakpoint};
       let __leftDrawerOpen;
@@ -82,12 +101,9 @@ export class ServiceSsrLayout extends BeanBase {
        const __domDrawerContainer=__targets?.drawerContainer;
        const __domDrawer=__targets?.drawer;
        if(!__domDrawerContainer||!__domDrawer)return;
-       if(__leftDrawerOpen){
-         __domDrawer.style.transform='translateX(0px)';
-         ${this.options?.sidebarWidth !== undefined ? `__domDrawer.style.width='${this.options.sidebarWidth}px';` : ''}
-         __domDrawerContainer.classList.add('${this.options?.layout === 'admin' ? 'admin-layout-open' : 'drawer-open'}');
-      }else{
-      }
+       ${adminState}
+       __domDrawerContainer.classList.toggle('${layoutClass}', __leftDrawerOpen);
+       ${openStyle}
     };`;
   }
 }

@@ -32,7 +32,12 @@ export class RenderPageLogin extends BeanRenderBase {
     return (
       <div class="min-h-full rounded-l-xl bg-base-200">
         <div class="py-12">
-          <h1 class="text-3xl text-center font-bold">Zova</h1>
+          <div class="mb-5 flex justify-center text-base-content">
+            <div class="flex size-16 items-center justify-center rounded-2xl border border-base-content/10 bg-base-100 shadow-sm">
+              <ZIcon name=":social:cabloy" width={40} />
+            </div>
+          </div>
+          <h1 class="text-3xl text-center font-bold">Cabloy</h1>
           <h5 class="text-2xl text-center opacity-40">Less is more, while more is less</h5>
         </div>
       </div>

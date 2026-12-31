@@ -19,12 +19,22 @@ export class RenderTabs extends BeanRenderBase {
       domTabs.push(this._renderTab(tab));
     }
     const domWrapper = (
-      <div role="tablist" class="flex items-center gap-1 overflow-x-auto border-b border-border">
+      <div
+        role="tablist"
+        class="flex h-12 items-center gap-1 overflow-x-auto border-b border-border"
+      >
         {domTabs}
       </div>
     );
     if (!this.$$modelTabs.cache) return domWrapper;
-    return <ClientOnly>{domWrapper}</ClientOnly>;
+    const domPlaceholder = (
+      <div
+        role="tablist"
+        class="flex h-12 items-center gap-1 overflow-x-auto border-b border-border"
+        aria-hidden="true"
+      />
+    );
+    return <ClientOnly v-slots={{ placeholder: () => domPlaceholder, default: () => domWrapper }} />;
   }
 
   private _renderTab(tab: RouteTab) {
@@ -65,7 +75,14 @@ export class RenderTabs extends BeanRenderBase {
     const tabCurrent = $$modelTabs.tabCurrent;
     if (!tabCurrent) {
       if (this.$currentRoute?.meta.keepAliveWithoutTab !== true) return;
-      return <ClientOnly v-slots={{ default: () => this._renderRecentTabLink() }} />;
+      return (
+        <ClientOnly
+          v-slots={{
+            placeholder: () => this._renderTabItemsPlaceholder(),
+            default: () => this._renderRecentTabLink(),
+          }}
+        />
+      );
     }
     if (!tabCurrent.items) return;
     const tabKey = tabCurrent.tabKey;
@@ -74,13 +91,21 @@ export class RenderTabs extends BeanRenderBase {
     if (onCustomRenderIsolate) {
       const domContent = onCustomRenderIsolate(tabCurrent);
       if (!this.$$modelTabs.cache) return domContent;
-      return <ClientOnly>{domContent}</ClientOnly>;
+      return (
+        <ClientOnly
+          v-slots={{ placeholder: () => this._renderTabItemsPlaceholder(), default: () => domContent }}
+        />
+      );
     }
     const pageTitleAnchor = tabItemAnchor?.pageMeta?.pageTitle;
     if (pageTitleAnchor) {
       const domWrapper = <div class="flex items-center justify-center">{pageTitleAnchor}</div>;
       if (!this.$$modelTabs.cache) return domWrapper;
-      return <ClientOnly>{domWrapper}</ClientOnly>;
+      return (
+        <ClientOnly
+          v-slots={{ placeholder: () => this._renderTabItemsPlaceholder(), default: () => domWrapper }}
+        />
+      );
     }
 
     const tabItems = tabCurrent.items.filter(item => item.componentKey !== tabKey);
@@ -209,7 +234,15 @@ export class RenderTabs extends BeanRenderBase {
       </div>
     );
     if (!this.$$modelTabs.cache) return domWrapper;
-    return <ClientOnly>{domWrapper}</ClientOnly>;
+    return (
+      <ClientOnly
+        v-slots={{ placeholder: () => this._renderTabItemsPlaceholder(), default: () => domWrapper }}
+      />
+    );
+  }
+
+  private _renderTabItemsPlaceholder() {
+    return <div class={`tab-items ${this.cTabItems}`} aria-hidden="true" />;
   }
 
   private _renderRecentTabLink() {

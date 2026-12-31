@@ -6,8 +6,37 @@ export class StyleLayoutAdmin extends BeanStyleBase {
   cTab: string;
   cTabItems: string;
   cTabItemsMenu: string;
+  cSidebarMenu: string;
 
   protected async __init__() {
+    this.cSidebarMenu = this.$style({
+      padding: '1rem',
+      $nest: {
+        '&[data-sidebar-collapsed="true"]': {
+          alignItems: 'center',
+          paddingInline: '0.25rem',
+          paddingBlock: '0.75rem',
+        },
+        '&[data-sidebar-collapsed="true"] h2': {
+          display: 'none',
+        },
+        '&[data-sidebar-collapsed="true"] a > div': {
+          display: 'none',
+        },
+        '&[data-sidebar-collapsed="true"] a': {
+          display: 'flex',
+          width: '2.5rem',
+          height: '2.5rem',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: '0.375rem',
+          padding: '0',
+        },
+        '&[data-sidebar-collapsed="true"] a > svg': {
+          margin: '0',
+        },
+      },
+    });
     this.cTabItems = this.$style({
       display: 'flex',
       alignItems: 'center',
