@@ -74,7 +74,15 @@ export class ServiceEmbeddedDevRuntime extends BeanBase {
     },
   ) {
     const runtime = await this.ensureReady(siteOptions, siteName, moduleName, siteAssetDir);
-    return await runtime.render(options);
+    const startedAt = Date.now();
+    const result = await runtime.render(options);
+    if (this.app.meta.isDev && typeof result === 'string') {
+      const pagePath = new URL(options.req.url || '/', 'http://embedded.local').pathname;
+      console.info(
+        `[embedded-ssr] rendered site=${String(siteOptions.siteId)} path=${pagePath} durationMs=${Date.now() - startedAt}`,
+      );
+    }
+    return result;
   }
 
   async warmup(

@@ -173,7 +173,13 @@ export async function createEmbeddedSsrDevRuntime(
     viteClient = await createServer(clientConfig);
     viteServer = await createServer(serverConfig);
     runner = createServerModuleRunner(viteServer.environments.ssr);
-    onServerFileChange = () => runner?.clearCache();
+    let disposePromise: Promise<void> | undefined;
+    let clientBundlePromise: Promise<void> | undefined;
+    let serverEntryPromise: Promise<any> | undefined;
+    onServerFileChange = () => {
+      runner?.clearCache();
+      serverEntryPromise = undefined;
+    };
     viteServer.watcher.on('change', onServerFileChange);
     viteServer.watcher.on('add', onServerFileChange);
     viteServer.watcher.on('unlink', onServerFileChange);
@@ -193,8 +199,6 @@ export async function createEmbeddedSsrDevRuntime(
         // editor is writing the file.
       }
     });
-    let disposePromise: Promise<void> | undefined;
-    let clientBundlePromise: Promise<void> | undefined;
     const ensureClientBundleReady = async () => {
       if (!clientBundlePromise) {
         clientBundlePromise = viteClient!
@@ -206,10 +210,19 @@ export async function createEmbeddedSsrDevRuntime(
       }
       await clientBundlePromise;
     };
+    const ensureServerEntryReady = async () => {
+      if (!serverEntryPromise) {
+        serverEntryPromise = runner!.import(prepared.serverEntryFile);
+        serverEntryPromise.catch(() => {
+          serverEntryPromise = undefined;
+        });
+      }
+      return await serverEntryPromise;
+    };
 
     return {
       async warmup() {
-        await ensureClientBundleReady();
+        await Promise.all([ensureClientBundleReady(), ensureServerEntryReady()]);
       },
       async handleHttp(req, res) {
         if (isApiPath(context.app, req.url)) return undefined;
@@ -277,7 +290,7 @@ export async function createEmbeddedSsrDevRuntime(
       async render({ req, res, filename, performAction }) {
         if (isApiPath(context.app, req.url) || isHmrPath(req.url, effectiveHmrPath))
           return undefined;
-        const renderApp = await runner!.import(prepared.serverEntryFile);
+        const renderApp = await ensureServerEntryReady();
         const envClient = {
           ...(context.siteOptions.envClient || {}),
           APP_PUBLIC_PATH: context.siteOptions.publicPath || '',

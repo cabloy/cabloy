@@ -30,6 +30,9 @@ export interface ISsrSiteOptionsCommerce extends IDecoratorSsrSiteOptions<
   title: $locale('SiteTitle'),
   publicPath: 'commerce',
   bundlePath: 'ssr-cabloyCommerce-5.0.0',
+  dev: {
+    mode: 'proxy',
+  },
   diagnostics: {
     buildCommand: 'npm run build:zova:commerce:web',
   },

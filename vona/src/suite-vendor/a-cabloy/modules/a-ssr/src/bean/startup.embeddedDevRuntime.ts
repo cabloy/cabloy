@@ -13,18 +13,19 @@ export class StartupEmbeddedDevRuntime extends BeanBase implements IStartupExecu
   async execute() {
     if (!this.app.meta.isDev) return;
     const sites = this.$scope.ssr.service.ssr.getSitesEnabled();
-    const embeddedSites = sites.filter(site => {
-      const options = site.beanOptions.options as IDecoratorSsrSiteOptions;
-      return options.apiType === 'dev' && options.dev?.mode === 'embedded';
-    });
+    const embeddedSites = sites
+      .map(site => {
+        const siteBean = this.bean._getBean<BeanSsrSiteBase>(site.beanOptions.beanFullName as any);
+        return { site, siteBean, options: siteBean.siteOptions };
+      })
+      .filter(({ options }) => options.apiType === 'dev' && options.dev?.mode === 'embedded');
     if (embeddedSites.length === 0) return;
     if (this.app.config.server.workers !== 1) {
       throw new Error(
         `Embedded SSR dev runtime requires SERVER_WORKERS=1 (workers: ${this.app.config.server.workers}).`,
       );
     }
-    for (const site of embeddedSites) {
-      const options = site.beanOptions.options as IDecoratorSsrSiteOptions;
+    for (const { options } of embeddedSites) {
       if (!options.dev.runtimeModule) {
         throw new Error(
           `Embedded SSR dev runtime requires dev.runtimeModule for site ${String(options.siteId)}.`,
@@ -42,16 +43,16 @@ export class StartupEmbeddedDevRuntime extends BeanBase implements IStartupExecu
   }
 
   private async _warmupEmbeddedSites(
-    sites: ReturnType<typeof this.$scope.ssr.service.ssr.getSitesEnabled>,
+    sites: Array<{
+      siteBean: BeanSsrSiteBase;
+      options: IDecoratorSsrSiteOptions;
+    }>,
   ) {
-    for (const site of sites) {
-      const options = site.beanOptions.options as IDecoratorSsrSiteOptions;
-      if (options.apiType !== 'dev' || options.dev?.mode !== 'embedded') continue;
+    for (const { siteBean, options } of sites) {
       const siteId = String(options.siteId);
       const startedAt = Date.now();
       try {
         this.$logger.silly(`ssr.embedded.fullBundleDev.warmup.started site=${siteId}`);
-        const siteBean = this.bean._getBean<BeanSsrSiteBase>(site.beanOptions.beanFullName as any);
         await siteBean.warmupEmbeddedDevRuntime();
         this.$logger.silly(
           `ssr.embedded.fullBundleDev.warmup.completed site=${siteId} durationMs=${Date.now() - startedAt}`,
