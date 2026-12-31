@@ -1,6 +1,6 @@
-import { classes } from 'typestyle';
 import { BeanRenderBase, Use } from 'zova';
 import { Render } from 'zova-module-a-bean';
+import { Sheet, SheetContent } from 'components/ui/sheet';
 
 import { RenderContent } from './render.content.tsx';
 import { RenderHeader } from './render.header.tsx';
@@ -39,13 +39,21 @@ export class RenderLayoutAdmin extends BeanRenderBase {
 
   public render() {
     return (
-      <div class={classes('drawer', this.leftDrawerOpen ? 'drawer-open' : false)}>
-        <input id="my-drawer-2" type="checkbox" class="drawer-toggle" />
-        <div class="drawer-content">
+      <div class="min-h-screen bg-background text-foreground">
+        <Sheet open={this.leftDrawerOpenMobile} onUpdate:open={value => (this.leftDrawerOpenMobile = value)}>
+          <SheetContent side="left" class="w-72 p-0 lg:hidden">
+            {this.$$renderMenu.render()}
+          </SheetContent>
+        </Sheet>
+        <div class="lg:flex">
+          <aside class="hidden min-h-screen w-64 shrink-0 border-r border-border bg-muted/20 lg:block">
+            {this.$$renderSidebar.render()}
+          </aside>
+          <div class="min-w-0 flex-1">
           {this.$$renderHeader.render()}
-          {this.$$renderContent.render()}
+            <main class="min-w-0">{this.$$renderContent.render()}</main>
+          </div>
         </div>
-        {this.$$renderSidebar.render()}
       </div>
     );
   }

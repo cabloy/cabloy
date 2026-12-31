@@ -13,7 +13,7 @@ export class RenderMenu extends BeanRenderBase {
     if (item.folder) {
       return (
         <li>
-          <h2 class="menu-title">{titleLocale}</h2>
+          <h2 class="px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{titleLocale}</h2>
           <ul>{this._renderMenuItems(item.children)}</ul>
         </li>
       );
@@ -61,7 +61,7 @@ export class RenderMenu extends BeanRenderBase {
     if (!menuTree) return;
     const domItems = this._renderMenuItems(menuTree);
     return (
-      <ul class="menu bg-base-200 text-base-content min-h-full w-full p-4 [&>li>ul]:ps-0">
+      <ul class="flex min-h-full w-full flex-col gap-1 bg-muted/20 p-4 text-foreground [&>li>ul]:ps-0">
         {domItems}
       </ul>
     );

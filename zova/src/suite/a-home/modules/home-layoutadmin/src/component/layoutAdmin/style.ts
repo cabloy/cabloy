@@ -4,43 +4,10 @@ import { Style } from 'zova-module-a-bean';
 @Style()
 export class StyleLayoutAdmin extends BeanStyleBase {
   cTab: string;
-  cHeaderActions: string;
-  cHeader: string;
-  cHeaderTabs: string;
   cTabItems: string;
   cTabItemsMenu: string;
 
   protected async __init__() {
-    this.cHeaderTabs = this.$style({
-      height: '36px',
-      minHeight: '36px',
-      paddingBlock: 0,
-      $nest: {
-        '& .tab': { height: '36px' },
-      },
-    });
-    this.cHeader = this.$style({
-      height: '56px',
-      minHeight: '56px',
-      paddingBlock: 0,
-      $nest: {
-        '& .header-title': { minWidth: 0 },
-        '&:has(.tab-items, .recent-tab-link) .header-title': {
-          flex: '0 1 auto',
-          maxWidth: '10rem',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        },
-        '&:has(.tab-items, .recent-tab-link) .header-navigation': {
-          marginInline: 0,
-          paddingInline: 0,
-        },
-        '@media (width < 600px)': {
-          $nest: { '&:has(.tab-items, .recent-tab-link) .header-title': { display: 'none' } },
-        },
-      },
-    });
     this.cTabItems = this.$style({
       display: 'flex',
       alignItems: 'center',
@@ -114,38 +81,6 @@ export class StyleLayoutAdmin extends BeanStyleBase {
           whiteSpace: 'normal',
           overflowWrap: 'anywhere',
           textAlign: 'start',
-        },
-      },
-    });
-    this.cHeaderActions = this.$style({
-      $nest: {
-        '& .header-actions-panel > ul > li > details > ul': {
-          maxHeight: 'calc(100dvh - 5rem)',
-          overflowY: 'auto',
-        },
-        '@media (width < 64rem)': {
-          $nest: {
-            '& .header-actions-panel': {
-              width: '16rem',
-              maxWidth: 'calc(100vw - 1rem)',
-              maxHeight: 'calc(100dvh - 5rem)',
-              overflowY: 'auto',
-            },
-            '& .header-actions-panel > ul > li > details > ul': {
-              width: 'auto',
-              maxWidth: '100%',
-              whiteSpace: 'normal',
-              overflowWrap: 'anywhere',
-            },
-          },
-        },
-        '@media (min-width: 64rem)': {
-          $nest: {
-            '& .header-actions-panel > ul > li > details > ul': {
-              right: 0,
-              maxWidth: 'calc(100vw - 1rem)',
-            },
-          },
         },
       },
     });

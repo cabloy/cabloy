@@ -19,7 +19,7 @@ export class RenderTabs extends BeanRenderBase {
       domTabs.push(this._renderTab(tab));
     }
     const domWrapper = (
-      <div role="tablist" class="tabs tabs-lifted">
+      <div role="tablist" class="flex items-center gap-1 overflow-x-auto border-b border-border">
         {domTabs}
       </div>
     );
@@ -37,7 +37,7 @@ export class RenderTabs extends BeanRenderBase {
       <a
         key={tabKey}
         role="tab"
-        class={`tab ${className} ${this.cTab}`}
+        class={`inline-flex items-center gap-2 rounded-t-md border-b-2 border-transparent px-3 py-2 text-sm transition-colors hover:bg-muted ${className ? 'border-primary text-primary' : 'text-muted-foreground'} ${this.cTab}`}
         onClick={() => {
           $$modelTabs.activeTab(tabKey);
         }}
@@ -46,7 +46,7 @@ export class RenderTabs extends BeanRenderBase {
         {titleLocale}
         {!tab.affix && (
           <ZIcon
-            class="tab-close hidden hover:bg-slate-400 rounded-sm"
+            class="tab-close hidden rounded-sm hover:bg-muted"
             name="::close"
             width="16"
             height="16"
@@ -101,7 +101,7 @@ export class RenderTabs extends BeanRenderBase {
           role="tab"
           aria-selected={current}
           tabindex={0}
-          class={`tab flex items-center ${className} ${this.cTab}`}
+          class={`flex items-center gap-2 border-b-2 border-transparent px-3 py-2 text-sm ${className ? 'border-primary text-primary' : 'text-muted-foreground'} ${this.cTab}`}
           onKeydown={event => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault();
@@ -146,13 +146,13 @@ export class RenderTabs extends BeanRenderBase {
           class={`tab-items-viewport ${this.tabItemsOverflowStart ? 'has-start' : ''} ${this.tabItemsOverflowEnd ? 'has-end' : ''}`}
         >
           <div class="tab-items-scroll">
-            <div role="tablist" class="tab-items-content tabs tabs-border">
+            <div role="tablist" class="tab-items-content flex items-center">
               {domTabs}
             </div>
           </div>
         </div>
         <ZButton
-          class="tab-items-more btn btn-square btn-ghost"
+          class="tab-items-more border-0 bg-transparent text-foreground hover:bg-muted"
           data-testid="tab-items-more"
           aria-label={this.scope.locale.AllTabs()}
           title={this.scope.locale.AllTabs()}
@@ -169,7 +169,7 @@ export class RenderTabs extends BeanRenderBase {
               this.setTabItemsMenuElement?.((ref as HTMLDivElement | null) ?? undefined);
           }}
           {...{ popover: 'auto' }}
-          class={`${this.cTabItemsMenu} bg-base-100 border border-base-300 rounded-box shadow-lg p-2`}
+          class={`${this.cTabItemsMenu} rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg`}
           data-testid="tab-items-list"
           role="group"
           aria-label={this.scope.locale.AllTabs()}
@@ -180,7 +180,7 @@ export class RenderTabs extends BeanRenderBase {
             return (
               <div key={tabItem.componentKey} class="tab-items-row flex items-center gap-1">
                 <ZButton
-                  class={`tab-items-select btn btn-ghost ${current ? 'bg-base-200 text-primary' : ''}`}
+                  class={`tab-items-select border-0 bg-transparent text-left ${current ? 'bg-muted text-primary' : 'hover:bg-muted'}`}
                   aria-current={current ? 'page' : undefined}
                   onPerform={async () => {
                     this.closeTabItemsMenu();
@@ -192,7 +192,7 @@ export class RenderTabs extends BeanRenderBase {
                   {current && <ZIcon name="::done" width={16} aria-hidden="true" />}
                 </ZButton>
                 <ZButton
-                  class="btn btn-square btn-ghost shrink-0"
+                  class="shrink-0 border-0 bg-transparent hover:bg-muted"
                   aria-label={this.scope.locale.CloseTab(tabItem.pageMeta?.pageTitle || '')}
                   title={this.scope.locale.CloseTab(tabItem.pageMeta?.pageTitle || '')}
                   onPerform={async () => {
@@ -221,7 +221,7 @@ export class RenderTabs extends BeanRenderBase {
     return (
       <RouterLink
         to={recent.item.fullPath}
-        class="recent-tab-link btn btn-ghost flex w-fit max-w-full min-w-0 flex-nowrap justify-start"
+        class="recent-tab-link flex w-fit max-w-full min-w-0 flex-nowrap items-center justify-start gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"
         title={label}
         data-testid="recent-tab-link"
       >

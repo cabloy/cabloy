@@ -10,8 +10,7 @@ export class RenderSidebar extends BeanRenderBase {
 
   public render() {
     return (
-      <div class="drawer-side" style={{ width: `${this.scope.config.layout.sidebar.width}px` }}>
-        <label htmlFor="my-drawer-2" aria-label="close sidebar" class="drawer-overlay"></label>
+      <div class="h-full min-h-screen w-full bg-muted/20" style={{ width: `${this.scope.config.layout.sidebar.width}px` }}>
         {this.$$r.$$renderMenu.render()}
       </div>
     );
