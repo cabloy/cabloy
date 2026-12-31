@@ -6,9 +6,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from 'components/ui/dropdown-menu';
+import { LanguagesIcon } from '@lucide/vue';
 import { BeanRenderBase, ClientOnly } from 'zova';
 import { Render } from 'zova-module-a-bean';
-import { $icon } from 'zova-module-a-icon';
 
 @Render()
 export class RenderLocale extends BeanRenderBase {
@@ -25,7 +25,7 @@ export class RenderLocale extends BeanRenderBase {
             aria-label={this.scope.locale.Language()}
             title={this.scope.locale.Language()}
           >
-            {$icon('::language')}
+            <LanguagesIcon class="size-4" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-48">

@@ -30,15 +30,15 @@ export class ControllerItemLink extends BeanControllerBase {
     ];
     if (this.$props.href) {
       return (
-        <a href={this.$props.href} target={this.$props.target}>
+        <a href={this.$props.href} target={this.$props.target} title={this.$props.title}>
           {domContent}
         </a>
       );
     }
     if (!this.$props.to) {
-      return <a href="#">{domContent}</a>;
+      return <a href="#" title={this.$props.title}>{domContent}</a>;
     }
-    return <RouterLink to={this.$props.to}>{domContent}</RouterLink>;
+    return <RouterLink to={this.$props.to} title={this.$props.title}>{domContent}</RouterLink>;
   }
 
   protected render() {

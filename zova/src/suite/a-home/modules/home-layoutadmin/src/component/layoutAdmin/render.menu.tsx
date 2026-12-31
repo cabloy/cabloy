@@ -56,12 +56,20 @@ export class RenderMenu extends BeanRenderBase {
     return domItems;
   }
 
-  public render() {
+  public render(collapsed = false) {
     const menuTree = this.$$modelMenu.menuTree;
     if (!menuTree) return;
     const domItems = this._renderMenuItems(menuTree);
     return (
-      <ul class="flex min-h-full w-full flex-col gap-1 bg-muted/20 p-4 text-foreground [&>li>ul]:ps-0">
+      <ul
+        class={[
+          'flex min-h-full w-full flex-col gap-1 bg-muted/20 text-foreground [&>li>ul]:ps-0',
+          collapsed
+            ? 'items-center px-1 py-3 [&_h2]:hidden [&_a>div]:hidden [&_a]:flex [&_a]:size-10 [&_a]:items-center [&_a]:justify-center [&_a]:rounded-md [&_a]:p-0 [&_a>svg]:m-0'
+            : 'p-4',
+        ]}
+        data-sidebar-collapsed={collapsed ? 'true' : 'false'}
+      >
         {domItems}
       </ul>
     );

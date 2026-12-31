@@ -1,7 +1,7 @@
 import { RouterLink } from '@cabloy/vue-router';
+import { HouseIcon, MessageCircleIcon } from '@lucide/vue';
 import { BeanRenderBase, Use } from 'zova';
 import { Render } from 'zova-module-a-bean';
-import { ZIcon } from 'zova-module-a-icon';
 import { ZButton } from 'zova-module-basic-button';
 
 import type { RenderLayoutWeb } from './render.tsx';
@@ -22,7 +22,7 @@ export class RenderHeader extends BeanRenderBase {
               await this.app.$gotoHome();
             }}
           >
-            <ZIcon name=":social:cabloy" width={20} />
+            <HouseIcon class="size-4" aria-hidden="true" />
           </ZButton>
           <div class="min-w-0 shrink-0">
             <div class="truncate text-base font-semibold sm:text-lg">{this.sys.env.APP_TITLE}</div>
@@ -37,13 +37,12 @@ export class RenderHeader extends BeanRenderBase {
             {this.sys.env.AI_CHAT_BOT_ENABLE === 'true' && (
               <RouterLink
                 to={this.$router.getPagePath('/cabloy/ai/chat')}
-                class="hidden items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted lg:inline-flex"
+                class="hidden size-8 items-center justify-center rounded-md hover:bg-muted lg:inline-flex"
                 aria-label={this.scope.locale.AiChat()}
                 title={this.scope.locale.AiChat()}
                 data-testid="ai-chat-nav"
               >
-                <ZIcon name="::comment-dots" width={20} aria-hidden="true" />
-                <span>{this.scope.locale.AiChat()}</span>
+                <MessageCircleIcon class="size-4" aria-hidden="true" />
               </RouterLink>
             )}
             <div class="hidden items-center gap-1 lg:flex">

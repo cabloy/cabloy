@@ -1,5 +1,6 @@
 import type { IThemeRecord } from 'zova-module-a-style';
 
+import { PaletteIcon, SunMoonIcon } from '@lucide/vue';
 import { Button } from 'components/ui/button';
 import {
   DropdownMenu,
@@ -10,7 +11,6 @@ import {
 } from 'components/ui/dropdown-menu';
 import { BeanRenderBase, ClientOnly } from 'zova';
 import { Render } from 'zova-module-a-bean';
-import { $icon } from 'zova-module-a-icon';
 
 @Render()
 export class RenderTheme extends BeanRenderBase {
@@ -29,7 +29,7 @@ export class RenderTheme extends BeanRenderBase {
             aria-label={this.scope.locale.ColorMode()}
             title={this.scope.locale.ColorMode()}
           >
-            {$icon('::dark-theme')}
+            <SunMoonIcon class="size-4" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-48">
@@ -63,7 +63,7 @@ export class RenderTheme extends BeanRenderBase {
             aria-label={this.scope.locale.ThemeOrange()}
             title={this.scope.locale.ThemeOrange()}
           >
-            {$icon(':outline:theme-outline')}
+            <PaletteIcon class="size-4" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-48">

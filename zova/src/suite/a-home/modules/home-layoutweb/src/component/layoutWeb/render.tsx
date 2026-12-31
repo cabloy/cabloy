@@ -1,7 +1,7 @@
 import { Sheet, SheetContent, SheetTrigger } from 'components/ui/sheet';
+import { MenuIcon } from '@lucide/vue';
 import { BeanRenderBase, Use } from 'zova';
 import { Render } from 'zova-module-a-bean';
-import { ZIcon } from 'zova-module-a-icon';
 import { ZButton } from 'zova-module-basic-button';
 
 import { RenderContent } from './render.content.tsx';
@@ -44,7 +44,7 @@ export class RenderLayoutWeb extends BeanRenderBase {
               class="fixed right-4 bottom-4 z-40 size-10 shadow-lg lg:hidden"
               aria-label={this.scope.locale.MoreActions()}
             >
-              <ZIcon name="::menu" width={20} aria-hidden="true" />
+              <MenuIcon class="size-4" aria-hidden="true" />
             </ZButton>
           </SheetTrigger>
           <SheetContent side="left" class="lg:hidden">
