@@ -1,6 +1,8 @@
 import type { AddressInfo } from 'node:net';
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import { app } from 'vona-mock';
 
@@ -50,11 +52,38 @@ describe(
         );
 
         if (process.env.CABLOY_EMBEDDED_SSR_SMOKE_WS === 'true') {
-          await openAndCloseWebSocket(`${origin.replace('http', 'ws')}/__zova_hmr/web`, 'vite-hmr');
-          await openAndCloseWebSocket(
+          const webHmr = await openWebSocket(
+            `${origin.replace('http', 'ws')}/__zova_hmr/web`,
+            'vite-hmr',
+          );
+          const adminHmr = await openWebSocket(
             `${origin.replace('http', 'ws')}/admin/__zova_hmr/admin`,
             'vite-hmr',
           );
+          try {
+            const sourceFile = path.resolve(
+              app.projectPath,
+              '..',
+              'zova/src/front/config/config/render.tsx',
+            );
+            const source = await fs.readFile(sourceFile, 'utf8');
+            const marker = `\n// embedded HMR smoke ${Date.now()}\n`;
+            await fs.writeFile(sourceFile, `${source}${marker}`, 'utf8');
+            try {
+              const [webUpdate, adminUpdate] = await Promise.all([
+                waitForHmrUpdate(webHmr, 'web'),
+                waitForHmrUpdate(adminHmr, 'admin'),
+              ]);
+              assert.equal(webUpdate.type, 'full-reload');
+              assert.equal(adminUpdate.type, 'full-reload');
+            } finally {
+              await fs.writeFile(sourceFile, source, 'utf8');
+            }
+          } finally {
+            webHmr.close();
+            adminHmr.close();
+            await Promise.all([waitForWebSocketClose(webHmr), waitForWebSocketClose(adminHmr)]);
+          }
           const socketScope = app.scope('a-socket');
           const socketUrl = new URL(
             `${origin.replace('http', 'ws')}${socketScope.config.globalPrefix}/`,
@@ -112,7 +141,7 @@ async function request(origin: string, pathname: string, label: string, timeoutM
   }
 }
 
-async function openAndCloseWebSocket(url: string, protocol?: string) {
+async function openWebSocket(url: string, protocol?: string) {
   const SocketClient = (globalThis as any).WebSocket;
   assert.equal(typeof SocketClient, 'function');
   const socket = new SocketClient(url, protocol);
@@ -130,9 +159,48 @@ async function openAndCloseWebSocket(url: string, protocol?: string) {
     );
     socket.addEventListener('open', () => clearTimeout(timer), { once: true });
   });
-  const closed = new Promise<void>(resolve =>
+  return socket;
+}
+
+async function openAndCloseWebSocket(url: string, protocol?: string) {
+  const socket = await openWebSocket(url, protocol);
+  socket.close();
+  await waitForWebSocketClose(socket);
+}
+
+async function waitForHmrUpdate(socket: WebSocket, label: string) {
+  return await new Promise<{ type?: string }>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`HMR update timed out: ${label}`)), 10_000);
+    socket.addEventListener(
+      'message',
+      event => {
+        const data = String((event as MessageEvent).data);
+        let message: { type?: string };
+        try {
+          message = JSON.parse(data);
+        } catch {
+          return;
+        }
+        if (message.type !== 'full-reload') return;
+        clearTimeout(timer);
+        resolve(message);
+      },
+      { once: false },
+    );
+    socket.addEventListener(
+      'error',
+      event => {
+        clearTimeout(timer);
+        reject(new Error(`HMR update socket error: ${label}: ${String(event)}`));
+      },
+      { once: true },
+    );
+  });
+}
+
+async function waitForWebSocketClose(socket: WebSocket) {
+  if (socket.readyState === 3) return;
+  await new Promise<void>(resolve =>
     socket.addEventListener('close', () => resolve(), { once: true }),
   );
-  socket.close();
-  await closed;
 }

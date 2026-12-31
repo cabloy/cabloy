@@ -172,10 +172,15 @@ export async function createEmbeddedSsrDevRuntime(
   let viteServer: Awaited<ReturnType<typeof createServer>> | undefined;
   let runner: ReturnType<typeof createServerModuleRunner> | undefined;
   let templateWatcher: ReturnType<typeof watch> | undefined;
+  let onServerFileChange: (() => void) | undefined;
   try {
     viteClient = await createServer(clientConfig);
     viteServer = await createServer(serverConfig);
     runner = createServerModuleRunner(viteServer.environments.ssr);
+    onServerFileChange = () => runner?.clearCache();
+    viteServer.watcher.on('change', onServerFileChange);
+    viteServer.watcher.on('add', onServerFileChange);
+    viteServer.watcher.on('unlink', onServerFileChange);
     let renderTemplate = privateApi.getDevSsrTemplateFn(
       await fse.readFile(prepared.templateFile, 'utf8'),
       prepared.quasarConf,
@@ -332,6 +337,12 @@ export async function createEmbeddedSsrDevRuntime(
           runner = undefined;
           viteServer = undefined;
           viteClient = undefined;
+          if (currentServer && onServerFileChange) {
+            currentServer.watcher.off('change', onServerFileChange);
+            currentServer.watcher.off('add', onServerFileChange);
+            currentServer.watcher.off('unlink', onServerFileChange);
+          }
+          onServerFileChange = undefined;
           templateWatcher?.close();
           templateWatcher = undefined;
           await Promise.allSettled([
