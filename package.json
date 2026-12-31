@@ -27,7 +27,7 @@
     "vona": "node ./vona/packages-cli/cli/src/bin/vona.ts --projectPath=vona",
     "zova": "node ./zova/packages-cli/cli/src/bin/zova.ts --projectPath=zova",
     "dev": "cd vona && npm run dev",
-    "dev:one": "cd vona && npm run dev:one",
+    "dev:multi": "cd vona && npm run dev:multi",
     "dev:zova:admin": "cd zova && npm run dev:ssr:cabloyBasicAdmin",
     "dev:zova:web": "cd zova && npm run dev:ssr:cabloyBasicWeb",
     "dev:zova:commerce:web": "cd zova && npm run dev:ssr:cabloyCommerce",

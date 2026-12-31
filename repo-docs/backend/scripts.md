@@ -23,12 +23,14 @@ Start the backend in the root repository:
 npm run dev
 ```
 
-The underlying Vona package also distinguishes multi-worker and single-worker development modes:
+The underlying Vona package provides a single-worker Embedded SSR default and an explicit multi-worker alternative:
 
 ```bash
 cd vona && npm run dev
-cd vona && npm run dev:one
+cd vona && npm run dev:multi
 ```
+
+`npm run dev` starts the standard Embedded SSR development path with one worker. `npm run dev:multi` starts two workers and must not be used with Embedded SSR Sites.
 
 ## Build
 

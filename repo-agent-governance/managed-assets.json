@@ -1285,7 +1285,7 @@
     {
       "adapter": "cursor",
       "category": "policy",
-      "sha256": "1439e03ca2e9f37298265c24ee0bfd7f488ba173943ef13d4266b2102a76d673",
+      "sha256": "a89544f24be119aedd6da1b1379fd7507a7c9f0c18f5087f147bbf2ee10c396f",
       "source": "policies/repository.md",
       "target": ".cursor/rules/cabloy-governance.mdc"
     },
@@ -2566,14 +2566,14 @@
     {
       "adapter": "codex",
       "category": "policy",
-      "sha256": "087ff887393873d367bc3ae6c27a5540b22d5e76a5bb2c2f347f6fa75088638a",
+      "sha256": "c28d62381f5b6d33e8160bd96872db2f31160a3b575ba24bbe20f0d02ebb2c20",
       "source": "policies/repository.md",
       "target": "AGENTS.md"
     },
     {
       "adapter": "claude",
       "category": "policy",
-      "sha256": "087ff887393873d367bc3ae6c27a5540b22d5e76a5bb2c2f347f6fa75088638a",
+      "sha256": "c28d62381f5b6d33e8160bd96872db2f31160a3b575ba24bbe20f0d02ebb2c20",
       "source": "policies/repository.md",
       "target": "CLAUDE.md"
     }

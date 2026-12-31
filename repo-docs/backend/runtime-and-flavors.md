@@ -44,7 +44,7 @@ Representative backend-side scripts include:
 
 ```bash
 cd vona && npm run dev
-cd vona && npm run dev:one
+cd vona && npm run dev:multi
 cd vona && npm run test
 cd vona && npm run cov
 cd vona && npm run db:reset
@@ -60,6 +60,16 @@ In the current repo, those scripts map naturally to:
 - `test` / `cov` -> test mode through the same per-run isolated runner as root `npm run test` (root `npm run test:e2e` also uses an isolated test mode); raw `:bin:test` bypasses the wrapper
 - `db:reset` -> development mode (explicitly recreates disposable development databases and runs module seeds)
 - `build` / `start` -> production mode
+
+The SSR module selects its default transport by environment:
+
+| Environment | `apiType` | `dev.mode` |
+| --- | --- | --- |
+| `test` | `performAction` | `proxy` |
+| `dev` | `dev` | `embedded` |
+| `prod` | `performAction` | `proxy` |
+
+Basic Web and Admin SSR Sites provide their Embedded `flavor`, Zova `projectPath`, and site-specific `hmrPath`. Therefore `npm run dev` is the standard single-worker Vona-integrated SSR path. Use `npm run dev:multi` only with configurations that do not enable Embedded SSR.
 
 ## Flavors
 

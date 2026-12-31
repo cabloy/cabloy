@@ -18,6 +18,105 @@
       "reason": "Keeps the discovery reference consistent with the Skill's distinction between prohibited automatic package initialization and approved local Git setup.",
       "owner": "repo-agent-governance",
       "reviewedAt": "2026-12-23"
+    },
+    {
+      "id": "embedded-ssr-dev-multi-migration",
+      "scope": "command",
+      "action": "add",
+      "fingerprint": "e3f8ffa0a67fe9a0",
+      "reason": "Adds the intentional dev:multi command reference for the single-worker Embedded SSR development default.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "embedded-ssr-runtime-command",
+      "scope": "command",
+      "action": "add",
+      "fingerprint": "c48d982026e5b6ff",
+      "reason": "Documents the explicit multi-worker Vona development command introduced with the Embedded SSR default.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "embedded-ssr-runtime-table",
+      "scope": "command",
+      "action": "add",
+      "fingerprint": "aa55861ed598bb8a",
+      "reason": "Records the runtime-and-flavor command reference for the new worker-mode split.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "embedded-ssr-script-command",
+      "scope": "command",
+      "action": "add",
+      "fingerprint": "18d1c52f6ec28a7b",
+      "reason": "Adds the direct Vona dev:multi script reference required by the approved development workflow.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "embedded-ssr-script-note",
+      "scope": "command",
+      "action": "add",
+      "fingerprint": "71f688733418f57f",
+      "reason": "Records the worker-mode note that distinguishes Embedded SSR from multi-worker development.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "embedded-ssr-worker-guide",
+      "scope": "command",
+      "action": "add",
+      "fingerprint": "a3a35441b005bcda",
+      "reason": "Updates the worker guide to the approved dev and dev:multi command surface.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "embedded-ssr-root-scripts",
+      "scope": "command",
+      "action": "add",
+      "fingerprint": "5bca6b1ea86424dc",
+      "reason": "Replaces the removed dev:one references with the approved dev:multi entrypoint in the script reference.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "remove-dev-one-reference-a",
+      "scope": "command",
+      "action": "remove",
+      "fingerprint": "067cc336f9fe0e4d",
+      "reason": "The dev:one command was intentionally removed by the approved worker-command change.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "remove-dev-one-reference-b",
+      "scope": "command",
+      "action": "remove",
+      "fingerprint": "7c79cff8587d6abd",
+      "reason": "The dev:one command was intentionally removed by the approved worker-command change.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "remove-dev-one-reference-c",
+      "scope": "command",
+      "action": "remove",
+      "fingerprint": "2ea7bbd6498749cd",
+      "reason": "The dev:one command was intentionally removed by the approved worker-command change.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
+    },
+    {
+      "id": "remove-dev-one-reference-d",
+      "scope": "command",
+      "action": "remove",
+      "fingerprint": "5a9f3da80160df12",
+      "reason": "The dev:one command was intentionally removed by the approved worker-command change.",
+      "owner": "repo-agent-governance",
+      "reviewedAt": "2026-12-31"
     }
   ]
 }

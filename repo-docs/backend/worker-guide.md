@@ -27,14 +27,17 @@ Worker count can be controlled through env or command-line setup.
 
 Representative idea:
 
-- development often uses multiple workers to expose distributed-environment issues earlier
-- single-worker modes still matter for Docker or simpler execution scenarios
+- local development uses one worker by default because Embedded SSR is the standard development path
+- `npm run dev:multi` is the explicit multi-worker path for configurations that do not enable Embedded SSR
 
 A practical runtime reading in the current repo is:
 
 - `SERVER_WORKERS` becomes part of backend server config
-- `npm run dev` and `cd vona && npm run dev` normally exercise multi-worker behavior
-- `dev:one`, `start:one`, and Docker-oriented single-worker flows remain important when you want simpler runtime shape or one-worker debugging
+- `npm run dev` and `cd vona && npm run dev` use one worker and support Embedded SSR
+- `npm run dev:multi` explicitly starts multiple workers and is incompatible with Embedded SSR Sites
+- `start:one` and Docker-oriented single-worker flows remain available for their respective runtime scenarios
+
+Embedded SSR is a development-only runtime contract: its enabled Sites require `SERVER_WORKERS=1`. The SSR module defaults to `performAction`/`proxy` in `test` and `prod`, and to `dev`/`embedded` in `dev`.
 
 ## Worker control behavior
 

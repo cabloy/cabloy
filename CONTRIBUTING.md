@@ -30,7 +30,7 @@ Start with the narrowest meaningful check, then broaden validation when a change
 | Purpose                                   | Command                    |
 | ----------------------------------------- | -------------------------- |
 | Start Vona development                    | `npm run dev`              |
-| Start one Vona development process        | `npm run dev:one`          |
+| Start multi-worker Vona development       | `npm run dev:multi`        |
 | Start Basic Admin SSR development         | `npm run dev:zova:admin`   |
 | Start Basic Web SSR development           | `npm run dev:zova:web`     |
 | Check formatting                          | `npm run format`           |
