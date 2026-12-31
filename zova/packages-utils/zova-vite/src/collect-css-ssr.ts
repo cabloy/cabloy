@@ -1,5 +1,7 @@
 import type { ModuleNode } from 'vite';
 
+import path from 'node:path';
+
 export const SymbolCssResult = Symbol('vite-ssr-css-result');
 
 const hashCode = (moduleId: string) => {
@@ -60,6 +62,60 @@ export const collectCss = (
   checkedMods = new Set(),
 ) => {
   return _collectCss(mods, styles, checkedMods);
+};
+
+/**
+ * Full Bundle Dev folds CSS modules into the emitted JavaScript chunk instead
+ * of exposing them as client module-graph nodes. Extract those generated CSS
+ * literals so Embedded SSR keeps the same first-paint styles.
+ */
+export const collectCssFromBundledChunks = (memoryFiles: any, entryChunk: string) => {
+  const styles = new Map<string, string>();
+  const checkedChunks = new Set<string>();
+  const cssLiteral = /__vite__css(?:\$[\w$]+)?\s*=\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g;
+  const visit = (chunkId: string) => {
+    if (checkedChunks.has(chunkId)) return;
+    checkedChunks.add(chunkId);
+    const source = memoryFiles?.get(chunkId)?.source;
+    if (typeof source !== 'string') return;
+
+    let match: RegExpExecArray | null;
+    let index = 0;
+    while ((match = cssLiteral.exec(source))) {
+      try {
+        const content = match[1].startsWith('"')
+          ? JSON.parse(match[1])
+          : match[1]
+              .slice(1, -1)
+              .replace(/\\(['\\])/g, '$1')
+              .replace(/\\n/g, '\n');
+        if (content) styles.set(`${chunkId}:${index++}`, content);
+      } catch {
+        // Ignore a malformed optional CSS literal and continue with the rest.
+      }
+    }
+    cssLiteral.lastIndex = 0;
+
+    const importPattern = /(?:from\s*|import\s*\(\s*)(["'])([^"']+)\1/g;
+    let imported: RegExpExecArray | null;
+    while ((imported = importPattern.exec(source))) {
+      const specifier = imported[2];
+      if (!specifier.startsWith('.')) continue;
+      const importedChunk = path.posix.normalize(
+        path.posix.join(path.posix.dirname(chunkId), specifier),
+      );
+      if (memoryFiles?.has(importedChunk)) visit(importedChunk);
+    }
+  };
+
+  visit(entryChunk);
+  let result = '';
+  Array.from(styles.entries())
+    .reverse()
+    .forEach(([id, content]) => {
+      result += `<style vite-css-module-id="${hashCode(id)}">${content.replaceAll('\n', '')}</style>`;
+    });
+  return result;
 };
 
 function _collectCss(

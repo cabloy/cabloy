@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createServer, createServerModuleRunner } from 'vite';
 
-import { collectCss } from './collect-css-ssr.ts';
+import { collectCss, collectCssFromBundledChunks } from './collect-css-ssr.ts';
 import { renderTeleports } from './teleports.ts';
 
 let runtimeBuildQueue: Promise<unknown> = Promise.resolve();
@@ -129,7 +129,7 @@ export async function createEmbeddedSsrDevRuntime(
         privateApi.quasarSsrConfig.viteClient(quasarConf),
         privateApi.quasarSsrConfig.viteServer(quasarConf),
       ]);
-      clientConfig.experimental = { ...(clientConfig.experimental || {}), bundledDev: false };
+      clientConfig.experimental = { ...(clientConfig.experimental || {}), bundledDev: true };
       if (clientConfig.server?.hmr && typeof clientConfig.server.hmr === 'object') {
         delete clientConfig.server.hmr.port;
       }
@@ -146,14 +146,15 @@ export async function createEmbeddedSsrDevRuntime(
   );
 
   const clientConfig = prepared.clientConfig;
-  const hmrPath = configuredHmrPath;
-  const effectiveHmrPath = joinViteBase(clientConfig.base, configuredHmrPath);
+  clientConfig.appType = 'custom';
+  const effectiveHmrPath = normalizeHmrPath(configuredHmrPath, clientConfig.base);
+  const viteHmrPath = stripViteBase(effectiveHmrPath, clientConfig.base);
   clientConfig.server ??= {};
   clientConfig.server.middlewareMode = true;
   clientConfig.server.hmr = {
     ...(clientConfig.server.hmr || {}),
     server: context.app.server,
-    path: hmrPath,
+    path: viteHmrPath,
   };
   const serverConfig = prepared.serverConfig;
   serverConfig.server ??= {};
@@ -204,6 +205,13 @@ export async function createEmbeddedSsrDevRuntime(
         }
         const url = req.url;
         req.url = stripPublicPath(url || '/', context.siteOptions.publicPath);
+        if (clientConfig.experimental?.bundledDev) {
+          req.url = mapBundledClientEntryUrl(req.url, projectPath, prepared.clientEntryFile);
+        }
+        // Vite's bundled-dev memory-file middleware writes the body without
+        // changing the status code. Vona initializes unmatched paths as 404,
+        // so reset it before handing the request to Vite.
+        if (clientConfig.experimental?.bundledDev) res.statusCode = 200;
         await new Promise<void>((resolve, reject) => {
           let settled = false;
           const settle = (error?: unknown) => {
@@ -305,6 +313,17 @@ export async function createEmbeddedSsrDevRuntime(
             if (clientEntryModule) {
               ssrContext._meta.endingHeadTags += collectCss([clientEntryModule]);
             }
+            if (clientConfig.experimental?.bundledDev) {
+              const bundledDev = (viteClient as any).environments?.client?.bundledDev;
+              const chunk = bundledDev?.facadeToChunk?.get(prepared.clientEntryFile);
+              const source = chunk ? bundledDev?.memoryFiles?.get(chunk)?.source : undefined;
+              if (chunk && typeof source === 'string') {
+                ssrContext._meta.endingHeadTags += collectCssFromBundledChunks(
+                  bundledDev.memoryFiles,
+                  chunk,
+                );
+              }
+            }
           }
           const html = await viteClient!.transformIndexHtml(
             req.url || '/',
@@ -401,9 +420,31 @@ function isHmrPath(url: string | undefined, hmrPath: string) {
   return pathname === expected;
 }
 
-function joinViteBase(base: string | undefined, hmrPath: string) {
-  const basePath = base && base !== './' ? base : '/';
-  return path.posix.join(basePath, hmrPath);
+function normalizeHmrPath(hmrPath: string, base: string | undefined) {
+  const basePath = normalizePathname(base);
+  const configuredPath = normalizePathname(hmrPath);
+  if (
+    basePath !== '/' &&
+    (configuredPath === basePath || configuredPath.startsWith(`${basePath}/`))
+  ) {
+    return configuredPath;
+  }
+  return path.posix.join(basePath, configuredPath);
+}
+
+function stripViteBase(hmrPath: string, base: string | undefined) {
+  const basePath = normalizePathname(base);
+  if (basePath === '/') return hmrPath;
+  return hmrPath === basePath
+    ? '/'
+    : hmrPath.startsWith(`${basePath}/`)
+      ? hmrPath.slice(basePath.length)
+      : hmrPath;
+}
+
+function normalizePathname(value: string | undefined) {
+  const pathname = value && value !== './' ? value : '/';
+  return `/${pathname}`.replace(/\/+/g, '/').replace(/\/$/, '') || '/';
 }
 
 async function cleanupOwnedRuntimeDirs(
@@ -420,6 +461,14 @@ function stripPublicPath(url: string, publicPath?: string) {
   if (!publicPath) return url;
   const prefix = `/${publicPath.replace(/^\/+|\/+$/g, '')}`;
   return url === prefix ? '/' : url.startsWith(`${prefix}/`) ? url.slice(prefix.length) : url;
+}
+
+function mapBundledClientEntryUrl(url: string, projectPath: string, clientEntryFile: string) {
+  const parsed = new URL(url || '/', 'http://embedded.local');
+  const entryPath = `/${path.relative(projectPath, clientEntryFile).replaceAll(path.sep, '/')}`;
+  if (parsed.pathname !== entryPath) return url;
+  parsed.pathname = '/assets/client-entry.js';
+  return `${parsed.pathname}${parsed.search}`;
 }
 
 async function loadQuasarPrivateApi(projectPath: string): Promise<QuasarDevRuntimePrivateApi> {

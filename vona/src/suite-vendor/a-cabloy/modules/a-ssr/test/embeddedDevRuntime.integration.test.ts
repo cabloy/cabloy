@@ -33,11 +33,7 @@ describe(
           200,
           `web client status=${webClient.status} body=${webClient.body.slice(0, 160)}`,
         );
-        assert.match(
-          webClient.body,
-          /__zova_hmr\/web/,
-          `web client body=${webClient.body.slice(0, 240)}`,
-        );
+        await assertViteClient(webClient, origin, '/bundledDevClient.mjs', /__zova_hmr\/web/);
 
         const adminClient = await request(origin, '/admin/@vite/client', 'admin client');
         assert.equal(
@@ -45,10 +41,11 @@ describe(
           200,
           `admin client status=${adminClient.status} body=${adminClient.body.slice(0, 160)}`,
         );
-        assert.match(
-          adminClient.body,
+        await assertViteClient(
+          adminClient,
+          origin,
+          '/admin/bundledDevClient.mjs',
           /__zova_hmr\/admin/,
-          `admin client body=${adminClient.body.slice(0, 240)}`,
         );
 
         if (process.env.CABLOY_EMBEDDED_SSR_SMOKE_WS === 'true') {
@@ -157,6 +154,25 @@ async function request(origin: string, pathname: string, label: string, timeoutM
     throw new Error(`${label} request failed after ${Date.now() - started}ms: ${String(error)}`, {
       cause: error,
     });
+  }
+}
+
+async function assertViteClient(
+  client: { body: string },
+  origin: string,
+  bundledPath: string,
+  hmrPattern: RegExp,
+) {
+  if (/export \* from ["'].*bundledDevClient\.mjs/.test(client.body)) {
+    const bundled = await request(origin, bundledPath, 'bundled Vite client');
+    assert.equal(bundled.status, 200, `bundled Vite client status=${bundled.status}`);
+    assert.match(
+      bundled.body,
+      hmrPattern,
+      `bundled Vite client body=${bundled.body.slice(0, 240)}`,
+    );
+  } else {
+    assert.match(client.body, hmrPattern, `Vite client body=${client.body.slice(0, 240)}`);
   }
 }
 
