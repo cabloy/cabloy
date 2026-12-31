@@ -18,6 +18,8 @@ export interface IEmbeddedSsrDevRuntimeContext {
 }
 
 export interface IEmbeddedSsrDevRuntime {
+  /** Warm the client Full Bundle Dev entry without rendering a request. */
+  warmup?(): Promise<void>;
   /** Handle a Vite-owned development asset/source request. */
   handleHttp(
     req: http.IncomingMessage,
@@ -73,6 +75,16 @@ export class ServiceEmbeddedDevRuntime extends BeanBase {
   ) {
     const runtime = await this.ensureReady(siteOptions, siteName, moduleName, siteAssetDir);
     return await runtime.render(options);
+  }
+
+  async warmup(
+    siteOptions: IDecoratorSsrSiteOptions,
+    siteName: string,
+    moduleName: string,
+    siteAssetDir: string,
+  ) {
+    const runtime = await this.ensureReady(siteOptions, siteName, moduleName, siteAssetDir);
+    await runtime.warmup?.();
   }
 
   async dispose() {

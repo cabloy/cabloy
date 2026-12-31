@@ -49,6 +49,7 @@ interface QuasarDevRuntimePrivateApi {
 }
 
 export interface EmbeddedSsrDevRuntime {
+  warmup(): Promise<void>;
   handleHttp(
     req: http.IncomingMessage,
     res: http.ServerResponse<http.IncomingMessage>,
@@ -193,8 +194,23 @@ export async function createEmbeddedSsrDevRuntime(
       }
     });
     let disposePromise: Promise<void> | undefined;
+    let clientBundlePromise: Promise<void> | undefined;
+    const ensureClientBundleReady = async () => {
+      if (!clientBundlePromise) {
+        clientBundlePromise = viteClient!
+          .transformRequest(prepared.clientEntryFile)
+          .then(() => undefined);
+        clientBundlePromise.catch(() => {
+          clientBundlePromise = undefined;
+        });
+      }
+      await clientBundlePromise;
+    };
 
     return {
+      async warmup() {
+        await ensureClientBundleReady();
+      },
       async handleHttp(req, res) {
         if (isApiPath(context.app, req.url)) return undefined;
         if (isHmrPath(req.url, effectiveHmrPath)) {
@@ -213,12 +229,18 @@ export async function createEmbeddedSsrDevRuntime(
             prepared.clientEntryFile,
           );
           const isBundledVirtualAsset = mappedUrl !== req.url && mappedUrl.startsWith('/assets/');
+          const isBundledRuntimeAsset =
+            isBundledVirtualAsset ||
+            req.url === '/@vite/client' ||
+            req.url === '/bundledDevClient.mjs' ||
+            req.url === '/@rolldown/experimental-runtime.mjs' ||
+            req.url.startsWith('/assets/');
           req.url = mappedUrl;
-          if (isBundledVirtualAsset) {
+          if (isBundledRuntimeAsset) {
             // Full Bundle Dev emits the facade and its hashed chunks lazily. Build
             // the entry before serving a virtual asset, otherwise the first
             // browser request can fall through to the SSR HTML renderer.
-            await viteClient!.transformRequest(prepared.clientEntryFile);
+            await ensureClientBundleReady();
           }
         }
         // Vite's bundled-dev memory-file middleware writes the body without
@@ -323,7 +345,7 @@ export async function createEmbeddedSsrDevRuntime(
             (viteClient as any).environments?.client?.moduleGraph ??
             (viteClient as any).moduleGraph;
           if (clientModuleGraph) {
-            await viteClient!.transformRequest(prepared.clientEntryFile);
+            await ensureClientBundleReady();
             const clientEntryModule = clientModuleGraph.getModuleById(
               prepared.clientEntryFile.replaceAll('\\', '/'),
             );

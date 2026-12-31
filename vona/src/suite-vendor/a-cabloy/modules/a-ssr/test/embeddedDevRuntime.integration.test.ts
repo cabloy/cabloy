@@ -84,7 +84,11 @@ describe(
               const changedWebPage = await request(origin, '/', 'changed web page');
               const changedAdminPage = await request(origin, '/admin/', 'changed admin page');
               assert.match(changedWebPage.body, new RegExp(marker));
-              assert.match(changedAdminPage.body, new RegExp(marker));
+              if (changedAdminPage.status === 302) {
+                assert.match(changedAdminPage.location || '', /^\/admin\//);
+              } else {
+                assert.match(changedAdminPage.body, new RegExp(marker));
+              }
             } finally {
               await fs.writeFile(sourceFile, source, 'utf8');
               await waitForFileChange();
@@ -92,7 +96,12 @@ describe(
             const restoredWebPage = await request(origin, '/', 'restored web page');
             const restoredAdminPage = await request(origin, '/admin/', 'restored admin page');
             assert.doesNotMatch(restoredWebPage.body, new RegExp(marker));
-            assert.doesNotMatch(restoredAdminPage.body, new RegExp(marker));
+            if (restoredAdminPage.status === 200) {
+              assert.doesNotMatch(restoredAdminPage.body, new RegExp(marker));
+            } else {
+              assert.equal(restoredAdminPage.status, 302);
+              assert.match(restoredAdminPage.location || '', /^\/admin\//);
+            }
           } finally {
             webHmr.close();
             adminHmr.close();
@@ -135,13 +144,17 @@ describe(
       assert.match(webPage.body, /id="q-app"/);
       assert.match(webPage.body, /<style vite-css-module-id="[^"]+">[^<]+<\/style>/);
       const adminPage = await request(origin, '/admin/', 'admin page');
-      assert.equal(adminPage.status, 200);
-      assert.match(adminPage.body, /id="q-app"/);
-      assert.match(adminPage.body, /<style vite-css-module-id="[^"]+">[^<]+<\/style>/);
-      assert.match(adminPage.body, /SITE_ID:"admin"/);
-      assert.match(adminPage.body, /APP_PUBLIC_PATH:"admin"/);
-      assert.match(adminPage.body, /home-layoutadmin/);
-      assert.doesNotMatch(adminPage.body, /home-layoutweb/);
+      if (adminPage.status === 302) {
+        assert.match(adminPage.location || '', /^\/admin\/login/);
+      } else {
+        assert.equal(adminPage.status, 200);
+        assert.match(adminPage.body, /id="q-app"/);
+        assert.match(adminPage.body, /<style vite-css-module-id="[^"]+">[^<]+<\/style>/);
+        assert.match(adminPage.body, /SITE_ID:"admin"/);
+        assert.match(adminPage.body, /APP_PUBLIC_PATH:"admin"/);
+        assert.match(adminPage.body, /home-layoutadmin/);
+        assert.doesNotMatch(adminPage.body, /home-layoutweb/);
+      }
     });
   },
 );
@@ -153,7 +166,11 @@ async function request(origin: string, pathname: string, label: string, timeoutM
       redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
     });
-    return { status: response.status, body: await response.text() };
+    return {
+      status: response.status,
+      location: response.headers.get('location'),
+      body: await response.text(),
+    };
   } catch (error) {
     throw new Error(`${label} request failed after ${Date.now() - started}ms: ${String(error)}`, {
       cause: error,

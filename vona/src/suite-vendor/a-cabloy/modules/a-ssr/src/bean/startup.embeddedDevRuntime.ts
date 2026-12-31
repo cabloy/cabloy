@@ -5,6 +5,8 @@ import { Startup } from 'vona-module-a-startup';
 
 import type { IDecoratorSsrSiteOptions } from '../types/ssrSite.ts';
 
+import { BeanSsrSiteBase } from '../lib/beanSsrSiteBase.ts';
+
 /** Validate embedded dev settings before the first browser request. */
 @Startup({ after: true })
 export class StartupEmbeddedDevRuntime extends BeanBase implements IStartupExecute {
@@ -32,6 +34,29 @@ export class StartupEmbeddedDevRuntime extends BeanBase implements IStartupExecu
         throw new Error(
           `Embedded SSR dev runtime requires dev.flavor for site ${String(options.siteId)}.`,
         );
+      }
+    }
+    queueMicrotask(() => {
+      void this._warmupEmbeddedSites(embeddedSites);
+    });
+  }
+
+  private async _warmupEmbeddedSites(
+    sites: ReturnType<typeof this.$scope.ssr.service.ssr.getSitesEnabled>,
+  ) {
+    for (const site of sites) {
+      const options = site.beanOptions.options as IDecoratorSsrSiteOptions;
+      if (options.apiType !== 'dev' || options.dev?.mode !== 'embedded') continue;
+      const siteId = String(options.siteId);
+      try {
+        this.$logger.debug(`ssr.embedded.fullBundleDev.warmup.started site=${siteId}`);
+        const siteBean = this.bean._getBean<BeanSsrSiteBase>(site.beanOptions.beanFullName as any);
+        await siteBean.warmupEmbeddedDevRuntime();
+        this.$logger.debug(`ssr.embedded.fullBundleDev.warmup.completed site=${siteId}`);
+      } catch (error) {
+        this.$logger.warn(`ssr.embedded.fullBundleDev.warmup.failed site=${siteId}`, {
+          error: error instanceof Error ? error.message : String(error),
+        });
       }
     }
   }

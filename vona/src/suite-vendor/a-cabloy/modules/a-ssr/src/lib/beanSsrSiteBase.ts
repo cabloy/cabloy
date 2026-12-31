@@ -117,6 +117,16 @@ export class BeanSsrSiteBase<
     return await this.render(undefined, undefined, { req, res });
   }
 
+  async warmupEmbeddedDevRuntime() {
+    if (this.siteOptions.apiType !== 'dev' || this.siteOptions.dev.mode !== 'embedded') return;
+    await this.embeddedDevRuntime.warmup(
+      this.siteOptions,
+      this.$onionName,
+      this[SymbolModuleName]!,
+      this._getBundleDir(),
+    );
+  }
+
   getPagePath<
     PAGEPATH extends keyof SsrSiteOptions['pages'],
     PAGEOPTIONS extends Omit<SsrSiteOptions['pages'][PAGEPATH], 'data'>,
