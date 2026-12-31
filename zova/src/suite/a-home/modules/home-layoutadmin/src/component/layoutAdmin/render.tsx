@@ -39,7 +39,7 @@ export class RenderLayoutAdmin extends BeanRenderBase {
 
   public render() {
     return (
-      <div class="min-h-screen bg-background text-foreground">
+      <div class="min-h-screen bg-background text-foreground" data-admin-layout>
         <Sheet open={this.leftDrawerOpenMobile} onUpdate:open={value => (this.leftDrawerOpenMobile = value)}>
           <SheetContent side="left" class="w-72 p-0 lg:hidden">
             {this.$$renderMenu.render()}
@@ -49,7 +49,7 @@ export class RenderLayoutAdmin extends BeanRenderBase {
           <aside class="hidden min-h-screen w-64 shrink-0 border-r border-border bg-muted/20 lg:block">
             {this.$$renderSidebar.render()}
           </aside>
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1" data-admin-page-container>
           {this.$$renderHeader.render()}
             <main class="min-w-0">{this.$$renderContent.render()}</main>
           </div>

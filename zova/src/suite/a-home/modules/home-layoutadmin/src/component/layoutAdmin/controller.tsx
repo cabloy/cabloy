@@ -27,6 +27,7 @@ export class ControllerLayoutAdmin extends BeanControllerBase {
   get $$serviceSsrLayout(): ServiceSsrLayout {
     const sidebar = this.scope.config.layout.sidebar;
     return usePrepareArg({
+      layout: 'admin',
       bodyReadyObserver: sidebar.bodyReadyObserver,
       sidebarWidth: sidebar.width,
       sidebarBreakpoint: sidebar.breakpoint,

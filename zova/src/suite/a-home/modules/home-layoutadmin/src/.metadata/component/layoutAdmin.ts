@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'vue';
 import type { TypeControllerInnerProps } from 'zova';
 
 import { defineComponent } from 'vue';
@@ -10,7 +11,8 @@ import { RenderLayoutAdmin } from '../../component/layoutAdmin/render.tsx';
 import { StyleLayoutAdmin } from '../../component/layoutAdmin/style.ts';
 export type ZLayoutAdminProps = {
   controllerRef?: (ref: ControllerLayoutAdmin) => void;
-} & ControllerLayoutAdminProps;
+} & ControllerLayoutAdminProps &
+  HTMLAttributes;
 
 type ControllerInnerProps = TypeControllerInnerProps<
   ControllerLayoutAdminProps,
@@ -19,6 +21,7 @@ type ControllerInnerProps = TypeControllerInnerProps<
 declare module 'zova-module-home-layoutadmin' {
   export interface ControllerLayoutAdmin {
     $props: ControllerInnerProps;
+    $attrs: HTMLAttributes;
   }
 }
 declare module 'zova-module-home-layoutadmin' {

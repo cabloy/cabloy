@@ -58,7 +58,6 @@ export class RenderLayoutWeb extends BeanRenderBase {
             <div class="border-t border-border pt-4">
               <div class="flex flex-col gap-2">
                 {this.$$renderLocale.render()}
-                {this.$$renderTheme.renderThemeName()}
                 {this.$$renderTheme.renderThemeDark()}
                 {this.$$renderUser.render()}
               </div>

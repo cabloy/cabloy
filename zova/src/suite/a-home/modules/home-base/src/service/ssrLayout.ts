@@ -3,6 +3,7 @@ import { Service } from 'zova-module-a-bean';
 import { getBodyReadyObserverScript } from 'zova-module-a-ssr';
 
 export interface IServiceSsrLayoutOptions {
+  layout?: 'web' | 'admin';
   bodyReadyObserver?: boolean;
   sidebarWidth?: number;
   sidebarBreakpoint?: number;
@@ -41,10 +42,10 @@ export class ServiceSsrLayout extends BeanBase {
     window.ssr_body_ready_handler_pageContainer(__targets);
   };
   window.ssr_body_ready_condition=()=>{
-    const __domDrawerContainer=document.querySelector('#q-app>.drawer');
-    const __domPageContainer=document.querySelector('#q-app>.drawer>.drawer-content');
-    ${this.options?.sidebarLeftOpenPCCapability ? "const __domDrawer=document.querySelector('#q-app>.drawer>.drawer-side');" : ''}
-    return __domDrawerContainer&&__domPageContainer${this.options?.sidebarLeftOpenPCCapability ? '&&__domDrawer' : ''}?{
+            const __domDrawerContainer=document.querySelector('${this.options?.layout === 'admin' ? '[data-admin-layout]' : '#q-app>.drawer'}');
+            const __domPageContainer=document.querySelector('${this.options?.layout === 'admin' ? '[data-admin-page-container]' : '#q-app>.drawer>.drawer-content'}');
+            ${this.options?.sidebarLeftOpenPCCapability ? `const __domDrawer=document.querySelector('${this.options?.layout === 'admin' ? '[data-admin-sidebar]' : '#q-app>.drawer>.drawer-side'}');` : ''}
+            return __domDrawerContainer&&__domPageContainer${this.options?.sidebarLeftOpenPCCapability ? '&&__domDrawer' : ''}?{
       drawerContainer:__domDrawerContainer,
       pageContainer:__domPageContainer,
       ${this.options?.sidebarLeftOpenPCCapability ? 'drawer:__domDrawer,' : ''}
@@ -78,13 +79,13 @@ export class ServiceSsrLayout extends BeanBase {
         const __leftDrawerOpenPC=window.ssr_load_local('sidebarLeftOpenPC');
         __leftDrawerOpen=__leftDrawerOpenPC!==undefined?__leftDrawerOpenPC:${this.options?.sidebarLeftOpenPCFallback ?? false};
       }
-      const __domDrawerContainer=__targets?.drawerContainer;
-      const __domDrawer=__targets?.drawer;
-      if(!__domDrawerContainer||!__domDrawer)return;
-      if(__leftDrawerOpen){
-        __domDrawer.style.transform='translateX(0px)';
-        ${this.options?.sidebarWidth !== undefined ? `__domDrawer.style.width='${this.options.sidebarWidth}px';` : ''}
-        __domDrawerContainer.classList.add('drawer-open');
+       const __domDrawerContainer=__targets?.drawerContainer;
+       const __domDrawer=__targets?.drawer;
+       if(!__domDrawerContainer||!__domDrawer)return;
+       if(__leftDrawerOpen){
+         __domDrawer.style.transform='translateX(0px)';
+         ${this.options?.sidebarWidth !== undefined ? `__domDrawer.style.width='${this.options.sidebarWidth}px';` : ''}
+         __domDrawerContainer.classList.add('${this.options?.layout === 'admin' ? 'admin-layout-open' : 'drawer-open'}');
       }else{
       }
     };`;

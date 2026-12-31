@@ -48,7 +48,6 @@ export class RenderHeader extends BeanRenderBase {
             )}
             <div class="hidden items-center gap-1 lg:flex">
               {this.$$r.$$renderLocale.render()}
-              {this.$$r.$$renderTheme.renderThemeName()}
               {this.$$r.$$renderTheme.renderThemeDark()}
               {this.$$r.$$renderUser.render()}
             </div>

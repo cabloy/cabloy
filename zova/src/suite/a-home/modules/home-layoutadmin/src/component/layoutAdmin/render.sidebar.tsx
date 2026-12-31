@@ -10,7 +10,7 @@ export class RenderSidebar extends BeanRenderBase {
 
   public render() {
     return (
-      <div class="h-full min-h-screen w-full bg-muted/20" style={{ width: `${this.scope.config.layout.sidebar.width}px` }}>
+      <div class="h-full min-h-screen w-full bg-muted/20" data-admin-sidebar style={{ width: `${this.scope.config.layout.sidebar.width}px` }}>
         {this.$$r.$$renderMenu.render()}
       </div>
     );
