@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes } from 'vue';
 
+import { Button } from 'components/ui/button';
 import { BeanControllerBase } from 'zova';
 import { Controller } from 'zova-module-a-bean';
 
@@ -22,16 +23,15 @@ export class ControllerButton extends BeanControllerBase {
 
   protected render() {
     const { loading, onError, onPerform } = this.$props as ControllerButtonProps;
-    const { type } = this.$attrs as ControllerButtonAttrs;
     const behaviorPerformOptions: IBehaviorOptionsPerform = {
       isLoading: loading,
       onError,
       onPerform,
     };
     return (
-      <button type={type ?? 'button'} bs-basic-button-perform={behaviorPerformOptions}>
+      <Button {...this.$attrs} bs-basic-button-perform={behaviorPerformOptions}>
         {this.$slotDefault?.()}
-      </button>
+      </Button>
     );
   }
 }

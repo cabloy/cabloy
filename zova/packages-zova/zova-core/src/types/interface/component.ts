@@ -56,6 +56,7 @@ export interface IComponentIntrinsicAttributes
   'aria-live'?: 'off' | 'assertive' | 'polite';
   'value'?: unknown;
   'onSelect'?: unknown;
+  'alt'?: unknown;
 }
 
 declare module 'vue/jsx-runtime' {
