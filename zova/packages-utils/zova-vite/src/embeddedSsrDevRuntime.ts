@@ -133,10 +133,24 @@ export async function createEmbeddedSsrDevRuntime(
       clientConfig.optimizeDeps = {
         ...(clientConfig.optimizeDeps || {}),
         noDiscovery: true,
+        include: [
+          ...new Set([
+            ...(clientConfig.optimizeDeps?.include || []),
+            '@cabloy/json5',
+            '@cabloy/utils > object-hash',
+          ]),
+        ],
       };
       serverConfig.optimizeDeps = {
         ...(serverConfig.optimizeDeps || {}),
         noDiscovery: true,
+        include: [
+          ...new Set([
+            ...(serverConfig.optimizeDeps?.include || []),
+            '@cabloy/json5',
+            '@cabloy/utils > object-hash',
+          ]),
+        ],
       };
       if (clientConfig.server?.hmr && typeof clientConfig.server.hmr === 'object') {
         delete clientConfig.server.hmr.port;
