@@ -80,7 +80,7 @@ export async function createEmbeddedSsrDevRuntime(
   const generatedRoot = path.join(projectPath, `.quasar-embedded-${slug}`);
   const cacheRoot = path.join(generatedRoot, 'cache');
   const configTempDir = path.join(generatedRoot, 'config');
-  const runtimeDir = `.zova-embedded-${slug}`;
+  const runtimeDir = `.zova-build-embedded-${slug}`;
   const runtimeRoot = path.join(projectPath, runtimeDir);
   const configuredHmrPath = context.siteOptions.dev.hmrPath || `/__zova_hmr/${slug}`;
   const ownsGeneratedRoot = !(await fse.pathExists(generatedRoot));
@@ -104,6 +104,7 @@ export async function createEmbeddedSsrDevRuntime(
       PROD: 'false',
       SSR: 'true',
       ZOVA_RUNTIME_DIR: runtimeDir,
+      ZOVA_ISOLATED: 'true',
       ZOVA_QUASAR_ROOT: generatedRoot,
       ZOVA_QUASAR_CACHE: cacheRoot,
       ZOVA_QUASAR_CONFIG_DIR: configTempDir,
@@ -255,12 +256,16 @@ export async function createEmbeddedSsrDevRuntime(
         if (isApiPath(context.app, req.url) || isHmrPath(req.url, effectiveHmrPath))
           return undefined;
         const renderApp = await runner!.import(prepared.serverEntryFile);
+        const envClient = {
+          ...(context.siteOptions.envClient || {}),
+          APP_PUBLIC_PATH: context.siteOptions.publicPath || '',
+        };
         const ssrContext: any = {
           req,
           res,
           performAction,
           state: {
-            envClient: context.siteOptions.envClient,
+            envClient,
             pagePathFull: stripPublicPath(req.url || '/', context.siteOptions.publicPath),
             pagePath: filename,
           },

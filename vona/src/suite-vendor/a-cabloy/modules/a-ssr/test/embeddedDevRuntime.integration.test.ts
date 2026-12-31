@@ -138,6 +138,10 @@ describe(
       assert.equal(adminPage.status, 200);
       assert.match(adminPage.body, /id="q-app"/);
       assert.match(adminPage.body, /<style vite-css-module-id="[^"]+">[^<]+<\/style>/);
+      assert.match(adminPage.body, /SITE_ID:"admin"/);
+      assert.match(adminPage.body, /APP_PUBLIC_PATH:"admin"/);
+      assert.match(adminPage.body, /home-layoutadmin/);
+      assert.doesNotMatch(adminPage.body, /home-layoutweb/);
     });
   },
 );
