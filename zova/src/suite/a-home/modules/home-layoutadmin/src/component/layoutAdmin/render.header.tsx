@@ -18,7 +18,8 @@ export class RenderHeader extends BeanRenderBase {
           <div class="flex min-h-14 items-center gap-2 px-3 sm:px-4">
             {!this.leftDrawerOpen && (
               <ZButton
-                class="size-8 border-0 bg-transparent p-0 hover:bg-muted"
+                variant="ghost"
+                size="icon"
                 aria-label={this.scope.locale.MoreActions()}
                 title={this.scope.locale.MoreActions()}
                 onPerform={async () => {

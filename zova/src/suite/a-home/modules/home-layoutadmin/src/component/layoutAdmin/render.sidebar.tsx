@@ -18,7 +18,8 @@ export class RenderSidebar extends BeanRenderBase {
         {open && (
           <div class="flex h-14 shrink-0 items-center justify-end border-b border-border px-3">
             <ZButton
-              class="size-8 border-0 bg-transparent p-0 hover:bg-muted"
+              variant="ghost"
+              size="icon"
               aria-label={this.scope.locale.MoreActions()}
               title={this.scope.locale.MoreActions()}
               onPerform={async () => {
