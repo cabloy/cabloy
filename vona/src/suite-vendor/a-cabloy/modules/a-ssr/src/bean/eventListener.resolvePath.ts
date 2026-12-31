@@ -29,6 +29,7 @@ export class EventListenerResolvePath
     data: TypeEventData,
     getLocalPath: () => Promise<string | undefined>,
   ) {
+    if (isSocketPath(ctx)) return false;
     const sites = ctx.app.scope(__ThisModule__).service.ssr.getSitesForStaticLookup();
     if (!sites) return false;
     for (const { site, filename } of matchingSites(sites, data.filename)) {
@@ -53,6 +54,7 @@ export class EventListenerResolvePath
     next: NextEvent<TypeEventData, TypeEventResult>,
   ): Promise<TypeEventResult> {
     const ctx = this.ctx;
+    if (isSocketPath(ctx)) return next();
     const dispatch = ctx[SymbolStaticProxyDispatch];
     for (const { site, filename } of matchingSites(
       this.scope.service.ssr.getSitesEnabled(),
@@ -105,6 +107,14 @@ function* matchingSites(sites: TypeSsrSite[], filename: string) {
 
 function isApiPath(ctx: VonaContext) {
   const prefix = ctx.app.config.server.globalPrefix;
+  return (
+    !!prefix &&
+    (ctx.path === prefix || ctx.path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))
+  );
+}
+
+function isSocketPath(ctx: VonaContext) {
+  const prefix = ctx.app.scope('a-socket').config.globalPrefix;
   return (
     !!prefix &&
     (ctx.path === prefix || ctx.path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))
