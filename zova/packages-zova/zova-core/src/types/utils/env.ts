@@ -41,6 +41,7 @@ export interface ZovaConfigEnv {
   MOCK_ENABLED: string | undefined;
   MOCK_BUILD: string | undefined;
   MOCK_BUILD_PORT: string | undefined;
+  ZOVA_PROJECT_PATH?: string;
 }
 
 declare global {

@@ -57,6 +57,13 @@ export interface EmbeddedSsrDevRuntime {
     req: http.IncomingMessage;
     res: http.ServerResponse<http.IncomingMessage>;
     filename: string;
+    performAction?: (data: {
+      method: string;
+      path: string;
+      query?: object;
+      body?: unknown;
+      headers?: object;
+    }) => Promise<unknown>;
   }): Promise<string | undefined>;
   dispose(): Promise<void>;
 }
@@ -75,7 +82,7 @@ export async function createEmbeddedSsrDevRuntime(
   const configTempDir = path.join(generatedRoot, 'config');
   const runtimeDir = `.zova-embedded-${slug}`;
   const runtimeRoot = path.join(projectPath, runtimeDir);
-  const hmrPath = context.siteOptions.dev.hmrPath || `/__zova_hmr/${slug}`;
+  const configuredHmrPath = context.siteOptions.dev.hmrPath || `/__zova_hmr/${slug}`;
   const ownsGeneratedRoot = !(await fse.pathExists(generatedRoot));
   const ownsRuntimeRoot = !(await fse.pathExists(runtimeRoot));
   const privateApi = await loadQuasarPrivateApi(projectPath);
@@ -100,6 +107,7 @@ export async function createEmbeddedSsrDevRuntime(
       ZOVA_QUASAR_ROOT: generatedRoot,
       ZOVA_QUASAR_CACHE: cacheRoot,
       ZOVA_QUASAR_CONFIG_DIR: configTempDir,
+      ZOVA_PROJECT_PATH: projectPath,
     },
     async () => {
       const ctx = privateApi.getCtx({
@@ -122,6 +130,14 @@ export async function createEmbeddedSsrDevRuntime(
         privateApi.quasarSsrConfig.viteServer(quasarConf),
       ]);
       clientConfig.experimental = { ...(clientConfig.experimental || {}), bundledDev: false };
+      clientConfig.optimizeDeps = {
+        ...(clientConfig.optimizeDeps || {}),
+        noDiscovery: true,
+      };
+      serverConfig.optimizeDeps = {
+        ...(serverConfig.optimizeDeps || {}),
+        noDiscovery: true,
+      };
       if (clientConfig.server?.hmr && typeof clientConfig.server.hmr === 'object') {
         delete clientConfig.server.hmr.port;
       }
@@ -137,6 +153,8 @@ export async function createEmbeddedSsrDevRuntime(
   );
 
   const clientConfig = prepared.clientConfig;
+  const hmrPath = configuredHmrPath;
+  const effectiveHmrPath = joinViteBase(clientConfig.base, configuredHmrPath);
   clientConfig.server ??= {};
   clientConfig.server.middlewareMode = true;
   clientConfig.server.hmr = {
@@ -179,7 +197,7 @@ export async function createEmbeddedSsrDevRuntime(
     return {
       async handleHttp(req, res) {
         if (isApiPath(context.app, req.url)) return undefined;
-        if (isHmrPath(req.url, hmrPath)) {
+        if (isHmrPath(req.url, effectiveHmrPath)) {
           if (!res.writableEnded) {
             res.statusCode = 404;
             res.end('Vite HMR is available only through WebSocket upgrade.');
@@ -187,12 +205,10 @@ export async function createEmbeddedSsrDevRuntime(
           return true;
         }
         const url = req.url;
+        req.url = stripPublicPath(url || '/', context.siteOptions.publicPath);
         await new Promise<void>((resolve, reject) => {
           let settled = false;
-          let onFinish: () => void;
-          let onClose: () => void;
-          let onError: (error: unknown) => void;
-          function settle(error?: unknown) {
+          const settle = (error?: unknown) => {
             if (settled) return;
             settled = true;
             res.removeListener('finish', onFinish);
@@ -200,10 +216,10 @@ export async function createEmbeddedSsrDevRuntime(
             res.removeListener('error', onError);
             if (error) reject(error);
             else resolve();
-          }
-          onFinish = () => settle();
-          onClose = () => settle();
-          onError = (error: unknown) => settle(error);
+          };
+          const onFinish = () => settle();
+          const onClose = () => settle();
+          const onError = (error: unknown) => settle(error);
           res.once('finish', onFinish);
           res.once('close', onClose);
           res.once('error', onError);
@@ -217,12 +233,14 @@ export async function createEmbeddedSsrDevRuntime(
         return res.writableEnded || res.destroyed ? true : undefined;
       },
 
-      async render({ req, res, filename }) {
-        if (isApiPath(context.app, req.url) || isHmrPath(req.url, hmrPath)) return undefined;
+      async render({ req, res, filename, performAction }) {
+        if (isApiPath(context.app, req.url) || isHmrPath(req.url, effectiveHmrPath))
+          return undefined;
         const renderApp = await runner!.import(prepared.serverEntryFile);
         const ssrContext: any = {
           req,
           res,
+          performAction,
           state: {
             envClient: context.siteOptions.envClient,
             pagePathFull: stripPublicPath(req.url || '/', context.siteOptions.publicPath),
@@ -241,7 +259,11 @@ export async function createEmbeddedSsrDevRuntime(
         let renderedError: unknown;
         let renderedFlushed = false;
         try {
-          await renderApp.initialize(context.siteOptions.envServer || {});
+          await renderApp.initialize({
+            ...(context.siteOptions.envServer || {}),
+            ZOVA_PROJECT_PATH: projectPath,
+            APP_PUBLIC_PATH: context.siteOptions.publicPath || '',
+          });
           renderAppInstance = await renderApp.default(ssrContext);
           let runtimePageContent = '';
           let renderToStringError: unknown;
@@ -304,29 +326,25 @@ export async function createEmbeddedSsrDevRuntime(
 
       async dispose() {
         disposePromise ??= (async () => {
-          try {
-            await runner?.close?.();
-          } finally {
-            runner = undefined;
-            try {
-              await viteServer?.close();
-            } finally {
-              viteServer = undefined;
-              try {
-                await viteClient?.close();
-              } finally {
-                viteClient = undefined;
-                templateWatcher?.close();
-                templateWatcher = undefined;
-                await cleanupOwnedRuntimeDirs(
-                  ownsGeneratedRoot,
-                  ownsRuntimeRoot,
-                  generatedRoot,
-                  runtimeRoot,
-                );
-              }
-            }
-          }
+          const currentRunner = runner;
+          const currentServer = viteServer;
+          const currentClient = viteClient;
+          runner = undefined;
+          viteServer = undefined;
+          viteClient = undefined;
+          templateWatcher?.close();
+          templateWatcher = undefined;
+          await Promise.allSettled([
+            currentRunner?.close?.(),
+            currentServer?.close(),
+            currentClient?.close(),
+          ]);
+          await cleanupOwnedRuntimeDirs(
+            ownsGeneratedRoot,
+            ownsRuntimeRoot,
+            generatedRoot,
+            runtimeRoot,
+          );
         })();
         await disposePromise;
       },
@@ -365,6 +383,11 @@ function isHmrPath(url: string | undefined, hmrPath: string) {
   const pathname = new URL(url || '/', 'http://embedded.local').pathname.replace(/\/$/, '') || '/';
   const expected = new URL(hmrPath, 'http://embedded.local').pathname.replace(/\/$/, '') || '/';
   return pathname === expected;
+}
+
+function joinViteBase(base: string | undefined, hmrPath: string) {
+  const basePath = base && base !== './' ? base : '/';
+  return path.posix.join(basePath, hmrPath);
 }
 
 async function cleanupOwnedRuntimeDirs(

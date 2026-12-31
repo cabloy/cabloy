@@ -99,7 +99,7 @@ export class SysIcon extends BeanBase {
       const fs = await import('node:fs/promises');
       let filePath: string;
       if (process.env.DEV) {
-        filePath = path.join(process.cwd(), groupUrl);
+        filePath = path.join(this.sys.env.ZOVA_PROJECT_PATH || process.cwd(), groupUrl);
       } else {
         const { fileURLToPath } = await import('node:url');
         const rootFolder = fileURLToPath(new URL(/* @vite-ignore */ '.', import.meta.url));

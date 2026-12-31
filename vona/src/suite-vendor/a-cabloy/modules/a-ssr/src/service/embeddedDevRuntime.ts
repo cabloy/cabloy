@@ -7,6 +7,7 @@ import { BeanBase } from 'vona';
 import { Service } from 'vona-module-a-bean';
 
 import type { IDecoratorSsrSiteOptions } from '../types/ssrSite.ts';
+import type { TypeSsrSitePerformAction } from '../types/ssrSite.ts';
 
 export interface IEmbeddedSsrDevRuntimeContext {
   app: VonaApplication;
@@ -67,6 +68,7 @@ export class ServiceEmbeddedDevRuntime extends BeanBase {
       req: http.IncomingMessage;
       res: http.ServerResponse<http.IncomingMessage>;
       filename: string;
+      performAction?: TypeSsrSitePerformAction;
     },
   ) {
     const runtime = await this.ensureReady(siteOptions, siteName, moduleName, siteAssetDir);

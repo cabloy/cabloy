@@ -1,5 +1,7 @@
 import type { VonaApplication, VonaConfigOptional } from 'vona';
 
+import path from 'node:path';
+
 export default async function (_app: VonaApplication) {
   const config: VonaConfigOptional = {};
 
@@ -42,6 +44,29 @@ export default async function (_app: VonaApplication) {
 
   // onions
   config.onions = {};
+  if (process.env.CABLOY_EMBEDDED_SSR_SMOKE === 'true') {
+    const projectPath = path.resolve(_app.projectPath, '..', 'zova');
+    config.onions.ssrSite = {
+      'basic-siteweb:web': {
+        apiType: 'dev',
+        dev: {
+          mode: 'embedded',
+          flavor: 'cabloyBasicWeb',
+          projectPath,
+          hmrPath: '/__zova_hmr/web',
+        },
+      },
+      'basic-siteadmin:admin': {
+        apiType: 'dev',
+        dev: {
+          mode: 'embedded',
+          flavor: 'cabloyBasicAdmin',
+          projectPath,
+          hmrPath: '/__zova_hmr/admin',
+        },
+      },
+    } as any;
+  }
 
   return config;
 }

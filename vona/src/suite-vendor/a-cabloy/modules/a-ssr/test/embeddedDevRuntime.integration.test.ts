@@ -1,0 +1,138 @@
+import type { AddressInfo } from 'node:net';
+
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { app } from 'vona-mock';
+
+describe(
+  'embedded SSR Web/Admin integration smoke',
+  { concurrency: false, timeout: 180_000 },
+  () => {
+    it('serves both Sites and keeps API, Socket, and HMR paths isolated', async () => {
+      assert.equal(process.env.CABLOY_EMBEDDED_SSR_SMOKE, 'true');
+      const address = app.server?.address();
+      assert.ok(address && typeof address !== 'string');
+      const origin = `http://127.0.0.1:${(address as AddressInfo).port}`;
+      try {
+        const api = await request(origin, '/health/live', 'api');
+        assert.notEqual(api.status, 404);
+        assert.doesNotMatch(api.body, /Vite HMR is available/);
+
+        const menuApi = await request(origin, '/api/home/base/menu', 'menu api', 10_000);
+        assert.equal(
+          menuApi.status,
+          200,
+          `menu api status=${menuApi.status} body=${menuApi.body.slice(0, 240)}`,
+        );
+
+        const webClient = await request(origin, '/@vite/client', 'web client');
+        assert.equal(
+          webClient.status,
+          200,
+          `web client status=${webClient.status} body=${webClient.body.slice(0, 160)}`,
+        );
+        assert.match(
+          webClient.body,
+          /__zova_hmr\/web/,
+          `web client body=${webClient.body.slice(0, 240)}`,
+        );
+
+        const adminClient = await request(origin, '/admin/@vite/client', 'admin client');
+        assert.equal(
+          adminClient.status,
+          200,
+          `admin client status=${adminClient.status} body=${adminClient.body.slice(0, 160)}`,
+        );
+        assert.match(
+          adminClient.body,
+          /__zova_hmr\/admin/,
+          `admin client body=${adminClient.body.slice(0, 240)}`,
+        );
+
+        if (process.env.CABLOY_EMBEDDED_SSR_SMOKE_WS === 'true') {
+          await openAndCloseWebSocket(`${origin.replace('http', 'ws')}/__zova_hmr/web`, 'vite-hmr');
+          await openAndCloseWebSocket(
+            `${origin.replace('http', 'ws')}/admin/__zova_hmr/admin`,
+            'vite-hmr',
+          );
+          const socketScope = app.scope('a-socket');
+          const socketUrl = new URL(
+            `${origin.replace('http', 'ws')}${socketScope.config.globalPrefix}/`,
+          );
+          socketUrl.searchParams.set(socketScope.config.queryKey.instanceName, '');
+          await openAndCloseWebSocket(socketUrl.href);
+        }
+      } finally {
+        for (const [siteId, beanFullName] of [
+          ['web', 'basic-siteweb.ssrSite.web'],
+          ['admin', 'basic-siteadmin.ssrSite.admin'],
+        ] as const) {
+          const bean = app.bean._getBean(beanFullName as any);
+          if (bean) {
+            try {
+              await app.bean._removeBean(bean as any);
+            } catch (error) {
+              throw new Error(`embedded Site dispose failed: ${siteId}`, { cause: error });
+            }
+          }
+        }
+      }
+    });
+
+    it('renders both SSR Sites when the cold module-graph smoke is explicitly enabled', async t => {
+      if (process.env.CABLOY_EMBEDDED_SSR_SMOKE_SSR !== 'true') {
+        t.skip('set CABLOY_EMBEDDED_SSR_SMOKE_SSR=true to run the cold SSR module-graph smoke');
+        return;
+      }
+      const address = app.server?.address();
+      assert.ok(address && typeof address !== 'string');
+      const origin = `http://127.0.0.1:${(address as AddressInfo).port}`;
+      const webPage = await request(origin, '/', 'web page');
+      assert.equal(webPage.status, 200);
+      assert.match(webPage.body, /id="q-app"/);
+      const adminPage = await request(origin, '/admin/', 'admin page');
+      assert.equal(adminPage.status, 200);
+      assert.match(adminPage.body, /id="q-app"/);
+    });
+  },
+);
+
+async function request(origin: string, pathname: string, label: string, timeoutMs = 300_000) {
+  const started = Date.now();
+  try {
+    const response = await fetch(`${origin}${pathname}`, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    return { status: response.status, body: await response.text() };
+  } catch (error) {
+    throw new Error(`${label} request failed after ${Date.now() - started}ms: ${String(error)}`, {
+      cause: error,
+    });
+  }
+}
+
+async function openAndCloseWebSocket(url: string, protocol?: string) {
+  const SocketClient = (globalThis as any).WebSocket;
+  assert.equal(typeof SocketClient, 'function');
+  const socket = new SocketClient(url, protocol);
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.close();
+      reject(new Error(`WebSocket handshake timed out: ${url}`));
+    }, 10_000);
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener(
+      'error',
+      event =>
+        reject(new Error(`WebSocket error at ${url}: ${String((event as any).error ?? event)}`)),
+      { once: true },
+    );
+    socket.addEventListener('open', () => clearTimeout(timer), { once: true });
+  });
+  const closed = new Promise<void>(resolve =>
+    socket.addEventListener('close', () => resolve(), { once: true }),
+  );
+  socket.close();
+  await closed;
+}

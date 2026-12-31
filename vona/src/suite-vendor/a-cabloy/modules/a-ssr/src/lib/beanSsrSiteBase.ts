@@ -89,7 +89,12 @@ export class BeanSsrSiteBase<
           this.$onionName,
           this[SymbolModuleName]!,
           this._getBundleDir(),
-          { req, res, filename: data.filename },
+          {
+            req,
+            res,
+            filename: data.filename,
+            performAction: await this._createPerformAction(),
+          },
         );
         if (typeof rendered === 'string') {
           res.statusCode = 200;
