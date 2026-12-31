@@ -46,7 +46,6 @@ export class ControllerIcon extends BeanControllerBase {
     if (isHttpUrl(href) && !href?.endsWith('.svg')) {
       return (
         <img
-          class="zova-icon__img"
           style={{
             width: convertToUnit(width),
             height: convertToUnit(height),
@@ -57,7 +56,6 @@ export class ControllerIcon extends BeanControllerBase {
     }
     return (
       <svg
-        class="zova-icon__svg"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
         fill="currentColor"

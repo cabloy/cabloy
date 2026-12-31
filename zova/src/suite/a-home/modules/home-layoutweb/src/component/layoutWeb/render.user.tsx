@@ -28,11 +28,10 @@ export class RenderUser extends BeanRenderBase {
           <Button
             variant="ghost"
             size="icon"
-            class="size-9"
             aria-label={this.scope.locale.Account()}
             title={this.scope.locale.Account()}
           >
-            <Avatar>
+            <Avatar class="size-7">
               <ClientOnly
                 v-slots={{
                   placeholder: () => <AvatarFallback>?</AvatarFallback>,

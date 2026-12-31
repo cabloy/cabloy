@@ -12,7 +12,7 @@ export class RenderLocale extends BeanRenderBase {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon" class="size-9" aria-label={this.scope.locale.Language()} title={this.scope.locale.Language()}>{$icon('::language', 24)}</Button>
+          <Button variant="ghost" size="icon" aria-label={this.scope.locale.Language()} title={this.scope.locale.Language()}>{$icon('::language')}</Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-48">
           <ClientOnly>

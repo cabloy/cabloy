@@ -14,7 +14,7 @@ export class RenderUser extends BeanRenderBase {
     const avatar = resolveImagePreviewUrl(this.$passport.user?.avatar, this.sys.config.api.baseURL) || this.$scopeBase.config.avatar.empty;
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger as-child><Button variant="ghost" size="icon" class="size-9" aria-label={this.scope.locale['Account Settings']()} title={this.scope.locale['Account Settings']()}><Avatar><ClientOnly v-slots={{ placeholder: () => <AvatarFallback>?</AvatarFallback>, default: () => <AvatarImage src={avatar} alt="avatar" /> }} /></Avatar></Button></DropdownMenuTrigger>
+        <DropdownMenuTrigger as-child><Button variant="ghost" size="icon" aria-label={this.scope.locale['Account Settings']()} title={this.scope.locale['Account Settings']()}><Avatar class="size-7"><ClientOnly v-slots={{ placeholder: () => <AvatarFallback>?</AvatarFallback>, default: () => <AvatarImage src={avatar} alt="avatar" /> }} /></Avatar></Button></DropdownMenuTrigger>
         <DropdownMenuContent class="w-56">
           <DropdownMenuLabel>{this.$passport.displayName}</DropdownMenuLabel>
           <DropdownMenuSeparator />

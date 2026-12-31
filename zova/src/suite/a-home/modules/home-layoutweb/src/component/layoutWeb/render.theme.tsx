@@ -26,11 +26,10 @@ export class RenderTheme extends BeanRenderBase {
           <Button
             variant="ghost"
             size="icon"
-            class="size-9"
             aria-label={this.scope.locale.ColorMode()}
             title={this.scope.locale.ColorMode()}
           >
-            {$icon('::dark-theme', 24)}
+            {$icon('::dark-theme')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-48">
@@ -61,11 +60,10 @@ export class RenderTheme extends BeanRenderBase {
           <Button
             variant="ghost"
             size="icon"
-            class="size-9"
             aria-label={this.scope.locale.ThemeOrange()}
             title={this.scope.locale.ThemeOrange()}
           >
-            {$icon(':outline:theme-outline', 24)}
+            {$icon(':outline:theme-outline')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-48">

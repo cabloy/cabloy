@@ -97,7 +97,7 @@ export class ControllerRowOperations extends BeanControllerBase {
           outline: '2px solid currentColor',
           outlineOffset: '-2px',
         },
-        '& .row-actions-group > .btn > :is(.zova-icon__svg, .zova-icon__img, .loading)': {
+        '& .row-actions-group > .btn > :is(svg, img, .loading)': {
           position: 'absolute',
           insetInlineStart: '0.75rem',
           top: '50%',

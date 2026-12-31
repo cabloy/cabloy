@@ -16,13 +16,13 @@ export class RenderHeader extends BeanRenderBase {
       <header class="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
         <div class="mx-auto flex min-h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
           <ZButton
-            class="size-9 shrink-0 border-0 bg-transparent p-0 hover:bg-muted"
+            class="size-8 shrink-0 border-0 bg-transparent p-0 hover:bg-muted"
             aria-label={this.scope.locale.Home()}
             onPerform={async () => {
               await this.app.$gotoHome();
             }}
           >
-            <ZIcon name=":social:cabloy" width={24} />
+            <ZIcon name=":social:cabloy" width={20} />
           </ZButton>
           <div class="min-w-0 shrink-0">
             <div class="truncate text-base font-semibold sm:text-lg">{this.sys.env.APP_TITLE}</div>

@@ -11,12 +11,14 @@ export function $icon<K extends keyof IIconRecord>(
   size?: string | number,
   color?: string,
 ): VNode {
-  return createVNode(ZIcon, {
-    name,
-    color,
-    width: size,
-    height: size,
-  });
+  // Omit dimensions when no size is requested so the parent component can
+  // provide the icon size through its own design-system rules.
+  const props: Record<string, unknown> = { name, color };
+  if (size !== undefined) {
+    props.width = size;
+    props.height = size;
+  }
+  return createVNode(ZIcon, props);
 }
 
 export function $iconName<K extends keyof IIconRecord>(name: K): K {

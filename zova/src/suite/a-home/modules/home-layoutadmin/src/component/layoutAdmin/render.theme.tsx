@@ -17,7 +17,7 @@ export class RenderTheme extends BeanRenderBase {
     ];
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger as-child><Button variant="ghost" size="icon" class="size-9" aria-label={this.scope.locale.ColorMode()} title={this.scope.locale.ColorMode()}>{$icon('::dark-theme', 24)}</Button></DropdownMenuTrigger>
+        <DropdownMenuTrigger as-child><Button variant="ghost" size="icon" aria-label={this.scope.locale.ColorMode()} title={this.scope.locale.ColorMode()}>{$icon('::dark-theme')}</Button></DropdownMenuTrigger>
         <DropdownMenuContent class="w-48"><ClientOnly><DropdownMenuRadioGroup modelValue={String(this.$theme.darkMode)}>{themes.map(item => <DropdownMenuRadioItem key={String(item.mode)} value={String(item.mode)} onSelect={() => { this.$theme.darkMode = item.mode as any; }}>{item.title}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></ClientOnly></DropdownMenuContent>
       </DropdownMenu>
     );
@@ -26,7 +26,7 @@ export class RenderTheme extends BeanRenderBase {
   renderThemeName() {
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger as-child><Button variant="ghost" size="icon" class="size-9" aria-label={this.scope.locale.Theme()} title={this.scope.locale.Theme()}>{$icon(':outline:theme-outline', 24)}</Button></DropdownMenuTrigger>
+        <DropdownMenuTrigger as-child><Button variant="ghost" size="icon" aria-label={this.scope.locale.Theme()} title={this.scope.locale.Theme()}>{$icon(':outline:theme-outline')}</Button></DropdownMenuTrigger>
         <DropdownMenuContent class="w-48"><ClientOnly><DropdownMenuRadioGroup modelValue={this.$theme.name}>{this.getThemeNames().map(item => <DropdownMenuRadioItem key={item.name} value={item.name} onSelect={() => { this.$theme.name = item.name as keyof IThemeRecord; }}>{item.title}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></ClientOnly></DropdownMenuContent>
       </DropdownMenu>
     );
