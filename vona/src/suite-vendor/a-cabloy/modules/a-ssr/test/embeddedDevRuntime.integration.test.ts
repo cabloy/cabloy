@@ -64,11 +64,19 @@ describe(
             const sourceFile = path.resolve(
               app.projectPath,
               '..',
-              'zova/src/front/config/config/render.tsx',
+              'zova/src/suite/a-home/modules/home-base/src/component/siteEntryTables/controller.tsx',
             );
             const source = await fs.readFile(sourceFile, 'utf8');
-            const marker = `\n// embedded HMR smoke ${Date.now()}\n`;
-            await fs.writeFile(sourceFile, `${source}${marker}`, 'utf8');
+            const marker = `HMR-CHECK-${Date.now()}`;
+            const changed = source.replace(
+              "locale.VonaIntegratedSsr(), baseUrl: 'http://localhost:7102'",
+              '`' +
+                '${locale.VonaIntegratedSsr()} ' +
+                marker +
+                "`, baseUrl: 'http://localhost:7102'",
+            );
+            assert.notEqual(changed, source, 'HMR regression source marker was not applied');
+            await fs.writeFile(sourceFile, changed, 'utf8');
             try {
               const [webUpdate, adminUpdate] = await Promise.all([
                 waitForHmrUpdate(webHmr, 'web'),
@@ -76,9 +84,18 @@ describe(
               ]);
               assert.equal(webUpdate.type, 'full-reload');
               assert.equal(adminUpdate.type, 'full-reload');
+              const changedWebPage = await request(origin, '/', 'changed web page');
+              const changedAdminPage = await request(origin, '/admin/', 'changed admin page');
+              assert.match(changedWebPage.body, new RegExp(marker));
+              assert.match(changedAdminPage.body, new RegExp(marker));
             } finally {
               await fs.writeFile(sourceFile, source, 'utf8');
+              await waitForFileChange();
             }
+            const restoredWebPage = await request(origin, '/', 'restored web page');
+            const restoredAdminPage = await request(origin, '/admin/', 'restored admin page');
+            assert.doesNotMatch(restoredWebPage.body, new RegExp(marker));
+            assert.doesNotMatch(restoredAdminPage.body, new RegExp(marker));
           } finally {
             webHmr.close();
             adminHmr.close();
@@ -185,7 +202,7 @@ async function waitForHmrUpdate(socket: WebSocket, label: string) {
         clearTimeout(timer);
         resolve(message);
       },
-      { once: false },
+      { once: true },
     );
     socket.addEventListener(
       'error',
@@ -203,4 +220,8 @@ async function waitForWebSocketClose(socket: WebSocket) {
   await new Promise<void>(resolve =>
     socket.addEventListener('close', () => resolve(), { once: true }),
   );
+}
+
+async function waitForFileChange() {
+  await new Promise(resolve => setTimeout(resolve, 1_000));
 }
