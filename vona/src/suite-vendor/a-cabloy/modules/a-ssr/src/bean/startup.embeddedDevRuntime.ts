@@ -48,11 +48,14 @@ export class StartupEmbeddedDevRuntime extends BeanBase implements IStartupExecu
       const options = site.beanOptions.options as IDecoratorSsrSiteOptions;
       if (options.apiType !== 'dev' || options.dev?.mode !== 'embedded') continue;
       const siteId = String(options.siteId);
+      const startedAt = Date.now();
       try {
-        this.$logger.debug(`ssr.embedded.fullBundleDev.warmup.started site=${siteId}`);
+        this.$logger.silly(`ssr.embedded.fullBundleDev.warmup.started site=${siteId}`);
         const siteBean = this.bean._getBean<BeanSsrSiteBase>(site.beanOptions.beanFullName as any);
         await siteBean.warmupEmbeddedDevRuntime();
-        this.$logger.debug(`ssr.embedded.fullBundleDev.warmup.completed site=${siteId}`);
+        this.$logger.silly(
+          `ssr.embedded.fullBundleDev.warmup.completed site=${siteId} durationMs=${Date.now() - startedAt}`,
+        );
       } catch (error) {
         this.$logger.warn(`ssr.embedded.fullBundleDev.warmup.failed site=${siteId}`, {
           error: error instanceof Error ? error.message : String(error),
