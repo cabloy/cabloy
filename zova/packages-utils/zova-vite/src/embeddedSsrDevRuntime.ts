@@ -176,9 +176,11 @@ export async function createEmbeddedSsrDevRuntime(
     let disposePromise: Promise<void> | undefined;
     let clientBundlePromise: Promise<void> | undefined;
     let serverEntryPromise: Promise<any> | undefined;
+    let serverRuntimePromise: Promise<any> | undefined;
     onServerFileChange = () => {
       runner?.clearCache();
       serverEntryPromise = undefined;
+      serverRuntimePromise = undefined;
     };
     viteServer.watcher.on('change', onServerFileChange);
     viteServer.watcher.on('add', onServerFileChange);
@@ -219,10 +221,27 @@ export async function createEmbeddedSsrDevRuntime(
       }
       return await serverEntryPromise;
     };
+    const ensureServerRuntimeReady = async () => {
+      if (!serverRuntimePromise) {
+        serverRuntimePromise = (async () => {
+          const renderApp = await ensureServerEntryReady();
+          await renderApp.initialize({
+            ...(context.siteOptions.envServer || {}),
+            ZOVA_PROJECT_PATH: projectPath,
+            APP_PUBLIC_PATH: context.siteOptions.publicPath || '',
+          });
+          return renderApp;
+        })();
+        serverRuntimePromise.catch(() => {
+          serverRuntimePromise = undefined;
+        });
+      }
+      return await serverRuntimePromise;
+    };
 
     return {
       async warmup() {
-        await Promise.all([ensureClientBundleReady(), ensureServerEntryReady()]);
+        await Promise.all([ensureClientBundleReady(), ensureServerRuntimeReady()]);
       },
       async handleHttp(req, res) {
         if (isApiPath(context.app, req.url)) return undefined;
@@ -235,6 +254,7 @@ export async function createEmbeddedSsrDevRuntime(
         }
         const url = req.url;
         req.url = stripPublicPath(url || '/', context.siteOptions.publicPath);
+        const isViteOwnedPath = isViteOwnedAssetPath(req.url);
         if (clientConfig.experimental?.bundledDev) {
           const mappedUrl = mapBundledClientEntryUrl(
             req.url,
@@ -279,18 +299,28 @@ export async function createEmbeddedSsrDevRuntime(
           res.once('error', onError);
           viteClient!.middlewares.handle(req, res, err => {
             req.url = url;
+            if (isViteOwnedPath && !res.writableEnded && !res.destroyed) {
+              res.statusCode = err ? 500 : 404;
+              res.end();
+              settle();
+              return;
+            }
             settle(err);
           });
           if (res.writableEnded || res.destroyed) settle();
         });
         req.url = url;
-        return res.writableEnded || res.destroyed ? true : undefined;
+        // Vite-owned paths must never fall through to the SSR HTML renderer.
+        // In particular, /@vite/lazy is asynchronous and can still be writing
+        // its response after calling next(); letting Vona render HTML here
+        // races Vite's later setHeader/end and causes ERR_HTTP_HEADERS_SENT.
+        return isViteOwnedPath ? true : res.writableEnded || res.destroyed ? true : undefined;
       },
 
       async render({ req, res, filename, performAction }) {
         if (isApiPath(context.app, req.url) || isHmrPath(req.url, effectiveHmrPath))
           return undefined;
-        const renderApp = await ensureServerEntryReady();
+        const renderApp = await ensureServerRuntimeReady();
         const envClient = {
           ...(context.siteOptions.envClient || {}),
           APP_PUBLIC_PATH: context.siteOptions.publicPath || '',
@@ -317,11 +347,6 @@ export async function createEmbeddedSsrDevRuntime(
         let renderedError: unknown;
         let renderedFlushed = false;
         try {
-          await renderApp.initialize({
-            ...(context.siteOptions.envServer || {}),
-            ZOVA_PROJECT_PATH: projectPath,
-            APP_PUBLIC_PATH: context.siteOptions.publicPath || '',
-          });
           renderAppInstance = await renderApp.default(ssrContext);
           let runtimePageContent = '';
           let renderToStringError: unknown;
@@ -470,6 +495,19 @@ function isHmrPath(url: string | undefined, hmrPath: string) {
   const pathname = new URL(url || '/', 'http://embedded.local').pathname.replace(/\/$/, '') || '/';
   const expected = new URL(hmrPath, 'http://embedded.local').pathname.replace(/\/$/, '') || '/';
   return pathname === expected;
+}
+
+function isViteOwnedAssetPath(url: string | undefined) {
+  const pathname = new URL(url || '/', 'http://embedded.local').pathname;
+  return (
+    pathname === '/@vite/lazy' ||
+    pathname.startsWith('/@vite/lazy_') ||
+    pathname === '/@vite/client' ||
+    pathname === '/bundledDevClient.mjs' ||
+    pathname === '/@rolldown/experimental-runtime.mjs' ||
+    pathname.startsWith('/@rolldown/') ||
+    pathname.startsWith('/assets/')
+  );
 }
 
 function normalizeHmrPath(hmrPath: string, base: string | undefined) {

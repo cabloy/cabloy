@@ -53,6 +53,7 @@ export class BeanSsrSiteBase<
   private _siteOptions: SsrSiteOptions;
   private _devProxy: ServiceDevProxy;
   private _embeddedDevRuntime: ServiceEmbeddedDevRuntime;
+  private _embeddedDevWarmupPromise?: Promise<void>;
   private _ssrHandler: ServiceSsrHandler;
 
   protected async __dispose__() {
@@ -75,6 +76,7 @@ export class BeanSsrSiteBase<
     // dev proxy
     if (this.siteOptions.apiType === 'dev') {
       if (this.siteOptions.dev.mode === 'embedded') {
+        await this.warmupEmbeddedDevRuntime();
         const result = await this.embeddedDevRuntime.handleHttp(
           this.siteOptions,
           this.$onionName,
@@ -119,12 +121,21 @@ export class BeanSsrSiteBase<
 
   async warmupEmbeddedDevRuntime() {
     if (this.siteOptions.apiType !== 'dev' || this.siteOptions.dev.mode !== 'embedded') return;
-    await this.embeddedDevRuntime.warmup(
-      this.siteOptions,
-      this.$onionName,
-      this[SymbolModuleName]!,
-      this._getBundleDir(),
-    );
+    if (!this._embeddedDevWarmupPromise) {
+      const warmupPromise = this.embeddedDevRuntime.warmup(
+        this.siteOptions,
+        this.$onionName,
+        this[SymbolModuleName]!,
+        this._getBundleDir(),
+      );
+      this._embeddedDevWarmupPromise = warmupPromise;
+      warmupPromise.catch(() => {
+        if (this._embeddedDevWarmupPromise === warmupPromise) {
+          this._embeddedDevWarmupPromise = undefined;
+        }
+      });
+    }
+    await this._embeddedDevWarmupPromise;
   }
 
   getPagePath<

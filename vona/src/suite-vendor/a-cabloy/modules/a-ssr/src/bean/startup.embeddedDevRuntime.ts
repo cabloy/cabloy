@@ -37,7 +37,7 @@ export class StartupEmbeddedDevRuntime extends BeanBase implements IStartupExecu
         );
       }
     }
-    queueMicrotask(() => {
+    setImmediate(() => {
       void this._warmupEmbeddedSites(embeddedSites);
     });
   }
