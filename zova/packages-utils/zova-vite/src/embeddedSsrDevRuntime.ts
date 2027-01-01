@@ -255,6 +255,7 @@ export async function createEmbeddedSsrDevRuntime(
         const url = req.url;
         req.url = stripPublicPath(url || '/', context.siteOptions.publicPath);
         const isViteOwnedPath = isViteOwnedAssetPath(req.url);
+        if (isViteOwnedPath) installViteResponseGuards(res);
         if (clientConfig.experimental?.bundledDev) {
           const mappedUrl = mapBundledClientEntryUrl(
             req.url,
@@ -508,6 +509,40 @@ function isViteOwnedAssetPath(url: string | undefined) {
     pathname.startsWith('/@rolldown/') ||
     pathname.startsWith('/assets/')
   );
+}
+
+const SymbolViteResponseGuards = Symbol('SymbolViteResponseGuards');
+
+function installViteResponseGuards(res: http.ServerResponse<http.IncomingMessage>) {
+  const response = res as http.ServerResponse<http.IncomingMessage> & {
+    [SymbolViteResponseGuards]?: boolean;
+  };
+  if (response[SymbolViteResponseGuards]) return;
+  response[SymbolViteResponseGuards] = true;
+
+  const originalSetHeader = res.setHeader.bind(res);
+  res.setHeader = ((name: string, value: number | string | string[]) => {
+    if (res.headersSent || res.destroyed || res.writableEnded) return res;
+    return originalSetHeader(name, value);
+  }) as typeof res.setHeader;
+
+  const originalWriteHead = res.writeHead.bind(res) as (...args: any[]) => typeof res;
+  res.writeHead = ((statusCode: number, ...args: any[]) => {
+    if (res.headersSent || res.destroyed || res.writableEnded) return res;
+    return originalWriteHead(statusCode, ...args);
+  }) as typeof res.writeHead;
+
+  const originalWrite = res.write.bind(res) as (...args: any[]) => boolean;
+  res.write = ((...args: any[]) => {
+    if (res.destroyed || res.writableEnded) return false;
+    return originalWrite(...args);
+  }) as typeof res.write;
+
+  const originalEnd = res.end.bind(res) as (...args: any[]) => typeof res;
+  res.end = ((...args: any[]) => {
+    if (res.destroyed || res.writableEnded) return res;
+    return originalEnd(...args);
+  }) as typeof res.end;
 }
 
 function normalizeHmrPath(hmrPath: string, base: string | undefined) {
