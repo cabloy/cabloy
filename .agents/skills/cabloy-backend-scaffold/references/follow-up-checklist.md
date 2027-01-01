@@ -7,11 +7,11 @@ After generating or extending a backend thread, check which follow-up layers app
 Before closing a persisted business data increment, read [Resource action policy](resource-action-policy.md) and verify:
 
 - the SRS/WBS classifies the data surface as `standalone-resource`, `readonly-resource`, `aggregate-owned-detail`, `command-only`, or `internal-record`;
-- standalone/read-only Resources use `npm run vona :tools:crud ...` when a connected CRUD baseline fits, and the retained/removed/custom Action matrix is explicit;
+- standalone/read-only Resources use `npm run vona :tools:crud ...` when a connected CRUD baseline fits; the generated MVP Action defaults are preserved unless explicitly disabled;
 - retained Admin `select`/`view` remain under `@Resource()` for cross-user or lifecycle-history browsing, including read-only records;
 - public collection/detail reads use `selectPublic`/`viewPublic`, owner collection/detail reads use `selectMine`/`viewMine`, and state transitions use dedicated business Action names;
 - ordinary business Resource/Admin/review Actions use `@Passport.rbac()` in both Basic and Start, relying on the application RBAC default that permits `systemAdmin`; `@Passport.systemAdmin()` is limited to fixed system-level operations;
-- every retained or custom Action has an intentional MCP decision, and generated metadata is removed from excluded/high-risk Actions without leaving dangling locale or frontend references;
+- generated `@Mcp.tool()` metadata remains present unless explicitly disabled; detailed high-risk exposure review may be deferred beyond the MVP;
 - removed generated Actions have no route, DTO/service, locale, MCP, or consumer residue.
 
 ## Structural follow-up
@@ -51,14 +51,9 @@ When the active edition and installed modules provide `@Passport.rbac(...)` and 
 - treat summary/description as presentation metadata, not authorization identity or enforcement
 - verify the explicit server-side catalog/editor projection; do not assume OpenAPI metadata is automatically displayed by a policy editor
 
-### Conditional generated MCP description completion
+### Optional post-MVP MCP hardening
 
-When generation adds locale-backed `@Mcp.tool()` descriptions or `TODO(mcp-description)` comments, this follow-up is mandatory **after business implementation and before completion**:
-
-- refine `$locale('<Resource><Action>Description')` values from the actual Action, DTO, and Service, not just the resource/action name; describe implemented inputs, result, scope, and material effects, including bulk selection scope and destructive or related-record effects when material
-- update every generated locale consistently; remove resolved `TODO(mcp-description)` comments only after refinement, retaining unresolved TODOs and explicitly reporting incomplete semantics
-- verify `readOnly` against actual behavior rather than assuming generated classification remains accurate after business changes; the CLI's AI/manual reminder and minimal generated locale text are not evidence of completed follow-up
-- do not invent atomicity, idempotency, rollback, recoverability, or authorization guarantees; MCP opt-in does not activate an endpoint or grant authority, and bulk operations must preserve existing guards and instance/data scope
+For the MVP, preserve generated MCP metadata, descriptions and classifications without adding a user decision or a completion blocker. If the user explicitly requests MCP hardening, then refine locale descriptions, verify `readOnly` and document actual effects. Never invent atomicity, idempotency, rollback, recoverability or authorization guarantees; MCP metadata does not activate an endpoint or grant authority.
 
 ## Persistence follow-up
 

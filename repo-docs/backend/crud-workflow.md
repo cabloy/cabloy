@@ -142,6 +142,23 @@ The generator creates a connected set of files, typically including:
 
 This is exactly why this generator should be the default starting point. It gives a consistent starting shape across the backend thread.
 
+### MVP Action retention
+
+The generated Resource is the fast MVP baseline. Apply these defaults without
+asking the user:
+
+1. Keep `create`, `select`, `view`, `update`, and `delete`, unless explicitly
+   disabled for lifecycle or security reasons.
+2. If `select` is needed, keep `group` and `aggregate`, unless explicitly
+   disabled.
+3. If `delete` is needed, keep `deleteBulk`, unless explicitly disabled.
+4. If MCP is not explicitly disabled, keep generated `@Mcp.tool()` metadata.
+
+Only explicit deviations need to be recorded in SRS/WBS. High-risk MCP
+exposure hardening may be evaluated after the MVP. Removing an Action still
+requires removing its route, DTO/service surface, locale, metadata and affected
+consumers together.
+
 ### Generated authorization default
 
 The standard generated CRUD actions (`create`, `select`, `view`, `update`, and `delete`) each use `@Passport.rbac()` in Cabloy Basic and Cabloy Start. Bulk delete inherits the `delete` policy. The application RBAC policy in both editions allows the `systemAdmin` role by default, so ordinary business Resources remain dynamically configurable without hard-coding `@Passport.systemAdmin()`. Reserve `@Passport.systemAdmin()` for genuinely fixed system-level operations that must never be delegated through application RBAC. These guards authorize API execution independently of the generated SSR menu's visibility policy.
@@ -163,7 +180,7 @@ Generated Actions use the ordinary Admin SSR Site bean onion name: `ssrSites: ['
 
 Each description uses `$locale('<Resource><Action>Description')`. Generated locale values contain minimal truthful action text, with English `TODO(mcp-description)` source comments instructing refinement against the actual Action, DTO, and Service. The CLI prints an AI/manual follow-up reminder; generation does not infer the finished business semantics.
 
-**After implementing the business behavior and before declaring the resource complete**, refine the descriptions in every generated locale to explain the actual inputs, result, scope, and material effects. For bulk operations, explain the selection scope and destructive or related-record effects when material. Remove resolved TODO comments in all generated locales; retain unresolved comments and explicitly report incomplete semantics rather than claiming completion. Recheck `readOnly` if behavior changes, and do not invent atomicity, idempotency, rollback, recoverability, or authorization guarantees.
+For the MVP, preserve generated descriptions, classifications and TODO comments without making them a user decision or completion blocker. If the user explicitly requests MCP hardening, refine every generated locale against the actual inputs, result, scope and material effects, then recheck `readOnly`. Do not invent atomicity, idempotency, rollback, recoverability or authorization guarantees.
 
 Generated opt-in does not activate an MCP endpoint or grant business permissions. Existing guards and instance/data scope still apply; potentially destructive bulk operations must retain their existing scoping. See [MCP Controller Tools](/mcp/mcp-controller-tools#opt-in-explicitly) for runtime admission and authorization boundaries. Existing resources are not retroactively opted in by changing generator templates.
 

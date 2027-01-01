@@ -32,6 +32,7 @@ Locale policy migration is warning-first: legacy suites remain structurally comp
 Keep these boundaries explicit in WBS declarations:
 
 - `resource-crud`: edition-aware CLI CRUD baseline, generated Entity/Model/DTO/Resource controller, retained/removed generated Actions, and generic Admin `presetResource` surface. It is the backend producer baseline, not custom frontend work.
+- Resource Action defaults: every `resource-crud` declaration applies the MVP defaults from the backend policy without adding a user questionnaire: retain `create`/`select`/`view`/`update`/`delete`, retain `group`/`aggregate` with `select`, retain `deleteBulk` with `delete`, and retain generated `@Mcp.tool()` metadata unless explicitly disabled. Only explicit deviations are planning decisions and need authority/evidence; detailed high-risk MCP exposure review may be deferred beyond the MVP.
 - `resource-field`: persisted fields, relations, validation, backend projections, Resource metadata, DTO/OpenAPI shape, and other backend contract truth after the CRUD owner. It must not own generated Zova consumers, image/Markdown renderers, Web pages, or custom Admin UI.
 - `contract-sync`: emitted OpenAPI inspection and supported generated-consumer refresh for every affected consumer. It must name and depend on the backend contract predecessor.
 - `resource-consumer`: generated-consumer/model-resource facades, schema-driven Resource renderers, custom Admin row actions/forms, and other thin frontend follow-up after contract synchronization. It must not hand-edit generated contract sources.

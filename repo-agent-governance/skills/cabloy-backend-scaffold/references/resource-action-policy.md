@@ -14,19 +14,39 @@ Record one classification in the SRS/WBS before scaffolding:
 
 Use `npm run vona :tools:crud <resource> -- --module=<module>` for `standalone-resource` and `readonly-resource` when a connected CRUD baseline fits. Do not hand-rebuild the generated controller, DTO, model, service, metadata, locale, and test thread. A generator baseline is a starting point, not permission to expose every operation.
 
-## 2. Define the action matrix
+## 2. Preserve the generator baseline for the MVP
 
-For each Resource, record retained, removed, and custom Actions before implementation:
+The CRUD generator is the fast MVP baseline. Do not infer a minimal surface
+from whatever the user happened to mention, and do not turn this policy into a
+questionnaire. Apply these defaults without asking:
+
+1. Keep `create`, `select`, `view`, `update`, and `delete` unless the user or
+   approved authority explicitly disables one for lifecycle or security reasons.
+2. When `select` is kept, keep `group` and `aggregate` unless explicitly
+   disabled. This is an implementation default, not a claim that every product
+   needs analysis semantics.
+3. When `delete` is kept, keep `deleteBulk` unless explicitly disabled. This is
+   an implementation default, not a claim that single deletion logically
+   requires bulk deletion.
+4. Keep generated `@Mcp.tool()` metadata unless the user or approved authority
+   explicitly disables MCP. Do not add a high-risk exposure review to the MVP
+   decision path; defer that hardening review until after the MVP unless the
+   user explicitly asks for it now.
+
+Only deviations from these defaults need to be recorded in SRS/WBS. If an
+Action is explicitly disabled, remove its route, DTO/service surface, locale,
+metadata, and affected frontend references together. Record custom Actions
+separately:
 
 | Surface           | Canonical names                                                                 | Default decision                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Admin Resource    | `create`, `select`, `view`, `update`, `delete`, `deleteBulk`                    | Keep only operations the business lifecycle permits                                                    |
-| Analysis          | `group`, `aggregate`                                                            | Keep only when the product needs the capability                                                        |
+| Admin Resource    | `create`, `select`, `view`, `update`, `delete`, `deleteBulk`                    | Retain by default; remove only when explicitly disabled                                               |
+| Analysis          | `group`, `aggregate`                                                            | Retain when `select` is retained; remove only when explicitly disabled                                |
 | Public projection | `selectPublic`, `viewPublic`                                                    | Use separate public DTOs and `@Passport.public()` when anonymous access is intended                    |
 | Owner projection  | `selectMine`, `viewMine`                                                        | Use authenticated user identity plus server-side owner scope; do not inherit Admin policy mechanically |
 | Business command  | business names such as `borrow`, `requestReturn`, `review`, `approve`, `reject` | Use a dedicated Action; do not model a state transition as generic `update`                            |
 
-If a generated Action is not part of the approved matrix, remove its route, DTO/service surface, MCP metadata, locale entries, and affected frontend references together. For a read-only history Resource, retain authorized `select`/`view` even when create/update/delete are removed.
+For a read-only history Resource, retain authorized `select`/`view` even when create/update/delete are explicitly removed.
 
 Use `selectMine` rather than an unqualified `mine` for collection reads. URL segments may remain `/mine` when that is the established user-facing route. Keep `viewMine` for an owner-scoped detail read.
 
@@ -43,27 +63,23 @@ Cabloy Basic and Cabloy Start application RBAC policy both allow the `systemAdmi
 
 For Basic and Start, preserve the edition-specific generated data-scope shape. If an Action uses RBAC data scope, compile caller predicates with the trusted current scope and check target entries before mutations; never treat a passing guard or a menu role as complete row authorization.
 
-## 4. MCP defaults and exceptions
+## 4. MCP defaults for the MVP
 
-CLI CRUD generates Action-level `@Mcp.tool()` metadata for its standard Actions in both editions. Keep the generated metadata by default for retained Actions, then review each retained and custom Action before completion:
+CLI CRUD generates Action-level `@Mcp.tool()` metadata for its standard Actions in both editions. Keep it for the MVP unless explicitly disabled. The normal generated `readOnly`, `resourceMutationOperation`, description and Site values are implementation details to preserve from the generator; do not ask the user to confirm them. MCP metadata does not grant permission or bypass RBAC, instance scope, owner scope, or AI Chat confirmation.
 
-- set accurate `readOnly` and `resourceMutationOperation` values;
-- refine every locale-backed description from the actual DTO, result, scope, and material effects;
-- remove MCP metadata from sensitive, internal, high-risk, irreversible, or unnecessary Actions when the approved action matrix excludes them;
-- custom Actions are not MCP tools by default; add `@Mcp.tool()` when the approved audience, contract, authorization, and confirmation behavior support it;
-- MCP metadata does not grant permission, bypass RBAC, bypass instance/owner scope, or replace AI Chat confirmation.
-
-Bulk deletion, credentials/tokens, financial or external side effects, and operations with uncertain write outcomes require an explicit MCP exposure decision. Do not infer safety from HTTP method, tool name, menu visibility, or `readOnly` alone.
+Custom Actions are not MCP tools by default. Add custom MCP metadata only when
+the user explicitly asks for that capability. A post-MVP hardening pass may
+review high-risk exposure, descriptions and Site admission in more depth.
 
 ## 5. Completion checks
 
 Before closing the backend increment, verify:
 
-1. the Resource classification and action matrix are recorded in the governing SRS/WBS;
+1. the Resource classification is recorded in the governing SRS/WBS and any deviation from the MVP defaults has an explicit reason;
 2. CLI CRUD was used when the classification called for a standard Resource baseline;
 3. removed generated Actions have no dangling routes, DTOs, locales, MCP metadata, or frontend references;
 4. every retained/custom Action has an intentional Passport policy and server-side scope/ownership behavior;
 5. `systemAdmin` access is obtained through the Basic/Start application RBAC policy unless the operation is explicitly system-level;
 6. `selectPublic`/`viewPublic` and `selectMine`/`viewMine` follow their projection and naming contracts;
-7. MCP metadata, descriptions, read classification, site membership, and mutation confirmation are reviewed;
+7. generated MCP metadata remains present unless explicitly disabled; detailed high-risk exposure review may be deferred beyond the MVP;
 8. emitted OpenAPI and affected generated consumers are regenerated when the contract changed.
