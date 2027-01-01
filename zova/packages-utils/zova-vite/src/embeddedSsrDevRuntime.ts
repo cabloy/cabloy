@@ -83,9 +83,13 @@ export async function createEmbeddedSsrDevRuntime(
   const configTempDir = path.join(generatedRoot, 'config');
   const runtimeDir = `.zova-build-embedded-${slug}`;
   const runtimeRoot = path.join(projectPath, runtimeDir);
+  // A Site owns these generated paths even if an interrupted run left them behind.
+  const cleanupRuntimeDirs = async () => {
+    await fse.remove(runtimeRoot);
+    await fse.remove(generatedRoot);
+    await fse.remove(path.join(projectPath, `.zova-embedded-${slug}`));
+  };
   const configuredHmrPath = context.siteOptions.dev.hmrPath || `/__zova_hmr/${slug}`;
-  const ownsGeneratedRoot = !(await fse.pathExists(generatedRoot));
-  const ownsRuntimeRoot = !(await fse.pathExists(runtimeRoot));
   const privateApi = await loadQuasarPrivateApi(projectPath);
   if (!context.app.server) {
     throw new Error(
@@ -452,12 +456,7 @@ export async function createEmbeddedSsrDevRuntime(
             currentServer?.close(),
             currentClient?.close(),
           ]);
-          await cleanupOwnedRuntimeDirs(
-            ownsGeneratedRoot,
-            ownsRuntimeRoot,
-            generatedRoot,
-            runtimeRoot,
-          );
+          await cleanupRuntimeDirs();
         })();
         await disposePromise;
       },
@@ -467,7 +466,7 @@ export async function createEmbeddedSsrDevRuntime(
     await runner?.close?.().catch(() => {});
     await viteServer?.close().catch(() => {});
     await viteClient?.close().catch(() => {});
-    await cleanupOwnedRuntimeDirs(ownsGeneratedRoot, ownsRuntimeRoot, generatedRoot, runtimeRoot);
+    await cleanupRuntimeDirs();
     throw error;
   }
 }
@@ -570,16 +569,6 @@ function stripViteBase(hmrPath: string, base: string | undefined) {
 function normalizePathname(value: string | undefined) {
   const pathname = value && value !== './' ? value : '/';
   return `/${pathname}`.replace(/\/+/g, '/').replace(/\/$/, '') || '/';
-}
-
-async function cleanupOwnedRuntimeDirs(
-  ownsGeneratedRoot: boolean,
-  ownsRuntimeRoot: boolean,
-  generatedRoot: string,
-  runtimeRoot: string,
-) {
-  if (ownsRuntimeRoot) await fse.remove(runtimeRoot);
-  if (ownsGeneratedRoot) await fse.remove(generatedRoot);
 }
 
 function stripPublicPath(url: string, publicPath?: string) {

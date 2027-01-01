@@ -79,6 +79,8 @@ Each Site warms both sides of the full-bundle development runtime:
 
 Web and Admin use distinct flavor/site slugs for generated state. Their Quasar root, Quasar cache, temporary config directory, runtime build directory and HMR path must remain separate. The shared `node_modules` directory is dependency storage; it is not a substitute for Site-specific generated roots.
 
+The runtime owns the generated directories for its exact flavor/site slug, even when they already exist at startup. After closing Vite and its watchers on normal shutdown, it removes that Site's `.quasar-embedded-<slug>` and `.zova-build-embedded-<slug>` roots and the legacy `.zova-embedded-<slug>` directory. An interrupted run can leave these directories behind; the next run of the same Site cleans them up when it shuts down normally. Cleanup does not scan for other Sites' directories. Do not run multiple dev instances against the same generated roots.
+
 ## Failure diagnosis
 
 | Symptom | First checks |
@@ -100,4 +102,3 @@ When changing Embedded SSR or Vite integration:
 4. exercise a real `npm run dev` browser path and inspect the Vona logs;
 5. check for new `ERR_HTTP_HEADERS_SENT`, `Cannot set headers`, or Vite-owned SSR render logs;
 6. run the affected Zova and Vona type/format checks.
-
