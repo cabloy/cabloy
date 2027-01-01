@@ -147,7 +147,7 @@ set pnpm_config_minimum_release_age=0 && npm create cabloy@latest my-cabloy-app
 pnpm_config_minimum_release_age=0 npm create cabloy@latest my-cabloy-app
 ```
 
-## 3. Start Vona integrated SSR
+## 3. Start dev server
 
 From the initialized project's root, run the command below before the first start to prepare the development databases and seed data:
 
@@ -174,38 +174,7 @@ In the Cabloy Basic default environment, Vona listens on `7102` and serves the f
 | Commerce-Web   | http://localhost:7102/commerce/       |
 | Commerce-Admin | http://localhost:7102/commerce-admin/ |
 
-## 4. Start Zova standalone SSR
-
-Zova standalone SSR is typically used for frontend development, hot reload, and isolated debugging. The commands and URLs below are Cabloy Basic examples. In Cabloy Start, use the frontend commands listed in your project's root `package.json`.
-
-```bash
-npm run dev:zova:web             # http://localhost:9000/
-npm run dev:zova:admin           # http://localhost:9000/admin/
-npm run dev:zova:commerce:web    # http://localhost:9000/commerce/
-npm run dev:zova:commerce:admin  # http://localhost:9000/commerce-admin/
-```
-
-In the Cabloy Basic default environment, the Zova development server listens on `9000`:
-
-| SSR Site       | URL                                   |
-| -------------- | ------------------------------------- |
-| Web            | http://localhost:9000/                |
-| Admin          | http://localhost:9000/admin/          |
-| Commerce-Web   | http://localhost:9000/commerce/       |
-| Commerce-Admin | http://localhost:9000/commerce-admin/ |
-
-## 5. Vona integrated SSR and Zova standalone SSR
-
-The two commands start different SSR entry points. Choose the one that matches the task:
-
-| SSR entry               | Default port | Best for                                                                                 | What it validates                                                                                   |
-| ----------------------- | ------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Vona integrated SSR** | `7102`       | Fullstack development, site access, and browser acceptance                               | Vona API handling, SSR site matching, built artifact handoff, and the integrated HTTP response path |
-| **Zova standalone SSR** | `9000`       | Frontend development, hot reload, isolated debugging, and page/route/hydration iteration | Zova SSR rendering and frontend behavior without proving the Vona integration boundary              |
-
-Directly opening `9000` does not replace validation through Vona at `7102`. For acceptance or deployment-oriented checks, build the required SSR/REST artifacts, synchronize them with Vona, and access the site through Vona. For the request flows and guidance on choosing an entry, see [Vona Integrated SSR and Zova Standalone SSR](/fullstack/ssr-entry-modes).
-
-## 6. Run with Docker Compose
+## 4. Run with Docker Compose
 
 Both Cabloy Basic and Cabloy Start support the same Docker Compose command flow. Run these commands from the repository for the edition you are using:
 
@@ -223,19 +192,19 @@ sudo docker-compose up
 | Commerce-Web   | http://localhost/commerce/       |
 | Commerce-Admin | http://localhost/commerce-admin/ |
 
-## 7. Upgrade an existing project
+## 5. Upgrade an existing project
 
 ```bash
 npm run upgrade
 ```
 
-## 8. Next step: follow the quick start tutorials
+## 6. Next step: follow the quick start tutorials
 
 If you want a beginner-friendly path that connects modules, CRUD, bidirectional contract sharing, and schema-driven workflows into one story, continue with:
 
 - [Fullstack Quick Start Tutorials](/fullstack/tutorials-overview)
 
-## 9. AI Spec-Driven Development
+## 7. AI Spec-Driven Development
 
 After the project is running, use **AI Spec-Driven Development** when AI-assisted work must move from confirmed product intent to traceable, evidence-backed delivery.
 

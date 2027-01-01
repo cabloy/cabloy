@@ -34,6 +34,41 @@ The injected origins are defaults, with these boundaries:
 - Generated OpenAPI clients prefer their module-specific `OPENAPI_BASE_URL_*`, then `OPENAPI_BASE_URL_DEFAULT`, before the server or browser API-origin fallback. Custom API configuration and hard-coded URLs also require separate inspection when requests reach the wrong origin.
 - Zova standalone SSR and SPA do not automatically receive this Vona integrated SSR handoff. Keep their environment setup separate from this rule, including deliberate [parallel worktree development configuration](/fullstack/parallel-worktree-environment).
 
+## Embedded Vite middleware in Vona development
+
+When `npm run dev` serves Embedded SSR Sites, Vona remains the only HTTP server. It embeds the selected Zova flavor's Vite development middleware inside the Vona request pipeline instead of starting a separate browser-facing Vite listener for that Site:
+
+```text
+browser → Vona HTTP server → SSR Site → embedded Vite middleware or SSR renderer
+```
+
+This mode is the normal Cabloy Basic single-worker development path. It lets the Vona-served Web and Admin Sites use Vite assets, lazy bundling and HMR while preserving Vona-owned API, Socket and SSR routing. Do not combine Embedded SSR Sites with `npm run dev:multi`; use the explicit multi-worker workflow only when the checkout is not using Embedded SSR.
+
+The request owner is determined by the Site `publicPath`. Vite-owned development resources must stay in the Vite branch and must not fall through to SSR HTML rendering, including:
+
+```text
+/@vite/lazy
+/@vite/client
+/@rolldown/*
+/bundledDevClient.mjs
+/assets/*
+```
+
+`/@vite/lazy` is an asynchronous development request. A valid request is handled by Vite and returns JavaScript; an unmatched request may return an asset error, but it must never be rendered as an SSR page. The same ownership rule applies when the browser cancels or repeats a request during refresh or HMR activity.
+
+Each Embedded Site owns independent generated roots and runtime/cache directories. Web and Admin therefore do not share their Embedded Quasar cache or generated runtime state. The development process also warms the client bundle and SSR runtime before normal page rendering; the first request can still be slower while warmup is in progress, but later renders should reuse the warmed Site runtime.
+
+### Embedded SSR checks
+
+Use the following signals when diagnosing a Vona-served Site:
+
+- `ssr.embedded.fullBundleDev.warmup.completed site=<siteId>` confirms that the Site warmup finished.
+- `[embedded-ssr] rendered site=<siteId> path=<path>` confirms that an HTML SSR request reached the renderer.
+- `[ssr hmr] ready` confirms that the SSR HMR channel is ready.
+- In the browser Network panel, `@vite/lazy`, Vite client and asset requests should be completed requests, not SSR HTML responses.
+
+For a blank or apparently loading page, first distinguish the layers: measure the HTML request, inspect pending browser resources, and check the Console/Network panel. If the HTML request completed and the page rendered, a failed image/API origin or a pending browser resource is a client-side problem rather than a Vona SSR response that is still being generated. If `ERR_HTTP_HEADERS_SENT` appears, inspect whether a Vite-owned path was allowed to fall through to SSR or whether a response was written after Vite had already ended it.
+
 ## Start and use them in Cabloy Basic
 
 Start the Vona server from the repository root and visit a Vona-served site:
