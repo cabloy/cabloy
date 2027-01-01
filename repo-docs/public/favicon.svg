@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Cabloy">
-  <title>Cabloy</title>
-  <style>
-    path { fill: #17181A }
-    @media (prefers-color-scheme: dark) { path { fill: #F2F2F0 } }
-  </style>
-  <path d="M 41.287 41.097 Q 41.959 40.356 42.725 40.999 L 52.683 49.355 Q 53.449 49.998 52.793 50.752 A 28 28 0 1 1 52.793 13.248 Q 53.449 14.002 52.683 14.645 L 42.725 23.001 Q 41.959 23.644 41.287 22.903 A 13 13 0 1 0 41.287 41.097 Z" fill-rule="evenodd" transform="translate(0.2 0)"/>
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="15" fill="#18181B"/>
+  <path d="M50 16H29C20.163 16 13 23.163 13 32s7.163 16 16 16h21" stroke="#FAFAFA" stroke-width="11" stroke-linecap="round"/>
+  <rect x="44" y="26" width="12" height="12" rx="4" fill="#FAFAFA"/>
 </svg>
