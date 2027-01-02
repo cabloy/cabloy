@@ -4,13 +4,6 @@ title: Demo
 
 # Demo
 
-Explore the Cabloy demonstration sites:
-
-| Site       | URL                                                              |
-| ---------- | ---------------------------------------------------------------- |
-| Web site   | [https://demo.cabloy.com/](https://demo.cabloy.com/)             |
-| Admin site | [https://demo.cabloy.com/admin/](https://demo.cabloy.com/admin/) |
-
 ## Videos
 
 ### 1. Connect Codex to Your Business System with MCP (Duration: 3:24)
